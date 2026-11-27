@@ -5,7 +5,9 @@ Builds the client package of Old MU for the players: the game client, the launch
 .DESCRIPTION
 The launcher is published from launcher/OldMuLauncher as a self-contained single file, so the players don't need
 to install .NET. launcher.json gets the address of the server, the website and the Discord link.
-The client is copied without the backups and debug files of the development (backup-*, *.bak*, *.pdb, *.map, *.lib).
+The client is copied without the backups and debug files of the development (backup-*, *.bak*, *.pdb, Main.map, *.lib).
+Only the linker map Main.map is left out: Data\World*\EncTerrain*.map are the terrain mappings of the maps, without
+which the client draws every ground with its first tile.
 
 The zip contains one folder "OldMu": unpack it anywhere and start OldMuLauncher.exe.
 
@@ -78,7 +80,7 @@ try {
     $clientTarget = Join-Path $package 'Client'
     & robocopy $ClientPath $clientTarget /E /NFL /NDL /NJH /NJS /NP `
         /XD 'backup-*' `
-        /XF '*.bak*' '*.old-build' '*.pdb' '*.map' '*.lib' '*.log' 'config.ini' | Out-Null
+        /XF '*.bak*' '*.old-build' '*.pdb' 'Main.map' '*.lib' '*.log' 'config.ini' | Out-Null
 
     # Robocopy returns 0 to 7 for success.
     if ($LASTEXITCODE -ge 8) {
