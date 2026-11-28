@@ -40,6 +40,11 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
     private bool _isDead;
 
     /// <summary>
+    /// Whether the session stop was requested already (1) or not (0), see <see cref="RequestSessionStop"/>.
+    /// </summary>
+    private int _isStopRequested;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="OfflinePlayerMuHelper"/> class.
     /// </summary>
     /// <param name="player">The offline player.</param>
@@ -165,12 +170,12 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         // with the combat handler - so nothing mutates the skill list while combat is enumerating it.
         await this._player.DrainPendingBotActionsAsync().ConfigureAwait(false);
 
-        if (await this.HandleDeathAsync().ConfigureAwait(false))
+        if (this.HandleDeath())
         {
             return;
         }
 
-        if (cancellationToken.IsCancellationRequested)
+        if (cancellationToken.IsCancellationRequested || Volatile.Read(ref this._isStopRequested) != 0)
         {
             return;
         }
@@ -182,11 +187,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
 
         if (!await this._zenHandler.DeductZenAsync().ConfigureAwait(false))
         {
-            if (this._player.Account?.LoginName is { } loginName)
-            {
-                await this._player.GameContext.OfflinePlayerManager.StopAsync(loginName).ConfigureAwait(false);
-            }
-
+            this.RequestSessionStop("Offline player ran out of zen. Stopping session for {0}.");
             return;
         }
 
@@ -221,7 +222,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         await this._combatHandler.PerformAttackAsync().ConfigureAwait(false);
     }
 
-    private async ValueTask<bool> HandleDeathAsync()
+    private bool HandleDeath()
     {
         if (this._isDead)
         {
@@ -245,16 +246,41 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
                 return false;
             }
 
-            if (this._player.Account?.LoginName is { } loginName)
-            {
-                this._player.Logger.LogInformation("Offline player died and successfully respawned. Stopping session for {0}.", loginName);
-                await this._player.GameContext.OfflinePlayerManager.StopAsync(loginName).ConfigureAwait(false);
-            }
-
+            this.RequestSessionStop("Offline player died and successfully respawned. Stopping session for {0}.");
             return true;
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Stops the offline session, once. The stop runs on its own task: it disposes this helper, which waits
+    /// for the loop task to end - and the loop task is the one which runs the tick calling this. Awaited
+    /// from the tick, the stop waited for itself forever, so the player was never disposed.
+    /// </summary>
+    /// <param name="logMessage">The message to log, with the login name as its only argument.</param>
+    private void RequestSessionStop(string logMessage)
+    {
+        if (this._player.Account?.LoginName is not { } loginName
+            || Interlocked.Exchange(ref this._isStopRequested, 1) != 0)
+        {
+            return;
+        }
+
+        this._player.Logger.LogInformation(logMessage, loginName);
+        var manager = this._player.GameContext.OfflinePlayerManager;
+        var logger = this._player.Logger;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await manager.StopAsync(loginName).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Error stopping the offline session of {0}.", loginName);
+            }
+        });
     }
 
     private bool IsOnSkillCooldown()

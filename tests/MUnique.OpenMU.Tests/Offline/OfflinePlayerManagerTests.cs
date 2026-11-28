@@ -97,6 +97,48 @@ public class OfflinePlayerManagerTests
     }
 
     /// <summary>
+    /// Tests that a session which stops itself, because its character died and respawned, is disposed.
+    /// The stop came from the AI tick and waited for that very tick to end, so it never finished: the
+    /// offline player was never disposed and stayed in memory.
+    /// </summary>
+    [Test]
+    public async ValueTask SessionStoppedByItsOwnTickAfterDeath_IsDisposedAsync()
+    {
+        // Arrange
+        var map = this._gameContext.Configuration.Maps.First();
+        map.ExitGates.Add(new MUnique.OpenMU.Persistence.BasicModel.ExitGate
+        {
+            Id = Guid.NewGuid(),
+            Map = map,
+            X1 = 10,
+            Y1 = 10,
+            X2 = 13,
+            Y2 = 13,
+            IsSpawnGate = true,
+        });
+
+        var manager = this._gameContext.OfflinePlayerManager;
+        var realPlayer = await this.CreatePlayerWithPersistedAccountAsync().ConfigureAwait(false);
+        realPlayer.TryAddMoney(1_000_000);
+        realPlayer.Attributes![Stats.Level] = 100;
+        Assert.That(await manager.StartAsync(realPlayer, TestUserLoginName).ConfigureAwait(false), Is.True);
+        Assert.That(manager.TryGetPlayer(TestUserLoginName, out var offlinePlayer), Is.True);
+
+        // Act: the respawn follows after 3 seconds, and the next tick stops the session.
+        await offlinePlayer!.KillInstantlyAsync().ConfigureAwait(false);
+
+        // Assert
+        var timeout = DateTime.UtcNow.AddSeconds(15);
+        while (!offlinePlayer.IsDisposed && DateTime.UtcNow < timeout)
+        {
+            await Task.Delay(100).ConfigureAwait(false);
+        }
+
+        Assert.That(manager.IsActive(TestUserLoginName), Is.False);
+        Assert.That(offlinePlayer.IsDisposed, Is.True, "the stopped session is disposed");
+    }
+
+    /// <summary>
     /// Tests that the offline session takes over the registration of the account at the login server from the real player,
     /// so the account stays reserved while the session runs, and the disconnect of the real player doesn't log it off.
     /// </summary>
