@@ -67,6 +67,47 @@ public class ExitGateExtensionsTest
         Assert.That(Enumerable.Range(0, 100).Select(_ => gate.GetRandomPoint()), Is.All.Matches<Point>(possiblePoints.Contains));
     }
 
+    /// <summary>
+    /// A walkable point is selected from the walkable landing points only, so a player isn't placed on a
+    /// blocked tile of a gate which also has walkable ones.
+    /// </summary>
+    [Test]
+    public void RandomWalkablePointAvoidsBlockedTiles()
+    {
+        var gate = CreateGate(10, 20, 13, 23);
+        var terrain = CreateTerrain((10, 20), (10, 21), (10, 22), (11, 20), (11, 21), (11, 22), (12, 20), (12, 21));
+        var expected = new[] { new Point(12, 22) };
+
+        Assert.That(Enumerable.Range(0, 50).Select(_ => gate.GetRandomWalkablePoint(terrain)).Distinct(), Is.EquivalentTo(expected));
+    }
+
+    /// <summary>
+    /// When no possible landing point is walkable, a walkable tile of the gate rectangle (whose upper bounds
+    /// are inclusive) is used instead.
+    /// </summary>
+    [Test]
+    public void RandomWalkablePointFallsBackToWalkableTileOfGateRectangle()
+    {
+        var gate = CreateGate(10, 20, 11, 21);
+        var terrain = CreateTerrain((10, 20), (10, 21), (11, 20));
+
+        Assert.That(gate.GetRandomWalkablePoint(terrain), Is.EqualTo(new Point(11, 21)));
+    }
+
+    /// <summary>
+    /// Creates a terrain on which only the specified tiles are blocked.
+    /// </summary>
+    private static GameMapTerrain CreateTerrain(params (byte X, byte Y)[] blockedTiles)
+    {
+        var terrainData = new byte[3 + (256 * 256)];
+        foreach (var (x, y) in blockedTiles)
+        {
+            terrainData[3 + (y * 256) + x] = 4;
+        }
+
+        return new GameMapTerrain(terrainData);
+    }
+
     private static DataModel.Configuration.ExitGate CreateGate(byte x1, byte y1, byte x2, byte y2)
     {
         return new MUnique.OpenMU.Persistence.BasicModel.ExitGate

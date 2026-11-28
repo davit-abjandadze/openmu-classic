@@ -68,10 +68,16 @@ public static class GameMapDefinitionExtensions
     /// <param name="gameMapDefinition">The game map definition.</param>
     /// <param name="terrain">The terrain, if available.</param>
     /// <returns>The safezone gate of a map.</returns>
+    /// <remarks>
+    /// Without a spawn gate in the safezone, a spawn gate with a walkable tile is preferred: a map can have
+    /// spawn gates which lie entirely on blocked terrain, e.g. the gates of the battle soccer teams in the
+    /// Arena. A player placed there can't move, and recovering it by a warp to the same gate never ends.
+    /// </remarks>
     public static ExitGate? GetSafezoneGate(this GameMapDefinition gameMapDefinition, GameMapTerrain? terrain = null)
     {
         terrain ??= new GameMapTerrain(gameMapDefinition);
         return gameMapDefinition.ExitGates?.FirstOrDefault(g => g.IsSpawnGate && terrain.SafezoneMap[g.X1, g.Y1])
+               ?? gameMapDefinition.ExitGates?.FirstOrDefault(g => g.IsSpawnGate && terrain.GetWalkableCoordinate(g) is not null)
                ?? gameMapDefinition.ExitGates?.FirstOrDefault(g => g.IsSpawnGate);
     }
 }

@@ -30,6 +30,27 @@ public static class ExitGateExtensions
     }
 
     /// <summary>
+    /// Gets a random walkable point at the exit gate. A gate may have blocked tiles, or even consist of
+    /// them only, and a player which lands on one can't move anymore.
+    /// </summary>
+    /// <param name="gate">The gate.</param>
+    /// <param name="terrain">The terrain of the map of the gate.</param>
+    /// <returns>
+    /// A random walkable point which <see cref="GetRandomPoint"/> could select; if there is none, a walkable
+    /// tile of the gate rectangle; if there is none either, a random point as <see cref="GetRandomPoint"/>.
+    /// </returns>
+    public static Point GetRandomWalkablePoint(this ExitGate gate, GameMapTerrain terrain)
+    {
+        var walkablePoints = gate.GetPossibleLandingPoints().Where(p => terrain.WalkMap[p.X, p.Y]).ToList();
+        if (walkablePoints.Count > 0)
+        {
+            return walkablePoints[Rand.NextInt(0, walkablePoints.Count)];
+        }
+
+        return terrain.GetWalkableCoordinate(gate) ?? gate.GetRandomPoint();
+    }
+
+    /// <summary>
     /// Gets every coordinate which <see cref="GetRandomPoint"/> can select for the specified gate.
     /// </summary>
     /// <param name="gate">The gate.</param>

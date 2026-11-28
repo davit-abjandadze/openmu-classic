@@ -353,7 +353,8 @@ internal sealed class PlayerMapTransitions
             return;
         }
 
-        var landingPoint = gate.GetRandomPoint();
+        var terrain = await this.GetTerrainAsync(gate.Map).ConfigureAwait(false);
+        var landingPoint = terrain is null ? gate.GetRandomPoint() : gate.GetRandomWalkablePoint(terrain);
         character.PositionX = landingPoint.X;
         character.PositionY = landingPoint.Y;
         character.CurrentMap = gate.Map;
@@ -362,6 +363,32 @@ internal sealed class PlayerMapTransitions
         await this._movement.ResetMovementStateAsync().ConfigureAwait(false);
 
         this._summon.PlaceAtGate(gate);
+    }
+
+    /// <summary>
+    /// Gets the terrain of the map instance of this game server which has the specified definition.
+    /// </summary>
+    /// <param name="mapDefinition">The definition of the map.</param>
+    /// <returns>The terrain; or <c>null</c>, if this game server has no instance of the map yet.</returns>
+    private async ValueTask<GameMapTerrain?> GetTerrainAsync(GameMapDefinition? mapDefinition)
+    {
+        if (mapDefinition is null)
+        {
+            return null;
+        }
+
+        if (this._player.CurrentMiniGame?.Map is { } miniGameMap && Equals(miniGameMap.Definition, mapDefinition))
+        {
+            return miniGameMap.Terrain;
+        }
+
+        var hostedMap = await this._player.GameContext.GetMapAsync(mapDefinition.Number.ToUnsigned(), false).ConfigureAwait(false);
+        if (hostedMap is null || !Equals(hostedMap.Definition, mapDefinition))
+        {
+            return null;
+        }
+
+        return hostedMap.Terrain;
     }
 
     /// <summary>
@@ -462,8 +489,10 @@ internal sealed class PlayerMapTransitions
     /// nested attempt places the player on a walkable tile of the map it already stands on instead.
     /// This bounds the recursion, which is what took the process down. It does not bound the case of
     /// a player with a game client, whose re-entry arrives on a later, fresh stack with this flag
-    /// already reset - such a player can still be warped back and forth between two blocked gates,
-    /// exactly as before, which is a stuck client rather than a dead server.
+    /// already reset. That one ends because the warp lands on a walkable tile: the spawn gate is one
+    /// with a walkable tile if the map has one (see <see cref="GameMapDefinitionExtensions.GetSafezoneGate"/>),
+    /// and <see cref="PlaceAtGateAsync"/> picks a walkable tile of it. Before, a client which logged in
+    /// on a blocked tile of the Arena was warped to its blocked battle soccer gate over and over.
     /// </summary>
     /// <returns>True, if the player was warped; false, if it was placed on this map instead.</returns>
     private async ValueTask<bool> RecoverFromBlockedSpawnAsync()
