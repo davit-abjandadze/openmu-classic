@@ -58,7 +58,7 @@
       if (status.discordUrl) {
         document.querySelectorAll('[data-discord]').forEach((el) => {
           el.hidden = false;
-          el.querySelector('a').href = status.discordUrl;
+          (el.matches('a') ? el : el.querySelector('a')).href = status.discordUrl;
         });
       }
     } catch {

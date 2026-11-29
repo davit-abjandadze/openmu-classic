@@ -26,7 +26,7 @@ public sealed class LauncherSettings
     public string WebsiteUrl { get; set; } = "https://example.com";
 
     /// <summary>Gets or sets the discord invitation address.</summary>
-    public string DiscordUrl { get; set; } = "https://discord.com";
+    public string DiscordUrl { get; set; } = "https://discord.gg/3euPNHc7nr";
 
     /// <summary>Gets or sets a value indicating whether the launcher closes after the game started.</summary>
     public bool CloseAfterStart { get; set; } = true;

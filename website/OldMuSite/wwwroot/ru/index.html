@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=languages">
+  <link rel="stylesheet" href="/css/site.css?v=discord">
   <script src="/js/localization.js" defer></script>
-  <script src="/js/site.js" defer></script>
+  <script src="/js/site.js?v=discord" defer></script>
   <script src="/js/classes.js" defer></script>
   <script src="/js/home-ranking.js" defer></script>
 </head>
@@ -47,9 +47,12 @@
           <a class="btn btn-red" href="/ru/register.html">Создать аккаунт</a>
           <a class="btn" href="#start" data-download>Скачать</a>
         </div>
-        <a class="online-badge" href="/ru/ranking.html" data-online-badge hidden>
-          <span class="dot"></span><b data-online-count>0</b> <span data-online-label>игроков онлайн</span>
-        </a>
+        <div class="hero-badges">
+          <a class="online-badge" href="/ru/ranking.html" data-online-badge hidden>
+            <span class="dot"></span><b data-online-count>0</b> <span data-online-label>игроков онлайн</span>
+          </a>
+          <a class="discord-badge" href="#" data-discord hidden rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Наш Discord</a>
+        </div>
       </div>
       </div>
     </section>
@@ -58,7 +61,7 @@
       <div class="wrap">
         <div class="facts-grid">
           <div class="fact"><b>100x</b><span>Опыт</span></div>
-          <div class="fact"><b>500x</b><span>Зен</span></div>
+          <div class="fact"><b>Нет</b><span>Магазина</span></div>
           <div class="fact"><b>+11</b><span>Макс. уровень предметов</span></div>
           <div class="fact"><b>350–400</b><span>Уровень ресета</span></div>
           <div class="fact"><b>55</b><span>Макс. ресетов</span></div>
@@ -211,7 +214,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online — товарный знак Webzen. Это частный некоммерческий сервер.</span>
-      <span><a href="/ru/register.html">Регистрация</a> · <a href="/ru/ranking.html">Рейтинг</a> · <a href="#start" data-download>Скачать</a> <span data-discord hidden>· <a href="#" rel="noopener" target="_blank">Discord</a></span></span>
+      <span><a href="/ru/register.html">Регистрация</a> · <a href="/ru/ranking.html">Рейтинг</a> · <a href="#start" data-download>Скачать</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
   </footer>
 </body>
