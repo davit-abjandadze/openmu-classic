@@ -9,11 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=discord">
-  <script src="/js/localization.js" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=tiers">
+  <script src="/js/localization.js?v=tiers" defer></script>
   <script src="/js/site.js?v=discord" defer></script>
   <script src="/js/classes.js" defer></script>
-  <script src="/js/exchange.js" defer></script>
+  <script src="/js/exchange.js?v=tiers" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -52,7 +52,7 @@
         <div class="info-card">
           <h2>Как работает обмен</h2>
           <ol class="guide-steps">
-            <li>Положите в инвентарь <b data-x="requiredItems">3</b> предмета Excellent с уровнем выпадения от <b data-x="minimumDropLevel">44</b>. Предметы должны быть сняты с персонажа. <a href="#inputs">Какие предметы подходят?</a></li>
+            <li>Положите в инвентарь <b data-x="requiredItems">3</b> предмета Excellent. Предметы должны быть сняты с персонажа и подходить по уровню выпадения: простые предметы меняются на Excellent с низким уровнем выпадения, высокие – на Excellent с высоким. Уровень указан на карточке предмета. <a href="#inputs">Какие предметы подходят?</a></li>
             <li>Выберите предмет ниже и введите команду, например <span class="cmd">/exchange Dragon Armor</span>. Игра покажет, какие предметы будут сданы, начиная с самых дешёвых.</li>
             <li>Для подтверждения добавьте <b>yes</b> в конце команды: <span class="cmd">/exchange Dragon Armor yes</span>.</li>
           </ol>
@@ -75,12 +75,13 @@
       <div class="exchange-message" data-message hidden></div>
 
       <h2 class="exchange-heading">Что можно получить</h2>
+      <div class="tier-tabs" data-tier-tabs></div>
       <div class="class-tabs" data-class-tabs></div>
       <div class="category-tabs" data-category-tabs></div>
       <div class="item-grid" data-targets><p class="empty">Загрузка…</p></div>
 
       <h2 class="exchange-heading" id="inputs">Что можно сдать</h2>
-      <p class="inputs-lead">Подходит любая версия <b>Excellent</b> этих предметов. Их уровень выпадения — <b data-x="minimumDropLevel">44</b> и выше.</p>
+      <p class="inputs-lead">Подходит любая версия <b>Excellent</b> этих предметов – для предметов той же группы.</p>
       <div class="inputs" data-inputs></div>
     </div>
   </main>

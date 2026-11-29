@@ -536,4 +536,6 @@
   <data name="ClassicAtlansAttacksUpdatePlugIn_Description" xml:space="preserve"><value>Removes Lightning from Lizard King and Ice from Silver Valkyrie in classic games.</value></data>
   <data name="ClassicBossAndBoxAnnouncementsUpdatePlugIn_Name" xml:space="preserve"><value>Classic: boss and box announcements</value></data>
   <data name="ClassicBossAndBoxAnnouncementsUpdatePlugIn_Description" xml:space="preserve"><value>Activates the plugin which announces to all players when a boss got killed and by whom, and when a player opened a Box of Kundun +4 or +5, with the dropped item. Only applies to the classic (Season 1 content) data.</value></data>
+  <data name="ClassicItemExchangeTiersUpdatePlugIn_Name" xml:space="preserve"><value>Classic: item exchange tiers</value></data>
+  <data name="ClassicItemExchangeTiersUpdatePlugIn_Description" xml:space="preserve"><value>Splits the excellent item exchange (/exchange) into three tiers by drop level: excellent items of drop level up to 25 give low items (e.g. Bronze, Silk, Bone, Scale), 26 to 43 give middle items (e.g. Wind, Sphinx, Brass, Spirit, Plate), 44 and more give the high items as before. Every exchange takes 3 excellent items. Only applies to the classic (Season 1 content) data.</value></data>
 </root>

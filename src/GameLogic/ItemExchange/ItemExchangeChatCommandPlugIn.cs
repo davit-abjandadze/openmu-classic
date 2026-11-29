@@ -12,12 +12,13 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// The chat command which exchanges a number of excellent items for a chosen item:
 /// "/exchange dragon armor" shows which items would be exchanged, "/exchange dragon armor yes" exchanges them.
+/// The items are grouped in tiers by drop level: an item of a tier is exchanged only for excellent items of the drop levels of that tier.
 /// The new item is +0 with one excellent option (with a chance of two or three), a chance of luck and a random additional option.
 /// Equipped items are never exchanged.
 /// </summary>
 [Guid("9A2D6E15-3C4B-4F7A-8D61-5B0E2C9F7A01")]
 [PlugIn]
-[Display(Name = "Chat command: /exchange", Description = "Exchanges excellent items for a chosen set piece or weapon: '/exchange dragon armor' shows the items, '/exchange dragon armor yes' exchanges them.")]
+[Display(Name = "Chat command: /exchange", Description = "Exchanges excellent items of the same drop level tier for a chosen set piece or weapon: '/exchange dragon armor' shows the items, '/exchange dragon armor yes' exchanges them.")]
 [ChatCommandHelp(Command)]
 public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomConfiguration<ItemExchangeConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
 {
@@ -37,18 +38,19 @@ public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomC
     public object CreateDefaultConfig() => new ItemExchangeConfiguration();
 
     /// <summary>
-    /// Selects the items of the inventory which would be exchanged: not equipped excellent items with the minimum drop level, the cheapest first.
+    /// Selects the items of the inventory which would be exchanged: not equipped excellent items of the drop levels of the tier, the cheapest first.
     /// </summary>
     /// <param name="player">The player.</param>
     /// <param name="configuration">The configuration.</param>
+    /// <param name="tier">The tier of the item which the player wants.</param>
     /// <returns>The selected items. If there are not enough, less than <see cref="ItemExchangeConfiguration.RequiredItems"/>.</returns>
-    internal static IReadOnlyList<Item> SelectItems(Player player, ItemExchangeConfiguration configuration)
+    internal static IReadOnlyList<Item> SelectItems(Player player, ItemExchangeConfiguration configuration, ItemExchangeConfiguration.ItemExchangeTier tier)
     {
         return (player.Inventory?.Items ?? [])
             .Where(item => item.ItemSlot > InventoryConstants.LastEquippableItemSlotIndex
                            && item.ItemSlot < InventoryConstants.FirstStoreItemSlotIndex
                            && item.Definition is { } definition
-                           && definition.DropLevel >= configuration.MinimumDropLevel
+                           && tier.Accepts(definition.DropLevel)
                            && item.IsExcellent())
             .OrderBy(item => item.Definition!.DropLevel)
             .ThenBy(item => item.ItemOptions.Count)
@@ -111,25 +113,29 @@ public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomC
 
         if (argument.Length == 0)
         {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeUsage), configuration.RequiredItems, configuration.MinimumDropLevel).ConfigureAwait(false);
-            await player.ShowBlueMessageAsync(string.Join(", ", configuration.TargetItems)).ConfigureAwait(false);
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeUsage), configuration.RequiredItems).ConfigureAwait(false);
+            foreach (var tierOfList in configuration.Tiers)
+            {
+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeTierItems), tierOfList.GetDropLevelText(), string.Join(", ", tierOfList.TargetItems)).ConfigureAwait(false);
+            }
+
             return;
         }
 
-        var targetName = configuration.TargetItems.FirstOrDefault(name => string.Equals(name, argument, StringComparison.OrdinalIgnoreCase));
-        var target = targetName is null
+        var tier = configuration.FindTier(argument);
+        var target = tier is null
             ? null
-            : player.GameContext.Configuration.Items.FirstOrDefault(i => i.IsActive && string.Equals(i.Name.ValueInNeutralLanguage, targetName, StringComparison.OrdinalIgnoreCase));
-        if (target is null)
+            : player.GameContext.Configuration.Items.FirstOrDefault(i => i.IsActive && string.Equals(i.Name.ValueInNeutralLanguage, argument, StringComparison.OrdinalIgnoreCase));
+        if (tier is null || target is null)
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeUnknownTarget), argument).ConfigureAwait(false);
             return;
         }
 
-        var items = SelectItems(player, configuration);
+        var items = SelectItems(player, configuration, tier);
         if (items.Count < configuration.RequiredItems)
         {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeNotEnoughItems), configuration.RequiredItems, configuration.MinimumDropLevel, items.Count).ConfigureAwait(false);
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeNotEnoughItems), configuration.RequiredItems, tier.GetDropLevelText(), items.Count).ConfigureAwait(false);
             return;
         }
 
@@ -137,7 +143,7 @@ public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomC
         var targetDisplayName = target.Name.GetTranslation(player.Culture);
         if (!confirmed)
         {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangePreview), targetDisplayName, itemNames).ConfigureAwait(false);
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangePreview), targetDisplayName, items.Count, itemNames).ConfigureAwait(false);
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeConfirmHint), argument).ConfigureAwait(false);
             return;
         }

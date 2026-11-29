@@ -1289,16 +1289,19 @@ Extensões de inventário: {18}</value>
     <value>Você recebeu {0}. Pontos de caça restantes: {1}.</value>
   </data>
   <data name="ItemExchangeUsage" xml:space="preserve">
-    <value>Troque {0} itens excelentes (nível de drop {1}+) por um destes com /exchange &lt;item&gt;:</value>
+    <value>Troque {0} itens excelentes por um destes com /exchange &lt;item&gt;. Os itens entregues precisam do nível de drop do grupo do item:</value>
+  </data>
+  <data name="ItemExchangeTierItems" xml:space="preserve">
+    <value>Nível de drop {0}: {1}</value>
   </data>
   <data name="ItemExchangeUnknownTarget" xml:space="preserve">
     <value>'{0}' não pode ser obtido por troca. Veja /exchange.</value>
   </data>
   <data name="ItemExchangeNotEnoughItems" xml:space="preserve">
-    <value>Você precisa de {0} itens excelentes com nível de drop {1}+ no inventário (não equipados), você tem {2}.</value>
+    <value>Você precisa de {0} itens excelentes com nível de drop {1} no inventário (não equipados), você tem {2}.</value>
   </data>
   <data name="ItemExchangePreview" xml:space="preserve">
-    <value>{0} custaria estes itens: {1}</value>
+    <value>{0} custa {1} itens: {2}</value>
   </data>
   <data name="ItemExchangeConfirmHint" xml:space="preserve">
     <value>Para confirmar, digite /exchange {0} yes</value>

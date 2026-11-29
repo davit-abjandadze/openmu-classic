@@ -455,6 +455,25 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
+    /// Sets the tiers of the <see cref="ItemExchangeChatCommandPlugIn"/> to the defaults, and the number of required items to 3.
+    /// The chances of the options are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ApplyItemExchangeTiers(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler)
+    {
+        if (Find<ItemExchangeChatCommandPlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            return;
+        }
+
+        var configuration = plugInConfiguration.GetConfiguration<ItemExchangeConfiguration>(referenceHandler) ?? new ItemExchangeConfiguration();
+        configuration.RequiredItems = new ItemExchangeConfiguration().RequiredItems;
+        configuration.Tiers = ItemExchangeConfiguration.CreateDefaultTiers();
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
     /// Deactivates the <see cref="StartingInventoryExtensionsPlugIn"/>, so that new characters start without inventory extensions.
     /// Existing characters keep the extensions which they already have.
     /// </summary>

@@ -3578,11 +3578,20 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
             
         /// <summary>
-        ///   Looks up a localized string similar to Exchange {0} excellent items (drop level {1}+) for one of these with /exchange &lt;item&gt;:.
+        ///   Looks up a localized string similar to Exchange {0} excellent items for one of these with /exchange &lt;item&gt;. The items you give in need the drop level of the item&apos;s group:.
         /// </summary>
         public static string ItemExchangeUsage {
             get {
                 return ResourceManager.GetString("ItemExchangeUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drop level {0}: {1}.
+        /// </summary>
+        public static string ItemExchangeTierItems {
+            get {
+                return ResourceManager.GetString("ItemExchangeTierItems", resourceCulture);
             }
         }
         
@@ -3596,7 +3605,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You need {0} excellent items with drop level {1}+ in your inventory (not equipped), you have {2}..
+        ///   Looks up a localized string similar to You need {0} excellent items with drop level {1} in your inventory (not equipped), you have {2}..
         /// </summary>
         public static string ItemExchangeNotEnoughItems {
             get {
@@ -3605,7 +3614,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} would cost these items: {1}.
+        ///   Looks up a localized string similar to {0} costs {1} items: {2}.
         /// </summary>
         public static string ItemExchangePreview {
             get {

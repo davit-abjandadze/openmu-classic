@@ -1,7 +1,8 @@
 'use strict';
 
-// The item exchange page: the settings, the items you can get (filtered by class and kind) and the
-// items you can give in, all from the current configuration of the server.
+// The item exchange page: the settings, the items you can get (filtered by tier, class and kind) and the
+// items you can give in per tier, all from the current configuration of the server.
+// An item of a tier is exchanged only for excellent items of the drop levels of that tier.
 (() => {
   const Classes = window.OldMuClasses;
   const { russian, t, number } = window.OldMuLocale;
@@ -26,7 +27,10 @@
   ];
   const familyNames = { dw: 'DW', dk: 'DK', elf: 'Elf', mg: 'MG' };
 
+  let requiredItems = 3;
+  let tiers = [];
   let targets = [];
+  let tier = 'all';
   let family = 'all';
   let category = 'all';
 
@@ -40,9 +44,17 @@
     return node;
   }
 
+  // Low, middle and high when there are three tiers, otherwise numbered.
+  function tierName(index) {
+    const names = tiers.length === 3 ? ['Low items', 'Middle items', 'High items'] : null;
+    return names ? t(names[index]) : `${t('Tier')} ${index + 1}`;
+  }
+
+  const dropLevelText = (item) => `${t('drop level')} ${item.dropLevels.replace('-', '–')}`;
+
   function renderTargets() {
     const filter = categories.find(([key]) => key === category)[2];
-    const shown = targets.filter((t) => filter(t.group) && (family === 'all' || families(t).includes(family)));
+    const shown = targets.filter((t) => (tier === 'all' || t.tier === tier) && filter(t.group) && (family === 'all' || families(t).includes(family)));
     if (shown.length === 0) {
       grid.replaceChildren(el('p', 'empty', t('No item for this choice.')));
       return;
@@ -53,6 +65,9 @@
       const head = el('div', 'item-head');
       head.append(el('span', 'item-kind', t(groups[item.group] || 'Item')), el('span', 'item-size', `${item.width}×${item.height}`));
       card.append(head, el('h3', '', item.name));
+      const cost = el('div', 'item-cost');
+      cost.append(el('span', '', `${t('Give in')}: ${requiredItems} × Excellent`), el('b', '', dropLevelText(tiers[item.tier])));
+      card.append(cost);
 
       const badges = el('div', 'item-classes');
       for (const f of families(item)) badges.append(el('span', `badge badge-${f}`, familyNames[f]));
@@ -88,7 +103,19 @@
     }));
   }
 
-  function renderInputs(items) {
+  function renderInputs() {
+    const shown = tiers.map((entry, index) => ({ entry, index })).filter(({ index }) => tier === 'all' || index === tier);
+    inputs.replaceChildren(...shown.map(({ entry, index }) => {
+      const section = el('section', 'input-tier');
+      const heading = el('h3', '', `${tierName(index)} – ${dropLevelText(entry)}`);
+      const groupsOfTier = el('div', 'inputs-grid');
+      groupsOfTier.append(...renderInputGroups(entry.inputs));
+      section.append(heading, groupsOfTier);
+      return section;
+    }));
+  }
+
+  function renderInputGroups(items) {
     const byGroup = new Map();
     for (const item of items) {
       const name = groups[item.group];
@@ -96,7 +123,7 @@
       if (!byGroup.has(name)) byGroup.set(name, []);
       byGroup.get(name).push(item);
     }
-    inputs.replaceChildren(...[...byGroup].map(([name, list]) => {
+    return [...byGroup].map(([name, list]) => {
       const box = el('details', 'input-group');
       const summary = el('summary', '', t(name.endsWith('s') ? name : name + 's'));
       summary.append(el('span', 'count', list.length));
@@ -110,6 +137,24 @@
       }
       box.append(ul);
       return box;
+    });
+  }
+
+  function renderTierTabs() {
+    const container = document.querySelector('[data-tier-tabs]');
+    const entries = [['all', t('All'), ''], ...tiers.map((entry, index) => [index, tierName(index), dropLevelText(entry)])];
+    container.replaceChildren(...entries.map(([key, label, levels]) => {
+      const button = el('button', '', label);
+      if (levels) button.append(el('small', '', levels));
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(key === tier));
+      button.addEventListener('click', () => {
+        tier = key;
+        container.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        renderTargets();
+        renderInputs();
+      });
+      return button;
     }));
   }
 
@@ -141,9 +186,12 @@
         message.textContent = t('The item exchange is switched off at the moment.');
         message.hidden = false;
       }
-      targets = exchange.targets;
+      requiredItems = exchange.requiredItems;
+      tiers = exchange.tiers;
+      targets = tiers.flatMap((entry, index) => entry.targets.map((target) => ({ ...target, tier: index })));
+      renderTierTabs();
       renderTargets();
-      renderInputs(exchange.inputs);
+      renderInputs();
     } catch {
       grid.replaceChildren(el('p', 'empty', t('The list is not available right now.')));
     }

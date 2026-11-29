@@ -1289,16 +1289,19 @@ Inventory Extensions: {18}</value>
     <value>You received {0}. Hunting points left: {1}.</value>
   </data>
   <data name="ItemExchangeUsage" xml:space="preserve">
-    <value>Exchange {0} excellent items (drop level {1}+) for one of these with /exchange &lt;item&gt;:</value>
+    <value>Exchange {0} excellent items for one of these with /exchange &lt;item&gt;. The items you give in need the drop level of the item's group:</value>
+  </data>
+  <data name="ItemExchangeTierItems" xml:space="preserve">
+    <value>Drop level {0}: {1}</value>
   </data>
   <data name="ItemExchangeUnknownTarget" xml:space="preserve">
     <value>'{0}' can't be obtained by exchange. See /exchange.</value>
   </data>
   <data name="ItemExchangeNotEnoughItems" xml:space="preserve">
-    <value>You need {0} excellent items with drop level {1}+ in your inventory (not equipped), you have {2}.</value>
+    <value>You need {0} excellent items with drop level {1} in your inventory (not equipped), you have {2}.</value>
   </data>
   <data name="ItemExchangePreview" xml:space="preserve">
-    <value>{0} would cost these items: {1}</value>
+    <value>{0} costs {1} items: {2}</value>
   </data>
   <data name="ItemExchangeConfirmHint" xml:space="preserve">
     <value>To confirm, type /exchange {0} yes</value>

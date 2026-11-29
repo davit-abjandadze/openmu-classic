@@ -560,6 +560,45 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the update splits the item exchange of an existing classic database, which still has the configuration
+    /// with only the high items, into the three tiers, sets the required items to 3 and keeps the chances of the options.
+    /// </summary>
+    [Test]
+    public async Task UpdateSplitsItemExchangeIntoTiersAsync()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn).GUID);
+        plugIn.CustomConfiguration = """
+            { "RequiredItems": 2, "MinimumDropLevel": 44, "TwoOptionsChance": 30, "ThreeOptionsChance": 5, "LuckChance": 50, "MaximumOptionLevel": 3, "TargetItems": { "$id": "", "$values": [ "Dragon Armor" ] } }
+            """;
+
+        var update = new ClassicItemExchangeTiersUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+        Assert.That(configuration.RequiredItems, Is.EqualTo(3));
+        Assert.That(configuration.TwoOptionsChance, Is.EqualTo(30));
+        Assert.That(configuration.Tiers, Has.Count.EqualTo(3));
+        Assert.That(configuration.FindTier("Bronze Armor")?.Accepts(20), Is.True);
+        Assert.That(configuration.FindTier("Bronze Armor")?.Accepts(44), Is.False);
+        Assert.That(configuration.FindTier("Plate Armor")?.GetDropLevelText(), Is.EqualTo("26-43"));
+        Assert.That(configuration.FindTier("Dragon Armor")?.GetDropLevelText(), Is.EqualTo("44+"));
+    }
+
+    /// <summary>
+    /// Tests that every target item of the item exchange exists and is active in the classic data.
+    /// </summary>
+    [Test]
+    public void ItemExchangeTargetsAreActiveItems()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn).GUID);
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+        var activeNames = this._gameConfiguration.Items.Where(i => i.IsActive).Select(i => i.Name.ValueInNeutralLanguage).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missing = configuration.Tiers.SelectMany(t => t.TargetItems).Where(name => !activeNames.Contains(name)).ToList();
+        Assert.That(missing, Is.Empty);
+    }
+
+    /// <summary>
     /// Tests that at most 2 accounts can be logged in from one IP address.
     /// </summary>
     [Test]
