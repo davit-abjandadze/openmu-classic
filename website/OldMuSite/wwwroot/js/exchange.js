@@ -54,7 +54,7 @@
   function itemPicture(item) {
     const frame = el('div', 'item-picture');
     const img = el('img');
-    img.src = `/img/items/${item.group}-${item.number}.webp`;
+    img.src = `/img/items/${item.group}-${item.number}.webp?v=1`;
     img.alt = '';
     img.loading = 'lazy';
     img.decoding = 'async';
