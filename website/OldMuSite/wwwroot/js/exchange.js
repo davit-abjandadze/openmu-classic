@@ -50,7 +50,20 @@
     return names ? t(names[index]) : `${t('Tier')} ${index + 1}`;
   }
 
-  const dropLevelText = (item) => `${t('drop level')} ${item.dropLevels.replace('-', '–')}`;
+  // The picture of an item, named by its group and number; the frame stays empty when there is none.
+  function itemPicture(item) {
+    const frame = el('div', 'item-picture');
+    const img = el('img');
+    img.src = `/img/items/${item.group}-${item.number}.webp`;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('error', () => img.remove());
+    frame.append(img);
+    return frame;
+  }
+
+  const dropLevelText =(item) => `${t('drop level')} ${item.dropLevels.replace('-', '–')}`;
 
   function renderTargets() {
     const filter = categories.find(([key]) => key === category)[2];
@@ -64,7 +77,7 @@
       const card = el('article', 'item-card');
       const head = el('div', 'item-head');
       head.append(el('span', 'item-kind', t(groups[item.group] || 'Item')), el('span', 'item-size', `${item.width}×${item.height}`));
-      card.append(head, el('h3', '', item.name));
+      card.append(head, itemPicture(item), el('h3', '', item.name));
       const cost = el('div', 'item-cost');
       cost.append(el('span', '', `${t('Give in')}: ${requiredItems} × Excellent`), el('b', '', dropLevelText(tiers[item.tier])));
       card.append(cost);
