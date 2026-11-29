@@ -607,7 +607,10 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .xp-rule { margin: 0 0 22px; padding: 10px 14px; border-left: 3px solid var(--gold); background: rgba(227, 180, 90, 0.08); border-radius: 0 6px 6px 0; color: #cfcde0; font-size: 14.5px; }
 .xp-rule b { color: var(--gold-2); }
 .xp-text { min-width: 0; }
-.xp-visual { display: flex; align-items: center; justify-content: center; gap: 14px; min-width: 0; }
+.xp-visual { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; min-width: 0; }
+.xp-visual-note { flex-basis: 100%; margin: 4px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+.xp-visual-note b { color: var(--gold-2); }
+.xp-target small { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 4px; font: 700 11px var(--sans); color: #1a0d08; background: var(--gold); vertical-align: 2px; }
 .xp-inputs { display: grid; gap: 8px; }
 .xp-item { margin: 0; display: grid; justify-items: center; gap: 2px; padding: 6px 8px; border-radius: 10px; background: rgba(90, 169, 255, 0.07); border: 1px solid rgba(90, 169, 255, 0.25); }
 .xp-item img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)); }
