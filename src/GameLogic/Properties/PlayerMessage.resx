@@ -1078,6 +1078,9 @@ Inventory Extensions: {18}</value>
   <data name="CashShopInventoryExtended" xml:space="preserve">
     <value>Your inventory has been extended. Select your character again to use the new space.</value>
   </data>
+  <data name="InventoryAlreadyFullyExtended" xml:space="preserve">
+    <value>Your inventory is already fully extended.</value>
+  </data>
   <data name="CashShopCharacterClassUnlocked" xml:space="preserve">
     <value>You can now create a character of the class {0}.</value>
   </data>

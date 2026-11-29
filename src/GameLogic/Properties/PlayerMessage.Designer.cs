@@ -205,6 +205,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Your inventory is already fully extended..
+        /// </summary>
+        public static string InventoryAlreadyFullyExtended {
+            get {
+                return ResourceManager.GetString("InventoryAlreadyFullyExtended", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your vault has been extended..
         /// </summary>
         public static string CashShopVaultExtended {

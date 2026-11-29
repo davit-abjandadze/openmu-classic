@@ -127,7 +127,7 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that no content newer than Season 1 is active, except the bosses which the classic server spawns additionally
-    /// and the suppliers of the Castle Siege.
+    /// the suppliers of the Castle Siege and the Magic Backpack, which the medal merchant sells.
     /// </summary>
     [Test]
     public void NoNewerContentIsActive()
@@ -136,7 +136,7 @@ internal class ClassicDataInitializationTest
         Assert.That(this._gameConfiguration.Maps.Where(m => m.IsActive && m.IntroducedIn > target), Is.Empty);
         var addedMonsters = ClassicBosses.Bosses.Where(b => b.Spawn is not null).Select(b => b.MonsterNumber).Concat(ClassicCastleSiege.SupplierNumbers).ToHashSet();
         Assert.That(this._gameConfiguration.Monsters.Where(m => m.IsActive && m.IntroducedIn > target && !addedMonsters.Contains(m.Number)), Is.Empty);
-        Assert.That(this._gameConfiguration.Items.Where(m => m.IsActive && m.IntroducedIn > target), Is.Empty);
+        Assert.That(this._gameConfiguration.Items.Where(m => m.IsActive && m.IntroducedIn > target && !(m.Group == 14 && m.Number == 162)), Is.Empty);
         Assert.That(this._gameConfiguration.MiniGameDefinitions.Where(m => m.IsActive && m.IntroducedIn > target), Is.Empty);
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 0).IsActive, Is.True, "Lorencia");
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 10).IsActive, Is.True, "Icarus");
@@ -473,32 +473,30 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that all inventory extensions are unlocked from the start.
+    /// Tests that the inventory extensions are locked at the start, so that they're unlocked by the Magic Backpack.
     /// </summary>
     [Test]
-    public void StartingInventoryExtensionsAreActive()
+    public void StartingInventoryExtensionsAreInactive()
     {
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.StartingInventoryExtensionsPlugIn).GUID);
-        Assert.That(plugIn.IsActive, Is.True);
-        Assert.That(plugIn.CustomConfiguration?.Replace(" ", string.Empty), Does.Contain("\"Extensions\":4"));
+        Assert.That(plugIn.IsActive, Is.False);
     }
 
     /// <summary>
-    /// Tests that the update activates the starting inventory extensions on an existing classic database
-    /// which doesn't have the plugin configuration yet, and that applying it again doesn't add a second one.
+    /// Tests that the update deactivates the starting inventory extensions on an existing classic database
+    /// in which version 1 activated them, also when it's applied twice.
     /// </summary>
     [Test]
-    public async Task UpdateActivatesStartingInventoryExtensionsAsync()
+    public async Task UpdateDeactivatesStartingInventoryExtensionsAsync()
     {
         var typeId = typeof(MUnique.OpenMU.GameLogic.PlugIns.StartingInventoryExtensionsPlugIn).GUID;
-        this._gameConfiguration.PlugInConfigurations.Remove(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId));
+        this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId).IsActive = true;
 
         var update = new ClassicStartingInventoryExtensionsUpdatePlugIn();
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
-        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
-        Assert.That(plugIn.IsActive, Is.True);
+        Assert.That(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId).IsActive, Is.False);
     }
 
     /// <summary>
@@ -1513,7 +1511,7 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that Thompson the Merchant stands on a walkable safezone tile next to the fountain of Lorencia,
-    /// sells only the Box of Kundun +3 and +4, and that the medal merchant plugin is active with their prices.
+    /// sells only the Box of Kundun +3 and +4 and the active Magic Backpack, and that the medal merchant plugin is active with their prices.
     /// </summary>
     [Test]
     public void MedalMerchantSellsBoxesOfKundun()
@@ -1531,14 +1529,16 @@ internal class ClassicDataInitializationTest
         Assert.That(this._gameConfiguration.Maps.SelectMany(m => m.MonsterSpawns).Count(s => s.MonsterDefinition == merchant), Is.EqualTo(1));
 
         var box = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
-        Assert.That(merchant.MerchantStore!.Items.All(i => i.Definition == box), Is.True);
-        Assert.That(merchant.MerchantStore.Items.Select(i => (int)i.Level).Order(), Is.EqualTo(new[] { 10, 11 }));
+        var backpack = this._gameConfiguration.Items.Single(i => i.Group == 14 && i.Number == 162);
+        Assert.That(backpack.IsActive, Is.True);
+        Assert.That(merchant.MerchantStore!.Items.Where(i => i.Definition == box).Select(i => (int)i.Level).Order(), Is.EqualTo(new[] { 10, 11 }));
+        Assert.That(merchant.MerchantStore.Items.Where(i => i.Definition != box).Select(i => i.Definition), Is.EqualTo(new[] { backpack }));
 
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MedalMerchantPlugIn).GUID);
         var configuration = plugIn.GetConfiguration<MedalMerchantConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         Assert.That(plugIn.IsActive, Is.True);
         Assert.That(configuration!.MerchantNumber, Is.EqualTo(merchant.Number));
-        Assert.That(merchant.MerchantStore.Items.Select(i => configuration.GetPrice(i)?.SilverMedals).Order(), Is.EqualTo(new int?[] { 5, 10 }));
+        Assert.That(merchant.MerchantStore.Items.Select(i => configuration.GetPrice(i)?.SilverMedals).Order(), Is.EqualTo(new int?[] { 5, 10, 50 }));
     }
 
     /// <summary>
@@ -1556,6 +1556,9 @@ internal class ClassicDataInitializationTest
         potion.ItemSlot = 100;
         merchant.MerchantStore!.Items.Add(potion);
         merchant.IsActive = false;
+        var backpack = this._gameConfiguration.Items.Single(i => i.Group == 14 && i.Number == 162);
+        merchant.MerchantStore.Items.Remove(merchant.MerchantStore.Items.Single(i => i.Definition == backpack));
+        backpack.IsActive = false;
 
         var update = new ClassicMedalMerchantUpdatePlugIn();
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
@@ -1563,7 +1566,9 @@ internal class ClassicDataInitializationTest
 
         Assert.That(merchant.IsActive, Is.True);
         Assert.That(lorencia.MonsterSpawns.Count(s => s.MonsterDefinition == merchant), Is.EqualTo(1));
-        Assert.That(merchant.MerchantStore.Items.Select(i => (int)i.Level).Order(), Is.EqualTo(new[] { 10, 11 }));
+        Assert.That(merchant.MerchantStore.Items.Where(i => i.Definition != backpack).Select(i => (int)i.Level).Order(), Is.EqualTo(new[] { 10, 11 }));
+        Assert.That(merchant.MerchantStore.Items.Count(i => i.Definition == backpack), Is.EqualTo(1));
+        Assert.That(backpack.IsActive, Is.True);
         Assert.That(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MedalMerchantPlugIn).GUID).IsActive, Is.True);
     }
 

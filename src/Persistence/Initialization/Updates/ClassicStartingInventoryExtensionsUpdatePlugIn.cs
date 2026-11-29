@@ -10,11 +10,13 @@ using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Activates the <see cref="GameLogic.PlugIns.StartingInventoryExtensionsPlugIn"/> on an existing classic (Season 1 content) database,
-/// so that every character has all inventory extensions unlocked from the start.
+/// Configures the <see cref="GameLogic.PlugIns.StartingInventoryExtensionsPlugIn"/> on an existing classic (Season 1 content) database.
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
+/// Version 1 activated it, so that every character had all inventory extensions unlocked from the start.
+/// Version 2 deactivates it again: new characters start without inventory extensions and unlock them with the Magic Backpack,
+/// which Thompson the Merchant sells for silver medals. Existing characters keep the extensions which they already have.
 /// </remarks>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicStartingInventoryExtensionsUpdatePlugIn_Name), Description = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicStartingInventoryExtensionsUpdatePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources))]
@@ -24,12 +26,12 @@ public class ClassicStartingInventoryExtensionsUpdatePlugIn : UpdatePlugInBase
     /// <summary>
     /// The plug in name.
     /// </summary>
-    internal const string PlugInName = "Classic: all inventory extensions from the start";
+    internal const string PlugInName = "Classic: inventory extensions by Magic Backpack";
 
     /// <summary>
     /// The plug in description.
     /// </summary>
-    internal const string PlugInDescription = "Activates the plugin which unlocks all four inventory extensions for every character, for new characters and for existing ones when they enter the game. Only applies to the classic (Season 1 content) data.";
+    internal const string PlugInDescription = "Deactivates the plugin which unlocks all four inventory extensions for every character, so that new characters start without them and unlock one per Magic Backpack. Existing characters keep their extensions. Only applies to the classic (Season 1 content) data.";
 
     /// <inheritdoc />
     public override string Name => PlugInName;
@@ -44,14 +46,20 @@ public class ClassicStartingInventoryExtensionsUpdatePlugIn : UpdatePlugInBase
     public override bool IsMandatory => true;
 
     /// <inheritdoc />
+    public override int Version => 2;
+
+    /// <inheritdoc />
     public override DateTime CreatedAt => new(2026, 11, 19, 22, 00, 0, DateTimeKind.Utc);
+
+    /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 11, 29, 12, 00, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
     {
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
         {
-            ClassicPlugInDefaults.ActivateStartingInventoryExtensions(gameConfiguration, context, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+            ClassicPlugInDefaults.DeactivateStartingInventoryExtensions(gameConfiguration);
         }
 
         return ValueTask.CompletedTask;

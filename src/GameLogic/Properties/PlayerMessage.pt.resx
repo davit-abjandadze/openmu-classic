@@ -1036,6 +1036,9 @@ Extensões de inventário: {18}</value>
   <data name="CashShopInventoryExtended" xml:space="preserve">
     <value>Seu inventário foi expandido. Selecione seu personagem novamente para usar o novo espaço.</value>
   </data>
+  <data name="InventoryAlreadyFullyExtended" xml:space="preserve">
+    <value>Seu inventário já está totalmente expandido.</value>
+  </data>
   <data name="CashShopCharacterClassUnlocked" xml:space="preserve">
     <value>Agora você pode criar um personagem da classe {0}.</value>
   </data>

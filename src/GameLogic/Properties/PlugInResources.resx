@@ -1899,6 +1899,12 @@
   <data name="SantaVillageInvitationConsumeHandlerPlugIn_Description" xml:space="preserve">
     <value>Plugin which handles the invitation to the santa village, which warps the player to the santa village.</value>
   </data>
+  <data name="MagicBackpackConsumeHandlerPlugIn_Name" xml:space="preserve">
+    <value>Magic Backpack Consume Handler</value>
+  </data>
+  <data name="MagicBackpackConsumeHandlerPlugIn_Description" xml:space="preserve">
+    <value>Unlocks one more inventory extension when a player uses a Magic Backpack, up to the maximum which the client supports. The new space can be used after selecting the character again.</value>
+  </data>
   <data name="SantaVillageInvitationConsumeHandlerConfiguration_MapNumber_Name" xml:space="preserve">
     <value>Map number</value>
   </data>

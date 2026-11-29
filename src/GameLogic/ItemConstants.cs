@@ -90,6 +90,11 @@ public class ItemConstants
     public static ItemIdentifier InvitationToSantaVillage => new(66, 13);
 
     /// <summary>
+    /// Gets the identifier for the Magic Backpack, which unlocks an inventory extension when it's used.
+    /// </summary>
+    public static ItemIdentifier MagicBackpack => new(162, 14);
+
+    /// <summary>
     /// Gets the identifier for the Gladiator's Honor, which increases the experience in Vulcanus.
     /// </summary>
     public static ItemIdentifier GladiatorsHonor => new(95, 13);

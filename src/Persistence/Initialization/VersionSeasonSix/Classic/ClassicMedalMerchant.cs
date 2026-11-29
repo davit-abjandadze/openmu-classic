@@ -10,7 +10,7 @@ using MUnique.OpenMU.GameLogic.MiniGames.Medals;
 
 /// <summary>
 /// Adds the medal merchant to the classic server: Thompson the Merchant stands next to the fountain of Lorencia
-/// and sells the Box of Kundun +3 and +4 for silver medals, see <see cref="MedalMerchantPlugIn"/>.
+/// and sells the Box of Kundun +3 and +4 and the Magic Backpack for silver medals, see <see cref="MedalMerchantPlugIn"/>.
 /// </summary>
 /// <remarks>
 /// Thompson the Merchant is an NPC of the original game which the Season 6 data defines, but doesn't place on any map.
@@ -81,8 +81,15 @@ public static class ClassicMedalMerchant
 
         foreach (var price in prices)
         {
-            if (gameConfiguration.Items.FirstOrDefault(i => i.Group == price.ItemGroup && i.Number == price.ItemNumber) is not { } definition
-                || store.Items.Any(i => i.Definition == definition && i.Level == price.ItemLevel)
+            if (gameConfiguration.Items.FirstOrDefault(i => i.Group == price.ItemGroup && i.Number == price.ItemNumber) is not { } definition)
+            {
+                continue;
+            }
+
+            // The sold items can't be bought when they're inactive. The Magic Backpack belongs to a later season,
+            // so the content restriction deactivates it.
+            definition.IsActive = true;
+            if (store.Items.Any(i => i.Definition == definition && i.Level == price.ItemLevel)
                 || ClassicMerchantStores.FindFreeSlot(store.Items, definition) is not { } slot)
             {
                 continue;

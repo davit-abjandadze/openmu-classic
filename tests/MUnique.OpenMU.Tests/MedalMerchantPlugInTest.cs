@@ -42,12 +42,16 @@ public class MedalMerchantPlugInTest
     private MedalMerchantPlugIn _plugIn = null!;
 
     /// <summary>
-    /// Tests that the merchant sells only the Box of Kundun +4 for 10 and the +3 for 5 silver medals, and not the held back +5.
+    /// Tests that the merchant sells only the Box of Kundun +4 for 10 and the +3 for 5 silver medals, and not the held back +5,
+    /// and the Magic Backpack for 50 silver medals.
     /// </summary>
     [Test]
     public void DefaultPricesOfBoxesOfKundun()
     {
-        var prices = MedalMerchantConfiguration.CreateDefault().Prices;
+        var allPrices = MedalMerchantConfiguration.CreateDefault().Prices;
+        var backpack = allPrices.Single(p => p.ItemGroup == ItemConstants.MagicBackpack.Group && p.ItemNumber == ItemConstants.MagicBackpack.Number);
+        Assert.That(backpack.SilverMedals, Is.EqualTo(50));
+        var prices = allPrices.Where(p => p != backpack).ToList();
 
         Assert.That(prices.Select(p => (int)p.ItemLevel), Is.EqualTo(new[] { 11, 10 }));
         Assert.That(prices.Select(p => p.SilverMedals), Is.EqualTo(new[] { 10, 5 }));

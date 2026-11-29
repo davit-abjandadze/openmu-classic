@@ -6911,6 +6911,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Magic Backpack Consume Handler.
+        /// </summary>
+        public static string MagicBackpackConsumeHandlerPlugIn_Name {
+            get {
+                return ResourceManager.GetString("MagicBackpackConsumeHandlerPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unlocks one more inventory extension when a player uses a Magic Backpack, up to the maximum which the client supports. The new space can be used after selecting the character again..
+        /// </summary>
+        public static string MagicBackpackConsumeHandlerPlugIn_Description {
+            get {
+                return ResourceManager.GetString("MagicBackpackConsumeHandlerPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Updates the state of the self defense system..
         /// </summary>
         public static string SelfDefensePlugIn_Description {

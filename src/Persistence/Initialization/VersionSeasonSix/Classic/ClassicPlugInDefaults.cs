@@ -150,10 +150,10 @@ public static class ClassicPlugInDefaults
             cashShop.IsActive = false;
         }
 
+        // The inventory extensions are locked at the start; each Magic Backpack, which Thompson sells for silver medals, unlocks one.
         if (Find<StartingInventoryExtensionsPlugIn>(gameConfiguration) is { } inventoryExtensions)
         {
-            inventoryExtensions.IsActive = true;
-            inventoryExtensions.SetConfiguration(new StartingInventoryExtensionsConfiguration(), referenceHandler);
+            inventoryExtensions.IsActive = false;
         }
 
         if (Find<ItemLevelLimitPlugIn>(gameConfiguration) is { } itemLevelLimit)
@@ -427,25 +427,16 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
-    /// Activates the <see cref="StartingInventoryExtensionsPlugIn"/> with all inventory extensions,
-    /// and creates its plugin configuration if it doesn't exist yet.
+    /// Deactivates the <see cref="StartingInventoryExtensionsPlugIn"/>, so that new characters start without inventory extensions.
+    /// Existing characters keep the extensions which they already have.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
-    /// <param name="context">The context which creates the plugin configuration.</param>
-    /// <param name="referenceHandler">The reference handler.</param>
-    public static void ActivateStartingInventoryExtensions(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    public static void DeactivateStartingInventoryExtensions(GameConfiguration gameConfiguration)
     {
-        if (Find<StartingInventoryExtensionsPlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        if (Find<StartingInventoryExtensionsPlugIn>(gameConfiguration) is { } plugInConfiguration)
         {
-            var typeId = typeof(StartingInventoryExtensionsPlugIn).GUID;
-            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
-            plugInConfiguration.SetGuid(typeId);
-            plugInConfiguration.TypeId = typeId;
-            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+            plugInConfiguration.IsActive = false;
         }
-
-        plugInConfiguration.IsActive = true;
-        plugInConfiguration.SetConfiguration(new StartingInventoryExtensionsConfiguration(), referenceHandler);
     }
 
     /// <summary>
