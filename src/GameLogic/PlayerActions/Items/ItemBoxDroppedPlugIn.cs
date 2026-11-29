@@ -55,6 +55,11 @@ public sealed class ItemBoxDroppedPlugIn : IItemDropPlugIn
         {
             await this.ShowDropEffectAsync(player, dropEffect).ConfigureAwait(false);
         }
+
+        if (player.GameContext.PlugInManager.GetPlugInPoint<IItemBoxOpenedPlugIn>() is { } plugInPoint)
+        {
+            await plugInPoint.ItemBoxOpenedAsync(player, item, generatedItem).ConfigureAwait(false);
+        }
     }
 
     private async ValueTask ShowDropEffectAsync(Player player, ItemDropEffect dropEffect)

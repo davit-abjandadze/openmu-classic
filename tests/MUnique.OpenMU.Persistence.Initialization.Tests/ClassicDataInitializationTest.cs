@@ -529,6 +529,37 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the boss and box announcements are active, with the Box of Kundun +4 and +5.
+    /// </summary>
+    [Test]
+    public void BossAndBoxAnnouncementsAreActive()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.BossAndBoxAnnouncementsPlugIn).GUID);
+        Assert.That(plugIn.IsActive, Is.True);
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossAndBoxAnnouncementsConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+        Assert.That(configuration?.Boxes.Select(b => b.ItemLevel), Is.EquivalentTo(new byte[] { 11, 12 }));
+        Assert.That(configuration?.BossMonsterNumbers, Does.Contain((short)77));
+    }
+
+    /// <summary>
+    /// Tests that the update activates the boss and box announcements on an existing classic database
+    /// which doesn't have the plugin configuration yet, and that applying it again doesn't add a second one.
+    /// </summary>
+    [Test]
+    public async Task UpdateActivatesBossAndBoxAnnouncementsAsync()
+    {
+        var typeId = typeof(MUnique.OpenMU.GameLogic.PlugIns.BossAndBoxAnnouncementsPlugIn).GUID;
+        this._gameConfiguration.PlugInConfigurations.Remove(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId));
+
+        var update = new ClassicBossAndBoxAnnouncementsUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
+        Assert.That(plugIn.IsActive, Is.True);
+    }
+
+    /// <summary>
     /// Tests that at most 2 accounts can be logged in from one IP address.
     /// </summary>
     [Test]

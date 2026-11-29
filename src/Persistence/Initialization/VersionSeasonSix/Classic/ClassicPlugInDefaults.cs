@@ -162,6 +162,12 @@ public static class ClassicPlugInDefaults
             itemLevelLimit.SetConfiguration(new ItemLevelLimitConfiguration(), referenceHandler);
         }
 
+        if (Find<BossAndBoxAnnouncementsPlugIn>(gameConfiguration) is { } announcements)
+        {
+            announcements.IsActive = true;
+            announcements.SetConfiguration(new BossAndBoxAnnouncementsConfiguration(), referenceHandler);
+        }
+
         if (Find<MedalMerchantPlugIn>(gameConfiguration) is { } medalMerchant)
         {
             medalMerchant.IsActive = true;
@@ -424,6 +430,28 @@ public static class ClassicPlugInDefaults
 
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(new ItemLevelLimitConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="BossAndBoxAnnouncementsPlugIn"/> with its default bosses and boxes (Box of Kundun +4 and +5),
+    /// and creates its plugin configuration if it doesn't exist yet.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivateBossAndBoxAnnouncements(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<BossAndBoxAnnouncementsPlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(BossAndBoxAnnouncementsPlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(new BossAndBoxAnnouncementsConfiguration(), referenceHandler);
     }
 
     /// <summary>

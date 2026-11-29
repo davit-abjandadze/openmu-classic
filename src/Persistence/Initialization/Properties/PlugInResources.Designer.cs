@@ -1187,6 +1187,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicItemLevelLimitUpdatePlugIn_Description text.</summary>
         public static string ClassicItemLevelLimitUpdatePlugIn_Description => ResourceManager.GetString("ClassicItemLevelLimitUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicBossAndBoxAnnouncementsUpdatePlugIn_Name text.</summary>
+        public static string ClassicBossAndBoxAnnouncementsUpdatePlugIn_Name => ResourceManager.GetString("ClassicBossAndBoxAnnouncementsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicBossAndBoxAnnouncementsUpdatePlugIn_Description text.</summary>
+        public static string ClassicBossAndBoxAnnouncementsUpdatePlugIn_Description => ResourceManager.GetString("ClassicBossAndBoxAnnouncementsUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicMaximumAccountsPerIpUpdatePlugIn_Name text.</summary>
         public static string ClassicMaximumAccountsPerIpUpdatePlugIn_Name => ResourceManager.GetString("ClassicMaximumAccountsPerIpUpdatePlugIn_Name", resourceCulture)!;
 
