@@ -12,13 +12,13 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// The chat command which exchanges a number of excellent items for a chosen item:
 /// "/exchange dragon armor" shows which items would be exchanged, "/exchange dragon armor yes" exchanges them.
-/// The items are grouped in tiers by drop level: an item of a tier is exchanged only for excellent items of the drop levels of that tier.
+/// The items are grouped in tiers by drop level: an item of a tier is exchanged for excellent items of the drop levels of that tier or higher, never lower.
 /// The new item is +0 with one excellent option (with a chance of two or three), a chance of luck and a random additional option.
 /// Equipped items are never exchanged.
 /// </summary>
 [Guid("9A2D6E15-3C4B-4F7A-8D61-5B0E2C9F7A01")]
 [PlugIn]
-[Display(Name = "Chat command: /exchange", Description = "Exchanges excellent items of the same drop level tier for a chosen set piece or weapon: '/exchange dragon armor' shows the items, '/exchange dragon armor yes' exchanges them.")]
+[Display(Name = "Chat command: /exchange", Description = "Exchanges excellent items of the drop level tier of a chosen set piece or weapon, or higher, for it: '/exchange dragon armor' shows the items, '/exchange dragon armor yes' exchanges them.")]
 [ChatCommandHelp(Command)]
 public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomConfiguration<ItemExchangeConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
 {
@@ -38,7 +38,7 @@ public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomC
     public object CreateDefaultConfig() => new ItemExchangeConfiguration();
 
     /// <summary>
-    /// Selects the items of the inventory which would be exchanged: not equipped excellent items of the drop levels of the tier, the cheapest first.
+    /// Selects the items of the inventory which would be exchanged: not equipped excellent items of the drop levels of the tier or higher, the cheapest first.
     /// </summary>
     /// <param name="player">The player.</param>
     /// <param name="configuration">The configuration.</param>

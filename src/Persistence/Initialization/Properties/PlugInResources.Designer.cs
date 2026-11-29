@@ -1193,6 +1193,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicBossAndBoxAnnouncementsUpdatePlugIn_Description text.</summary>
         public static string ClassicBossAndBoxAnnouncementsUpdatePlugIn_Description => ResourceManager.GetString("ClassicBossAndBoxAnnouncementsUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicItemExchangeHigherItemsUpdatePlugIn_Name text.</summary>
+        public static string ClassicItemExchangeHigherItemsUpdatePlugIn_Name => ResourceManager.GetString("ClassicItemExchangeHigherItemsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicItemExchangeHigherItemsUpdatePlugIn_Description text.</summary>
+        public static string ClassicItemExchangeHigherItemsUpdatePlugIn_Description => ResourceManager.GetString("ClassicItemExchangeHigherItemsUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicItemExchangeTiersUpdatePlugIn_Name text.</summary>
         public static string ClassicItemExchangeTiersUpdatePlugIn_Name => ResourceManager.GetString("ClassicItemExchangeTiersUpdatePlugIn_Name", resourceCulture)!;
 

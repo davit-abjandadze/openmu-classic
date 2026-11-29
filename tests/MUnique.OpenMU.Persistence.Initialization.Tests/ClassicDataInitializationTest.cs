@@ -580,9 +580,34 @@ internal class ClassicDataInitializationTest
         Assert.That(configuration.TwoOptionsChance, Is.EqualTo(30));
         Assert.That(configuration.Tiers, Has.Count.EqualTo(3));
         Assert.That(configuration.FindTier("Bronze Armor")?.Accepts(20), Is.True);
-        Assert.That(configuration.FindTier("Bronze Armor")?.Accepts(44), Is.False);
-        Assert.That(configuration.FindTier("Plate Armor")?.GetDropLevelText(), Is.EqualTo("26-43"));
+        Assert.That(configuration.FindTier("Bronze Armor")?.Accepts(44), Is.True);
+        Assert.That(configuration.FindTier("Plate Armor")?.GetDropLevelText(), Is.EqualTo("26+"));
         Assert.That(configuration.FindTier("Dragon Armor")?.GetDropLevelText(), Is.EqualTo("44+"));
+    }
+
+    /// <summary>
+    /// Tests that the update of an existing classic database, which has the closed tiers (e.g. 0-25 and 26-43),
+    /// lets higher excellent items be given in for lower items, adds the Leather, Pad and Vine sets and keeps the chances of the options.
+    /// </summary>
+    [Test]
+    public async Task UpdateLetsHigherItemsGiveLowerItemsAsync()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn).GUID);
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var closed = new MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration { TwoOptionsChance = 30 };
+        closed.Tiers.ElementAt(0).MaximumDropLevel = 25;
+        closed.Tiers.ElementAt(0).TargetItems.Remove("Pad Armor");
+        closed.Tiers.ElementAt(1).MaximumDropLevel = 43;
+        plugIn.SetConfiguration(closed, referenceHandler);
+
+        await new ClassicItemExchangeHigherItemsUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(referenceHandler)!;
+        Assert.That(configuration.TwoOptionsChance, Is.EqualTo(30));
+        Assert.That(configuration.FindTier("Pad Armor")?.Accepts(60), Is.True);
+        Assert.That(configuration.FindTier("Plate Armor")?.Accepts(60), Is.True);
+        Assert.That(configuration.FindTier("Plate Armor")?.Accepts(25), Is.False);
+        Assert.That(configuration.FindTier("Dragon Armor")?.Accepts(43), Is.False);
     }
 
     /// <summary>

@@ -58,7 +58,8 @@ public class ItemExchangeConfiguration
         => this.Tiers.FirstOrDefault(tier => tier.TargetItems.Any(name => string.Equals(name, itemName, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
-    /// Creates the default tiers: low (drop level up to 25), middle (26 to 43) and high (44 and more).
+    /// Creates the default tiers: low (drop level 0 and more), middle (26 and more) and high (44 and more).
+    /// A higher excellent item can be given in for a lower item, but not the other way round.
     /// </summary>
     /// <returns>The default tiers.</returns>
     public static List<ItemExchangeTier> CreateDefaultTiers() =>
@@ -66,9 +67,12 @@ public class ItemExchangeConfiguration
         new()
         {
             MinimumDropLevel = 0,
-            MaximumDropLevel = 25,
+            MaximumDropLevel = 0,
             TargetItems =
             [
+                "Leather Helm", "Leather Armor", "Leather Pants", "Leather Gloves", "Leather Boots",
+                "Pad Helm", "Pad Armor", "Pad Pants", "Pad Gloves", "Pad Boots",
+                "Vine Helm", "Vine Armor", "Vine Pants", "Vine Gloves", "Vine Boots",
                 "Bronze Helm", "Bronze Armor", "Bronze Pants", "Bronze Gloves", "Bronze Boots",
                 "Silk Helm", "Silk Armor", "Silk Pants", "Silk Gloves", "Silk Boots",
                 "Bone Helm", "Bone Armor", "Bone Pants", "Bone Gloves", "Bone Boots",
@@ -84,7 +88,7 @@ public class ItemExchangeConfiguration
         new()
         {
             MinimumDropLevel = 26,
-            MaximumDropLevel = 43,
+            MaximumDropLevel = 0,
             TargetItems =
             [
                 "Wind Helm", "Wind Armor", "Wind Pants", "Wind Gloves", "Wind Boots",

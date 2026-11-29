@@ -201,6 +201,8 @@
       }
       requiredItems = exchange.requiredItems;
       tiers = exchange.tiers;
+      // The high items are shown first.
+      tier = tiers.length > 0 ? tiers.length - 1 : 'all';
       targets = tiers.flatMap((entry, index) => entry.targets.map((target) => ({ ...target, tier: index })));
       renderTierTabs();
       renderTargets();

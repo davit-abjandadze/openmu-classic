@@ -77,10 +77,10 @@ public class ClassicFeaturesTest
     }
 
     /// <summary>
-    /// Tests that an item of a lower tier is exchanged only for excellent items of the drop levels of that tier, never for higher ones.
+    /// Tests that an item of a tier is exchanged for excellent items of its own or higher drop levels, the cheapest first, but never for lower ones.
     /// </summary>
     [Test]
-    public async Task ItemExchangeLowTierTakesOnlyItemsOfItsDropLevelsAsync()
+    public async Task ItemExchangeTierTakesItemsOfItsOrHigherDropLevelsAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var configuration = new ItemExchangeConfiguration();
@@ -88,12 +88,13 @@ public class ClassicFeaturesTest
         var first = await AddItemAsync(player, dropLevel: 28, excellent: true, slot: 20).ConfigureAwait(false);
         var second = await AddItemAsync(player, dropLevel: 43, excellent: true, slot: 22).ConfigureAwait(false);
         await AddItemAsync(player, dropLevel: 20, excellent: true, slot: 24).ConfigureAwait(false);
-        await AddItemAsync(player, dropLevel: 44, excellent: true, slot: 26).ConfigureAwait(false);
+        var higher = await AddItemAsync(player, dropLevel: 44, excellent: true, slot: 26).ConfigureAwait(false);
+        await AddItemAsync(player, dropLevel: 70, excellent: true, slot: 28).ConfigureAwait(false);
 
         var selected = ItemExchangeChatCommandPlugIn.SelectItems(player, configuration, middleTier);
 
-        Assert.That(selected, Is.EquivalentTo(new[] { first, second }), "only two items of drop level 26 to 43, which isn't enough");
-        Assert.That(selected.Count, Is.LessThan(configuration.RequiredItems));
+        Assert.That(selected, Is.EquivalentTo(new[] { first, second, higher }), "the three cheapest items of drop level 26 and more");
+        Assert.That(configuration.FindTier("Dragon Armor")!.Accepts(43), Is.False, "a lower item never gives a higher one");
     }
 
     /// <summary>
