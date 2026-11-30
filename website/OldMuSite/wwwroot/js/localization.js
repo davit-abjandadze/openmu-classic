@@ -155,7 +155,8 @@ window.OldMuLocale = (() => {
     'Magic Backpack': 'Магический рюкзак',
     '+{rows} inventory rows for this character': '+{rows} рядов инвентаря для этого персонажа',
     'Payment received. The Magic Backpack is being given…': 'Оплата получена. Магический рюкзак выдаётся…',
-    'Done! The inventory of {character} is larger now.': 'Готово! Инвентарь персонажа {character} стал больше.',
+    "Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.":
+      'Готово! Инвентарь персонажа {character} стал больше: это не предмет, новые ряды уже открыты. В игре нажмите K (или кнопку расширения инвентаря), чтобы их увидеть; если вы были в игре, сначала выберите персонажа заново.',
     'This character already has the largest inventory.': 'У этого персонажа уже самый большой инвентарь.',
     "This character can't take that many Magic Backpacks anymore.": 'Этот персонаж не может получить столько Магических рюкзаков.',
   };

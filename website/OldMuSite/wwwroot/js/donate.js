@@ -179,7 +179,7 @@
         : t('Payment received. The VIP status is being given…'), true));
       poll = order.waitingForLogout ? 4000 : 10000;
     } else if (order.status === 'delivered' && order.backpacks) {
-      parts.push(statusLine('done', `✓ ${t('Done! The inventory of {character} is larger now.').replace('{character}', order.character)} ${t('Thank you for your support!')}`));
+      parts.push(statusLine('done', `✓ ${t("Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.").replace('{character}', order.character)} ${t('Thank you for your support!')}`));
     } else if (order.status === 'delivered') {
       const until = order.vipUntilUtc ? ' ' + t('until {date}').replace('{date}', date(order.vipUntilUtc)) : '';
       parts.push(statusLine('done', `✓ ${t('Done! The account of {character} is VIP').replace('{character}', order.character)}${until}. ${t('Thank you for your support!')}`));
