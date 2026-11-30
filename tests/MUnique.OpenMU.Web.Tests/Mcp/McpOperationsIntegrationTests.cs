@@ -10,10 +10,13 @@ using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Moq;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
+using MUnique.OpenMU.Persistence.InMemory;
 using MUnique.OpenMU.Web.AdminPanel.Auth;
 using MUnique.OpenMU.Web.AdminPanel.Mcp;
 using MUnique.OpenMU.Web.AdminPanel.Operations;
@@ -166,6 +169,45 @@ public sealed class McpOperationsIntegrationTests
         var account = await context.GetAccountByLoginNameAsync("newbie").ConfigureAwait(false);
         Assert.That(BCrypt.Net.BCrypt.Verify(reset, account!.PasswordHash), Is.True);
         Assert.That(entries.Items.Any(e => e.Operation == "accounts_set_state" && e.Outcome == "Failed"), Is.True);
+    }
+
+    /// <summary>Granting VIP twice extends one grant instead of adding a second one, revoking ends it, and online accounts are refused.</summary>
+    [Test]
+    public async Task VipGrantsExtendAndRevokeAsync()
+    {
+        var source = this._host.App.Services.GetRequiredService<IDataSource<GameConfiguration>>();
+        var config = await source.GetOwnerAsync().ConfigureAwait(false);
+        using (var configContext = new InMemoryPersistenceContextProvider().CreateNewContext())
+        {
+            var vip = configContext.CreateNew<AttributeDefinition>();
+            vip.Id = Stats.IsVip.Id;
+            vip.Designation = Stats.IsVip.Designation;
+            config.Attributes.Add(vip);
+        }
+
+        await using var client = await this._host.ConnectAsync("omu_operations-operator-test").ConfigureAwait(false);
+        await client.CallToolAsync("accounts_create", new Dictionary<string, object?> { ["loginName"] = "newbie", ["password"] = "private-pass" }).ConfigureAwait(false);
+        var before = DateTime.UtcNow;
+        Assert.That((await client.CallToolAsync("accounts_grant_vip", new Dictionary<string, object?> { ["loginName"] = "newbie", ["days"] = 30, ["reason"] = "Bought VIP" }).ConfigureAwait(false)).IsError, Is.Not.True);
+        Assert.That((await client.CallToolAsync("accounts_grant_vip", new Dictionary<string, object?> { ["loginName"] = "newbie", ["days"] = 10, ["reason"] = "Extended VIP" }).ConfigureAwait(false)).IsError, Is.Not.True);
+        Assert.That((await client.CallToolAsync("accounts_grant_vip", new Dictionary<string, object?> { ["loginName"] = "newbie", ["days"] = 0, ["reason"] = "Invalid" }).ConfigureAwait(false)).IsError, Is.True);
+        var online = await client.CallToolAsync("accounts_grant_vip", new Dictionary<string, object?> { ["loginName"] = "tester", ["days"] = 30, ["reason"] = "Online" }).ConfigureAwait(false);
+        Assert.That(JsonSerializer.Serialize(online), Does.Contain("online"));
+
+        var persistence = this._host.App.Services.GetRequiredService<IPersistenceContextProvider>();
+        using (var context = persistence.CreateNewPlayerContext(config))
+        {
+            var grant = (await context.GetAccountByLoginNameAsync("newbie").ConfigureAwait(false))!.AttributeGrants.Single();
+            Assert.That(grant.Value, Is.EqualTo(1));
+            Assert.That(grant.ValidUntil, Is.InRange(before.AddDays(40), DateTime.UtcNow.AddDays(40)));
+        }
+
+        Assert.That((await client.CallToolAsync("accounts_revoke_vip", new Dictionary<string, object?> { ["loginName"] = "newbie", ["reason"] = "Refunded" }).ConfigureAwait(false)).IsError, Is.Not.True);
+        using (var context = persistence.CreateNewPlayerContext(config))
+        {
+            var grant = (await context.GetAccountByLoginNameAsync("newbie").ConfigureAwait(false))!.AttributeGrants.Single();
+            Assert.That(grant.IsValidAt(DateTime.UtcNow), Is.False);
+        }
     }
 
     /// <summary>Operators cannot use account editing or password reset to gain game master privileges.</summary>

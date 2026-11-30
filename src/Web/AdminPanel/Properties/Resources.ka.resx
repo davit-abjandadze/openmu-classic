@@ -183,4 +183,40 @@
   <data name="Updates" xml:space="preserve">
     <value>განახლებები</value>
   </data>
+  <data name="Vip" xml:space="preserve">
+    <value>VIP</value>
+  </data>
+  <data name="VipStatusOf" xml:space="preserve">
+    <value>{0}-ის VIP სტატუსი</value>
+  </data>
+  <data name="VipStatusDescription" xml:space="preserve">
+    <value>VIP სტატუსი მოქმედებს VIP სერვერზე შესვლაზე და VIP ჩატის ბრძანებებზე. თუ ანგარიში უკვე VIP-ია, მითითებული დღეები ემატება არსებულ ვადას. შეცვალე, როცა მოთამაშე ოფლაინშია, თორემ თამაშის სერვერი გადააწერს.</value>
+  </data>
+  <data name="VipActiveUntil" xml:space="preserve">
+    <value>VIP {0}-მდე</value>
+  </data>
+  <data name="VipPermanent" xml:space="preserve">
+    <value>VIP ვადის გარეშე</value>
+  </data>
+  <data name="VipNotActive" xml:space="preserve">
+    <value>არ არის VIP</value>
+  </data>
+  <data name="VipDays" xml:space="preserve">
+    <value>დღეები</value>
+  </data>
+  <data name="VipReason" xml:space="preserve">
+    <value>მიზეზი</value>
+  </data>
+  <data name="VipGrant" xml:space="preserve">
+    <value>VIP-ის მიცემა / გაგრძელება</value>
+  </data>
+  <data name="VipRevoke" xml:space="preserve">
+    <value>VIP-ის გაუქმება</value>
+  </data>
+  <data name="VipGranted" xml:space="preserve">
+    <value>VIP სტატუსი შენახულია.</value>
+  </data>
+  <data name="VipRevoked" xml:space="preserve">
+    <value>VIP სტატუსი გაუქმდა.</value>
+  </data>
 </root>

@@ -2632,4 +2632,40 @@
   <data name="ShopImportRejected" xml:space="preserve">
     <value>Der Shop wurde nicht geändert, da die Datei Einträge enthält, die nicht importiert werden können: {0}</value>
   </data>
+  <data name="Vip" xml:space="preserve">
+    <value>VIP</value>
+  </data>
+  <data name="VipStatusOf" xml:space="preserve">
+    <value>VIP-Status von {0}</value>
+  </data>
+  <data name="VipStatusDescription" xml:space="preserve">
+    <value>Der VIP-Status zählt für die Beitrittsvoraussetzungen von VIP-Spielservern und für die VIP-Chatbefehle. Ist das Konto bereits VIP, wird der Status um die Tage verlängert. Ändere ihn, während der Spieler offline ist, sonst überschreibt ihn der Spielserver.</value>
+  </data>
+  <data name="VipActiveUntil" xml:space="preserve">
+    <value>VIP bis {0}</value>
+  </data>
+  <data name="VipPermanent" xml:space="preserve">
+    <value>VIP ohne Ende</value>
+  </data>
+  <data name="VipNotActive" xml:space="preserve">
+    <value>Kein VIP</value>
+  </data>
+  <data name="VipDays" xml:space="preserve">
+    <value>Tage</value>
+  </data>
+  <data name="VipReason" xml:space="preserve">
+    <value>Grund</value>
+  </data>
+  <data name="VipGrant" xml:space="preserve">
+    <value>VIP geben oder verlängern</value>
+  </data>
+  <data name="VipRevoke" xml:space="preserve">
+    <value>VIP beenden</value>
+  </data>
+  <data name="VipGranted" xml:space="preserve">
+    <value>Der VIP-Status wurde gespeichert.</value>
+  </data>
+  <data name="VipRevoked" xml:space="preserve">
+    <value>Der VIP-Status wurde beendet.</value>
+  </data>
 </root>

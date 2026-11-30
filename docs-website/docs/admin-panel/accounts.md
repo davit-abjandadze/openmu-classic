@@ -138,9 +138,29 @@ for things like a VIP status which a player bought for 30 days:
 * When a grant expires while the character is in the game, its value is removed
   at that moment.
 
-To extend a VIP status, set a later **Valid Until**. Change the grants while the
-player is offline: the game server keeps the account of an online player in
-memory and would overwrite the change when it saves the account.
+Change the grants while the player is offline: the game server keeps the account
+of an online player in memory and would overwrite the change when it saves the
+account.
+
+#### Giving VIP
+
+**VIP** next to an account shows whether it's a VIP and until when. There you
+give or extend the VIP status by a number of days, or end it. Both need the
+operator role and a reason, which is recorded in the
+[audit history](audit-history.md). The page manages grants of the **Is VIP**
+attribute, so you don't have to edit them by hand:
+
+* If the account is a VIP, the days are added to the end of its VIP status. If
+  its VIP status is expired, or it never had one, the days count from now.
+  Granting VIP again extends the existing grant instead of adding a second one,
+  which would raise the VIP level.
+* **End VIP** sets the end of the VIP status to now. When the player tries to
+  join a VIP server afterwards, the game client says that the subscription is
+  over.
+* The account has to be offline, for the reason above. Disconnect the player
+  first if needed.
+
+Agents use the `accounts_grant_vip` and `accounts_revoke_vip` tools for the same.
 
 The **Attributes** of the account, in contrast, are permanent values and
 can't expire.

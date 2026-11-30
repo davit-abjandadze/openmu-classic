@@ -2820,4 +2820,40 @@
   <data name="ControlCenterDeactivateQuestion" xml:space="preserve">
     <value>Deactivate "{0}"?</value>
   </data>
+  <data name="Vip" xml:space="preserve">
+    <value>VIP</value>
+  </data>
+  <data name="VipStatusOf" xml:space="preserve">
+    <value>VIP status of {0}</value>
+  </data>
+  <data name="VipStatusDescription" xml:space="preserve">
+    <value>The VIP status counts for the join requirements of VIP game servers and for the VIP chat commands. Giving VIP to an account which is already a VIP extends it by the days. Change it while the player is offline, the game server would overwrite it otherwise.</value>
+  </data>
+  <data name="VipActiveUntil" xml:space="preserve">
+    <value>VIP until {0}</value>
+  </data>
+  <data name="VipPermanent" xml:space="preserve">
+    <value>VIP without an end</value>
+  </data>
+  <data name="VipNotActive" xml:space="preserve">
+    <value>Not a VIP</value>
+  </data>
+  <data name="VipDays" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="VipReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="VipGrant" xml:space="preserve">
+    <value>Give or extend VIP</value>
+  </data>
+  <data name="VipRevoke" xml:space="preserve">
+    <value>End VIP</value>
+  </data>
+  <data name="VipGranted" xml:space="preserve">
+    <value>The VIP status was saved.</value>
+  </data>
+  <data name="VipRevoked" xml:space="preserve">
+    <value>The VIP status was ended.</value>
+  </data>
 </root>

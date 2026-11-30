@@ -1,0 +1,63 @@
+@page "/accounts/{LoginName}/vip"
+@attribute [Authorize(Policy = AdminPolicies.Operator)]
+
+@using MUnique.OpenMU.Web.AdminPanel.Operations
+@using MUnique.OpenMU.Web.AdminPanel.Properties
+
+@{
+    var title = string.Format(Resources.VipStatusOf, this.LoginName);
+}
+<PageTitle>OpenMU: @title</PageTitle>
+<Breadcrumb Caption="@title" />
+<h1>@title</h1>
+
+<p class="text-muted">@Resources.VipStatusDescription</p>
+
+@if (this._isLoading)
+{
+    <p>@Resources.Loading</p>
+}
+else if (!this._accountExists)
+{
+    <p>@Resources.CashShopCoinsAccountNotFound</p>
+}
+else
+{
+    <p class="fs-5">
+        @if (this._isPermanent)
+        {
+            <span class="badge bg-success">@Resources.VipPermanent</span>
+        }
+        else if (this._validUntil is { } validUntil && validUntil > DateTime.UtcNow)
+        {
+            <span class="badge bg-success">@string.Format(Resources.VipActiveUntil, validUntil.ToLocalTime())</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary">@Resources.VipNotActive</span>
+        }
+    </p>
+
+    <EditForm Model="this._input" OnValidSubmit="this.OnGrantAsync" class="row g-2 align-items-end mb-3">
+        <DataAnnotationsValidator />
+        <div class="col-auto">
+            <label class="form-label" for="days">@Resources.VipDays</label>
+            <InputNumber id="days" class="form-control" @bind-Value="this._input.Days" />
+        </div>
+        <div class="col-auto">
+            @foreach (var days in QuickDays)
+            {
+                <button type="button" class="btn btn-outline-secondary me-1" @onclick="() => this._input.Days = days">@days</button>
+            }
+        </div>
+        <div class="col-12 col-md">
+            <label class="form-label" for="reason">@Resources.VipReason</label>
+            <InputText id="reason" class="form-control" @bind-Value="this._input.Reason" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" disabled="@this._isSaving">@Resources.VipGrant</button>
+            <button type="button" class="btn btn-danger ms-1" disabled="@(this._isSaving || !this.IsVip)" @onclick="this.OnRevokeAsync">@Resources.VipRevoke</button>
+        </div>
+        <ValidationSummary />
+    </EditForm>
+}

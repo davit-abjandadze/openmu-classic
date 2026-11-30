@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
@@ -21,6 +22,9 @@ using MUnique.OpenMU.Web.AdminPanel.API;
 /// <param name="executor">The authorization and audit service.</param>
 public sealed class AccountWriteOperations(IPersistenceContextProvider persistence, IDataSource<GameConfiguration> configurations, ILoginServer login, AdminOperationExecutor executor)
 {
+    /// <summary>The maximum number of days by which a VIP status can be extended at once.</summary>
+    public const int MaximumVipDays = 3650;
+
     /// <summary>Creates a normal account using the public registration API's validation.</summary>
     /// <param name="loginName">The new login name.</param>
     /// <param name="password">The initial password; never recorded in the audit trail.</param>
@@ -148,6 +152,95 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
             },
             cancellationToken);
 
+    /// <summary>Gives an offline account the VIP status for some days, or extends its current VIP status by them.</summary>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="days">The number of days, 1 to <see cref="MaximumVipDays"/>.</param>
+    /// <param name="reason">The audit reason.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The timestamp (UTC) until which the account is a VIP.</returns>
+    /// <remarks>
+    /// The VIP status is a grant of <see cref="Stats.IsVip"/>. An existing grant is extended instead of adding
+    /// another one, because several grants add up, which would raise the VIP level. A still valid grant is
+    /// extended from its end, an expired one from now. A grant without an end stays as it is.
+    /// </remarks>
+    [AdminOperation(AdminRole.Operator, ReadOnly = false)]
+    public ValueTask<JsonObject> GrantVipAsync(string loginName, int days, string reason, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.Operator,
+            "accounts_grant_vip",
+            new { loginName, days, reason },
+            async _ =>
+            {
+                ValidateReason(reason);
+                if (days is < 1 or > MaximumVipDays)
+                {
+                    throw new AdminOperationException($"The {nameof(days)} must be between 1 and {MaximumVipDays}.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                var config = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                var vipAttribute = config.Attributes.FirstOrDefault(a => a == Stats.IsVip)
+                    ?? throw new AdminOperationException("The game configuration has no VIP attribute.");
+                using var context = persistence.CreateNewPlayerContext(config);
+                var account = await context.GetAccountByLoginNameAsync(loginName, cancellationToken).ConfigureAwait(false)
+                    ?? throw new AdminOperationException("Account not found.", AdminOperationErrorKind.InvalidInput);
+                await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
+
+                var now = DateTime.UtcNow;
+                var grant = GetVipGrants(account).OrderByDescending(g => g.ValidUntil ?? DateTime.MaxValue).FirstOrDefault();
+                if (grant is null)
+                {
+                    grant = context.CreateNew<AccountAttributeGrant>();
+                    grant.Attribute = vipAttribute;
+                    grant.Value = 1;
+                    grant.ValidUntil = now;
+                    account.AttributeGrants.Add(grant);
+                }
+
+                if (grant.ValidUntil is { } validUntil)
+                {
+                    grant.ValidUntil = (validUntil > now ? validUntil : now).AddDays(days);
+                }
+
+                await SaveAsync(context, cancellationToken).ConfigureAwait(false);
+                return AdminReadResult.From(new { loginName = account.LoginName, vipUntil = grant.ValidUntil, permanent = grant.ValidUntil is null });
+            },
+            cancellationToken);
+
+    /// <summary>Ends the VIP status of an offline account immediately.</summary>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="reason">The audit reason.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The number of VIP grants which were ended.</returns>
+    /// <remarks>
+    /// The grants are kept with an end of now instead of being deleted, so that the player gets the message
+    /// that the subscription is over when trying to join a VIP server, like after a regular expiry.
+    /// </remarks>
+    [AdminOperation(AdminRole.Operator, ReadOnly = false)]
+    public ValueTask<JsonObject> RevokeVipAsync(string loginName, string reason, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.Operator,
+            "accounts_revoke_vip",
+            new { loginName, reason },
+            async _ =>
+            {
+                ValidateReason(reason);
+                using var context = persistence.CreateNewPlayerContext(await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false));
+                var account = await context.GetAccountByLoginNameAsync(loginName, cancellationToken).ConfigureAwait(false)
+                    ?? throw new AdminOperationException("Account not found.", AdminOperationErrorKind.InvalidInput);
+                await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
+
+                var now = DateTime.UtcNow;
+                var validGrants = GetVipGrants(account).Where(g => g.IsValidAt(now)).ToList();
+                validGrants.ForEach(g => g.ValidUntil = now);
+                if (validGrants.Count > 0)
+                {
+                    await SaveAsync(context, cancellationToken).ConfigureAwait(false);
+                }
+
+                return AdminReadResult.From(new { loginName = account.LoginName, endedGrants = validGrants.Count });
+            },
+            cancellationToken);
+
     /// <summary>Validates that an operational audit reason is bounded and nonempty.</summary>
     /// <param name="reason">The reason.</param>
     internal static void ValidateReason(string reason)
@@ -157,6 +250,8 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
             throw new AdminOperationException($"An audit {nameof(reason)} of 1-1000 characters is required.", AdminOperationErrorKind.InvalidInput);
         }
     }
+
+    private static IEnumerable<AccountAttributeGrant> GetVipGrants(Account account) => account.AttributeGrants.Where(g => g.Attribute == Stats.IsVip);
 
     private static bool IsPrivileged(AccountState state) => state is not (AccountState.Normal or AccountState.Banned or AccountState.TemporarilyBanned);
 

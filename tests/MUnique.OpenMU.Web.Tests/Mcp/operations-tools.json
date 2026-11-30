@@ -57,6 +57,38 @@
     }
   },
   {
+    "Name": "accounts_grant_vip",
+    "InputSchema": {
+      "type": "object",
+      "properties": {
+        "loginName": {
+          "description": "Exact offline account login name.",
+          "type": "string"
+        },
+        "days": {
+          "description": "Number of days, 1-3650.",
+          "type": "integer"
+        },
+        "reason": {
+          "description": "Mandatory audit reason, 1-1000 characters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "loginName",
+        "days",
+        "reason"
+      ]
+    },
+    "Annotations": {
+      "title": null,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
     "Name": "accounts_reset_password",
     "InputSchema": {
       "type": "object",
@@ -77,6 +109,33 @@
       "required": [
         "loginName",
         "password",
+        "reason"
+      ]
+    },
+    "Annotations": {
+      "title": null,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "Name": "accounts_revoke_vip",
+    "InputSchema": {
+      "type": "object",
+      "properties": {
+        "loginName": {
+          "description": "Exact offline account login name.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Mandatory audit reason, 1-1000 characters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "loginName",
         "reason"
       ]
     },

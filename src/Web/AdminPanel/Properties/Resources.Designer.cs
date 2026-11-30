@@ -8510,5 +8510,113 @@ namespace MUnique.OpenMU.Web.AdminPanel.Properties {
                 return ResourceManager.GetString("ControlCenterDeactivateQuestion", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to VIP.
+        /// </summary>
+        public static string Vip {
+            get {
+                return ResourceManager.GetString("Vip", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to VIP status of {0}.
+        /// </summary>
+        public static string VipStatusOf {
+            get {
+                return ResourceManager.GetString("VipStatusOf", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The VIP status counts for the join requirements of VIP game servers and for the VIP chat commands. G....
+        /// </summary>
+        public static string VipStatusDescription {
+            get {
+                return ResourceManager.GetString("VipStatusDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to VIP until {0}.
+        /// </summary>
+        public static string VipActiveUntil {
+            get {
+                return ResourceManager.GetString("VipActiveUntil", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to VIP without an end.
+        /// </summary>
+        public static string VipPermanent {
+            get {
+                return ResourceManager.GetString("VipPermanent", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Not a VIP.
+        /// </summary>
+        public static string VipNotActive {
+            get {
+                return ResourceManager.GetString("VipNotActive", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Days.
+        /// </summary>
+        public static string VipDays {
+            get {
+                return ResourceManager.GetString("VipDays", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Reason.
+        /// </summary>
+        public static string VipReason {
+            get {
+                return ResourceManager.GetString("VipReason", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Give or extend VIP.
+        /// </summary>
+        public static string VipGrant {
+            get {
+                return ResourceManager.GetString("VipGrant", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to End VIP.
+        /// </summary>
+        public static string VipRevoke {
+            get {
+                return ResourceManager.GetString("VipRevoke", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The VIP status was saved..
+        /// </summary>
+        public static string VipGranted {
+            get {
+                return ResourceManager.GetString("VipGranted", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The VIP status was ended..
+        /// </summary>
+        public static string VipRevoked {
+            get {
+                return ResourceManager.GetString("VipRevoked", resourceCulture);
+            }
+        }
     }
 }

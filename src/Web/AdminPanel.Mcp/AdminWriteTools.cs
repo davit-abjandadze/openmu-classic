@@ -165,6 +165,42 @@ public sealed class AdminWriteTools
         [Description("Mandatory audit reason.")] string reason)
         => AdminToolExecution.ExecuteAsync(() => operations.ResetPasswordAsync(loginName, password, reason, cancellationToken));
 
+    /// <summary>Give an offline account the VIP status for some days, or extend its current VIP status by them. Not idempotent: every call adds the days again.</summary>
+    /// <param name="operations">The shared admin operations.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="loginName">Exact offline account login name.</param>
+    /// <param name="days">Number of days, 1-3650.</param>
+    /// <param name="reason">Mandatory audit reason, 1-1000 characters.</param>
+    /// <returns>The safe operation result.</returns>
+    [McpServerTool(Name = "accounts_grant_vip", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Give an offline account the VIP status for some days, or extend its current VIP status by them. Not idempotent: every call adds the days again.")]
+    [Authorize(Roles = "Operator")]
+    [ExposesOperation(typeof(AccountWriteOperations), nameof(AccountWriteOperations.GrantVipAsync))]
+    public static ValueTask<JsonObject> AccountsGrantVipAsync(
+        [FromServices] AccountWriteOperations operations,
+        CancellationToken cancellationToken,
+        [Description("Exact offline account login name.")] string loginName,
+        [Description("Number of days, 1-3650.")] int days,
+        [Description("Mandatory audit reason, 1-1000 characters.")] string reason)
+        => AdminToolExecution.ExecuteAsync(() => operations.GrantVipAsync(loginName, days, reason, cancellationToken));
+
+    /// <summary>End the VIP status of an offline account immediately.</summary>
+    /// <param name="operations">The shared admin operations.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="loginName">Exact offline account login name.</param>
+    /// <param name="reason">Mandatory audit reason, 1-1000 characters.</param>
+    /// <returns>The safe operation result.</returns>
+    [McpServerTool(Name = "accounts_revoke_vip", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("End the VIP status of an offline account immediately.")]
+    [Authorize(Roles = "Operator")]
+    [ExposesOperation(typeof(AccountWriteOperations), nameof(AccountWriteOperations.RevokeVipAsync))]
+    public static ValueTask<JsonObject> AccountsRevokeVipAsync(
+        [FromServices] AccountWriteOperations operations,
+        CancellationToken cancellationToken,
+        [Description("Exact offline account login name.")] string loginName,
+        [Description("Mandatory audit reason, 1-1000 characters.")] string reason)
+        => AdminToolExecution.ExecuteAsync(() => operations.RevokeVipAsync(loginName, reason, cancellationToken));
+
     /// <summary>Queue a coin grant through the existing game-server grant mechanism. Reuse the same reference when retrying; never credit an online account directly.</summary>
     /// <param name="operations">The shared admin operations.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
