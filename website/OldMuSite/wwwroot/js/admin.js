@@ -244,9 +244,14 @@
     }
   });
 
-  document.querySelector('[data-add-package]').addEventListener('click', () => {
-    packagesBody.append(packageRow({ id: '', name: 'VIP 30 days', vipDays: 30, backpacks: 0, priceGel: 0, priceEur: 0, priceUsd: 0, active: true }));
-  });
+  // A new package starts as the kind of the button, so that a backpack package doesn't keep the name of a VIP one.
+  const newPackages = {
+    vip: { id: '', name: 'VIP 30 days', vipDays: 30, backpacks: 0 },
+    backpack: { id: '', name: 'Magic Backpack', vipDays: 0, backpacks: 1 },
+  };
+  document.querySelectorAll('[data-add-package]').forEach((button) => button.addEventListener('click', () => {
+    packagesBody.append(packageRow({ ...newPackages[button.dataset.addPackage], priceGel: 0, priceEur: 0, priceUsd: 0, active: true }));
+  }));
 
   // ---------- tabs, login ----------
 
