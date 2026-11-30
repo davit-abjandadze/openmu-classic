@@ -239,6 +239,7 @@ well. Operators and Administrators have this role implicitly.
 | `POST /api/players/{account}/disconnect` | Operator, key only |
 | `GET /api/accounts/{account}/cash-shop` | Cash shop |
 | `POST /api/accounts/{account}/cash-shop/grants` | Cash shop |
+| `POST /api/donations/vip` | Cash shop |
 | `GET /api/items/exchange` | Viewer, [key only](#items-for-the-client-editor) |
 
 So a status page gets a Viewer key and can only read, a registration website an

@@ -172,37 +172,38 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
             async _ =>
             {
                 ValidateReason(reason);
-                if (days is < 1 or > MaximumVipDays)
+                return await this.ExtendVipAsync(context => context.GetAccountByLoginNameAsync(loginName, cancellationToken), days, cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken);
+
+    /// <summary>
+    /// Gives the offline account of a character the VIP status for some days, or extends it, as the reward of a donation.
+    /// </summary>
+    /// <param name="characterName">The exact name of a character of the account, which the donor entered.</param>
+    /// <param name="days">The number of days, 1 to <see cref="MaximumVipDays"/>.</param>
+    /// <param name="reference">The order of the donation, for the audit trail.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The login name and the timestamp (UTC) until which the account is a VIP.</returns>
+    /// <remarks>
+    /// It needs only the <see cref="AdminRoles.CashShop"/> role, the role of payment integrations, so that the API key
+    /// of a donation website can reward a payment without being able to change anything else. It works like
+    /// <see cref="GrantVipAsync"/>, which an operator uses for manual grants.
+    /// </remarks>
+    [AdminOperation("CashShop", ReadOnly = false)]
+    [NotExposedToAgents("It rewards payments which the donation website has received. Agents give VIP status with accounts_grant_vip.")]
+    public ValueTask<JsonObject> GrantDonationVipAsync(string characterName, int days, string reference, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.CashShop,
+            "donations_grant_vip",
+            new { characterName, days, reference },
+            async _ =>
+            {
+                if (string.IsNullOrWhiteSpace(reference) || reference.Length > 100)
                 {
-                    throw new AdminOperationException($"The {nameof(days)} must be between 1 and {MaximumVipDays}.", AdminOperationErrorKind.InvalidInput);
+                    throw new AdminOperationException($"A {nameof(reference)} of 1-100 characters is required.", AdminOperationErrorKind.InvalidInput);
                 }
 
-                var config = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                var vipAttribute = config.Attributes.FirstOrDefault(a => a == Stats.IsVip)
-                    ?? throw new AdminOperationException("The game configuration has no VIP attribute.");
-                using var context = persistence.CreateNewPlayerContext(config);
-                var account = await context.GetAccountByLoginNameAsync(loginName, cancellationToken).ConfigureAwait(false)
-                    ?? throw new AdminOperationException("Account not found.", AdminOperationErrorKind.InvalidInput);
-                await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
-
-                var now = DateTime.UtcNow;
-                var grant = GetVipGrants(account).OrderByDescending(g => g.ValidUntil ?? DateTime.MaxValue).FirstOrDefault();
-                if (grant is null)
-                {
-                    grant = context.CreateNew<AccountAttributeGrant>();
-                    grant.Attribute = vipAttribute;
-                    grant.Value = 1;
-                    grant.ValidUntil = now;
-                    account.AttributeGrants.Add(grant);
-                }
-
-                if (grant.ValidUntil is { } validUntil)
-                {
-                    grant.ValidUntil = (validUntil > now ? validUntil : now).AddDays(days);
-                }
-
-                await SaveAsync(context, cancellationToken).ConfigureAwait(false);
-                return AdminReadResult.From(new { loginName = account.LoginName, vipUntil = grant.ValidUntil, permanent = grant.ValidUntil is null });
+                return await this.ExtendVipAsync(context => context.GetAccountByCharacterNameAsync(characterName, cancellationToken), days, cancellationToken).ConfigureAwait(false);
             },
             cancellationToken);
 
@@ -261,6 +262,49 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
         {
             throw new AdminOperationException("The account change could not be saved.");
         }
+    }
+
+    /// <summary>Extends the VIP grant of an offline account by some days, see <see cref="GrantVipAsync"/>.</summary>
+    /// <param name="loadAccount">Loads the account from the given context.</param>
+    /// <param name="days">The number of days.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The login name and the timestamp (UTC) until which the account is a VIP.</returns>
+    private async ValueTask<JsonObject> ExtendVipAsync(Func<IPlayerContext, ValueTask<Account?>> loadAccount, int days, CancellationToken cancellationToken)
+    {
+        if (days is < 1 or > MaximumVipDays)
+        {
+            throw new AdminOperationException($"The {nameof(days)} must be between 1 and {MaximumVipDays}.", AdminOperationErrorKind.InvalidInput);
+        }
+
+        var config = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        var vipAttribute = config.Attributes.FirstOrDefault(a => a == Stats.IsVip)
+            ?? throw new AdminOperationException("The game configuration has no VIP attribute.");
+        using var context = persistence.CreateNewPlayerContext(config);
+        var account = await loadAccount(context).ConfigureAwait(false)
+            ?? throw new AdminOperationException("Account not found.", AdminOperationErrorKind.InvalidInput);
+        await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
+
+        var now = DateTime.UtcNow;
+        var grant = GetVipGrants(account).OrderByDescending(g => g.ValidUntil ?? DateTime.MaxValue).FirstOrDefault();
+        if (grant is null)
+        {
+            grant = context.CreateNew<AccountAttributeGrant>();
+            grant.Attribute = vipAttribute;
+            grant.Value = 1;
+            grant.ValidUntil = now;
+            account.AttributeGrants.Add(grant);
+        }
+
+        if (grant.ValidUntil is { } validUntil)
+        {
+            // A loaded grant may come back with a local timestamp, which PostgreSQL refuses to save
+            // and which would be compared with the wrong offset.
+            validUntil = validUntil.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(validUntil, DateTimeKind.Utc) : validUntil.ToUniversalTime();
+            grant.ValidUntil = (validUntil > now ? validUntil : now).AddDays(days);
+        }
+
+        await SaveAsync(context, cancellationToken).ConfigureAwait(false);
+        return AdminReadResult.From(new { loginName = account.LoginName, vipUntil = grant.ValidUntil, permanent = grant.ValidUntil is null });
     }
 
     private async ValueTask RequireOfflineAsync(string loginName)

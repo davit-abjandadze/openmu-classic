@@ -162,6 +162,14 @@ attribute, so you don't have to edit them by hand:
 
 Agents use the `accounts_grant_vip` and `accounts_revoke_vip` tools for the same.
 
+A donation website rewards a paid donation with `POST /api/donations/vip`
+(`characterName`, `days`, `reference`), which needs a key with the
+[cash shop role](authentication.md). It works like **VIP** above, but finds the
+account by the name of one of its characters, because donors know that rather
+than their login. It answers `409` while the account is online; the website
+sends it again later. The website keeps track of which donations it already
+rewarded, so it must not send the same donation twice.
+
 The **Attributes** of the account, in contrast, are permanent values and
 can't expire.
 
