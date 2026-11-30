@@ -92,6 +92,34 @@ public interface IPlayerContext : IContext
     /// </returns>
     ValueTask<IEnumerable<Account>> SearchAccountsAsync(string searchTerm, int skip, int count, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Gets the accounts which have a valid <see cref="Account.AttributeGrants"/> of the attribute, e.g. a VIP status,
+    /// and contain the search term in their login name or in one of their character names, ordered by login name.
+    /// </summary>
+    /// <param name="searchTerm">The search term; empty to match all accounts with such a grant.</param>
+    /// <param name="attributeId">The identifier of the granted attribute.</param>
+    /// <param name="utcNow">The current timestamp (UTC), at which the grants have to be valid.</param>
+    /// <param name="skip">The skip count.</param>
+    /// <param name="count">The count.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// The account objects, without dependent data.
+    /// </returns>
+    ValueTask<IEnumerable<Account>> SearchAccountsWithValidAttributeGrantAsync(string searchTerm, Guid attributeId, DateTime utcNow, int skip, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets until when the accounts have a valid <see cref="Account.AttributeGrants"/> of the attribute, e.g. a VIP status.
+    /// </summary>
+    /// <param name="loginNames">The login names of the accounts.</param>
+    /// <param name="attributeId">The identifier of the granted attribute.</param>
+    /// <param name="utcNow">The current timestamp (UTC), at which the grants have to be valid.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// The latest end (UTC) of the valid grants by login name; <c>null</c>, if one of them doesn't end.
+    /// Accounts without a valid grant are not included.
+    /// </returns>
+    ValueTask<IReadOnlyDictionary<string, DateTime?>> GetValidAttributeGrantEndsAsync(IReadOnlyCollection<string> loginNames, Guid attributeId, DateTime utcNow, CancellationToken cancellationToken = default);
+
     /// <summary>Searches login names, e-mail addresses and character names with an optional state filter.</summary>
     /// <param name="text">The case-insensitive search term.</param>
     /// <param name="state">The optional account state.</param>

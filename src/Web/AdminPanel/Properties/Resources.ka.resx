@@ -219,4 +219,7 @@
   <data name="VipRevoked" xml:space="preserve">
     <value>VIP სტატუსი გაუქმდა.</value>
   </data>
+  <data name="VipOnly" xml:space="preserve">
+    <value>მხოლოდ VIP</value>
+  </data>
 </root>

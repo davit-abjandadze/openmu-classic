@@ -26,11 +26,21 @@
                 <div class="input-group">
                     <span class="input-group-text"><span class="oi oi-magnifying-glass" aria-hidden="true"></span></span>
                     <input class="form-control small" type="search" autofocus @bind="@this._accountService.SearchFilter" @bind:event="oninput" placeholder="@Resources.Search ..."/>
+                    <div class="input-group-text">
+                        <input id="onlyVip" class="form-check-input mt-0 me-2" type="checkbox" @bind="@this._accountService.OnlyVip"/>
+                        <label for="onlyVip" class="mb-0">@Resources.VipOnly</label>
+                    </div>
                 </div>
             </th>
         </FilterHeader>
         <ItemTemplate Context="item">
-            <td>@item.LoginName</td>
+            <td>
+                @item.LoginName
+                @if (this._accountService.VipEnds.TryGetValue(item.LoginName, out var vipEnd))
+                {
+                    <span class="badge bg-warning text-dark ms-1" title="@(vipEnd is { } end ? string.Format(Resources.VipActiveUntil, end.ToLocalTime()) : Resources.VipPermanent)"><span class="oi oi-star" aria-hidden="true"></span> @Resources.Vip</span>
+                }
+            </td>
             <td>@item.State.GetEnumCaption()</td>
             <td>@item.EMail</td>
             <td>

@@ -8618,5 +8618,14 @@ namespace MUnique.OpenMU.Web.AdminPanel.Properties {
                 return ResourceManager.GetString("VipRevoked", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to VIP only.
+        /// </summary>
+        public static string VipOnly {
+            get {
+                return ResourceManager.GetString("VipOnly", resourceCulture);
+            }
+        }
     }
 }

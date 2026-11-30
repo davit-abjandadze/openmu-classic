@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Web.Shared.Services;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
 using MUnique.OpenMU.Web.AdminPanel.Operations;
@@ -29,6 +30,7 @@ public class AccountService : IDataService<Account>, ISupportDataChangedNotifica
     private readonly Debouncer _debouncer = new(300);
 
     private string _searchFilter = string.Empty;
+    private bool _onlyVip;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AccountService"/> class.
@@ -77,6 +79,29 @@ public class AccountService : IDataService<Account>, ISupportDataChangedNotifica
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether only accounts with a valid VIP status are listed.
+    /// </summary>
+    public bool OnlyVip
+    {
+        get => this._onlyVip;
+        set
+        {
+            if (this._onlyVip != value)
+            {
+                this._onlyVip = value;
+                this._debouncer.Cancel();
+                this.DataChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets until when the accounts of the last returned slice are VIPs, by login name;
+    /// <c>null</c>, if the VIP status doesn't end. Accounts which aren't VIPs are not included.
+    /// </summary>
+    public IReadOnlyDictionary<string, DateTime?> VipEnds { get; private set; } = new Dictionary<string, DateTime?>();
+
+    /// <summary>
     /// Returns a slice of the account list, defined by an offset and a count.
     /// </summary>
     /// <param name="offset">The offset.</param>
@@ -88,18 +113,15 @@ public class AccountService : IDataService<Account>, ISupportDataChangedNotifica
         {
             var playerContext = (IPlayerContext)await this._dataSource.GetContextAsync().ConfigureAwait(false);
             var filter = this.SearchFilter.Trim();
-            if (string.IsNullOrWhiteSpace(filter))
-            {
-                return (await playerContext.GetAccountsOrderedByLoginNameAsync(offset, count).ConfigureAwait(false)).ToList();
-            }
-
-            var results = (await playerContext.SearchAccountsAsync(filter, offset, count).ConfigureAwait(false)).ToList();
-            if (results.Count == 0 && offset > 0)
+            var now = DateTime.UtcNow;
+            var results = await this.SearchAsync(playerContext, filter, now, offset, count).ConfigureAwait(false);
+            if (results.Count == 0 && offset > 0 && (filter.Length > 0 || this.OnlyVip))
             {
                 // The filter narrowed the result set down to less entries than the current page offset - show the first page instead.
-                results = (await playerContext.SearchAccountsAsync(filter, 0, count).ConfigureAwait(false)).ToList();
+                results = await this.SearchAsync(playerContext, filter, now, 0, count).ConfigureAwait(false);
             }
 
+            this.VipEnds = await playerContext.GetValidAttributeGrantEndsAsync(results.Select(a => a.LoginName).ToList(), Stats.IsVip.Id, now).ConfigureAwait(false);
             return results;
         }
         catch
@@ -164,6 +186,18 @@ public class AccountService : IDataService<Account>, ISupportDataChangedNotifica
     public void Dispose()
     {
         this._debouncer.Dispose();
+    }
+
+    private async Task<List<Account>> SearchAsync(IPlayerContext playerContext, string filter, DateTime utcNow, int offset, int count)
+    {
+        if (this.OnlyVip)
+        {
+            return (await playerContext.SearchAccountsWithValidAttributeGrantAsync(filter, Stats.IsVip.Id, utcNow, offset, count).ConfigureAwait(false)).ToList();
+        }
+
+        return string.IsNullOrWhiteSpace(filter)
+            ? (await playerContext.GetAccountsOrderedByLoginNameAsync(offset, count).ConfigureAwait(false)).ToList()
+            : (await playerContext.SearchAccountsAsync(filter, offset, count).ConfigureAwait(false)).ToList();
     }
 
     private Task RaiseDataChangedAsync()

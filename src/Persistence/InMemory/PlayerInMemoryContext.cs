@@ -113,6 +113,31 @@ public class PlayerInMemoryContext : InMemoryContext, IPlayerContext
             .Take(count);
     }
 
+    /// <inheritdoc/>
+    public async ValueTask<IEnumerable<MUnique.OpenMU.DataModel.Entities.Account>> SearchAccountsWithValidAttributeGrantAsync(string searchTerm, Guid attributeId, DateTime utcNow, int skip, int count, CancellationToken cancellationToken = default)
+    {
+        var allAccounts = await this.Provider.GetRepository<Account>().GetAllAsync(cancellationToken).ConfigureAwait(false);
+        return allAccounts
+            .Where(a => a.AttributeGrants.Any(g => g.Attribute?.Id == attributeId && g.IsValidAt(utcNow)))
+            .Where(a => searchTerm.Length == 0
+                        || a.LoginName.Contains(searchTerm, StringComparison.InvariantCultureIgnoreCase)
+                        || a.Characters.Any(c => c.Name.Contains(searchTerm, StringComparison.InvariantCultureIgnoreCase)))
+            .OrderBy(a => a.LoginName)
+            .Skip(skip)
+            .Take(count);
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask<IReadOnlyDictionary<string, DateTime?>> GetValidAttributeGrantEndsAsync(IReadOnlyCollection<string> loginNames, Guid attributeId, DateTime utcNow, CancellationToken cancellationToken = default)
+    {
+        var allAccounts = await this.Provider.GetRepository<Account>().GetAllAsync(cancellationToken).ConfigureAwait(false);
+        return allAccounts
+            .Where(a => loginNames.Contains(a.LoginName))
+            .Select(a => (a.LoginName, Grants: a.AttributeGrants.Where(g => g.Attribute?.Id == attributeId && g.IsValidAt(utcNow)).ToList()))
+            .Where(a => a.Grants.Count > 0)
+            .ToDictionary(a => a.LoginName, a => a.Grants.Any(g => g.ValidUntil is null) ? null : a.Grants.Max(g => g.ValidUntil));
+    }
+
     /// <inheritdoc />
     public async ValueTask<(IReadOnlyList<DataModel.Entities.Account> Accounts, int Total)> SearchAccountPageAsync(string text, DataModel.Entities.AccountState? state, int offset, int limit, CancellationToken cancellationToken = default)
     {

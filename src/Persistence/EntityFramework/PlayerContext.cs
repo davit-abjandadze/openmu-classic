@@ -182,6 +182,49 @@ internal class PlayerContext : CachingEntityFrameworkContext, IPlayerContext
     }
 
     /// <inheritdoc />
+    public async ValueTask<IEnumerable<DataModel.Entities.Account>> SearchAccountsWithValidAttributeGrantAsync(string searchTerm, Guid attributeId, DateTime utcNow, int skip, int count, CancellationToken cancellationToken = default)
+    {
+        using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
+        using (this.RepositoryProvider.ContextStack.UseContext(this))
+        {
+            // Invariant for the same reason as in SearchAccountsAsync.
+            var term = searchTerm.ToLowerInvariant();
+            return await this.Context.Set<Account>().AsNoTracking()
+                .Where(a => a.RawAttributeGrants.Any(g => g.AttributeId == attributeId && (g.ValidUntil == null || g.ValidUntil > utcNow)))
+                .Where(a => term == string.Empty
+                            || a.LoginName.ToLower().Contains(term)
+                            || a.RawCharacters.Any(c => c.Name.ToLower().Contains(term)))
+                .OrderBy(a => a.LoginName)
+                .Skip(skip)
+                .Take(count)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyDictionary<string, DateTime?>> GetValidAttributeGrantEndsAsync(IReadOnlyCollection<string> loginNames, Guid attributeId, DateTime utcNow, CancellationToken cancellationToken = default)
+    {
+        if (loginNames.Count == 0)
+        {
+            return new Dictionary<string, DateTime?>();
+        }
+
+        using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
+        using (this.RepositoryProvider.ContextStack.UseContext(this))
+        {
+            var grants = await this.Context.Set<Account>().AsNoTracking()
+                .Where(a => loginNames.Contains(a.LoginName))
+                .SelectMany(a => a.RawAttributeGrants
+                    .Where(g => g.AttributeId == attributeId && (g.ValidUntil == null || g.ValidUntil > utcNow))
+                    .Select(g => new { a.LoginName, g.ValidUntil }))
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            return grants
+                .GroupBy(g => g.LoginName)
+                .ToDictionary(g => g.Key, g => g.Any(grant => grant.ValidUntil is null) ? null : g.Max(grant => grant.ValidUntil));
+        }
+    }
+
+    /// <inheritdoc />
     public async ValueTask<(IReadOnlyList<DataModel.Entities.Account> Accounts, int Total)> SearchAccountPageAsync(string text, DataModel.Entities.AccountState? state, int offset, int limit, CancellationToken cancellationToken = default)
     {
         using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);

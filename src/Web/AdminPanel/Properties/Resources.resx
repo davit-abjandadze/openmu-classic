@@ -2856,4 +2856,7 @@
   <data name="VipRevoked" xml:space="preserve">
     <value>The VIP status was ended.</value>
   </data>
+  <data name="VipOnly" xml:space="preserve">
+    <value>VIP only</value>
+  </data>
 </root>
