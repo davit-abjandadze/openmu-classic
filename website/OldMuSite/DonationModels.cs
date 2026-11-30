@@ -53,8 +53,14 @@ public sealed class DonationPackage
     /// <summary>Gets or sets the name which donors see.</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the days of VIP status which the package gives.</summary>
+    /// <summary>Gets or sets the days of VIP status which the package gives; <c>0</c> for a Magic Backpack package.</summary>
     public int VipDays { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of Magic Backpacks which the package gives; <c>0</c> for a VIP package.
+    /// Each unlocks one inventory extension of the character.
+    /// </summary>
+    public int Backpacks { get; set; }
 
     /// <summary>Gets or sets the price for a transfer to the Georgian bank account.</summary>
     public decimal PriceGel { get; set; }
@@ -122,6 +128,7 @@ public sealed class DonationSettings
             new() { Id = "vip7", Name = "VIP 7 days", VipDays = 7, PriceGel = 5, PriceEur = 2, PriceUsd = 2 },
             new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceGel = 15, PriceEur = 5, PriceUsd = 5 },
             new() { Id = "vip90", Name = "VIP 90 days", VipDays = 90, PriceGel = 35, PriceEur = 12, PriceUsd = 12 },
+            new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceGel = 10, PriceEur = 3, PriceUsd = 3 },
         ],
     };
 }
@@ -147,6 +154,9 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the VIP days at the time of the order.</summary>
     public int VipDays { get; set; }
 
+    /// <summary>Gets or sets the Magic Backpacks at the time of the order.</summary>
+    public int Backpacks { get; set; }
+
     /// <summary>Gets or sets the payment method.</summary>
     public PaymentMethod Method { get; set; }
 
@@ -170,6 +180,9 @@ public sealed class DonationOrder
 
     /// <summary>Gets or sets the end of the VIP status after the reward (UTC).</summary>
     public DateTime? VipUntilUtc { get; set; }
+
+    /// <summary>Gets or sets the inventory extensions of the character after the reward.</summary>
+    public int? InventoryExtensions { get; set; }
 
     /// <summary>Gets or sets the login name which got the reward.</summary>
     public string? LoginName { get; set; }

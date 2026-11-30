@@ -86,9 +86,10 @@
   }
 
   async function runAction(order, action) {
-    if (action === 'confirm' && !confirm(`ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?\n\nამის შემდეგ ${order.character}-ის ანგარიშს ${order.vipDays} დღე VIP ჩაერიცხება.`)) return;
+    const reward = order.backpacks ? `${order.character}-ს ${order.backpacks} Magic Backpack` : `${order.character}-ის ანგარიშს ${order.vipDays} დღე VIP`;
+    if (action === 'confirm' && !confirm(`ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?\n\nამის შემდეგ ${reward} ჩაერიცხება.`)) return;
     if (action === 'cancel' && !confirm(`გავაუქმო შეკვეთა ${order.code}? არაფერი ჩაირიცხება.`)) return;
-    if (action === 'delivered' && !confirm(`ანგარიშზე VIP ნამდვილად ჩაირიცხა (შეამოწმე ადმინ პანელში)? შეკვეთა ${order.code} მოინიშნება ჩარიცხულად ხელახლა გაგზავნის გარეშე.`)) return;
+    if (action === 'delivered' && !confirm(`${order.backpacks ? 'Magic Backpack' : 'ანგარიშზე VIP'} ნამდვილად ჩაირიცხა (შეამოწმე ადმინ პანელში)? შეკვეთა ${order.code} მოინიშნება ჩარიცხულად ხელახლა გაგზავნის გარეშე.`)) return;
     try {
       await api(`/api/admin/orders/${order.id}/${action}`, { method: 'POST' });
       showMessage(`${order.code}: შესრულდა.`, true);
@@ -118,6 +119,7 @@
       const status = element('td', 'nowrap');
       status.append(element('span', `badge ${order.status.toLowerCase()}`, statusNames[order.status] || order.status));
       if (order.vipUntilUtc) status.append(element('small', '', `VIP ${date(order.vipUntilUtc)}-მდე`));
+      if (order.inventoryExtensions != null) status.append(element('small', '', `ინვენტარის გაფართოება: ${order.inventoryExtensions}/4`));
       const buttons = element('td');
       const box = element('div', 'actions');
       (actions[order.status] || []).forEach(([action, label, kind]) => {
@@ -131,7 +133,7 @@
         code,
         cell(date(order.createdUtc), order.paidUtc && `გადახდა: ${date(order.paidUtc)}`),
         cell(order.character, order.loginName && `ანგარიში: ${order.loginName}`),
-        cell(order.packageName, `${order.vipDays} დღე`),
+        cell(order.packageName, order.backpacks ? `${order.backpacks} Magic Backpack` : `${order.vipDays} დღე`),
         cell(money(order.amount, order.currency), methodNames[order.method] || order.method),
         status,
         buttons,
@@ -164,7 +166,7 @@
       field.type = type;
       if (type === 'checkbox') field.checked = value;
       else field.value = value ?? '';
-      if (type === 'number') { field.min = '0'; field.step = name === 'vipDays' ? '1' : '0.01'; }
+      if (type === 'number') { field.min = '0'; field.step = name === 'vipDays' || name === 'backpacks' ? '1' : '0.01'; }
       td.append(field);
       return td;
     };
@@ -177,6 +179,7 @@
       input('id', p.id),
       input('name', p.name),
       input('vipDays', p.vipDays, 'number'),
+      input('backpacks', p.backpacks, 'number'),
       input('priceGel', p.priceGel, 'number'),
       input('priceEur', p.priceEur, 'number'),
       input('priceUsd', p.priceUsd, 'number'),
@@ -220,6 +223,7 @@
         id: get('id').value.trim(),
         name: get('name').value.trim(),
         vipDays: Number(get('vipDays').value),
+        backpacks: Number(get('backpacks').value),
         priceGel: Number(get('priceGel').value),
         priceEur: Number(get('priceEur').value),
         priceUsd: Number(get('priceUsd').value),
@@ -241,7 +245,7 @@
   });
 
   document.querySelector('[data-add-package]').addEventListener('click', () => {
-    packagesBody.append(packageRow({ id: '', name: 'VIP 30 days', vipDays: 30, priceGel: 0, priceEur: 0, priceUsd: 0, active: true }));
+    packagesBody.append(packageRow({ id: '', name: 'VIP 30 days', vipDays: 30, backpacks: 0, priceGel: 0, priceEur: 0, priceUsd: 0, active: true }));
   });
 
   // ---------- tabs, login ----------

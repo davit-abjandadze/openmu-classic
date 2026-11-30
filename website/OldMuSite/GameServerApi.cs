@@ -22,10 +22,10 @@ public enum CreateAccountResult
     Unavailable,
 }
 
-/// <summary>The result of a VIP grant.</summary>
-public enum VipGrantStatus
+/// <summary>The result of giving the reward of a donation.</summary>
+public enum RewardStatus
 {
-    /// <summary>The VIP status was given.</summary>
+    /// <summary>The reward was given.</summary>
     Granted,
 
     /// <summary>The account is online; try again later.</summary>
@@ -41,12 +41,18 @@ public enum VipGrantStatus
     Uncertain,
 }
 
-/// <summary>The result of a VIP grant.</summary>
+/// <summary>The result of giving the reward of a donation.</summary>
 /// <param name="Status">The status.</param>
 /// <param name="Error">The problem, if any.</param>
-/// <param name="LoginName">The account which got the VIP status.</param>
-/// <param name="VipUntil">The new end of the VIP status (UTC).</param>
-public sealed record VipGrantResult(VipGrantStatus Status, string? Error, string? LoginName = null, DateTime? VipUntil = null);
+/// <param name="LoginName">The account which got the reward.</param>
+/// <param name="VipUntil">The new end of the VIP status (UTC), for a VIP reward.</param>
+/// <param name="InventoryExtensions">The inventory extensions of the character, for a Magic Backpack reward.</param>
+public sealed record RewardResult(RewardStatus Status, string? Error, string? LoginName = null, DateTime? VipUntil = null, int? InventoryExtensions = null);
+
+/// <summary>A character which the server found.</summary>
+/// <param name="Name">The exact name.</param>
+/// <param name="FreeInventoryExtensions">How many more inventory extensions it can get.</param>
+public sealed record FoundCharacter(string Name, int FreeInventoryExtensions);
 
 /// <summary>The state of the game server.</summary>
 /// <param name="Online">Whether the server runs.</param>
@@ -251,9 +257,9 @@ public sealed class GameServerApi
     /// <param name="name">The name, as the donor typed it.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    /// <c>(true, exact name)</c> if it exists, <c>(true, null)</c> if it doesn't, and <c>(false, null)</c> if the server couldn't be asked.
+    /// <c>(true, character)</c> if it exists, <c>(true, null)</c> if it doesn't, and <c>(false, null)</c> if the server couldn't be asked.
     /// </returns>
-    public async Task<(bool Answered, string? Name)> FindCharacterAsync(string name, CancellationToken cancellationToken)
+    public async Task<(bool Answered, FoundCharacter? Character)> FindCharacterAsync(string name, CancellationToken cancellationToken)
     {
         try
         {
@@ -271,7 +277,9 @@ public sealed class GameServerApi
             }
 
             var node = JsonNode.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
-            return (true, (string?)node?["character"]?["name"] ?? name);
+            // A server without the extension fields gives no free extension, so nobody pays for one which can't be given.
+            var free = ((int?)node?["maximumInventoryExtensions"] - (int?)node?["inventoryExtensions"]) ?? 0;
+            return (true, new((string?)node?["character"]?["name"] ?? name, Math.Max(free, 0)));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -280,18 +288,23 @@ public sealed class GameServerApi
         }
     }
 
-    /// <summary>Gives the account of a character the VIP days of a donation.</summary>
+    /// <summary>
+    /// Gives the reward of a donation: VIP days to the account of the character, or Magic Backpacks as inventory extensions of the character.
+    /// </summary>
     /// <param name="order">The paid order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The result.</returns>
-    public async Task<VipGrantResult> GrantDonationVipAsync(DonationOrder order, CancellationToken cancellationToken)
+    public async Task<RewardResult> GrantDonationRewardAsync(DonationOrder order, CancellationToken cancellationToken)
     {
+        var (path, body) = order.Backpacks > 0
+            ? ("api/donations/inventory-extensions", (object)new { characterName = order.Character, count = order.Backpacks, reference = order.Code })
+            : ("api/donations/vip", new { characterName = order.Character, days = order.VipDays, reference = order.Code });
         HttpResponseMessage response;
         try
         {
-            using var request = this.CreateRequest(HttpMethod.Post, "api/donations/vip");
+            using var request = this.CreateRequest(HttpMethod.Post, path);
             request.Content = new StringContent(
-                JsonSerializer.Serialize(new { characterName = order.Character, days = order.VipDays, reference = order.Code }),
+                JsonSerializer.Serialize(body),
                 System.Text.Encoding.UTF8,
                 "application/json");
             response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -299,12 +312,12 @@ public sealed class GameServerApi
         catch (HttpRequestException ex) when (ex.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
         {
             // Nothing was sent, so nothing was given.
-            return new(VipGrantStatus.Unavailable, "The game server is not reachable.");
+            return new(RewardStatus.Unavailable, "The game server is not reachable.");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            this._logger.LogError(ex, "VIP grant of order {Code} didn't get an answer.", order.Code);
-            return new(VipGrantStatus.Uncertain, "The game server didn't answer: " + ex.Message);
+            this._logger.LogError(ex, "Reward of order {Code} didn't get an answer.", order.Code);
+            return new(RewardStatus.Uncertain, "The game server didn't answer: " + ex.Message);
         }
 
         using (response)
@@ -324,22 +337,22 @@ public sealed class GameServerApi
             switch (response.StatusCode)
             {
                 case HttpStatusCode.OK:
-                    return new(VipGrantStatus.Granted, null, (string?)node?["loginName"], (DateTime?)node?["vipUntil"]);
+                    return new(RewardStatus.Granted, null, (string?)node?["loginName"], (DateTime?)node?["vipUntil"], (int?)node?["inventoryExtensions"]);
                 case HttpStatusCode.Conflict when error.Contains("online", StringComparison.OrdinalIgnoreCase):
-                    return new(VipGrantStatus.Online, "The account is online; the VIP is given after the player logs out.");
+                    return new(RewardStatus.Online, "The account is online; the reward is given after the player logs out.");
                 case HttpStatusCode.BadRequest:
-                    return new(VipGrantStatus.Refused, error);
+                    return new(RewardStatus.Refused, error);
                 case HttpStatusCode.Unauthorized:
                 case HttpStatusCode.Forbidden:
-                    this._logger.LogError("VIP grant refused with {Status}: the API key needs the CashShop role.", (int)response.StatusCode);
-                    return new(VipGrantStatus.Unavailable, "The API key of the site needs the CashShop role.");
+                    this._logger.LogError("Reward refused with {Status}: the API key needs the CashShop role.", (int)response.StatusCode);
+                    return new(RewardStatus.Unavailable, "The API key of the site needs the CashShop role.");
                 case HttpStatusCode.NotFound:
-                    return new(VipGrantStatus.Unavailable, "The game server has no donation API yet (update the server).");
+                    return new(RewardStatus.Unavailable, "The game server has no donation API for this reward yet (update the server).");
                 case HttpStatusCode.ServiceUnavailable:
-                    return new(VipGrantStatus.Unavailable, error);
+                    return new(RewardStatus.Unavailable, error);
                 default:
-                    this._logger.LogError("VIP grant of order {Code} failed with {Status}: {Body}", order.Code, (int)response.StatusCode, text);
-                    return new(VipGrantStatus.Uncertain, $"The game server answered {(int)response.StatusCode}: {error}");
+                    this._logger.LogError("Reward of order {Code} failed with {Status}: {Body}", order.Code, (int)response.StatusCode, text);
+                    return new(RewardStatus.Uncertain, $"The game server answered {(int)response.StatusCode}: {error}");
             }
         }
     }

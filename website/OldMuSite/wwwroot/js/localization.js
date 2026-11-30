@@ -152,6 +152,14 @@ window.OldMuLocale = (() => {
       'Персонажа с таким именем нет. Проверьте написание, включая заглавные и строчные буквы.',
     'The crypto payment is not available right now. Please try again later.': 'Оплата криптовалютой сейчас недоступна. Попробуйте позже.',
     'Continue': 'Продолжить',
+    'Magic Backpack': 'Магический рюкзак',
+    '+{rows} inventory rows for this character': '+{rows} рядов инвентаря для этого персонажа',
+    'Payment received. Log out of the game: the Magic Backpack is given as soon as you are logged out.':
+      'Оплата получена. Выйдите из игры: Магический рюкзак будет выдан, как только вы выйдете.',
+    'Payment received. The Magic Backpack is being given…': 'Оплата получена. Магический рюкзак выдаётся…',
+    'Done! The inventory of {character} is larger now.': 'Готово! Инвентарь персонажа {character} стал больше.',
+    'This character already has the largest inventory.': 'У этого персонажа уже самый большой инвентарь.',
+    "This character can't take that many Magic Backpacks anymore.": 'Этот персонаж не может получить столько Магических рюкзаков.',
   };
 
   const t = (text) => russian && Object.hasOwn(translations, text) ? translations[text] : text;

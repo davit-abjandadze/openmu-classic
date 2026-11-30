@@ -126,36 +126,41 @@ public sealed class DonationWorker : BackgroundService
         var api = scope.ServiceProvider.GetRequiredService<GameServerApi>();
         foreach (var order in paid.OrderBy(o => o.PaidUtc))
         {
-            var result = await api.GrantDonationVipAsync(order, cancellationToken).ConfigureAwait(false);
+            var result = await api.GrantDonationRewardAsync(order, cancellationToken).ConfigureAwait(false);
             this._store.Update(order.Id, [OrderStatus.Paid], o =>
             {
                 o.LastError = result.Error;
                 switch (result.Status)
                 {
-                    case VipGrantStatus.Granted:
+                    case RewardStatus.Granted:
                         o.Status = OrderStatus.Delivered;
                         o.DeliveredUtc = DateTime.UtcNow;
                         o.LoginName = result.LoginName;
                         o.VipUntilUtc = result.VipUntil;
+                        o.InventoryExtensions = result.InventoryExtensions;
                         break;
-                    case VipGrantStatus.Uncertain:
+                    case RewardStatus.Uncertain:
                         o.Status = OrderStatus.Uncertain;
                         break;
-                    case VipGrantStatus.Refused:
+                    case RewardStatus.Refused:
                         o.Status = OrderStatus.Failed;
                         break;
                 }
             });
 
-            if (result.Status == VipGrantStatus.Granted)
+            if (result.Status == RewardStatus.Granted && order.Backpacks > 0)
+            {
+                this._logger.LogInformation("Order {Code}: {Count} Magic Backpacks given to {Character} ({Login}).", order.Code, order.Backpacks, order.Character, result.LoginName);
+            }
+            else if (result.Status == RewardStatus.Granted)
             {
                 this._logger.LogInformation("Order {Code}: {Days} VIP days given to {Login} ({Character}).", order.Code, order.VipDays, result.LoginName, order.Character);
             }
-            else if (result.Status is VipGrantStatus.Refused or VipGrantStatus.Uncertain)
+            else if (result.Status is RewardStatus.Refused or RewardStatus.Uncertain)
             {
                 this._logger.LogWarning("Order {Code} not delivered ({Status}): {Error}", order.Code, result.Status, result.Error);
             }
-            else if (result.Status == VipGrantStatus.Unavailable)
+            else if (result.Status == RewardStatus.Unavailable)
             {
                 // The others would fail the same way.
                 break;

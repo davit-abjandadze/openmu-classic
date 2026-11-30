@@ -22,6 +22,9 @@ public static partial class DonationEndpoints
     /// <summary>Orders which the admin page lists at most.</summary>
     private const int MaximumListedOrders = 500;
 
+    /// <summary>The inventory extensions which a character can have, so the Magic Backpacks which one package can give at most.</summary>
+    private const int MaximumBackpacks = 4;
+
     /// <summary>Maps the endpoints.</summary>
     /// <param name="app">The application.</param>
     public static void MapDonationEndpoints(this WebApplication app)
@@ -38,6 +41,7 @@ public static partial class DonationEndpoints
                     p.Id,
                     p.Name,
                     p.VipDays,
+                    p.Backpacks,
                     prices = methods.ToDictionary(ToName, m => GetPrice(p, m).Amount),
                 }),
             });
@@ -62,16 +66,29 @@ public static partial class DonationEndpoints
                 return Results.BadRequest(new { error = "Choose a payment method.", field = "method" });
             }
 
-            var (answered, exactName) = await api.FindCharacterAsync(character, context.RequestAborted).ConfigureAwait(false);
+            var (answered, found) = await api.FindCharacterAsync(character, context.RequestAborted).ConfigureAwait(false);
             if (!answered)
             {
                 return Results.Json(new { error = "The game server is not reachable right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable);
             }
 
-            if (exactName is null)
+            if (found is null)
             {
                 return Results.BadRequest(new { error = "There is no character with this name. Check the spelling, upper and lower case included.", field = "character" });
             }
+
+            if (package.Backpacks > found.FreeInventoryExtensions)
+            {
+                return Results.BadRequest(new
+                {
+                    error = found.FreeInventoryExtensions == 0
+                        ? "This character already has the largest inventory."
+                        : "This character can't take that many Magic Backpacks anymore.",
+                    field = "package",
+                });
+            }
+
+            var exactName = found.Name;
 
             var (amount, currency) = GetPrice(package, method);
             var order = store.Add(new DonationOrder
@@ -80,6 +97,7 @@ public static partial class DonationEndpoints
                 PackageId = package.Id,
                 PackageName = package.Name,
                 VipDays = package.VipDays,
+                Backpacks = package.Backpacks,
                 Method = method,
                 Amount = amount,
                 Currency = currency,
@@ -268,9 +286,9 @@ public static partial class DonationEndpoints
                 return $"Package {package.Id}: the name must have 1-60 characters.";
             }
 
-            if (package.VipDays is < 1 or > 3650)
+            if (package.VipDays is < 0 or > 3650 || package.Backpacks is < 0 or > MaximumBackpacks || (package.VipDays > 0) == (package.Backpacks > 0))
             {
-                return $"Package {package.Id}: the VIP days must be between 1 and 3650.";
+                return $"Package {package.Id}: give either VIP days (1-3650) or Magic Backpacks (1-{MaximumBackpacks}), not both.";
             }
 
             if (package.PriceGel < 0 || package.PriceEur < 0 || package.PriceUsd < 0)
@@ -354,6 +372,7 @@ public static partial class DonationEndpoints
             order.Character,
             package = order.PackageName,
             order.VipDays,
+            order.Backpacks,
             method = ToName(order.Method),
             order.Amount,
             order.Currency,
@@ -361,6 +380,7 @@ public static partial class DonationEndpoints
             order.CreatedUtc,
             order.DeliveredUtc,
             order.VipUntilUtc,
+            order.InventoryExtensions,
             payUrl = order.Status == OrderStatus.Pending ? order.PayUrl : null,
             waitingForLogout = order.Status == OrderStatus.Paid && order.LastError?.Contains("online", StringComparison.OrdinalIgnoreCase) == true,
             bank = account is null ? null : new { account.Holder, account.Iban, account.Bic, account.Bank },

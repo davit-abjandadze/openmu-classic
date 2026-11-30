@@ -27,6 +27,9 @@
   const days = (count) => russian
     ? `${count} ${{ one: 'день', few: 'дня', many: 'дней', other: 'дня' }[new Intl.PluralRules('ru-RU').select(count)]}`
     : `${count} ${count === 1 ? 'day' : 'days'}`;
+  // One Magic Backpack unlocks one inventory extension of four rows.
+  const backpacks = (count) => count === 1 ? t('Magic Backpack') : `${t('Magic Backpack')} ×${count}`;
+  const packageName = (vipDays, backpackCount) => backpackCount ? backpacks(backpackCount) : `VIP · ${days(vipDays)}`;
   const date = (value) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
   function element(tag, className, text) {
@@ -67,9 +70,12 @@
     const method = selectedMethod();
     const current = form.querySelector('input[name="package"]:checked')?.value;
     packagesBox.replaceChildren(...options.packages.map((p, index) => choice('package', p.id, current ? current === p.id : index === 0, [
-      element('b', '', `VIP · ${days(p.vipDays)}`),
+      element('b', '', packageName(p.vipDays, p.backpacks)),
       element('span', 'price', money(p.prices[method], currencyOf[method])),
-      element('span', '', method === 'cryptoBot' ? t('paid in crypto at the current rate') : ' '),
+      element('span', '', [
+        p.backpacks ? t('+{rows} inventory rows for this character').replace('{rows}', 4 * p.backpacks) : '',
+        method === 'cryptoBot' ? t('paid in crypto at the current rate') : '',
+      ].filter(Boolean).join(' · ') || ' '),
     ])));
   }
 
@@ -121,7 +127,7 @@
   function renderOrder(order) {
     const parts = [
       element('h2', '', `${t('Order')} ${order.code}`),
-      element('p', '', `VIP · ${days(order.vipDays)} ${t('for')} ${order.character}`),
+      element('p', '', `${packageName(order.vipDays, order.backpacks)} ${t('for')} ${order.character}`),
     ];
 
     let poll = 0;
@@ -151,11 +157,18 @@
       pay.rel = 'noopener';
       parts.push(box, pay, statusLine('', t('Waiting for the payment. This page updates by itself.'), true));
       poll = 5000;
+    } else if (order.status === 'paid' && order.backpacks) {
+      parts.push(statusLine('', order.waitingForLogout
+        ? t('Payment received. Log out of the game: the Magic Backpack is given as soon as you are logged out.')
+        : t('Payment received. The Magic Backpack is being given…'), true));
+      poll = 10000;
     } else if (order.status === 'paid') {
       parts.push(statusLine('', order.waitingForLogout
         ? t('Payment received. Log out of the game: the VIP status is given as soon as you are logged out.')
         : t('Payment received. The VIP status is being given…'), true));
       poll = 10000;
+    } else if (order.status === 'delivered' && order.backpacks) {
+      parts.push(statusLine('done', `✓ ${t('Done! The inventory of {character} is larger now.').replace('{character}', order.character)} ${t('Thank you for your support!')}`));
     } else if (order.status === 'delivered') {
       const until = order.vipUntilUtc ? ' ' + t('until {date}').replace('{date}', date(order.vipUntilUtc)) : '';
       parts.push(statusLine('done', `✓ ${t('Done! The account of {character} is VIP').replace('{character}', order.character)}${until}. ${t('Thank you for your support!')}`));
