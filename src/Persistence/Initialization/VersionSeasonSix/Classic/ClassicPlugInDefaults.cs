@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using System.Text.Json.Serialization;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.CashShop;
+using MUnique.OpenMU.GameLogic.CastleSiege;
 using MUnique.OpenMU.GameLogic.HuntingRewards;
 using MUnique.OpenMU.GameLogic.ItemExchange;
 using MUnique.OpenMU.GameLogic.MiniGames;
@@ -63,6 +64,12 @@ public static class ClassicPlugInDefaults
     /// The maximum number of accounts of one IP address which take part in the same event, e.g. the Devil Square.
     /// </summary>
     public const int MaximumAccountsPerIpInEvents = 1;
+
+    /// <summary>
+    /// The id of the game server which hosts the Castle Siege, the first server (Goddard).
+    /// The other servers (e.g. the VIP server) share the castle data, so they must not run their own siege.
+    /// </summary>
+    public const byte CastleSiegeGameServerId = 0;
 
     /// <summary>
     /// The plugins which the classic server doesn't use: Chaos Castle, the White Wizard and Red Dragon invasions and the Happy Hour.
@@ -201,6 +208,37 @@ public static class ClassicPlugInDefaults
         SetActive(gameConfiguration, false, InactivePlugIns);
         SetActive(gameConfiguration, true, ActivePlugIns);
         ActivateCastleSiegePlugIns(gameConfiguration);
+        Find<CastleSiegePlugIn>(gameConfiguration)?.SetConfiguration(CreateCastleSiegeConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Creates the configuration of the <see cref="CastleSiegePlugIn"/>: only the game server <see cref="CastleSiegeGameServerId"/> hosts the siege.
+    /// </summary>
+    /// <returns>The configuration of the <see cref="CastleSiegePlugIn"/>.</returns>
+    public static CastleSiegePlugInConfiguration CreateCastleSiegeConfiguration()
+        => new() { GameServerIds = new List<byte> { CastleSiegeGameServerId } };
+
+    /// <summary>
+    /// Lets only the game server <see cref="CastleSiegeGameServerId"/> host the Castle Siege,
+    /// and creates the configuration of the <see cref="CastleSiegePlugIn"/> if it doesn't exist yet.
+    /// Its activation is left as it is.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ConfigureCastleSiegeGameServer(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<CastleSiegePlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(CastleSiegePlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            plugInConfiguration.IsActive = true;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        plugInConfiguration.SetConfiguration(CreateCastleSiegeConfiguration(), referenceHandler);
     }
 
     /// <summary>

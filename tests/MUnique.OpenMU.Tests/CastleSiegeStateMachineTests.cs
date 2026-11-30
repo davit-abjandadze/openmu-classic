@@ -402,6 +402,48 @@ public class CastleSiegeStateMachineTests
     }
 
     /// <summary>
+    /// Verifies that a game server which isn't configured to host the Castle Siege doesn't run it,
+    /// so that only one of several game servers, which share the castle data, runs the battle.
+    /// </summary>
+    [Test]
+    public async ValueTask GameServerWhichDoesNotHostTheSiegeHasNoContextAsync()
+    {
+        var configuration = new GameConfiguration { CastleSiegeConfiguration = new CastleSiegeConfiguration { Enabled = true } };
+        var otherServer = new Mock<IGameServerContext>();
+        otherServer.Setup(c => c.Id).Returns(1);
+        otherServer.Setup(c => c.Configuration).Returns(configuration);
+        var plugIn = new CastleSiegePlugIn(new ManualTimeProvider(new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero)))
+        {
+            Configuration = new CastleSiegePlugInConfiguration { GameServerIds = new List<byte> { 0 } },
+        };
+
+        await plugIn.ExecuteTaskAsync(otherServer.Object).ConfigureAwait(false);
+
+        Assert.That(plugIn.GetContext(otherServer.Object), Is.Null);
+    }
+
+    /// <summary>
+    /// Verifies which game servers host the Castle Siege: without configured servers all of them, otherwise only the configured ones.
+    /// </summary>
+    /// <param name="configuredServers">The configured server ids.</param>
+    /// <param name="serverId">The id of the game server.</param>
+    /// <returns><see langword="true"/>, if the game server hosts the siege.</returns>
+    [TestCase(new byte[0], (byte)1, ExpectedResult = true)]
+    [TestCase(new byte[] { 0 }, (byte)0, ExpectedResult = true)]
+    [TestCase(new byte[] { 0 }, (byte)1, ExpectedResult = false)]
+    public bool GameServerHostsTheSiegeAsConfigured(byte[] configuredServers, byte serverId)
+    {
+        var gameServer = new Mock<IGameServerContext>();
+        gameServer.Setup(c => c.Id).Returns(serverId);
+        var plugIn = new CastleSiegePlugIn
+        {
+            Configuration = new CastleSiegePlugInConfiguration { GameServerIds = configuredServers.ToList() },
+        };
+
+        return plugIn.IsHostedBy(gameServer.Object);
+    }
+
+    /// <summary>
     /// Verifies startup state calculation and an automatic state transition.
     /// </summary>
     [Test]

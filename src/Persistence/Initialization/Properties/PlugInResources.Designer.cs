@@ -1356,6 +1356,24 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Lets only the first game server (id 0, Goddard) host the Castle Siege. Before, every game server ran its own siege on the same castle data, so e.g. the VIP server had a second battle and the one which ended last decided the owner. The servers can be changed in the configuration of the Castle Siege plugin. Overwrites that configuration. Only applies to the classic (Season 1 content) data..
+        /// </summary>
+        public static string ClassicCastleSiegeGameServerUpdatePlugIn_Description {
+            get {
+                return ResourceManager.GetString("ClassicCastleSiegeGameServerUpdatePlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Classic: Castle Siege only on the first game server.
+        /// </summary>
+        public static string ClassicCastleSiegeGameServerUpdatePlugIn_Name {
+            get {
+                return ResourceManager.GetString("ClassicCastleSiegeGameServerUpdatePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Classic: Castle Siege plugins and suppliers.
         /// </summary>
         public static string ClassicCastleSiegePlugInsUpdatePlugIn_Name {

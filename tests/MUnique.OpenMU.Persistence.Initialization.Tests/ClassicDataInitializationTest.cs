@@ -799,6 +799,32 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that only the first game server hosts the Castle Siege, because all game servers share the castle data.
+    /// </summary>
+    [Test]
+    public void CastleSiegeIsHostedByTheFirstGameServerOnly()
+    {
+        this.AssertCastleSiegeGameServer();
+    }
+
+    /// <summary>
+    /// Tests that the update lets only the first game server host the Castle Siege on an existing classic database
+    /// which runs it on every server, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateLetsOnlyTheFirstGameServerHostTheCastleSiegeAsync()
+    {
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.CastleSiege.CastleSiegePlugIn).GUID);
+        plugInConfiguration.CustomConfiguration = null;
+
+        var update = new ClassicCastleSiegeGameServerUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertCastleSiegeGameServer();
+    }
+
+    /// <summary>
     /// Tests that the monsters of the normal maps drop the Jewel of Guardian, which is needed for the Life Stone.
     /// </summary>
     [Test]
@@ -1998,6 +2024,15 @@ internal class ClassicDataInitializationTest
             Assert.That(dropGroups[0].PossibleItems.Single(), Is.SameAs(castleSiege.SignOfLordItemDefinition));
             Assert.That(lostTower.DropItemGroups.Count(g => g == dropGroups[0]), Is.EqualTo(1));
         });
+    }
+
+    private void AssertCastleSiegeGameServer()
+    {
+        var plugInConfigurations = this._gameConfiguration.PlugInConfigurations.Where(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.CastleSiege.CastleSiegePlugIn).GUID).ToList();
+        Assert.That(plugInConfigurations, Has.Count.EqualTo(1));
+        var configuration = plugInConfigurations[0].GetConfiguration<MUnique.OpenMU.GameLogic.CastleSiege.CastleSiegePlugInConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+        Assert.That(plugInConfigurations[0].IsActive, Is.True);
+        Assert.That(configuration?.GameServerIds, Is.EqualTo(new byte[] { ClassicPlugInDefaults.CastleSiegeGameServerId }));
     }
 
     private void AssertJewelOfGuardianDrop()

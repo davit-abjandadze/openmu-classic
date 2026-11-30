@@ -50,6 +50,16 @@ During the battle, players of the same siege side can't damage each other,
 including with area skills and pets. This applies only on the Castle Siege map
 and only to players with a siege side.
 
+## Several game servers
+
+All game servers share the same castle data: the owner, the taxes, the
+registered guilds and their marks. Without further configuration each game
+server runs its own siege on that data, so there would be one battle per
+server and the one which ends last decides the owner. When you run more than
+one game server, enter the id of the server which hosts the siege under
+*Game servers* in the configuration of the Castle Siege plugin. On the other
+servers the siege NPCs don't react and no battle takes place.
+
 ## Restarting after a missed cycle end
 
 When the server wasn't running at the end of a cycle (`EndCycle`), it notices

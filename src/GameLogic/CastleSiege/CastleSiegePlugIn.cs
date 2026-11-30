@@ -25,7 +25,7 @@ using MUnique.OpenMU.PlugIns;
 [PlugIn]
 [Display(Name = nameof(PlugInResources.CastleSiegePlugIn_Name), Description = nameof(PlugInResources.CastleSiegePlugIn_Description), ResourceType = typeof(PlugInResources))]
 [Guid("B7F62FA9-59E6-49E9-B499-0358A14957CF")]
-public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, IObjectRemovedFromMapPlugIn, IPlayerStateChangedPlugIn, IPlayerSpawnGateSelectionPlugIn, IPlayerKillPenaltyExemptionPlugIn, IPlayerTeleportRestrictionPlugIn, IPlayerAttackRestrictionPlugIn
+public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, IObjectRemovedFromMapPlugIn, IPlayerStateChangedPlugIn, IPlayerSpawnGateSelectionPlugIn, IPlayerKillPenaltyExemptionPlugIn, IPlayerTeleportRestrictionPlugIn, IPlayerAttackRestrictionPlugIn, ISupportCustomConfiguration<CastleSiegePlugInConfiguration>, ISupportDefaultCustomConfiguration
 {
     private static readonly TimeSpan EconomySaveInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan NpcSaveInterval = TimeSpan.FromMinutes(2);
@@ -54,6 +54,12 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
     {
         this._timeProvider = timeProvider;
     }
+
+    /// <inheritdoc />
+    public CastleSiegePlugInConfiguration? Configuration { get; set; }
+
+    /// <inheritdoc />
+    public object CreateDefaultConfig() => new CastleSiegePlugInConfiguration();
 
     /// <inheritdoc />
     public ValueTask ExecuteTaskAsync(GameContext gameContext) => this.ExecuteTaskAsync((IGameContext)gameContext);
@@ -195,6 +201,19 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
     }
 
     /// <summary>
+    /// Determines whether the game context hosts the Castle Siege, see <see cref="CastleSiegePlugInConfiguration.GameServerIds"/>.
+    /// Without a hosting context, there is no <see cref="CastleSiegeContext"/>, so the siege NPCs and actions do nothing there.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <returns><see langword="true"/>, if the game context hosts the Castle Siege.</returns>
+    internal bool IsHostedBy(IGameContext gameContext)
+    {
+        return this.Configuration?.GameServerIds is not { Count: > 0 } gameServerIds
+               || gameContext is not IGameServerContext gameServerContext
+               || gameServerIds.Contains(gameServerContext.Id);
+    }
+
+    /// <summary>
     /// Persists accumulated Castle Siege economy changes when the batch interval is due.
     /// </summary>
     /// <param name="context">The Castle Siege context.</param>
@@ -217,7 +236,7 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
     internal async ValueTask ExecuteTaskAsync(IGameContext gameContext)
     {
         var configuration = gameContext.Configuration.CastleSiegeConfiguration;
-        if (configuration is not { Enabled: true })
+        if (configuration is not { Enabled: true } || !this.IsHostedBy(gameContext))
         {
             return;
         }
