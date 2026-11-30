@@ -677,7 +677,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 }
 
 /* ---------- donation admin page ---------- */
-.admin-page { padding: 32px 0 60px; }
+.admin-page { padding: 96px 0 60px; } /* below the fixed header (64px) */
 .admin-page h1 { font-size: 28px; color: var(--gold-2); margin: 0; }
 .admin-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .admin-bar .tabs { margin: 0; }
