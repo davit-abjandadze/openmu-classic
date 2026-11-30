@@ -1338,6 +1338,24 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Monsters of at least level 50 drop the Jewel of Guardian with a chance of 0.2 % on all maps which have the common jewel drop. The attackers need it for the Life Stone mix and the defenders to upgrade the gates and statues; before, it only dropped in the Land of Trials, which only the castle owner can open. Only applies to the classic (Season 1 content) data..
+        /// </summary>
+        public static string ClassicJewelOfGuardianDropUpdatePlugIn_Description {
+            get {
+                return ResourceManager.GetString("ClassicJewelOfGuardianDropUpdatePlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Classic: Jewel of Guardian drop.
+        /// </summary>
+        public static string ClassicJewelOfGuardianDropUpdatePlugIn_Name {
+            get {
+                return ResourceManager.GetString("ClassicJewelOfGuardianDropUpdatePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Classic: Castle Siege plugins and suppliers.
         /// </summary>
         public static string ClassicCastleSiegePlugInsUpdatePlugIn_Name {

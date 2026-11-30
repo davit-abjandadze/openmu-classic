@@ -799,6 +799,36 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the monsters of the normal maps drop the Jewel of Guardian, which is needed for the Life Stone.
+    /// </summary>
+    [Test]
+    public void JewelOfGuardianDropsOnNormalMaps()
+    {
+        this.AssertJewelOfGuardianDrop();
+    }
+
+    /// <summary>
+    /// Tests that the update adds the Jewel of Guardian drop to an existing classic database which doesn't have it yet,
+    /// and that applying it again doesn't add a second drop group.
+    /// </summary>
+    [Test]
+    public async Task UpdateAddsJewelOfGuardianDropAsync()
+    {
+        var dropGroup = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == ClassicCastleSiege.GetJewelOfGuardianDropId());
+        this._gameConfiguration.DropItemGroups.Remove(dropGroup);
+        foreach (var map in this._gameConfiguration.Maps)
+        {
+            map.DropItemGroups.Remove(dropGroup);
+        }
+
+        var update = new ClassicJewelOfGuardianDropUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertJewelOfGuardianDrop();
+    }
+
+    /// <summary>
     /// Tests that all plugins of the Castle Siege are active, including the internal packet handlers of the game server
     /// like the group handler of the Castle Siege packets (C1 B2), and that the suppliers of the Valley of Loren are active.
     /// </summary>
@@ -1966,6 +1996,21 @@ internal class ClassicDataInitializationTest
             Assert.That(dropGroups, Has.Count.EqualTo(1));
             Assert.That(dropGroups[0].ItemLevel, Is.EqualTo(castleSiege.SignOfLordItemLevel));
             Assert.That(dropGroups[0].PossibleItems.Single(), Is.SameAs(castleSiege.SignOfLordItemDefinition));
+            Assert.That(lostTower.DropItemGroups.Count(g => g == dropGroups[0]), Is.EqualTo(1));
+        });
+    }
+
+    private void AssertJewelOfGuardianDrop()
+    {
+        var dropGroups = this._gameConfiguration.DropItemGroups.Where(g => g.GetId() == ClassicCastleSiege.GetJewelOfGuardianDropId()).ToList();
+        var lostTower = this._gameConfiguration.Maps.Single(m => m.Number == 4);
+        Assert.That(dropGroups, Has.Count.EqualTo(1));
+        var jewel = dropGroups[0].PossibleItems.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That((jewel.Group, jewel.Number), Is.EqualTo(((byte)14, (short)31)), "Jewel of Guardian");
+            Assert.That(dropGroups[0].Chance, Is.EqualTo(ClassicCastleSiege.JewelOfGuardianDropChance));
+            Assert.That(dropGroups[0].MinimumMonsterLevel, Is.EqualTo(ClassicCastleSiege.JewelOfGuardianMinimumMonsterLevel));
             Assert.That(lostTower.DropItemGroups.Count(g => g == dropGroups[0]), Is.EqualTo(1));
         });
     }

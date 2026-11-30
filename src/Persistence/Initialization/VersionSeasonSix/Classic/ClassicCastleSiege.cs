@@ -14,6 +14,9 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 ///     <see cref="RewardItemCount"/> Boxes of Kundun +4. Offline participants receive them when they enter the game.</item>
 ///   <item>Monsters of at least level <see cref="SignOfLordMinimumMonsterLevel"/> drop the Sign of Lord (Rena +3) with a chance of
 ///     <see cref="SignOfLordDropChance"/>, on all maps which have the common jewel drop. Without it, no guild can register its marks.</item>
+///   <item>Monsters of at least level <see cref="JewelOfGuardianMinimumMonsterLevel"/> drop the Jewel of Guardian with a chance of
+///     <see cref="JewelOfGuardianDropChance"/>, on the same maps. The attackers need it for the Life Stone mix and the defenders
+///     to upgrade the gates and statues. Otherwise it only drops in the Land of Trials, which only the castle owner can open.</item>
 ///   <item>The suppliers of the Valley of Loren sell potions to the attackers and defenders, see <see cref="SupplierNumbers"/>.</item>
 /// </list>
 /// </summary>
@@ -41,6 +44,16 @@ public static class ClassicCastleSiege
     public const byte SignOfLordMinimumMonsterLevel = 50;
 
     /// <summary>
+    /// The drop chance of the Jewel of Guardian on the normal maps.
+    /// </summary>
+    public const double JewelOfGuardianDropChance = 0.002;
+
+    /// <summary>
+    /// The minimum monster level which drops the Jewel of Guardian on the normal maps.
+    /// </summary>
+    public const byte JewelOfGuardianMinimumMonsterLevel = 50;
+
+    /// <summary>
     /// The item level of the Rena which is the Sign of Lord.
     /// </summary>
     public const byte SignOfLordItemLevel = 3;
@@ -54,6 +67,10 @@ public static class ClassicCastleSiege
     private const short RenaNumber = 21;
 
     private const short JewelsDropGroupNumber = 4;
+
+    private const byte JewelOfGuardianGroup = 14;
+
+    private const short JewelOfGuardianNumber = 31;
 
     /// <summary>
     /// Gets the numbers of the suppliers in the Valley of Loren, Pamela (376) for the attackers and Angela (377) for the defenders,
@@ -74,6 +91,22 @@ public static class ClassicCastleSiege
     {
         ApplyParticipantReward(gameConfiguration);
         ApplySignOfLordDrop(context, gameConfiguration);
+        ApplyJewelOfGuardianDrop(context, gameConfiguration);
+    }
+
+    /// <summary>
+    /// Lets the monsters of the normal maps drop the Jewel of Guardian. It can be applied multiple times with the same result.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void ApplyJewelOfGuardianDrop(IContext context, GameConfiguration gameConfiguration)
+    {
+        if (gameConfiguration.Items.FirstOrDefault(i => i.Group == JewelOfGuardianGroup && i.Number == JewelOfGuardianNumber) is not { } jewel)
+        {
+            return;
+        }
+
+        ApplyMapDrop(context, gameConfiguration, jewel, GetJewelOfGuardianDropId(), "Jewel of Guardian (0.2% drop chance)", JewelOfGuardianDropChance, JewelOfGuardianMinimumMonsterLevel, null);
     }
 
     /// <summary>
@@ -94,6 +127,13 @@ public static class ClassicCastleSiege
     /// <returns>The identifier.</returns>
     internal static Guid GetSignOfLordDropId()
         => GuidHelper.CreateGuid<DropItemGroup>(RenaGroup, RenaNumber, SignOfLordItemLevel);
+
+    /// <summary>
+    /// Gets the identifier of the drop group by which the monsters of the normal maps drop the Jewel of Guardian.
+    /// </summary>
+    /// <returns>The identifier.</returns>
+    internal static Guid GetJewelOfGuardianDropId()
+        => GuidHelper.CreateGuid<DropItemGroup>(JewelOfGuardianGroup, JewelOfGuardianNumber, 0);
 
     private static void ApplyParticipantReward(GameConfiguration gameConfiguration)
     {
@@ -118,8 +158,11 @@ public static class ClassicCastleSiege
         }
 
         rena.MaximumItemLevel = Math.Max(rena.MaximumItemLevel, SignOfLordItemLevel);
+        ApplyMapDrop(context, gameConfiguration, rena, GetSignOfLordDropId(), "Sign of Lord (Rena +3, 0.5% drop chance)", SignOfLordDropChance, SignOfLordMinimumMonsterLevel, SignOfLordItemLevel);
+    }
 
-        var id = GetSignOfLordDropId();
+    private static void ApplyMapDrop(IContext context, GameConfiguration gameConfiguration, ItemDefinition item, Guid id, string description, double chance, byte minimumMonsterLevel, byte? itemLevel)
+    {
         var dropGroup = gameConfiguration.DropItemGroups.FirstOrDefault(g => g.GetId() == id);
         if (dropGroup is null)
         {
@@ -128,16 +171,16 @@ public static class ClassicCastleSiege
             gameConfiguration.DropItemGroups.Add(dropGroup);
         }
 
-        dropGroup.Description = "Sign of Lord (Rena +3, 0.5% drop chance)";
-        dropGroup.Chance = SignOfLordDropChance;
-        dropGroup.MinimumMonsterLevel = SignOfLordMinimumMonsterLevel;
+        dropGroup.Description = description;
+        dropGroup.Chance = chance;
+        dropGroup.MinimumMonsterLevel = minimumMonsterLevel;
         dropGroup.MaximumMonsterLevel = null;
         dropGroup.ItemType = SpecialItemType.None;
-        dropGroup.ItemLevel = SignOfLordItemLevel;
-        if (dropGroup.PossibleItems.Count != 1 || !dropGroup.PossibleItems.Contains(rena))
+        dropGroup.ItemLevel = itemLevel;
+        if (dropGroup.PossibleItems.Count != 1 || !dropGroup.PossibleItems.Contains(item))
         {
             dropGroup.PossibleItems.Clear();
-            dropGroup.PossibleItems.Add(rena);
+            dropGroup.PossibleItems.Add(item);
         }
 
         var jewelsId = GuidHelper.CreateGuid<DropItemGroup>(JewelsDropGroupNumber);
