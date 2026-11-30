@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using OldMu.Site;
@@ -10,6 +12,38 @@ builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection("Site")
 builder.Services.AddSingleton<ChallengeService>();
 builder.Services.AddSingleton<RegistrationLimiter>();
 builder.Services.AddHttpClient<GameServerApi>(client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddHttpClient<CryptoBotClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddSingleton<DonationStore>();
+builder.Services.AddSingleton<DonationWorker>();
+builder.Services.AddHostedService(services => services.GetRequiredService<DonationWorker>());
+
+// The admin page of the donations signs in with a cookie. Its keys are kept in the data folder, so a
+// restart or a new container doesn't sign the admin out.
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(Path.GetFullPath(builder.Configuration["Site:DataDirectory"] ?? "data"), "keys")));
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(cookie =>
+{
+    cookie.Cookie.Name = "oldmu_admin";
+    cookie.Cookie.HttpOnly = true;
+    cookie.Cookie.SameSite = SameSiteMode.Strict;
+    cookie.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    cookie.ExpireTimeSpan = TimeSpan.FromHours(12);
+    cookie.SlidingExpiration = true;
+
+    // An API answers with a status, not with a redirect to a login page.
+    cookie.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    cookie.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(limiter =>
 {
     limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -23,6 +57,14 @@ builder.Services.AddRateLimiter(limiter =>
     limiter.AddPolicy("challenge", context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(10) }));
+    limiter.AddPolicy("donate", context => RateLimitPartition.GetFixedWindowLimiter(
+        RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
+
+    // Guessing the admin password: a few tries per address, and not many more from everybody together.
+    limiter.AddPolicy("admin-login", context => RateLimitPartition.GetFixedWindowLimiter(
+        RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15) }));
 });
 
 var app = builder.Build();
@@ -50,6 +92,9 @@ app.Use(async (context, next) =>
 app.UseRateLimiter();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapDonationEndpoints();
 
 app.MapGet("/api/status", async (GameServerApi api, IOptionsMonitor<SiteOptions> options, CancellationToken cancellationToken) =>
 {

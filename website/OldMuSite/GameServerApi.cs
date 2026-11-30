@@ -22,6 +22,32 @@ public enum CreateAccountResult
     Unavailable,
 }
 
+/// <summary>The result of a VIP grant.</summary>
+public enum VipGrantStatus
+{
+    /// <summary>The VIP status was given.</summary>
+    Granted,
+
+    /// <summary>The account is online; try again later.</summary>
+    Online,
+
+    /// <summary>The server refused it, e.g. because the character doesn't exist anymore.</summary>
+    Refused,
+
+    /// <summary>Nothing was given, because the server couldn't be reached or doesn't allow it; try again later.</summary>
+    Unavailable,
+
+    /// <summary>The request was sent, but no clear answer came back; it may have been given.</summary>
+    Uncertain,
+}
+
+/// <summary>The result of a VIP grant.</summary>
+/// <param name="Status">The status.</param>
+/// <param name="Error">The problem, if any.</param>
+/// <param name="LoginName">The account which got the VIP status.</param>
+/// <param name="VipUntil">The new end of the VIP status (UTC).</param>
+public sealed record VipGrantResult(VipGrantStatus Status, string? Error, string? LoginName = null, DateTime? VipUntil = null);
+
 /// <summary>The state of the game server.</summary>
 /// <param name="Online">Whether the server runs.</param>
 /// <param name="Players">The number of logged in players.</param>
@@ -218,6 +244,103 @@ public sealed class GameServerApi
         {
             this._logger.LogWarning(ex, "Guide {Path} failed.", path);
             return cached.Json;
+        }
+    }
+
+    /// <summary>Looks a character up by its name.</summary>
+    /// <param name="name">The name, as the donor typed it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// <c>(true, exact name)</c> if it exists, <c>(true, null)</c> if it doesn't, and <c>(false, null)</c> if the server couldn't be asked.
+    /// </returns>
+    public async Task<(bool Answered, string? Name)> FindCharacterAsync(string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = this.CreateRequest(HttpMethod.Get, "api/characters/" + Uri.EscapeDataString(name));
+            using var response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return (true, null);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                this._logger.LogError("Character lookup failed with {Status}.", (int)response.StatusCode);
+                return (false, null);
+            }
+
+            var node = JsonNode.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            return (true, (string?)node?["character"]?["name"] ?? name);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            this._logger.LogError(ex, "Character lookup failed.");
+            return (false, null);
+        }
+    }
+
+    /// <summary>Gives the account of a character the VIP days of a donation.</summary>
+    /// <param name="order">The paid order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result.</returns>
+    public async Task<VipGrantResult> GrantDonationVipAsync(DonationOrder order, CancellationToken cancellationToken)
+    {
+        HttpResponseMessage response;
+        try
+        {
+            using var request = this.CreateRequest(HttpMethod.Post, "api/donations/vip");
+            request.Content = new StringContent(
+                JsonSerializer.Serialize(new { characterName = order.Character, days = order.VipDays, reference = order.Code }),
+                System.Text.Encoding.UTF8,
+                "application/json");
+            response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HttpRequestException ex) when (ex.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
+        {
+            // Nothing was sent, so nothing was given.
+            return new(VipGrantStatus.Unavailable, "The game server is not reachable.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            this._logger.LogError(ex, "VIP grant of order {Code} didn't get an answer.", order.Code);
+            return new(VipGrantStatus.Uncertain, "The game server didn't answer: " + ex.Message);
+        }
+
+        using (response)
+        {
+            var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            JsonNode? node = null;
+            try
+            {
+                node = JsonNode.Parse(text);
+            }
+            catch (JsonException)
+            {
+            }
+
+            // An unexpected failure answers with the HTML error page of the admin panel.
+            var error = (string?)node?["error"] ?? (text.Length > 200 ? text[..200] + "…" : text);
+            switch (response.StatusCode)
+            {
+                case HttpStatusCode.OK:
+                    return new(VipGrantStatus.Granted, null, (string?)node?["loginName"], (DateTime?)node?["vipUntil"]);
+                case HttpStatusCode.Conflict when error.Contains("online", StringComparison.OrdinalIgnoreCase):
+                    return new(VipGrantStatus.Online, "The account is online; the VIP is given after the player logs out.");
+                case HttpStatusCode.BadRequest:
+                    return new(VipGrantStatus.Refused, error);
+                case HttpStatusCode.Unauthorized:
+                case HttpStatusCode.Forbidden:
+                    this._logger.LogError("VIP grant refused with {Status}: the API key needs the CashShop role.", (int)response.StatusCode);
+                    return new(VipGrantStatus.Unavailable, "The API key of the site needs the CashShop role.");
+                case HttpStatusCode.NotFound:
+                    return new(VipGrantStatus.Unavailable, "The game server has no donation API yet (update the server).");
+                case HttpStatusCode.ServiceUnavailable:
+                    return new(VipGrantStatus.Unavailable, error);
+                default:
+                    this._logger.LogError("VIP grant of order {Code} failed with {Status}: {Body}", order.Code, (int)response.StatusCode, text);
+                    return new(VipGrantStatus.Uncertain, $"The game server answered {(int)response.StatusCode}: {error}");
+            }
         }
     }
 

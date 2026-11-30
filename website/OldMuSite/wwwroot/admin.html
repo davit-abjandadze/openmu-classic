@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>დონაციები – Old MU</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/site.css?v=donate">
+  <script src="/js/admin.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <nav class="nav">
+        <button class="mini-btn" type="button" data-logout hidden>გასვლა</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap admin-page">
+    <form class="card admin-login" data-login hidden>
+      <h1>დონაციების ადმინი</h1>
+      <div class="form-message" role="alert" data-login-message></div>
+      <div class="field">
+        <label for="password">პაროლი</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-red" type="submit">შესვლა</button>
+    </form>
+
+    <div data-admin hidden>
+      <div class="admin-bar">
+        <h1>დონაციები</h1>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-tab="orders">შეკვეთები</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="settings">პარამეტრები</button>
+        </div>
+      </div>
+      <div class="form-message" role="alert" data-message></div>
+
+      <section data-panel="orders">
+        <div class="admin-tools">
+          <select data-status-filter aria-label="სტატუსი">
+            <option value="">ყველა</option>
+            <option value="Pending">გადახდას ელოდება</option>
+            <option value="Paid">გადახდილია, იცემა</option>
+            <option value="Delivered">ჩაირიცხა</option>
+            <option value="Failed">ვერ ჩაირიცხა</option>
+            <option value="Uncertain">შესამოწმებელი</option>
+            <option value="Expired">ვადაგასული</option>
+            <option value="Cancelled">გაუქმებული</option>
+          </select>
+          <input class="admin-input" type="search" placeholder="კოდი, პერსონაჟი, ანგარიში" data-search>
+          <button class="mini-btn" type="button" data-reload>განახლება</button>
+          <span class="admin-counts" data-counts></span>
+        </div>
+        <div class="ranking-card table-scroll">
+          <table class="admin-table">
+            <thead>
+              <tr><th>კოდი</th><th>თარიღი</th><th>პერსონაჟი</th><th>პაკეტი</th><th>გადახდა</th><th>სტატუსი</th><th></th></tr>
+            </thead>
+            <tbody data-orders></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section data-panel="settings" hidden>
+        <form data-settings>
+          <div class="admin-grid">
+            <div class="admin-box">
+              <h2>Bank of Georgia (GEL)</h2>
+              <label class="check"><input type="checkbox" name="bog.enabled"> ჩართულია</label>
+              <label>IBAN</label><input class="admin-input" name="bog.iban" placeholder="GE00BG0000000000000000">
+              <label>მიმღები (როგორც ბანკშია)</label><input class="admin-input" name="bog.holder">
+              <label>ბანკი</label><input class="admin-input" name="bog.bank">
+              <label>BIC / SWIFT</label><input class="admin-input" name="bog.bic">
+            </div>
+            <div class="admin-box">
+              <h2>SEPA (EUR)</h2>
+              <label class="check"><input type="checkbox" name="sepa.enabled"> ჩართულია</label>
+              <label>IBAN</label><input class="admin-input" name="sepa.iban" placeholder="LT00 0000 0000 0000 0000">
+              <label>მიმღები</label><input class="admin-input" name="sepa.holder">
+              <label>ბანკი (მაგ. Wise, Paysera)</label><input class="admin-input" name="sepa.bank">
+              <label>BIC / SWIFT</label><input class="admin-input" name="sepa.bic">
+            </div>
+            <div class="admin-box">
+              <h2>CryptoBot (Telegram)</h2>
+              <label class="check"><input type="checkbox" name="cryptoBot.enabled"> ჩართულია</label>
+              <label>მისაღები ვალუტები</label><input class="admin-input" name="cryptoBot.assets" placeholder="USDT,TON,BTC">
+              <p data-cryptobot-state></p>
+            </div>
+          </div>
+
+          <div class="admin-box">
+            <h2>პაკეტები</h2>
+            <div class="table-scroll">
+              <table class="admin-table">
+                <thead>
+                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>ფასი GEL</th><th>ფასი EUR</th><th>ფასი USD (კრიპტო)</th><th>აქტიური</th><th></th></tr>
+                </thead>
+                <tbody data-packages></tbody>
+              </table>
+            </div>
+            <p><button class="mini-btn" type="button" data-add-package>+ პაკეტის დამატება</button></p>
+          </div>
+
+          <p><button class="btn btn-red" type="submit">შენახვა</button></p>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

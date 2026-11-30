@@ -57,6 +57,12 @@ services:
       Site__DiscordUrl: ${DISCORD_URL:-}
       # Only true when a reverse proxy (Caddy, nginx) is in front of the site.
       Site__TrustForwardedHeaders: ${WEBSITE_BEHIND_PROXY:-false}
+      # Donations: the admin page /admin.html is off without a password; crypto is off without a token.
+      # The API key needs the roles Registration and CashShop to give the VIP days.
+      Site__AdminPassword: ${WEBSITE_ADMIN_PASSWORD:-}
+      Site__CryptoBotToken: ${CRYPTOBOT_TOKEN:-}
+      Site__CryptoBotTestnet: ${CRYPTOBOT_TESTNET:-false}
+      Site__PublicUrl: ${WEBSITE_PUBLIC_URL:-}
     volumes:
       - website-data:/app/data
     depends_on:

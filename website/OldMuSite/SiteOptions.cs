@@ -43,4 +43,22 @@ public sealed class SiteOptions
     /// site runs behind a reverse proxy (Caddy, nginx), otherwise visitors could fake their address.
     /// </summary>
     public bool TrustForwardedHeaders { get; set; }
+
+    /// <summary>
+    /// Password of the donation admin page (<c>/admin.html</c>); the page is switched off while it's empty.
+    /// Use a long random one: whoever knows it can confirm payments.
+    /// </summary>
+    public string AdminPassword { get; set; } = string.Empty;
+
+    /// <summary>API token of the CryptoBot app (@CryptoBot → Crypto Pay → My Apps); crypto payments are off while it's empty.</summary>
+    public string CryptoBotToken { get; set; } = string.Empty;
+
+    /// <summary>Whether the token is one of the CryptoBot test network (@CryptoTestnetBot), for trying it without real money.</summary>
+    public bool CryptoBotTestnet { get; set; }
+
+    /// <summary>
+    /// Public address of the site, e.g. <c>https://oldmu.evote.ge</c>, for the button which leads back
+    /// from the CryptoBot after a payment. Without it, the bot shows no such button.
+    /// </summary>
+    public string PublicUrl { get; set; } = string.Empty;
 }

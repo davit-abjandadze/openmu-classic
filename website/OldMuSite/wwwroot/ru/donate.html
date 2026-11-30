@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пожертвования – Old MU</title>
+  <meta name="description" content="Поддержите Old MU и получите VIP-статус: криптовалютой через Telegram, переводом SEPA или в грузинский банк.">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=donate">
+  <script src="/js/localization.js?v=donate" defer></script>
+  <script src="/js/site.js?v=discord" defer></script>
+  <script src="/js/donate.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/ru/" aria-label="Главная страница Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Сменить язык">
+        <span lang="ru" aria-current="true" aria-label="Русский">RU</span>
+        <a lang="en" hreflang="en" aria-label="English" href="/donate.html" data-language-link>EN</a>
+      </div>
+      <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/ru/#info">Сервер</a>
+        <a href="/ru/guide.html">Гайд</a>
+        <a href="/ru/#events">События</a>
+        <a href="/ru/ranking.html">Рейтинг</a>
+        <a href="/ru/donate.html" aria-current="page">Донат</a>
+        <a href="/ru/#start">Скачать</a>
+        <span class="status-pill" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></span>
+        <a class="btn btn-red btn-small" href="/ru/register.html">Регистрация</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>Пожертвования</h1>
+        <span class="ornament"></span>
+        <p class="page-lead">Поддержите сервер и получите VIP-статус: вход на VIP-сервер <b>Goddard – VIP</b>.</p>
+      </div>
+    </section>
+
+    <section class="wrap donate-section">
+      <div class="donate-card">
+        <form id="donate-form" novalidate autocomplete="off" hidden>
+          <div class="form-message" role="alert" data-message></div>
+
+          <div class="donate-step">
+            <h2>1. Ваш персонаж</h2>
+            <div class="field" data-field="character">
+              <label for="character">Имя персонажа</label>
+              <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" required>
+              <div class="hint" data-hint="VIP-статус получит аккаунт этого персонажа. Заглавные и строчные буквы различаются.">VIP-статус получит аккаунт этого персонажа. Заглавные и строчные буквы различаются.</div>
+            </div>
+          </div>
+
+          <div class="donate-step">
+            <h2>2. Способ оплаты</h2>
+            <div class="choice-grid" data-methods></div>
+          </div>
+
+          <div class="donate-step">
+            <h2>3. Пакет</h2>
+            <div class="choice-grid" data-packages></div>
+          </div>
+
+          <button class="btn btn-red" type="submit" data-submit>Продолжить</button>
+        </form>
+
+        <div data-order hidden></div>
+        <p class="donate-empty" data-empty>Загрузка…</p>
+      </div>
+
+      <ul class="donate-notes">
+        <li>Пожертвование добровольное и не возвращается. VIP-статус выдаётся аккаунту персонажа.</li>
+        <li>VIP-статус выдаётся, только когда аккаунт не в игре. Если вы в игре, он будет выдан после выхода.</li>
+        <li>Банковские переводы проверяются вручную, обычно в течение 24 часов. Оплата криптовалютой подтверждается автоматически.</li>
+        <li>Возникли проблемы? Напишите нам в <a href="#" data-discord>Discord</a> и укажите код заказа.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© Old MU. MU Online — товарный знак Webzen.</span>
+      <span><a href="/ru/register.html">Регистрация</a> · <a href="/ru/ranking.html">Рейтинг</a> · <a href="/ru/">Главная</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+    </div>
+  </footer>
+</body>
+</html>

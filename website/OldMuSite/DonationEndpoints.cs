@@ -1,0 +1,389 @@
+namespace OldMu.Site;
+
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Options;
+
+/// <summary>
+/// The endpoints of the donation page (<c>/api/donate/...</c>) and of its admin page (<c>/api/admin/...</c>).
+/// </summary>
+/// <remarks>
+/// A donor chooses a package, a payment method and the character which gets the reward. A bank transfer
+/// gets a short code for its purpose, which an admin finds in the bank statement and confirms on the admin page.
+/// A CryptoBot invoice is confirmed by the bot itself. The <see cref="DonationWorker"/> then gives the reward.
+/// </remarks>
+public static partial class DonationEndpoints
+{
+    /// <summary>Orders which the admin page lists at most.</summary>
+    private const int MaximumListedOrders = 500;
+
+    /// <summary>Maps the endpoints.</summary>
+    /// <param name="app">The application.</param>
+    public static void MapDonationEndpoints(this WebApplication app)
+    {
+        app.MapGet("/api/donate/options", (DonationStore store, CryptoBotClient cryptoBot) =>
+        {
+            var settings = store.GetSettings();
+            var methods = GetAvailableMethods(settings, cryptoBot);
+            return Results.Ok(new
+            {
+                methods = methods.Select(ToName),
+                packages = settings.Packages.Where(p => p.Active).Select(p => new
+                {
+                    p.Id,
+                    p.Name,
+                    p.VipDays,
+                    prices = methods.ToDictionary(ToName, m => GetPrice(p, m).Amount),
+                }),
+            });
+        });
+
+        app.MapPost("/api/donate/orders", async (OrderRequest request, HttpContext context, DonationStore store, CryptoBotClient cryptoBot, GameServerApi api, IOptionsMonitor<SiteOptions> options, ILogger<DonationStore> logger) =>
+        {
+            var settings = store.GetSettings();
+            var character = request.Character?.Trim() ?? string.Empty;
+            if (!CharacterName().IsMatch(character))
+            {
+                return Results.BadRequest(new { error = "Enter the name of your character.", field = "character" });
+            }
+
+            if (settings.Packages.FirstOrDefault(p => p.Active && p.Id == request.Package) is not { } package)
+            {
+                return Results.BadRequest(new { error = "Choose a package.", field = "package" });
+            }
+
+            if (!Enum.TryParse<PaymentMethod>(request.Method, true, out var method) || !GetAvailableMethods(settings, cryptoBot).Contains(method))
+            {
+                return Results.BadRequest(new { error = "Choose a payment method.", field = "method" });
+            }
+
+            var (answered, exactName) = await api.FindCharacterAsync(character, context.RequestAborted).ConfigureAwait(false);
+            if (!answered)
+            {
+                return Results.Json(new { error = "The game server is not reachable right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            if (exactName is null)
+            {
+                return Results.BadRequest(new { error = "There is no character with this name. Check the spelling, upper and lower case included.", field = "character" });
+            }
+
+            var (amount, currency) = GetPrice(package, method);
+            var order = store.Add(new DonationOrder
+            {
+                Character = exactName,
+                PackageId = package.Id,
+                PackageName = package.Name,
+                VipDays = package.VipDays,
+                Method = method,
+                Amount = amount,
+                Currency = currency,
+                Status = OrderStatus.Pending,
+                CreatedUtc = DateTime.UtcNow,
+                Ip = RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
+            });
+
+            if (method == PaymentMethod.CryptoBot)
+            {
+                var publicUrl = options.CurrentValue.PublicUrl.TrimEnd('/');
+                var returnUrl = publicUrl.Length > 0 ? $"{publicUrl}/donate.html?order={order.Id}" : null;
+                var invoice = await cryptoBot.CreateInvoiceAsync(amount, settings.CryptoBot.Assets, $"Old MU – {package.Name} for {exactName} ({order.Code})", order.Id, returnUrl, context.RequestAborted).ConfigureAwait(false);
+                if (invoice is null)
+                {
+                    store.Update(order.Id, [OrderStatus.Pending], o =>
+                    {
+                        o.Status = OrderStatus.Cancelled;
+                        o.LastError = "The CryptoBot invoice couldn't be created.";
+                    });
+                    return Results.Json(new { error = "The crypto payment is not available right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+                }
+
+                order = store.Update(order.Id, [OrderStatus.Pending], o =>
+                {
+                    o.InvoiceId = invoice.InvoiceId;
+                    o.PayUrl = invoice.PayUrl;
+                }) ?? order;
+            }
+
+            logger.LogInformation("Donation order {Code}: {Package} for {Character} by {Method}.", order.Code, package.Id, exactName, method);
+            return Results.Ok(ToView(order, settings));
+        }).RequireRateLimiting("donate");
+
+        app.MapGet("/api/donate/orders/{id}", (string id, DonationStore store) =>
+            store.Get(id) is { } order ? Results.Ok(ToView(order, store.GetSettings())) : Results.NotFound(new { error = "The order doesn't exist." }));
+
+        app.MapPost("/api/donate/cryptobot", async (HttpContext context, DonationStore store, CryptoBotClient cryptoBot, DonationWorker worker, ILogger<CryptoBotClient> logger) =>
+        {
+            using var buffer = new MemoryStream();
+            await context.Request.Body.CopyToAsync(buffer, context.RequestAborted).ConfigureAwait(false);
+            var body = buffer.ToArray();
+            if (!cryptoBot.IsValidSignature(body, context.Request.Headers["crypto-pay-api-signature"]))
+            {
+                logger.LogWarning("CryptoBot webhook with an invalid signature from {Ip}.", context.Connection.RemoteIpAddress);
+                return Results.Unauthorized();
+            }
+
+            var update = JsonNode.Parse(body);
+            if ((string?)update?["update_type"] == "invoice_paid" && update["payload"] is JsonObject invoiceObject)
+            {
+                var invoice = CryptoBotClient.Parse(invoiceObject);
+                if (invoice.Payload is { } orderId && store.Get(orderId) is { } order && order.InvoiceId == invoice.InvoiceId
+                    && DonationWorker.MarkPaid(store, order.Id, "CryptoBot") is not null)
+                {
+                    logger.LogInformation("Order {Code} was paid through the CryptoBot.", order.Code);
+                    worker.WakeUp();
+                }
+            }
+
+            return Results.Ok();
+        });
+
+        MapAdminEndpoints(app);
+    }
+
+    private static void MapAdminEndpoints(WebApplication app)
+    {
+        app.MapPost("/api/admin/login", async (LoginRequest request, HttpContext context, IOptionsMonitor<SiteOptions> options, ILogger<DonationStore> logger) =>
+        {
+            var password = options.CurrentValue.AdminPassword;
+            if (string.IsNullOrEmpty(password))
+            {
+                return Results.Json(new { error = "The admin page is switched off: Site__AdminPassword is not set." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            var expected = SHA256.HashData(Encoding.UTF8.GetBytes(password));
+            var given = SHA256.HashData(Encoding.UTF8.GetBytes(request.Password ?? string.Empty));
+            if (!CryptographicOperations.FixedTimeEquals(expected, given))
+            {
+                logger.LogWarning("Failed admin login from {Ip}.", context.Connection.RemoteIpAddress);
+                return Results.Json(new { error = "Wrong password." }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "admin")], CookieAuthenticationDefaults.AuthenticationScheme);
+            await context.SignInAsync(new ClaimsPrincipal(identity)).ConfigureAwait(false);
+            logger.LogInformation("Admin login from {Ip}.", context.Connection.RemoteIpAddress);
+            return Results.Ok();
+        }).RequireRateLimiting("admin-login");
+
+        var admin = app.MapGroup("/api/admin").RequireAuthorization();
+        admin.MapPost("/logout", async (HttpContext context) =>
+        {
+            await context.SignOutAsync().ConfigureAwait(false);
+            return Results.Ok();
+        });
+
+        admin.MapGet("/orders", (string? status, string? search, DonationStore store) =>
+        {
+            var statusFilter = Enum.TryParse<OrderStatus>(status, true, out var parsed) ? parsed : (OrderStatus?)null;
+            var text = search?.Trim() ?? string.Empty;
+            var orders = store.Find(o => (statusFilter is null || o.Status == statusFilter)
+                && (text.Length == 0
+                    || o.Code.Contains(text, StringComparison.OrdinalIgnoreCase)
+                    || o.Character.Contains(text, StringComparison.OrdinalIgnoreCase)
+                    || (o.LoginName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false)));
+            return Results.Ok(new
+            {
+                total = orders.Count,
+                waiting = store.Find(o => o.Status is OrderStatus.Pending && o.Method != PaymentMethod.CryptoBot).Count,
+                problems = store.Find(o => o.Status is OrderStatus.Failed or OrderStatus.Uncertain).Count,
+                orders = orders.Take(MaximumListedOrders),
+            });
+        });
+
+        admin.MapPost("/orders/{id}/{action}", (string id, string action, DonationStore store, DonationWorker worker) =>
+        {
+            var note = $"admin: {action} at {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC";
+            var changed = action switch
+            {
+                "confirm" => DonationWorker.MarkPaid(store, id, note),
+                "retry" => store.Update(id, [OrderStatus.Failed, OrderStatus.Uncertain], o =>
+                {
+                    o.Status = OrderStatus.Paid;
+                    o.Note = note;
+                }),
+                "delivered" => store.Update(id, [OrderStatus.Uncertain], o =>
+                {
+                    o.Status = OrderStatus.Delivered;
+                    o.DeliveredUtc = DateTime.UtcNow;
+                    o.Note = note;
+                }),
+                "cancel" => store.Update(id, [OrderStatus.Pending, OrderStatus.Paid, OrderStatus.Failed, OrderStatus.Expired], o =>
+                {
+                    o.Status = OrderStatus.Cancelled;
+                    o.Note = note;
+                }),
+                _ => null,
+            };
+
+            if (changed is null)
+            {
+                return Results.Conflict(new { error = "The order doesn't exist or its state doesn't allow this anymore. Reload the list." });
+            }
+
+            if (changed.Status == OrderStatus.Paid)
+            {
+                worker.WakeUp();
+            }
+
+            return Results.Ok(changed);
+        });
+
+        admin.MapGet("/settings", (DonationStore store, CryptoBotClient cryptoBot, IOptionsMonitor<SiteOptions> options) =>
+            Results.Ok(new { settings = store.GetSettings(), cryptoBotConfigured = cryptoBot.IsConfigured, cryptoBotTestnet = options.CurrentValue.CryptoBotTestnet }));
+
+        admin.MapPut("/settings", (DonationSettings settings, DonationStore store) =>
+        {
+            if (Validate(settings) is { } error)
+            {
+                return Results.BadRequest(new { error });
+            }
+
+            store.SaveSettings(settings);
+            return Results.Ok(store.GetSettings());
+        });
+    }
+
+    private static string? Validate(DonationSettings settings)
+    {
+        settings.Packages ??= [];
+        settings.Bog ??= new();
+        settings.Sepa ??= new();
+        settings.CryptoBot ??= new();
+        foreach (var package in settings.Packages)
+        {
+            package.Id = package.Id?.Trim() ?? string.Empty;
+            package.Name = package.Name?.Trim() ?? string.Empty;
+            if (!PackageId().IsMatch(package.Id))
+            {
+                return $"The id \"{package.Id}\" must have 1-20 small letters, digits or dashes.";
+            }
+
+            if (package.Name.Length is 0 or > 60)
+            {
+                return $"Package {package.Id}: the name must have 1-60 characters.";
+            }
+
+            if (package.VipDays is < 1 or > 3650)
+            {
+                return $"Package {package.Id}: the VIP days must be between 1 and 3650.";
+            }
+
+            if (package.PriceGel < 0 || package.PriceEur < 0 || package.PriceUsd < 0)
+            {
+                return $"Package {package.Id}: a price must not be negative.";
+            }
+        }
+
+        if (settings.Packages.GroupBy(p => p.Id).FirstOrDefault(g => g.Count() > 1) is { } duplicate)
+        {
+            return $"The id \"{duplicate.Key}\" is used twice.";
+        }
+
+        foreach (var account in new[] { settings.Bog, settings.Sepa })
+        {
+            account.Iban = (account.Iban ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
+            account.Holder = account.Holder?.Trim() ?? string.Empty;
+            account.Bic = account.Bic?.Trim().ToUpperInvariant() ?? string.Empty;
+            account.Bank = account.Bank?.Trim() ?? string.Empty;
+            if (account.Iban.Length > 0 && !Iban().IsMatch(account.Iban))
+            {
+                return $"\"{account.Iban}\" is not an IBAN.";
+            }
+        }
+
+        settings.CryptoBot.Assets = string.Join(',', (settings.CryptoBot.Assets ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => a.ToUpperInvariant()));
+        return null;
+    }
+
+    /// <summary>Gets the methods which are switched on and complete, in the order in which the page shows them.</summary>
+    private static List<PaymentMethod> GetAvailableMethods(DonationSettings settings, CryptoBotClient cryptoBot)
+    {
+        var methods = new List<PaymentMethod>();
+        if (settings.CryptoBot.Enabled && cryptoBot.IsConfigured && settings.CryptoBot.Assets.Length > 0)
+        {
+            methods.Add(PaymentMethod.CryptoBot);
+        }
+
+        if (settings.Sepa.Enabled && settings.Sepa.Iban.Length > 0 && settings.Sepa.Holder.Length > 0)
+        {
+            methods.Add(PaymentMethod.Sepa);
+        }
+
+        if (settings.Bog.Enabled && settings.Bog.Iban.Length > 0 && settings.Bog.Holder.Length > 0)
+        {
+            methods.Add(PaymentMethod.Bog);
+        }
+
+        return methods;
+    }
+
+    private static (decimal Amount, string Currency) GetPrice(DonationPackage package, PaymentMethod method) => method switch
+    {
+        PaymentMethod.Bog => (package.PriceGel, "GEL"),
+        PaymentMethod.Sepa => (package.PriceEur, "EUR"),
+        _ => (package.PriceUsd, "USD"),
+    };
+
+    private static string ToName(PaymentMethod method) => method switch
+    {
+        PaymentMethod.Bog => "bog",
+        PaymentMethod.Sepa => "sepa",
+        _ => "cryptoBot",
+    };
+
+    /// <summary>Creates what the donor sees of an order: the payment details, but nothing of the admin side.</summary>
+    private static object ToView(DonationOrder order, DonationSettings settings)
+    {
+        var account = order.Method switch
+        {
+            PaymentMethod.Bog => settings.Bog,
+            PaymentMethod.Sepa => settings.Sepa,
+            _ => null,
+        };
+
+        return new
+        {
+            order.Id,
+            order.Code,
+            order.Character,
+            package = order.PackageName,
+            order.VipDays,
+            method = ToName(order.Method),
+            order.Amount,
+            order.Currency,
+            status = order.Status.ToString().ToLowerInvariant(),
+            order.CreatedUtc,
+            order.DeliveredUtc,
+            order.VipUntilUtc,
+            payUrl = order.Status == OrderStatus.Pending ? order.PayUrl : null,
+            waitingForLogout = order.Status == OrderStatus.Paid && order.LastError?.Contains("online", StringComparison.OrdinalIgnoreCase) == true,
+            bank = account is null ? null : new { account.Holder, account.Iban, account.Bic, account.Bank },
+        };
+    }
+
+    /// <summary>The character names which the server allows (its default <c>CharacterNameRegex</c>).</summary>
+    [GeneratedRegex("^[A-Za-z0-9]{3,10}$")]
+    private static partial Regex CharacterName();
+
+    [GeneratedRegex("^[a-z0-9-]{1,20}$")]
+    private static partial Regex PackageId();
+
+    [GeneratedRegex("^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$")]
+    private static partial Regex Iban();
+}
+
+/// <summary>A donation order of the donation page.</summary>
+/// <param name="Character">The character name.</param>
+/// <param name="Package">The package id.</param>
+/// <param name="Method">The payment method: <c>bog</c>, <c>sepa</c> or <c>cryptoBot</c>.</param>
+internal sealed record OrderRequest(string? Character, string? Package, string? Method);
+
+/// <summary>The login of the admin page.</summary>
+/// <param name="Password">The password.</param>
+internal sealed record LoginRequest(string? Password);

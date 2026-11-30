@@ -1,0 +1,191 @@
+namespace OldMu.Site;
+
+/// <summary>How a donation is paid.</summary>
+public enum PaymentMethod
+{
+    /// <summary>A bank transfer to the account at the Bank of Georgia, in GEL, with the order code as purpose.</summary>
+    Bog,
+
+    /// <summary>A SEPA transfer in EUR, with the order code as reference.</summary>
+    Sepa,
+
+    /// <summary>An invoice of the CryptoBot in Telegram, priced in USD and paid in crypto; confirmed automatically.</summary>
+    CryptoBot,
+}
+
+/// <summary>The state of a donation order.</summary>
+public enum OrderStatus
+{
+    /// <summary>The order waits for the payment.</summary>
+    Pending,
+
+    /// <summary>The payment arrived; the reward is sent to the game server as soon as it can be.</summary>
+    Paid,
+
+    /// <summary>The game server gave the reward.</summary>
+    Delivered,
+
+    /// <summary>The order was cancelled; nothing is given.</summary>
+    Cancelled,
+
+    /// <summary>The invoice expired without a payment.</summary>
+    Expired,
+
+    /// <summary>
+    /// The game server refused the reward, e.g. because the character was deleted, so nothing was given.
+    /// An admin sends it again or cancels the order.
+    /// </summary>
+    Failed,
+
+    /// <summary>
+    /// The game server didn't answer while giving the reward, so it may or may not have been given.
+    /// An admin checks the account and marks the order as delivered or sends it again.
+    /// </summary>
+    Uncertain,
+}
+
+/// <summary>Something which can be bought with a donation.</summary>
+public sealed class DonationPackage
+{
+    /// <summary>Gets or sets the identifier, which orders refer to, e.g. <c>vip7</c>.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the name which donors see.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the days of VIP status which the package gives.</summary>
+    public int VipDays { get; set; }
+
+    /// <summary>Gets or sets the price for a transfer to the Georgian bank account.</summary>
+    public decimal PriceGel { get; set; }
+
+    /// <summary>Gets or sets the price for a SEPA transfer.</summary>
+    public decimal PriceEur { get; set; }
+
+    /// <summary>Gets or sets the price of the crypto invoice; paid in crypto at the rate of the CryptoBot.</summary>
+    public decimal PriceUsd { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether donors can choose the package.</summary>
+    public bool Active { get; set; } = true;
+}
+
+/// <summary>The account at the Bank of Georgia.</summary>
+public sealed class BankAccountSettings
+{
+    /// <summary>Gets or sets a value indicating whether donors can choose this method.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Gets or sets the IBAN.</summary>
+    public string Iban { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the name of the account holder.</summary>
+    public string Holder { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the SWIFT/BIC code; only needed for SEPA.</summary>
+    public string Bic { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the name of the bank.</summary>
+    public string Bank { get; set; } = string.Empty;
+}
+
+/// <summary>The CryptoBot payment method; the API token itself is a secret of the site options.</summary>
+public sealed class CryptoBotSettings
+{
+    /// <summary>Gets or sets a value indicating whether donors can choose this method.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Gets or sets the crypto currencies which the invoice accepts, comma separated.</summary>
+    public string Assets { get; set; } = "USDT,TON,BTC,ETH,LTC,TRX";
+}
+
+/// <summary>The settings of the donation page, which the admin page edits.</summary>
+public sealed class DonationSettings
+{
+    /// <summary>Gets or sets the packages.</summary>
+    public List<DonationPackage> Packages { get; set; } = [];
+
+    /// <summary>Gets or sets the Georgian bank account.</summary>
+    public BankAccountSettings Bog { get; set; } = new() { Bank = "Bank of Georgia", Bic = "BAGAGE22" };
+
+    /// <summary>Gets or sets the European bank account for SEPA transfers.</summary>
+    public BankAccountSettings Sepa { get; set; } = new();
+
+    /// <summary>Gets or sets the CryptoBot method.</summary>
+    public CryptoBotSettings CryptoBot { get; set; } = new();
+
+    /// <summary>Creates the settings of a new site, with example packages.</summary>
+    /// <returns>The settings.</returns>
+    public static DonationSettings CreateDefault() => new()
+    {
+        Packages =
+        [
+            new() { Id = "vip7", Name = "VIP 7 days", VipDays = 7, PriceGel = 5, PriceEur = 2, PriceUsd = 2 },
+            new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceGel = 15, PriceEur = 5, PriceUsd = 5 },
+            new() { Id = "vip90", Name = "VIP 90 days", VipDays = 90, PriceGel = 35, PriceEur = 12, PriceUsd = 12 },
+        ],
+    };
+}
+
+/// <summary>A donation order.</summary>
+public sealed class DonationOrder
+{
+    /// <summary>Gets or sets the secret identifier, with which the donor sees the order.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the short code which the donor writes into the purpose of the transfer.</summary>
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the name of the character whose account gets the reward.</summary>
+    public string Character { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the package identifier.</summary>
+    public string PackageId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the package name at the time of the order.</summary>
+    public string PackageName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the VIP days at the time of the order.</summary>
+    public int VipDays { get; set; }
+
+    /// <summary>Gets or sets the payment method.</summary>
+    public PaymentMethod Method { get; set; }
+
+    /// <summary>Gets or sets the amount to pay.</summary>
+    public decimal Amount { get; set; }
+
+    /// <summary>Gets or sets the currency of the amount: GEL, EUR or USD.</summary>
+    public string Currency { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the state.</summary>
+    public OrderStatus Status { get; set; }
+
+    /// <summary>Gets or sets when the order was made (UTC).</summary>
+    public DateTime CreatedUtc { get; set; }
+
+    /// <summary>Gets or sets when the payment was confirmed (UTC).</summary>
+    public DateTime? PaidUtc { get; set; }
+
+    /// <summary>Gets or sets when the reward was given (UTC).</summary>
+    public DateTime? DeliveredUtc { get; set; }
+
+    /// <summary>Gets or sets the end of the VIP status after the reward (UTC).</summary>
+    public DateTime? VipUntilUtc { get; set; }
+
+    /// <summary>Gets or sets the login name which got the reward.</summary>
+    public string? LoginName { get; set; }
+
+    /// <summary>Gets or sets the CryptoBot invoice.</summary>
+    public long? InvoiceId { get; set; }
+
+    /// <summary>Gets or sets the link to pay the CryptoBot invoice.</summary>
+    public string? PayUrl { get; set; }
+
+    /// <summary>Gets or sets the last problem with the order, for the admin.</summary>
+    public string? LastError { get; set; }
+
+    /// <summary>Gets or sets who changed the order last and how, for the admin.</summary>
+    public string? Note { get; set; }
+
+    /// <summary>Gets or sets the address of the donor (the counted key, see <see cref="RegistrationLimiter.GetKey"/>).</summary>
+    public string Ip { get; set; } = string.Empty;
+}

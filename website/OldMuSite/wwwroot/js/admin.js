@@ -1,0 +1,292 @@
+'use strict';
+
+// The admin page of the donations: confirm bank transfers, look after problems, edit the packages and accounts.
+(() => {
+  const loginForm = document.querySelector('[data-login]');
+  const adminBox = document.querySelector('[data-admin]');
+  const message = document.querySelector('[data-message]');
+  const ordersBody = document.querySelector('[data-orders]');
+  const counts = document.querySelector('[data-counts]');
+  const statusFilter = document.querySelector('[data-status-filter]');
+  const search = document.querySelector('[data-search]');
+  const settingsForm = document.querySelector('[data-settings]');
+  const packagesBody = document.querySelector('[data-packages]');
+  const logout = document.querySelector('[data-logout]');
+  let refreshTimer = null;
+  let searchTimer = null;
+
+  const statusNames = {
+    Pending: 'გადახდას ელოდება',
+    Paid: 'გადახდილია, იცემა',
+    Delivered: 'ჩაირიცხა',
+    Failed: 'ვერ ჩაირიცხა',
+    Uncertain: 'შესამოწმებელი',
+    Expired: 'ვადაგასული',
+    Cancelled: 'გაუქმებული',
+  };
+  const methodNames = { Bog: 'BOG', Sepa: 'SEPA', CryptoBot: 'CryptoBot' };
+  const actions = {
+    Pending: [['confirm', 'თანხა ჩამოვიდა', 'ok'], ['cancel', 'გაუქმება', 'bad']],
+    Expired: [['confirm', 'თანხა ჩამოვიდა', 'ok'], ['cancel', 'გაუქმება', 'bad']],
+    Paid: [['cancel', 'გაუქმება', 'bad']],
+    Failed: [['retry', 'ხელახლა ცდა', ''], ['cancel', 'გაუქმება', 'bad']],
+    Uncertain: [['delivered', 'ჩაირიცხა (შევამოწმე)', 'ok'], ['retry', 'ხელახლა გაგზავნა', '']],
+  };
+
+  const date = (value) => value ? new Intl.DateTimeFormat('ka-GE', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '';
+  const money = (amount, currency) => `${Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${currency}`;
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function cell(main, ...smalls) {
+    const td = element('td', '', main);
+    smalls.filter(Boolean).forEach((s) => td.append(typeof s === 'string' ? element('small', '', s) : s));
+    return td;
+  }
+
+  function showMessage(text, ok) {
+    message.textContent = text || '';
+    message.className = text ? `form-message ${ok ? 'ok' : 'error'}` : 'form-message';
+  }
+
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      cache: 'no-store',
+      ...options,
+      headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
+    });
+    if (response.status === 401) {
+      showLogin();
+      throw new Error('შესვლა საჭიროა.');
+    }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `შეცდომა ${response.status}`);
+    return result;
+  }
+
+  function showLogin() {
+    clearInterval(refreshTimer);
+    adminBox.hidden = true;
+    logout.hidden = true;
+    loginForm.hidden = false;
+    loginForm.password.focus();
+  }
+
+  function showAdmin() {
+    loginForm.hidden = true;
+    adminBox.hidden = false;
+    logout.hidden = false;
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(() => { if (!document.hidden && !document.querySelector('[data-panel="orders"]').hidden) loadOrders(); }, 30000);
+  }
+
+  async function runAction(order, action) {
+    if (action === 'confirm' && !confirm(`ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?\n\nამის შემდეგ ${order.character}-ის ანგარიშს ${order.vipDays} დღე VIP ჩაერიცხება.`)) return;
+    if (action === 'cancel' && !confirm(`გავაუქმო შეკვეთა ${order.code}? არაფერი ჩაირიცხება.`)) return;
+    if (action === 'delivered' && !confirm(`ანგარიშზე VIP ნამდვილად ჩაირიცხა (შეამოწმე ადმინ პანელში)? შეკვეთა ${order.code} მოინიშნება ჩარიცხულად ხელახლა გაგზავნის გარეშე.`)) return;
+    try {
+      await api(`/api/admin/orders/${order.id}/${action}`, { method: 'POST' });
+      showMessage(`${order.code}: შესრულდა.`, true);
+    } catch (error) {
+      showMessage(error.message);
+    }
+    loadOrders();
+    if (action === 'confirm' || action === 'retry') setTimeout(loadOrders, 4000);
+  }
+
+  function renderOrders(result) {
+    counts.replaceChildren();
+    counts.append('სულ ', element('b', '', result.total), ' · დასადასტურებელი გადარიცხვა: ', element('b', '', result.waiting), ' · პრობლემური: ', element('b', '', result.problems));
+    if (!result.orders.length) {
+      const td = element('td', 'empty', 'შეკვეთები არ არის.');
+      td.colSpan = 7;
+      const tr = element('tr');
+      tr.append(td);
+      ordersBody.replaceChildren(tr);
+      return;
+    }
+
+    ordersBody.replaceChildren(...result.orders.map((order) => {
+      const tr = element('tr');
+      const code = cell('', order.lastError && element('small', 'error', order.lastError), order.note);
+      code.prepend(element('span', 'code', order.code));
+      const status = element('td', 'nowrap');
+      status.append(element('span', `badge ${order.status.toLowerCase()}`, statusNames[order.status] || order.status));
+      if (order.vipUntilUtc) status.append(element('small', '', `VIP ${date(order.vipUntilUtc)}-მდე`));
+      const buttons = element('td');
+      const box = element('div', 'actions');
+      (actions[order.status] || []).forEach(([action, label, kind]) => {
+        const button = element('button', `mini-btn ${kind}`, label);
+        button.type = 'button';
+        button.addEventListener('click', () => runAction(order, action));
+        box.append(button);
+      });
+      buttons.append(box);
+      tr.append(
+        code,
+        cell(date(order.createdUtc), order.paidUtc && `გადახდა: ${date(order.paidUtc)}`),
+        cell(order.character, order.loginName && `ანგარიში: ${order.loginName}`),
+        cell(order.packageName, `${order.vipDays} დღე`),
+        cell(money(order.amount, order.currency), methodNames[order.method] || order.method),
+        status,
+        buttons,
+      );
+      return tr;
+    }));
+  }
+
+  async function loadOrders() {
+    const query = new URLSearchParams();
+    if (statusFilter.value) query.set('status', statusFilter.value);
+    if (search.value.trim()) query.set('search', search.value.trim());
+    try {
+      renderOrders(await api(`/api/admin/orders?${query}`));
+      showAdmin();
+    } catch (error) {
+      if (!loginForm.hidden) return;
+      showMessage(error.message);
+    }
+  }
+
+  // ---------- settings ----------
+
+  function packageRow(p) {
+    const tr = element('tr');
+    const input = (name, value, type = 'text') => {
+      const td = element('td');
+      const field = element('input', 'admin-input');
+      field.name = name;
+      field.type = type;
+      if (type === 'checkbox') field.checked = value;
+      else field.value = value ?? '';
+      if (type === 'number') { field.min = '0'; field.step = name === 'vipDays' ? '1' : '0.01'; }
+      td.append(field);
+      return td;
+    };
+    const remove = element('button', 'mini-btn bad', 'წაშლა');
+    remove.type = 'button';
+    remove.addEventListener('click', () => tr.remove());
+    const last = element('td');
+    last.append(remove);
+    tr.append(
+      input('id', p.id),
+      input('name', p.name),
+      input('vipDays', p.vipDays, 'number'),
+      input('priceGel', p.priceGel, 'number'),
+      input('priceEur', p.priceEur, 'number'),
+      input('priceUsd', p.priceUsd, 'number'),
+      input('active', p.active, 'checkbox'),
+      last,
+    );
+    return tr;
+  }
+
+  function fill(settings, cryptoBotConfigured, testnet) {
+    for (const field of settingsForm.querySelectorAll('[name*="."]')) {
+      const [group, key] = field.name.split('.');
+      const value = settings[group][key];
+      if (field.type === 'checkbox') field.checked = !!value;
+      else field.value = value ?? '';
+    }
+    packagesBody.replaceChildren(...settings.packages.map(packageRow));
+    document.querySelector('[data-cryptobot-state]').textContent = cryptoBotConfigured
+      ? `API ტოკენი დაყენებულია${testnet ? ' (სატესტო ქსელი, ნამდვილი ფული არ მოდის)' : ''}.`
+      : 'API ტოკენი არ არის დაყენებული (Site__CryptoBotToken სერვერზე), ამიტომ კრიპტო საიტზე არ გამოჩნდება.';
+  }
+
+  async function loadSettings() {
+    try {
+      const result = await api('/api/admin/settings');
+      fill(result.settings, result.cryptoBotConfigured, result.cryptoBotTestnet);
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  function readSettings() {
+    const settings = { bog: {}, sepa: {}, cryptoBot: {}, packages: [] };
+    for (const field of settingsForm.querySelectorAll('[name*="."]')) {
+      const [group, key] = field.name.split('.');
+      settings[group][key] = field.type === 'checkbox' ? field.checked : field.value.trim();
+    }
+    for (const tr of packagesBody.querySelectorAll('tr')) {
+      const get = (name) => tr.querySelector(`[name="${name}"]`);
+      settings.packages.push({
+        id: get('id').value.trim(),
+        name: get('name').value.trim(),
+        vipDays: Number(get('vipDays').value),
+        priceGel: Number(get('priceGel').value),
+        priceEur: Number(get('priceEur').value),
+        priceUsd: Number(get('priceUsd').value),
+        active: get('active').checked,
+      });
+    }
+    return settings;
+  }
+
+  settingsForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(readSettings()) });
+      showMessage('პარამეტრები შენახულია.', true);
+      loadSettings();
+    } catch (error) {
+      showMessage(error.message);
+    }
+  });
+
+  document.querySelector('[data-add-package]').addEventListener('click', () => {
+    packagesBody.append(packageRow({ id: '', name: 'VIP 30 days', vipDays: 30, priceGel: 0, priceEur: 0, priceUsd: 0, active: true }));
+  });
+
+  // ---------- tabs, login ----------
+
+  document.querySelectorAll('[data-tab]').forEach((tab) => tab.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    document.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== tab.dataset.tab; });
+    showMessage('');
+    if (tab.dataset.tab === 'settings') loadSettings();
+    else loadOrders();
+  }));
+
+  statusFilter.addEventListener('change', loadOrders);
+  search.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadOrders, 300);
+  });
+  document.querySelector('[data-reload]').addEventListener('click', loadOrders);
+
+  loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const loginMessage = loginForm.querySelector('[data-login-message]');
+    loginMessage.className = 'form-message';
+    try {
+      const response = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: loginForm.password.value }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(response.status === 401 ? 'პაროლი არასწორია.' : result.error || `შეცდომა ${response.status}`);
+      }
+      loginForm.password.value = '';
+      loadOrders();
+    } catch (error) {
+      loginMessage.textContent = error.message;
+      loginMessage.className = 'form-message error';
+    }
+  });
+
+  logout.addEventListener('click', async () => {
+    await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
+    showLogin();
+  });
+
+  loadOrders().then(() => { if (adminBox.hidden) showLogin(); });
+})();

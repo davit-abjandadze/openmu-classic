@@ -1,0 +1,165 @@
+namespace OldMu.Site;
+
+/// <summary>
+/// Notices paid CryptoBot invoices and gives the rewards of paid orders through the game server API.
+/// </summary>
+/// <remarks>
+/// Only this worker gives rewards, one order after the other, so an order is never rewarded twice
+/// by two requests at the same time. It runs every half minute, and right away when it's woken up
+/// after a payment was confirmed. A reward for an online account waits until the player has logged out,
+/// because the server only changes offline accounts.
+/// </remarks>
+public sealed class DonationWorker : BackgroundService
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
+
+    private readonly DonationStore _store;
+    private readonly CryptoBotClient _cryptoBot;
+    private readonly IServiceScopeFactory _scopes;
+    private readonly ILogger<DonationWorker> _logger;
+    private readonly SemaphoreSlim _wakeUp = new(0);
+
+    /// <summary>Initializes a new instance of the <see cref="DonationWorker"/> class.</summary>
+    /// <param name="store">The order store.</param>
+    /// <param name="cryptoBot">The CryptoBot client.</param>
+    /// <param name="scopes">Creates the scopes for the game server API client.</param>
+    /// <param name="logger">The logger.</param>
+    public DonationWorker(DonationStore store, CryptoBotClient cryptoBot, IServiceScopeFactory scopes, ILogger<DonationWorker> logger)
+    {
+        this._store = store;
+        this._cryptoBot = cryptoBot;
+        this._scopes = scopes;
+        this._logger = logger;
+    }
+
+    /// <summary>Marks an order as paid, if it waits for the payment.</summary>
+    /// <param name="store">The order store.</param>
+    /// <param name="id">The id of the order.</param>
+    /// <param name="note">Who confirmed the payment.</param>
+    /// <returns>The paid order; <c>null</c> if it didn't wait for a payment.</returns>
+    public static DonationOrder? MarkPaid(DonationStore store, string id, string note)
+        => store.Update(id, [OrderStatus.Pending, OrderStatus.Expired], order =>
+        {
+            order.Status = OrderStatus.Paid;
+            order.PaidUtc = DateTime.UtcNow;
+            order.Note = note;
+            order.LastError = null;
+        });
+
+    /// <summary>Lets the worker run now instead of at its next interval.</summary>
+    public void WakeUp()
+    {
+        if (this._wakeUp.CurrentCount == 0)
+        {
+            this._wakeUp.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await this.CheckInvoicesAsync(stoppingToken).ConfigureAwait(false);
+                await this.DeliverAsync(stoppingToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                this._logger.LogError(ex, "Donation processing failed.");
+            }
+
+            try
+            {
+                await this._wakeUp.WaitAsync(Interval, stoppingToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    private async Task CheckInvoicesAsync(CancellationToken cancellationToken)
+    {
+        if (!this._cryptoBot.IsConfigured)
+        {
+            return;
+        }
+
+        // Invoices expire after two hours; a little longer is asked, in case the site was down meanwhile.
+        var since = DateTime.UtcNow - CryptoBotClient.InvoiceLifetime - TimeSpan.FromDays(1);
+        var open = this._store.Find(o => o.Method == PaymentMethod.CryptoBot && o.Status == OrderStatus.Pending && o.InvoiceId is not null && o.CreatedUtc > since);
+        foreach (var chunk in open.Chunk(100))
+        {
+            var invoices = await this._cryptoBot.GetInvoicesAsync(chunk.Select(o => o.InvoiceId!.Value).ToList(), cancellationToken).ConfigureAwait(false);
+            foreach (var invoice in invoices ?? [])
+            {
+                var order = chunk.FirstOrDefault(o => o.InvoiceId == invoice.InvoiceId);
+                if (order is null)
+                {
+                    continue;
+                }
+
+                if (invoice.Status == "paid" && MarkPaid(this._store, order.Id, "CryptoBot (checked)") is not null)
+                {
+                    this._logger.LogInformation("Order {Code} was paid through the CryptoBot.", order.Code);
+                }
+                else if (invoice.Status == "expired")
+                {
+                    this._store.Update(order.Id, [OrderStatus.Pending], o => o.Status = OrderStatus.Expired);
+                }
+            }
+        }
+    }
+
+    private async Task DeliverAsync(CancellationToken cancellationToken)
+    {
+        var paid = this._store.Find(o => o.Status == OrderStatus.Paid);
+        if (paid.Count == 0)
+        {
+            return;
+        }
+
+        using var scope = this._scopes.CreateScope();
+        var api = scope.ServiceProvider.GetRequiredService<GameServerApi>();
+        foreach (var order in paid.OrderBy(o => o.PaidUtc))
+        {
+            var result = await api.GrantDonationVipAsync(order, cancellationToken).ConfigureAwait(false);
+            this._store.Update(order.Id, [OrderStatus.Paid], o =>
+            {
+                o.LastError = result.Error;
+                switch (result.Status)
+                {
+                    case VipGrantStatus.Granted:
+                        o.Status = OrderStatus.Delivered;
+                        o.DeliveredUtc = DateTime.UtcNow;
+                        o.LoginName = result.LoginName;
+                        o.VipUntilUtc = result.VipUntil;
+                        break;
+                    case VipGrantStatus.Uncertain:
+                        o.Status = OrderStatus.Uncertain;
+                        break;
+                    case VipGrantStatus.Refused:
+                        o.Status = OrderStatus.Failed;
+                        break;
+                }
+            });
+
+            if (result.Status == VipGrantStatus.Granted)
+            {
+                this._logger.LogInformation("Order {Code}: {Days} VIP days given to {Login} ({Character}).", order.Code, order.VipDays, result.LoginName, order.Character);
+            }
+            else if (result.Status is VipGrantStatus.Refused or VipGrantStatus.Uncertain)
+            {
+                this._logger.LogWarning("Order {Code} not delivered ({Status}): {Error}", order.Code, result.Status, result.Error);
+            }
+            else if (result.Status == VipGrantStatus.Unavailable)
+            {
+                // The others would fail the same way.
+                break;
+            }
+        }
+    }
+}
