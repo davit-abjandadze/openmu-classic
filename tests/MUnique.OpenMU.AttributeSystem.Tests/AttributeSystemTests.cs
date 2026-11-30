@@ -329,8 +329,57 @@ public class AttributeSystemTests
         Assert.That(eventCalled, Is.False);
     }
 
+    /// <summary>
+    /// Tests that a base attribute whose value was changed in place (like a configured value which
+    /// was edited at runtime) is applied, including to the attributes which depend on it, after it was refreshed.
+    /// </summary>
+    [Test]
+    public void ChangedBaseAttributeIsAppliedAfterRefresh()
+    {
+        var baseAttribute = new ChangeableConstValueAttribute(500, this._attributeA);
+        this._baseAttributes.Add(baseAttribute);
+        this._baseAttributes.Add(new ConstValueAttribute(2, this._attributeA, AggregateType.Multiplicate));
+        this._relationShips.Add(new AttributeRelationship(this._attributeAchained, 1, this._attributeA));
+        var system = this.CreateAttributeSystem();
+        Assert.That(system[this._attributeAchained], Is.EqualTo(1000));
+
+        baseAttribute.ChangeValue(100);
+        Assert.That(system[this._attributeA], Is.EqualTo(1000), "The value is cached until it's refreshed.");
+
+        Assert.That(system.RefreshElement(baseAttribute, this._attributeA), Is.True);
+        Assert.That(system[this._attributeA], Is.EqualTo(200));
+        Assert.That(system[this._attributeAchained], Is.EqualTo(200));
+    }
+
+    /// <summary>
+    /// Tests that refreshing an element which isn't part of the attribute system doesn't change anything.
+    /// </summary>
+    [Test]
+    public void RefreshOfUnknownElementIsIgnored()
+    {
+        this._baseAttributes.Add(new ConstValueAttribute(5, this._attributeA));
+        var system = this.CreateAttributeSystem();
+
+        Assert.That(system.RefreshElement(new ConstValueAttribute(7, this._attributeA), this._attributeA), Is.False);
+        Assert.That(system.RefreshElement(new ConstValueAttribute(7, this._attributeB), this._attributeB), Is.False);
+        Assert.That(system[this._attributeA], Is.EqualTo(5));
+    }
+
     private AttributeSystem CreateAttributeSystem()
     {
         return new(this._statAttributes, this._baseAttributes, this._relationShips);
+    }
+
+    /// <summary>
+    /// A constant attribute whose value is changed in place, like a cached configuration object.
+    /// </summary>
+    private sealed class ChangeableConstValueAttribute : ConstValueAttribute
+    {
+        public ChangeableConstValueAttribute(float value, AttributeDefinition definition)
+            : base(value, definition)
+        {
+        }
+
+        public void ChangeValue(float value) => this.Value = value;
     }
 }

@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Globalization;
 using System.Threading;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.MiniGames.Kanturu;
 using MUnique.OpenMU.GameLogic.PlugIns;
@@ -86,6 +87,8 @@ public class GameContext : AsyncDisposable, IGameContext
 
     private readonly IDisposable _configChangeHandlerRegistration;
 
+    private readonly IDisposable[] _globalBaseAttributeRegistrations;
+
     private readonly ILogger<GameContext> _logger;
 
     private int _periodicTasksStopped;
@@ -139,6 +142,11 @@ public class GameContext : AsyncDisposable, IGameContext
             this.MiniGames.GameMapCreated += (_, map) => this.GameMapCreated?.Invoke(this, map);
             this.MiniGames.GameMapRemoved += (_, map) => this.GameMapRemoved?.Invoke(this, map);
             this._configChangeHandlerRegistration = this.ConfigurationChangeMediator.RegisterObject(this.Configuration, this, this.OnGameConfigurationChangeAsync);
+            //// Mocked configurations of tests don't have the collection.
+            this._globalBaseAttributeRegistrations = (this.Configuration.GlobalBaseAttributeValues ?? Enumerable.Empty<ConstValueAttribute>())
+                .Where(attribute => attribute.GetId() != Guid.Empty) // only persisted ones can change
+                .Select(attribute => this.ConfigurationChangeMediator.RegisterObject(attribute, this, this.OnGlobalBaseAttributeChangedAsync))
+                .ToArray();
             this.DuelRoomManager = new DuelRoomManager(this.Configuration.DuelConfiguration!);
             this.ExperienceTable = CreateExpTable(this.Configuration.ExperienceFormula ?? DefaultExperienceFormula, this.Configuration.MaximumLevel);
             this.MasterExperienceTable = CreateExpTable(this.Configuration.MasterExperienceFormula ?? DefaultMasterExperienceFormula, this.Configuration.MaximumMasterLevel);
@@ -582,6 +590,11 @@ public class GameContext : AsyncDisposable, IGameContext
     {
         this.StopPeriodicTasks();
         this._configChangeHandlerRegistration.Dispose();
+        foreach (var registration in this._globalBaseAttributeRegistrations)
+        {
+            registration.Dispose();
+        }
+
         await this._recoverTimer.DisposeAsync().ConfigureAwait(false);
         await this._tasksTimer.DisposeAsync().ConfigureAwait(false);
         await base.DisposeAsyncCore().ConfigureAwait(false);
@@ -710,6 +723,25 @@ public class GameContext : AsyncDisposable, IGameContext
         this.ExperienceTable = CreateExpTable(gameConfiguration.ExperienceFormula ?? DefaultExperienceFormula, gameConfiguration.MaximumLevel);
         this.MasterExperienceTable = CreateExpTable(gameConfiguration.MasterExperienceFormula ?? DefaultMasterExperienceFormula, gameConfiguration.MaximumMasterLevel);
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    /// Applies a changed global base attribute value, e.g. the money amount rate, to the players which are
+    /// already in the game. Their attribute systems contain the configured instance, which got the new
+    /// value, but cache the calculated attribute value.
+    /// </summary>
+    private async ValueTask OnGlobalBaseAttributeChangedAsync(Action unregisterAction, ConstValueAttribute attribute, GameContext context)
+    {
+        var refreshedPlayers = 0;
+        foreach (var player in await this.GetPlayersAsync().ConfigureAwait(false))
+        {
+            if (player.Attributes?.RefreshElement(attribute, attribute.Definition) is true)
+            {
+                refreshedPlayers++;
+            }
+        }
+
+        this._logger.LogInformation("Applied the changed global attribute value {Attribute} to {Count} players.", attribute, refreshedPlayers);
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD100:Avoid async void methods", Justification = "Catching all Exceptions.")]

@@ -218,6 +218,24 @@ public class AttributeSystem : IAttributeSystem, IEnumerable<IAttribute>, IDispo
         composableAttribute.AddElement(element);
     }
 
+    /// <summary>
+    /// Recalculates the target attribute when it contains the element, e.g. after the configured value
+    /// of a constant base attribute was changed at runtime.
+    /// </summary>
+    /// <param name="element">The element whose value changed.</param>
+    /// <param name="targetAttribute">The attribute which contains the element.</param>
+    /// <returns><c>true</c>, if the target attribute contains the element.</returns>
+    public bool RefreshElement(IElement element, AttributeDefinition targetAttribute)
+    {
+        IAttribute? attribute;
+        lock (this._attributesLock)
+        {
+            this._attributes.TryGetValue(targetAttribute, out attribute);
+        }
+
+        return attribute is ComposableAttribute composableAttribute && composableAttribute.RefreshElement(element);
+    }
+
     /// <inheritdoc/>
     public void RemoveElement(IElement element, AttributeDefinition targetAttribute)
     {

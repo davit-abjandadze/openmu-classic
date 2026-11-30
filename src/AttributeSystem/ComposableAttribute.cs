@@ -127,6 +127,26 @@ public class ComposableAttribute : BaseAttribute, IComposableAttribute, IDisposa
     }
 
     /// <summary>
+    /// Recalculates the value when the element is part of this attribute.
+    /// </summary>
+    /// <param name="element">The element whose value changed without raising <see cref="IElement.ValueChanged"/>.</param>
+    /// <returns><c>true</c>, if the element is part of this attribute.</returns>
+    /// <remarks>
+    /// Constant elements, like the configured base values, never raise <see cref="IElement.ValueChanged"/>,
+    /// but the configuration can still change them at runtime.
+    /// </remarks>
+    public bool RefreshElement(IElement element)
+    {
+        if (Array.IndexOf(this._elements, element) < 0)
+        {
+            return false;
+        }
+
+        this.ElementChanged(element, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>
     /// Unsubscribes from all elements, see <see cref="Dispose()"/>.
     /// </summary>
     /// <param name="disposing"><c>true</c> to release both managed and unmanaged resources; <c>false</c> to release only unmanaged resources.</param>
