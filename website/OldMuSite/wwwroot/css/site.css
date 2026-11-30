@@ -638,6 +638,13 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .donate-section { padding: 36px 0 40px; }
 .donate-card { width: min(760px, 100%); margin-inline: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 30px 32px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
 .donate-card h2 { font-size: 20px; color: var(--gold-2); margin: 0 0 12px; }
+.vip-perks { width: min(760px, 100%); margin: 0 auto 22px; padding: 22px 26px; border: 1px solid var(--line-strong); border-radius: 14px; background: linear-gradient(180deg, rgba(227, 180, 90, 0.09), rgba(227, 180, 90, 0.02)); }
+.vip-perks h2 { font-size: 20px; color: var(--gold-2); margin: 0 0 12px; }
+.vip-perks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.vip-perks li { position: relative; padding-left: 26px; color: #d2d0de; font-size: 15px; }
+.vip-perks li::before { content: "✦"; position: absolute; left: 2px; top: 0; color: var(--gold); }
+.vip-perks li b { color: var(--text); }
+@media (max-width: 640px) { .vip-perks { padding: 18px 16px; } }
 .donate-step + .donate-step { margin-top: 26px; }
 .donate-step > p { color: var(--muted); font-size: 14.5px; margin: -4px 0 12px; }
 .choice-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
