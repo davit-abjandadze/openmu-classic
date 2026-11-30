@@ -29,6 +29,16 @@
     : `${count} ${count === 1 ? 'day' : 'days'}`;
   // One Magic Backpack unlocks one inventory extension of four rows.
   const backpacks = (count) => count === 1 ? t('Magic Backpack') : `${t('Magic Backpack')} ×${count}`;
+  // The picture of the Magic Backpack (item 14/162), rendered from its model like the item pictures of the exchange page.
+  function backpackPicture(className) {
+    const img = element('img', className);
+    img.src = '/img/items/14-162.webp?v=1';
+    img.alt = t('Magic Backpack');
+    img.width = 96;
+    img.height = 96;
+    return img;
+  }
+
   const packageName = (vipDays, backpackCount) => backpackCount ? backpacks(backpackCount) : `VIP · ${days(vipDays)}`;
   const date = (value) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
@@ -70,6 +80,7 @@
     const method = selectedMethod();
     const current = form.querySelector('input[name="package"]:checked')?.value;
     packagesBox.replaceChildren(...options.packages.map((p, index) => choice('package', p.id, current ? current === p.id : index === 0, [
+      ...(p.backpacks ? [backpackPicture('choice-img')] : []),
       element('b', '', packageName(p.vipDays, p.backpacks)),
       element('span', 'price', money(p.prices[method], currencyOf[method])),
       element('span', '', [
@@ -125,10 +136,10 @@
   }
 
   function renderOrder(order) {
-    const parts = [
-      element('h2', '', `${t('Order')} ${order.code}`),
-      element('p', '', `${packageName(order.vipDays, order.backpacks)} ${t('for')} ${order.character}`),
-    ];
+    const what = element('p', order.backpacks ? 'order-item' : '');
+    if (order.backpacks) what.append(backpackPicture('order-img'));
+    what.append(`${packageName(order.vipDays, order.backpacks)} ${t('for')} ${order.character}`);
+    const parts = [element('h2', '', `${t('Order')} ${order.code}`), what];
 
     let poll = 0;
     if (order.status === 'pending' && order.bank) {
