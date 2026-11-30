@@ -5569,6 +5569,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The maximum duration of an offline leveling session (/offlevel) of an account without VIP status. 0 means unlimited..
+        /// </summary>
+        public static string MuHelperConfiguration_MaximumOfflineSessionDuration_Description {
+            get {
+                return ResourceManager.GetString("MuHelperConfiguration_MaximumOfflineSessionDuration_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum offline session duration.
+        /// </summary>
+        public static string MuHelperConfiguration_MaximumOfflineSessionDuration_Name {
+            get {
+                return ResourceManager.GetString("MuHelperConfiguration_MaximumOfflineSessionDuration_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The maximum duration of an offline leveling session (/offlevel) of an account with VIP status. 0 means unlimited..
+        /// </summary>
+        public static string MuHelperConfiguration_MaximumVipOfflineSessionDuration_Description {
+            get {
+                return ResourceManager.GetString("MuHelperConfiguration_MaximumVipOfflineSessionDuration_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum VIP offline session duration.
+        /// </summary>
+        public static string MuHelperConfiguration_MaximumVipOfflineSessionDuration_Name {
+            get {
+                return ResourceManager.GetString("MuHelperConfiguration_MaximumVipOfflineSessionDuration_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to After each interval, the stage gets increased to the next level with usually increasing costs..
         /// </summary>
         public static string MuHelperConfiguration_StageInterval_Description {

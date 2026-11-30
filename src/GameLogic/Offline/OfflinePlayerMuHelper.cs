@@ -5,6 +5,8 @@
 namespace MUnique.OpenMU.GameLogic.Offline;
 
 using System.Threading;
+using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.MuHelper;
 
 /// <summary>
 /// Server-side intelligence that drives an <see cref="OfflinePlayer"/> after the real
@@ -35,6 +37,12 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
     private readonly EventHandler<DeathInformation> _deathHandler;
     private readonly PeriodicTimer _timer = new(TimeSpan.FromMilliseconds(500));
 
+    /// <summary>
+    /// The maximum duration of this session; <see cref="TimeSpan.Zero"/> means unlimited.
+    /// See <see cref="GetMaximumSessionDuration"/>.
+    /// </summary>
+    private readonly TimeSpan _maximumSessionDuration;
+
     private Task? _loopTask;
 
     private bool _isDead;
@@ -61,6 +69,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         this._repairHandler = new RepairHandler(player, config);
         this._zenHandler = new ZenConsumptionHandler(player);
         this._petHandler = new PetHandler(player, config);
+        this._maximumSessionDuration = GetMaximumSessionDuration(player);
 
         if (config is null)
         {
@@ -118,6 +127,29 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         }
 
         base.Dispose(disposing);
+    }
+
+    /// <summary>
+    /// Gets the maximum duration of the offline session of the player, from the <see cref="MuHelperConfiguration"/>.
+    /// </summary>
+    /// <param name="player">The offline player.</param>
+    /// <returns>The maximum duration; <see cref="TimeSpan.Zero"/> means unlimited.</returns>
+    /// <remarks>
+    /// Bots are not limited - they play until they are stopped. The VIP status is decided once, when the
+    /// session starts: a VIP grant which expires during the session doesn't cut it short.
+    /// </remarks>
+    private static TimeSpan GetMaximumSessionDuration(OfflinePlayer player)
+    {
+        if (player.Account is not { IsBot: false } account)
+        {
+            return TimeSpan.Zero;
+        }
+
+        var configuration = player.GameContext.FeaturePlugIns.GetPlugIn<MuHelperFeaturePlugIn>()?.Configuration
+                            ?? new MuHelperConfiguration();
+        return account.GetAccountAttributeValue(Stats.IsVip, DateTime.UtcNow) > 0
+            ? configuration.MaximumVipOfflineSessionDuration
+            : configuration.MaximumOfflineSessionDuration;
     }
 
     private void OnPlayerDied(DeathInformation e)
@@ -182,6 +214,13 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
 
         if (this._player.PlayerState.CurrentState != PlayerState.EnteredWorld)
         {
+            return;
+        }
+
+        if (this._maximumSessionDuration > TimeSpan.Zero
+            && DateTime.UtcNow - this._player.StartTimestamp >= this._maximumSessionDuration)
+        {
+            this.RequestSessionStop("Offline player reached the maximum session duration. Stopping session for {0}.");
             return;
         }
 

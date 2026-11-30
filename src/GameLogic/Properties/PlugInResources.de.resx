@@ -1119,6 +1119,18 @@
   <data name="MuHelperConfiguration_StageInterval_Description" xml:space="preserve">
     <value>Nach jedem Intervall wird die Stufe auf die nächste Stufe erhöht, in der Regel mit steigenden Kosten.</value>
   </data>
+  <data name="MuHelperConfiguration_MaximumOfflineSessionDuration_Name" xml:space="preserve">
+    <value>Maximale Offline-Sitzungsdauer</value>
+  </data>
+  <data name="MuHelperConfiguration_MaximumOfflineSessionDuration_Description" xml:space="preserve">
+    <value>Die maximale Dauer einer Offline-Leveling-Sitzung (/offlevel) eines Kontos ohne VIP-Status. 0 bedeutet unbegrenzt.</value>
+  </data>
+  <data name="MuHelperConfiguration_MaximumVipOfflineSessionDuration_Name" xml:space="preserve">
+    <value>Maximale VIP-Offline-Sitzungsdauer</value>
+  </data>
+  <data name="MuHelperConfiguration_MaximumVipOfflineSessionDuration_Description" xml:space="preserve">
+    <value>Die maximale Dauer einer Offline-Leveling-Sitzung (/offlevel) eines Kontos mit VIP-Status. 0 bedeutet unbegrenzt.</value>
+  </data>
   <data name="MuHelperConfiguration_MinLevel_Name" xml:space="preserve">
     <value>Minimales Charakterlevel</value>
   </data>

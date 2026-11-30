@@ -44,4 +44,18 @@ public class MuHelperConfiguration
     /// </summary>
     [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.MuHelperConfiguration_MaxLevel_Name))]
     public int MaxLevel { get; set; } = 400;
+
+    /// <summary>
+    /// Gets or sets the maximum duration of an offline leveling session (<c>/offlevel</c>) of an account
+    /// without VIP status. <see cref="TimeSpan.Zero"/> means unlimited.
+    /// </summary>
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.MuHelperConfiguration_MaximumOfflineSessionDuration_Name), Description = nameof(PlugInResources.MuHelperConfiguration_MaximumOfflineSessionDuration_Description))]
+    public TimeSpan MaximumOfflineSessionDuration { get; set; } = TimeSpan.FromHours(9);
+
+    /// <summary>
+    /// Gets or sets the maximum duration of an offline leveling session (<c>/offlevel</c>) of an account
+    /// with VIP status. <see cref="TimeSpan.Zero"/> means unlimited.
+    /// </summary>
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.MuHelperConfiguration_MaximumVipOfflineSessionDuration_Name), Description = nameof(PlugInResources.MuHelperConfiguration_MaximumVipOfflineSessionDuration_Description))]
+    public TimeSpan MaximumVipOfflineSessionDuration { get; set; } = TimeSpan.FromHours(24);
 }
