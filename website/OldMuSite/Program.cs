@@ -16,6 +16,12 @@ builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.Convert
 builder.Services.AddHttpClient<CryptoBotClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<DonationStore>();
 builder.Services.AddSingleton<DonationWorker>();
+builder.Services.AddHttpClient(nameof(TelegramNotifier), client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<TelegramNotifier>();
+builder.Services.AddHostedService(services => services.GetRequiredService<TelegramNotifier>());
+
+// The request log of the http client names the address, and Telegram has the bot token in it.
+builder.Logging.AddFilter("System.Net.Http.HttpClient." + nameof(TelegramNotifier), LogLevel.Warning);
 builder.Services.AddHostedService(services => services.GetRequiredService<DonationWorker>());
 
 // The admin page of the donations signs in with a cookie. Its keys are kept in the data folder, so a

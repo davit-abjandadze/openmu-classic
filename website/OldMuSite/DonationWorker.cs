@@ -20,6 +20,7 @@ public sealed class DonationWorker : BackgroundService
     private readonly DonationStore _store;
     private readonly CryptoBotClient _cryptoBot;
     private readonly IServiceScopeFactory _scopes;
+    private readonly TelegramNotifier _telegram;
     private readonly ILogger<DonationWorker> _logger;
     private readonly SemaphoreSlim _wakeUp = new(0);
 
@@ -27,12 +28,14 @@ public sealed class DonationWorker : BackgroundService
     /// <param name="store">The order store.</param>
     /// <param name="cryptoBot">The CryptoBot client.</param>
     /// <param name="scopes">Creates the scopes for the game server API client.</param>
+    /// <param name="telegram">Tells the admin about payments, rewards and problems.</param>
     /// <param name="logger">The logger.</param>
-    public DonationWorker(DonationStore store, CryptoBotClient cryptoBot, IServiceScopeFactory scopes, ILogger<DonationWorker> logger)
+    public DonationWorker(DonationStore store, CryptoBotClient cryptoBot, IServiceScopeFactory scopes, TelegramNotifier telegram, ILogger<DonationWorker> logger)
     {
         this._store = store;
         this._cryptoBot = cryptoBot;
         this._scopes = scopes;
+        this._telegram = telegram;
         this._logger = logger;
     }
 
@@ -107,9 +110,10 @@ public sealed class DonationWorker : BackgroundService
                     continue;
                 }
 
-                if (invoice.Status == "paid" && MarkPaid(this._store, order.Id, "CryptoBot (checked)") is not null)
+                if (invoice.Status == "paid" && MarkPaid(this._store, order.Id, "CryptoBot (checked)") is { } paid)
                 {
                     this._logger.LogInformation("Order {Code} was paid through the CryptoBot.", order.Code);
+                    this._telegram.OrderPaid(paid);
                 }
                 else if (invoice.Status == "expired")
                 {
@@ -154,6 +158,15 @@ public sealed class DonationWorker : BackgroundService
                         break;
                 }
             });
+
+            if (result.Status == RewardStatus.Granted)
+            {
+                this._telegram.OrderDelivered(order, result);
+            }
+            else if (result.Status is RewardStatus.Refused or RewardStatus.Uncertain)
+            {
+                this._telegram.OrderProblem(order, result);
+            }
 
             if (result.Status == RewardStatus.Granted && order.Backpacks > 0)
             {

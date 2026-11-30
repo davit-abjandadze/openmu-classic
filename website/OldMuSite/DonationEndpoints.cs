@@ -47,7 +47,7 @@ public static partial class DonationEndpoints
             });
         });
 
-        app.MapPost("/api/donate/orders", async (OrderRequest request, HttpContext context, DonationStore store, CryptoBotClient cryptoBot, GameServerApi api, IOptionsMonitor<SiteOptions> options, ILogger<DonationStore> logger) =>
+        app.MapPost("/api/donate/orders", async (OrderRequest request, HttpContext context, DonationStore store, CryptoBotClient cryptoBot, GameServerApi api, TelegramNotifier telegram, IOptionsMonitor<SiteOptions> options, ILogger<DonationStore> logger) =>
         {
             var settings = store.GetSettings();
             var character = request.Character?.Trim() ?? string.Empty;
@@ -129,13 +129,14 @@ public static partial class DonationEndpoints
             }
 
             logger.LogInformation("Donation order {Code}: {Package} for {Character} by {Method}.", order.Code, package.Id, exactName, method);
+            telegram.OrderCreated(order);
             return Results.Ok(ToView(order, settings));
         }).RequireRateLimiting("donate");
 
         app.MapGet("/api/donate/orders/{id}", (string id, DonationStore store) =>
             store.Get(id) is { } order ? Results.Ok(ToView(order, store.GetSettings())) : Results.NotFound(new { error = "The order doesn't exist." }));
 
-        app.MapPost("/api/donate/cryptobot", async (HttpContext context, DonationStore store, CryptoBotClient cryptoBot, DonationWorker worker, ILogger<CryptoBotClient> logger) =>
+        app.MapPost("/api/donate/cryptobot", async (HttpContext context, DonationStore store, CryptoBotClient cryptoBot, DonationWorker worker, TelegramNotifier telegram, ILogger<CryptoBotClient> logger) =>
         {
             using var buffer = new MemoryStream();
             await context.Request.Body.CopyToAsync(buffer, context.RequestAborted).ConfigureAwait(false);
@@ -151,9 +152,10 @@ public static partial class DonationEndpoints
             {
                 var invoice = CryptoBotClient.Parse(invoiceObject);
                 if (invoice.Payload is { } orderId && store.Get(orderId) is { } order && order.InvoiceId == invoice.InvoiceId
-                    && DonationWorker.MarkPaid(store, order.Id, "CryptoBot") is not null)
+                    && DonationWorker.MarkPaid(store, order.Id, "CryptoBot") is { } paid)
                 {
                     logger.LogInformation("Order {Code} was paid through the CryptoBot.", order.Code);
+                    telegram.OrderPaid(paid);
                     worker.WakeUp();
                 }
             }

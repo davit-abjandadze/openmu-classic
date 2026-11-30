@@ -1,0 +1,142 @@
+namespace OldMu.Site;
+
+using System.Globalization;
+using System.Text.Json;
+using System.Threading.Channels;
+using Microsoft.Extensions.Options;
+
+/// <summary>
+/// Tells the admin in Telegram what happens with the donations: a new order, a payment which the
+/// CryptoBot confirmed, a reward which was given, and a problem which needs a look.
+/// </summary>
+/// <remarks>
+/// The messages are sent by a bot (<c>Site__TelegramBotToken</c>, from @BotFather) to one chat
+/// (<c>Site__TelegramChatId</c>); without both, nothing is sent. They are queued and sent one after
+/// the other in the background, so that a slow or unreachable Telegram never holds up an order.
+/// A message which can't be sent is only logged.
+/// </remarks>
+public sealed class TelegramNotifier : BackgroundService
+{
+    /// <summary>Messages which wait at most; more are dropped, e.g. while Telegram is down for long.</summary>
+    private const int MaximumQueuedMessages = 200;
+
+    private readonly Channel<string> _queue = Channel.CreateBounded<string>(new BoundedChannelOptions(MaximumQueuedMessages) { FullMode = BoundedChannelFullMode.DropOldest });
+    private readonly IHttpClientFactory _clients;
+    private readonly IOptionsMonitor<SiteOptions> _options;
+    private readonly ILogger<TelegramNotifier> _logger;
+
+    /// <summary>Initializes a new instance of the <see cref="TelegramNotifier"/> class.</summary>
+    /// <param name="clients">Creates the http client.</param>
+    /// <param name="options">The site options.</param>
+    /// <param name="logger">The logger.</param>
+    public TelegramNotifier(IHttpClientFactory clients, IOptionsMonitor<SiteOptions> options, ILogger<TelegramNotifier> logger)
+    {
+        this._clients = clients;
+        this._options = options;
+        this._logger = logger;
+    }
+
+    /// <summary>Gets a value indicating whether a bot and a chat are set.</summary>
+    public bool IsConfigured
+        => !string.IsNullOrWhiteSpace(this._options.CurrentValue.TelegramBotToken) && !string.IsNullOrWhiteSpace(this._options.CurrentValue.TelegramChatId);
+
+    /// <summary>Reports a new order.</summary>
+    /// <param name="order">The order.</param>
+    public void OrderCreated(DonationOrder order)
+        => this.Send(order.Method == PaymentMethod.CryptoBot
+            ? $"🆕 ახალი შეკვეთა (კრიპტო, გადახდას ელოდება)\n{Describe(order)}"
+            : $"🆕 ახალი შეკვეთა — შეამოწმე ბანკი!\n{Describe(order)}\nდანიშნულებაში უნდა ეწეროს: {order.Code}\n{this.AdminLink()}");
+
+    /// <summary>Reports a payment which the CryptoBot confirmed.</summary>
+    /// <param name="order">The order.</param>
+    public void OrderPaid(DonationOrder order)
+        => this.Send($"💰 გადახდილია (CryptoBot)\n{Describe(order)}");
+
+    /// <summary>Reports a reward which was given.</summary>
+    /// <param name="order">The order, as it was before the reward.</param>
+    /// <param name="result">The result of the reward.</param>
+    public void OrderDelivered(DonationOrder order, RewardResult result)
+    {
+        var detail = order.Backpacks > 0
+            ? $"ინვენტარის გაფართოება: {result.InventoryExtensions}/4"
+            : result.VipUntil is { } until ? $"VIP {until.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC-მდე" : "VIP";
+        this.Send($"✅ ჩაირიცხა\n{Describe(order)}\nანგარიში: {result.LoginName} · {detail}");
+    }
+
+    /// <summary>Reports an order whose reward failed or may not have been given.</summary>
+    /// <param name="order">The order.</param>
+    /// <param name="result">The result of the reward.</param>
+    public void OrderProblem(DonationOrder order, RewardResult result)
+        => this.Send($"⚠️ {(result.Status == RewardStatus.Uncertain ? "შესამოწმებელია" : "ვერ ჩაირიცხა")}\n{Describe(order)}\n{result.Error}\n{this.AdminLink()}");
+
+    /// <summary>Queues a message, if a bot and a chat are set.</summary>
+    /// <param name="text">The text.</param>
+    public void Send(string text)
+    {
+        if (this.IsConfigured)
+        {
+            this._queue.Writer.TryWrite(text);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await foreach (var text in this._queue.Reader.ReadAllAsync(stoppingToken).ConfigureAwait(false))
+            {
+                await this.SendNowAsync(text, stoppingToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The site stops.
+        }
+    }
+
+    private static string Describe(DonationOrder order)
+    {
+        var reward = order.Backpacks > 0
+            ? (order.Backpacks == 1 ? "Magic Backpack" : $"Magic Backpack ×{order.Backpacks}")
+            : $"VIP {order.VipDays} დღე";
+        var method = order.Method switch
+        {
+            PaymentMethod.Bog => "BOG",
+            PaymentMethod.Sepa => "SEPA",
+            _ => "CryptoBot",
+        };
+        return $"{order.Code} · {order.Character} · {reward}\n{order.Amount.ToString("0.##", CultureInfo.InvariantCulture)} {order.Currency} ({method})";
+    }
+
+    private string AdminLink()
+    {
+        var publicUrl = this._options.CurrentValue.PublicUrl.TrimEnd('/');
+        return publicUrl.Length > 0 ? $"{publicUrl}/admin.html" : "/admin.html";
+    }
+
+    private async Task SendNowAsync(string text, CancellationToken cancellationToken)
+    {
+        var options = this._options.CurrentValue;
+        try
+        {
+            using var client = this._clients.CreateClient(nameof(TelegramNotifier));
+            using var content = new StringContent(
+                JsonSerializer.Serialize(new { chat_id = options.TelegramChatId.Trim(), text, disable_web_page_preview = true }),
+                System.Text.Encoding.UTF8,
+                "application/json");
+            using var response = await client.PostAsync(new Uri($"https://api.telegram.org/bot{options.TelegramBotToken.Trim()}/sendMessage"), content, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                // The answer names the problem (e.g. "chat not found"), never the token.
+                var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                this._logger.LogWarning("Telegram message failed with {Status}: {Body}", (int)response.StatusCode, body.Length > 300 ? body[..300] : body);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            // The exception text could contain the address with the token, so only its kind is logged.
+            this._logger.LogWarning("Telegram message failed: {Kind}.", ex.GetType().Name);
+        }
+    }
+}

@@ -61,4 +61,10 @@ public sealed class SiteOptions
     /// from the CryptoBot after a payment. Without it, the bot shows no such button.
     /// </summary>
     public string PublicUrl { get; set; } = string.Empty;
+
+    /// <summary>Token of the Telegram bot (@BotFather) which tells the admin about donations; no messages while it's empty.</summary>
+    public string TelegramBotToken { get; set; } = string.Empty;
+
+    /// <summary>The chat to which the bot writes: the id of the admin's chat with the bot, which opens with Start.</summary>
+    public string TelegramChatId { get; set; } = string.Empty;
 }

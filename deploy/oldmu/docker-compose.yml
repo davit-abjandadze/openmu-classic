@@ -63,6 +63,9 @@ services:
       Site__CryptoBotToken: ${CRYPTOBOT_TOKEN:-}
       Site__CryptoBotTestnet: ${CRYPTOBOT_TESTNET:-false}
       Site__PublicUrl: ${WEBSITE_PUBLIC_URL:-}
+      # Telegram messages about donations: the bot token of @BotFather and the admin's chat with the bot.
+      Site__TelegramBotToken: ${TELEGRAM_BOT_TOKEN:-}
+      Site__TelegramChatId: ${TELEGRAM_CHAT_ID:-}
     volumes:
       - website-data:/app/data
     depends_on:
