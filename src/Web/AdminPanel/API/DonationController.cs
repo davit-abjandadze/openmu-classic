@@ -35,10 +35,15 @@ public sealed class DonationController(AccountWriteOperations operations) : Cont
     [HttpPost("vip")]
     public ValueTask<JsonObject> GrantVipAsync([FromBody] DonationVipRequest request, CancellationToken cancellationToken)
         => operations.GrantDonationVipAsync(request.CharacterName ?? string.Empty, request.Days, request.Reference ?? string.Empty, cancellationToken);
-}
 
-/// <summary>A VIP reward of a donation.</summary>
-/// <param name="CharacterName">The exact name of a character of the account.</param>
-/// <param name="Days">The number of VIP days.</param>
-/// <param name="Reference">The order of the donation.</param>
-public sealed record DonationVipRequest(string? CharacterName, int Days, string? Reference);
+    /// <summary>Unlocks inventory extensions of a character, as if it used that many Magic Backpacks.</summary>
+    /// <param name="request">The character, the number of extensions and the order of the donation.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// The login name and the number of extensions of the character; <c>400</c> if the character doesn't exist
+    /// or can't take that many, <c>409</c> if its account is online (the reward can be sent again later).
+    /// </returns>
+    [HttpPost("inventory-extensions")]
+    public ValueTask<JsonObject> GrantInventoryExtensionsAsync([FromBody] DonationInventoryExtensionRequest request, CancellationToken cancellationToken)
+        => operations.GrantDonationInventoryExtensionsAsync(request.CharacterName ?? string.Empty, request.Count, request.Reference ?? string.Empty, cancellationToken);
+}

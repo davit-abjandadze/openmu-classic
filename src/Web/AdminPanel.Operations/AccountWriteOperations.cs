@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Web.AdminPanel.Operations;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Nodes;
 using System.Threading;
+using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Attributes;
@@ -198,12 +199,60 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
             new { characterName, days, reference },
             async _ =>
             {
-                if (string.IsNullOrWhiteSpace(reference) || reference.Length > 100)
+                ValidateDonationReference(reference);
+                return await this.ExtendVipAsync(context => context.GetAccountByCharacterNameAsync(characterName, cancellationToken), days, cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken);
+
+    /// <summary>
+    /// Unlocks inventory extensions of an offline character as the reward of a donation, like the same number
+    /// of Magic Backpacks which the character used.
+    /// </summary>
+    /// <param name="characterName">The exact name of the character, which the donor entered.</param>
+    /// <param name="count">The number of extensions; together with the unlocked ones at most <see cref="InventoryConstants.MaximumNumberOfExtensions"/>.</param>
+    /// <param name="reference">The order of the donation, for the audit trail.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The login name and the number of inventory extensions which the character has now.</returns>
+    /// <remarks>
+    /// It needs only the <see cref="AdminRoles.CashShop"/> role, like <see cref="GrantDonationVipAsync"/>.
+    /// The extensions are unlocked directly instead of putting Magic Backpacks into a storage, so the reward
+    /// doesn't depend on free space and can't be traded on. A character which can't take all of them gets none,
+    /// so that an order is either rewarded completely or not at all.
+    /// </remarks>
+    [AdminOperation("CashShop", ReadOnly = false)]
+    [NotExposedToAgents("It rewards payments which the donation website has received.")]
+    public ValueTask<JsonObject> GrantDonationInventoryExtensionsAsync(string characterName, int count, string reference, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.CashShop,
+            "donations_grant_inventory_extensions",
+            new { characterName, count, reference },
+            async _ =>
+            {
+                ValidateDonationReference(reference);
+                if (count < 1 || count > InventoryConstants.MaximumNumberOfExtensions)
                 {
-                    throw new AdminOperationException($"A {nameof(reference)} of 1-100 characters is required.", AdminOperationErrorKind.InvalidInput);
+                    throw new AdminOperationException($"The {nameof(count)} must be between 1 and {InventoryConstants.MaximumNumberOfExtensions}.", AdminOperationErrorKind.InvalidInput);
                 }
 
-                return await this.ExtendVipAsync(context => context.GetAccountByCharacterNameAsync(characterName, cancellationToken), days, cancellationToken).ConfigureAwait(false);
+                using var context = persistence.CreateNewPlayerContext(await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false));
+                var account = await context.GetAccountByCharacterNameAsync(characterName, cancellationToken).ConfigureAwait(false);
+                var character = account?.Characters.FirstOrDefault(c => c.Name == characterName);
+                if (account is null || character is null)
+                {
+                    throw new AdminOperationException("Character not found.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
+                if (character.InventoryExtensions + count > InventoryConstants.MaximumNumberOfExtensions)
+                {
+                    throw new AdminOperationException(
+                        $"The character has {character.InventoryExtensions} of {InventoryConstants.MaximumNumberOfExtensions} inventory extensions and can't take {count} more.",
+                        AdminOperationErrorKind.InvalidInput);
+                }
+
+                character.InventoryExtensions += count;
+                await SaveAsync(context, cancellationToken).ConfigureAwait(false);
+                return AdminReadResult.From(new { loginName = account.LoginName, inventoryExtensions = character.InventoryExtensions });
             },
             cancellationToken);
 
@@ -249,6 +298,14 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
         if (string.IsNullOrWhiteSpace(reason) || reason.Length > 1000)
         {
             throw new AdminOperationException($"An audit {nameof(reason)} of 1-1000 characters is required.", AdminOperationErrorKind.InvalidInput);
+        }
+    }
+
+    private static void ValidateDonationReference(string reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference) || reference.Length > 100)
+        {
+            throw new AdminOperationException($"A {nameof(reference)} of 1-100 characters is required.", AdminOperationErrorKind.InvalidInput);
         }
     }
 

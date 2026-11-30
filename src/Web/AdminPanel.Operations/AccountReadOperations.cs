@@ -94,6 +94,8 @@ public sealed class AccountReadOperations(
             character.LevelUpPoints,
             character.MasterLevelUpPoints,
             attributes = character.Attributes.Take(AdminReadResult.MaximumRows).Select(a => new { name = a.Definition.Designation, a.Value }),
+            character.InventoryExtensions,
+            maximumInventoryExtensions = InventoryConstants.MaximumNumberOfExtensions,
             money = character.Inventory?.Money,
             inventoryTotal = character.Inventory?.Items.Count,
             skillsTotal = character.LearnedSkills.Count,

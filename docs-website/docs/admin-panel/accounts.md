@@ -170,6 +170,15 @@ than their login. It answers `409` while the account is online; the website
 sends it again later. The website keeps track of which donations it already
 rewarded, so it must not send the same donation twice.
 
+`POST /api/donations/inventory-extensions` (`characterName`, `count`,
+`reference`) rewards a donation like that many used Magic Backpacks: it unlocks
+inventory extensions of the character, up to the maximum of four. A character
+which can't take all of them gets none (`400`), so an order is rewarded
+completely or not at all. The number of unlocked extensions is part of
+`GET /api/characters/{name}` (`inventoryExtensions`,
+`maximumInventoryExtensions`), so a website can refuse such an order before it's
+paid.
+
 The **Attributes** of the account, in contrast, are permanent values and
 can't expire.
 
