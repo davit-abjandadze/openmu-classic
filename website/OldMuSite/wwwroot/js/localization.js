@@ -134,8 +134,8 @@ window.OldMuLocale = (() => {
     'in crypto': 'в криптовалюте',
     'Pay with @CryptoBot': 'Оплатить через @CryptoBot',
     'Waiting for the payment. This page updates by itself.': 'Ждём оплату. Страница обновится сама.',
-    'Payment received. Log out of the game: the VIP status is given as soon as you are logged out.':
-      'Оплата получена. Выйдите из игры: VIP-статус будет выдан, как только вы выйдете.',
+    'Payment received. You are still in the game: leave it (close the game or go back to the server selection) and wait here a few seconds until it says Done. Then log in again.':
+      'Оплата получена. Вы ещё в игре: выйдите из неё (закройте игру или вернитесь к выбору сервера) и подождите здесь несколько секунд, пока не появится «Готово». Затем снова войдите.',
     'Payment received. The VIP status is being given…': 'Оплата получена. VIP-статус выдаётся…',
     'until {date}': 'до {date}',
     'Done! The account of {character} is VIP': 'Готово! Аккаунт персонажа {character} получил VIP',
@@ -154,8 +154,6 @@ window.OldMuLocale = (() => {
     'Continue': 'Продолжить',
     'Magic Backpack': 'Магический рюкзак',
     '+{rows} inventory rows for this character': '+{rows} рядов инвентаря для этого персонажа',
-    'Payment received. Log out of the game: the Magic Backpack is given as soon as you are logged out.':
-      'Оплата получена. Выйдите из игры: Магический рюкзак будет выдан, как только вы выйдете.',
     'Payment received. The Magic Backpack is being given…': 'Оплата получена. Магический рюкзак выдаётся…',
     'Done! The inventory of {character} is larger now.': 'Готово! Инвентарь персонажа {character} стал больше.',
     'This character already has the largest inventory.': 'У этого персонажа уже самый большой инвентарь.',

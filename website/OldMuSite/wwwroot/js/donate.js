@@ -170,14 +170,14 @@
       poll = 5000;
     } else if (order.status === 'paid' && order.backpacks) {
       parts.push(statusLine('', order.waitingForLogout
-        ? t('Payment received. Log out of the game: the Magic Backpack is given as soon as you are logged out.')
+        ? t('Payment received. You are still in the game: leave it (close the game or go back to the server selection) and wait here a few seconds until it says Done. Then log in again.')
         : t('Payment received. The Magic Backpack is being given…'), true));
-      poll = 10000;
+      poll = order.waitingForLogout ? 4000 : 10000;
     } else if (order.status === 'paid') {
       parts.push(statusLine('', order.waitingForLogout
-        ? t('Payment received. Log out of the game: the VIP status is given as soon as you are logged out.')
+        ? t('Payment received. You are still in the game: leave it (close the game or go back to the server selection) and wait here a few seconds until it says Done. Then log in again.')
         : t('Payment received. The VIP status is being given…'), true));
-      poll = 10000;
+      poll = order.waitingForLogout ? 4000 : 10000;
     } else if (order.status === 'delivered' && order.backpacks) {
       parts.push(statusLine('done', `✓ ${t('Done! The inventory of {character} is larger now.').replace('{character}', order.character)} ${t('Thank you for your support!')}`));
     } else if (order.status === 'delivered') {

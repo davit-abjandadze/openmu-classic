@@ -7,11 +7,15 @@ namespace OldMu.Site;
 /// Only this worker gives rewards, one order after the other, so an order is never rewarded twice
 /// by two requests at the same time. It runs every half minute, and right away when it's woken up
 /// after a payment was confirmed. A reward for an online account waits until the player has logged out,
-/// because the server only changes offline accounts.
+/// because the server only changes offline accounts. Meanwhile it runs every few seconds, because a player
+/// who left to get the reward is often back in the game within half a minute.
 /// </remarks>
 public sealed class DonationWorker : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
+
+    /// <summary>The interval while an order waits for its player to log out.</summary>
+    private static readonly TimeSpan LogoutInterval = TimeSpan.FromSeconds(5);
 
     private readonly DonationStore _store;
     private readonly CryptoBotClient _cryptoBot;
@@ -60,10 +64,11 @@ public sealed class DonationWorker : BackgroundService
     {
         while (!stoppingToken.IsCancellationRequested)
         {
+            var waitingForLogout = false;
             try
             {
                 await this.CheckInvoicesAsync(stoppingToken).ConfigureAwait(false);
-                await this.DeliverAsync(stoppingToken).ConfigureAwait(false);
+                waitingForLogout = await this.DeliverAsync(stoppingToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -72,7 +77,7 @@ public sealed class DonationWorker : BackgroundService
 
             try
             {
-                await this._wakeUp.WaitAsync(Interval, stoppingToken).ConfigureAwait(false);
+                await this._wakeUp.WaitAsync(waitingForLogout ? LogoutInterval : Interval, stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -114,14 +119,16 @@ public sealed class DonationWorker : BackgroundService
         }
     }
 
-    private async Task DeliverAsync(CancellationToken cancellationToken)
+    /// <returns>Whether an order waits for its player to log out.</returns>
+    private async Task<bool> DeliverAsync(CancellationToken cancellationToken)
     {
         var paid = this._store.Find(o => o.Status == OrderStatus.Paid);
         if (paid.Count == 0)
         {
-            return;
+            return false;
         }
 
+        var waitingForLogout = false;
         using var scope = this._scopes.CreateScope();
         var api = scope.ServiceProvider.GetRequiredService<GameServerApi>();
         foreach (var order in paid.OrderBy(o => o.PaidUtc))
@@ -160,11 +167,17 @@ public sealed class DonationWorker : BackgroundService
             {
                 this._logger.LogWarning("Order {Code} not delivered ({Status}): {Error}", order.Code, result.Status, result.Error);
             }
+            else if (result.Status == RewardStatus.Online)
+            {
+                waitingForLogout = true;
+            }
             else if (result.Status == RewardStatus.Unavailable)
             {
                 // The others would fail the same way.
                 break;
             }
         }
+
+        return waitingForLogout;
     }
 }
