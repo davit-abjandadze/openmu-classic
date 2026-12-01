@@ -1169,6 +1169,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicStartingInventoryExtensionsUpdatePlugIn_Description text.</summary>
         public static string ClassicStartingInventoryExtensionsUpdatePlugIn_Description => ResourceManager.GetString("ClassicStartingInventoryExtensionsUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicPkClearCostUpdatePlugIn_Name text.</summary>
+        public static string ClassicPkClearCostUpdatePlugIn_Name => ResourceManager.GetString("ClassicPkClearCostUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicPkClearCostUpdatePlugIn_Description text.</summary>
+        public static string ClassicPkClearCostUpdatePlugIn_Description => ResourceManager.GetString("ClassicPkClearCostUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicRelativeResetExperienceRatesUpdatePlugIn_Name text.</summary>
         public static string ClassicRelativeResetExperienceRatesUpdatePlugIn_Name => ResourceManager.GetString("ClassicRelativeResetExperienceRatesUpdatePlugIn_Name", resourceCulture)!;
 

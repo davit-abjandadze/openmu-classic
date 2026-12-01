@@ -36,6 +36,11 @@ public static class ClassicPlugInDefaults
     public const int MaximumResets = 55;
 
     /// <summary>
+    /// The Zen which clearing the killer status with /pkclear costs.
+    /// </summary>
+    public const int PkClearZenCost = 2_000_000_000;
+
+    /// <summary>
     /// The points per reset, which are multiplied with the reset count: the first reset gives 500 points, the second 1000, and so on.
     /// </summary>
     public const int ClassicPointsPerReset = 500;
@@ -205,10 +210,46 @@ public static class ClassicPlugInDefaults
             eventAccountsPerIp.SetConfiguration(CreateEventAccountsPerIpConfiguration(), referenceHandler);
         }
 
+        Find<PkClearChatCommandPlugIn>(gameConfiguration)?.SetConfiguration(CreatePkClearConfiguration(), referenceHandler);
+
         SetActive(gameConfiguration, false, InactivePlugIns);
         SetActive(gameConfiguration, true, ActivePlugIns);
         ActivateCastleSiegePlugIns(gameConfiguration);
         Find<CastleSiegePlugIn>(gameConfiguration)?.SetConfiguration(CreateCastleSiegeConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Creates the configuration of the <see cref="PkClearChatCommandPlugIn"/>: clearing the killer status costs
+    /// <see cref="PkClearZenCost"/>, regardless of the number of kills.
+    /// </summary>
+    /// <returns>The configuration.</returns>
+    public static PkClearChatCommandPlugIn.PKClearConfiguration CreatePkClearConfiguration() => new()
+    {
+        AllowRegularPlayers = true,
+        ZenCostPerKill = PkClearZenCost,
+        MaximumZenCost = PkClearZenCost,
+    };
+
+    /// <summary>
+    /// Sets the cost of the <see cref="PkClearChatCommandPlugIn"/> to <see cref="PkClearZenCost"/>,
+    /// and creates its configuration if it doesn't exist yet. Its activation is left as it is.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ApplyPkClearCost(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<PkClearChatCommandPlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(PkClearChatCommandPlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            plugInConfiguration.IsActive = true;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        plugInConfiguration.SetConfiguration(CreatePkClearConfiguration(), referenceHandler);
     }
 
     /// <summary>

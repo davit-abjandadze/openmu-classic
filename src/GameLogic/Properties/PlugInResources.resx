@@ -1462,6 +1462,8 @@
   <data name="DevilSquareStartPlugIn_Description" xml:space="preserve"><value>Devil Square event</value></data>
   <data name="PKClearConfiguration_ZenCostPerKill_Name" xml:space="preserve"><value>Zen Cost Per Kill</value></data>
   <data name="PKClearConfiguration_ZenCostPerKill_Description" xml:space="preserve"><value>The amount of Zen required to clear one PK count.</value></data>
+  <data name="PKClearConfiguration_MaximumZenCost_Name" xml:space="preserve"><value>Maximum Zen Cost</value></data>
+  <data name="PKClearConfiguration_MaximumZenCost_Description" xml:space="preserve"><value>The maximum amount of Zen required to clear the PK status, regardless of the number of kills.</value></data>
   <data name="PKClearConfiguration_AllowRegularPlayers_Name" xml:space="preserve"><value>Allow Regular Players</value></data>
   <data name="PKClearConfiguration_AllowRegularPlayers_Description" xml:space="preserve"><value>Allows regular players to use this command to clear their own PK status for Zen.</value></data>
   <data name="LostMapDroppedPlugIn_Name" xml:space="preserve"><value>LostMapDroppedPlugIn</value></data>

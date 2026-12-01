@@ -96,9 +96,10 @@ public class PkClearChatCommandPlugIn : ChatCommandPlugInBase<PkClearChatCommand
         if (!isGameMaster)
         {
             var cost = (long)targetCharacter.PlayerKillCount * configuration.ZenCostPerKill;
-            if (cost > int.MaxValue)
+            var maximumCost = Math.Max(0, configuration.MaximumZenCost);
+            if (cost > maximumCost)
             {
-                cost = int.MaxValue;
+                cost = maximumCost;
             }
 
             if (cost > 0 && !player.TryRemoveMoney((int)cost))
@@ -131,6 +132,12 @@ public class PkClearChatCommandPlugIn : ChatCommandPlugInBase<PkClearChatCommand
         /// </summary>
         [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.PKClearConfiguration_ZenCostPerKill_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.PKClearConfiguration_ZenCostPerKill_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
         public int ZenCostPerKill { get; set; } = 10_000_000;
+
+        /// <summary>
+        /// Gets or sets the maximum Zen cost, which limits the cost of a player with many kills.
+        /// </summary>
+        [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.PKClearConfiguration_MaximumZenCost_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.PKClearConfiguration_MaximumZenCost_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+        public int MaximumZenCost { get; set; } = int.MaxValue;
 
         /// <summary>
         /// Gets or sets a value indicating whether regular players are allowed to clear their PK status.

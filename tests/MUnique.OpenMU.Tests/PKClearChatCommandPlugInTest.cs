@@ -72,6 +72,35 @@ public class PKClearChatCommandPlugInTest
     }
 
     /// <summary>
+    /// Verifies that the cost of a player with many kills is limited to the maximum Zen cost.
+    /// </summary>
+    [Test]
+    public async ValueTask CostIsLimitedToMaximumAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        player.SelectedCharacter!.CharacterStatus = CharacterStatus.Normal;
+        player.SelectedCharacter.PlayerKillCount = 3;
+        player.SelectedCharacter.State = HeroState.PlayerKiller2ndStage;
+        player.Money = 2_100_000_000;
+
+        var plugin = new PkClearChatCommandPlugIn
+        {
+            Configuration = new PkClearChatCommandPlugIn.PKClearConfiguration
+            {
+                AllowRegularPlayers = true,
+                ZenCostPerKill = 2_000_000_000,
+                MaximumZenCost = 2_000_000_000,
+            },
+        };
+
+        await plugin.HandleCommandAsync(player, "/pkclear").ConfigureAwait(false);
+
+        Assert.That(player.SelectedCharacter.PlayerKillCount, Is.EqualTo(0));
+        Assert.That(player.SelectedCharacter.State, Is.EqualTo(HeroState.Normal));
+        Assert.That(player.Money, Is.EqualTo(100_000_000));
+    }
+
+    /// <summary>
     /// Verifies that a regular player with insufficient Zen fails to clear their PK status.
     /// </summary>
     [Test]

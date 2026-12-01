@@ -1599,6 +1599,12 @@
   <data name="PKClearConfiguration_ZenCostPerKill_Description" xml:space="preserve">
     <value>Die Menge an Zen, die zum Löschen eines PK-Zählers erforderlich ist.</value>
   </data>
+  <data name="PKClearConfiguration_MaximumZenCost_Name" xml:space="preserve">
+    <value>Maximale Zen-Kosten</value>
+  </data>
+  <data name="PKClearConfiguration_MaximumZenCost_Description" xml:space="preserve">
+    <value>Die maximale Menge an Zen, die zum Löschen des PK-Status erforderlich ist, unabhängig von der Anzahl der Kills.</value>
+  </data>
   <data name="PKClearConfiguration_AllowRegularPlayers_Name" xml:space="preserve">
     <value>Normale Spieler zulassen</value>
   </data>

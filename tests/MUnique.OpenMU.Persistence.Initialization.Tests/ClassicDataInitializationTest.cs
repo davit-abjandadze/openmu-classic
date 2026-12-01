@@ -825,6 +825,32 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that clearing the killer status with /pkclear costs 2,000,000,000 zen, regardless of the number of kills.
+    /// </summary>
+    [Test]
+    public void PkClearCostsTwoBillionZen()
+    {
+        this.AssertPkClearCost();
+    }
+
+    /// <summary>
+    /// Tests that the update sets the /pkclear cost on an existing classic database which has no configuration for it,
+    /// and that applying it again doesn't add a second configuration.
+    /// </summary>
+    [Test]
+    public async Task UpdateSetsPkClearCostAsync()
+    {
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.PkClearChatCommandPlugIn).GUID);
+        this._gameConfiguration.PlugInConfigurations.Remove(plugInConfiguration);
+
+        var update = new ClassicPkClearCostUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertPkClearCost();
+    }
+
+    /// <summary>
     /// Tests that the monsters of the normal maps drop the Jewel of Guardian, which is needed for the Life Stone.
     /// </summary>
     [Test]
@@ -2033,6 +2059,17 @@ internal class ClassicDataInitializationTest
         var configuration = plugInConfigurations[0].GetConfiguration<MUnique.OpenMU.GameLogic.CastleSiege.CastleSiegePlugInConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         Assert.That(plugInConfigurations[0].IsActive, Is.True);
         Assert.That(configuration?.GameServerIds, Is.EqualTo(new byte[] { ClassicPlugInDefaults.CastleSiegeGameServerId }));
+    }
+
+    private void AssertPkClearCost()
+    {
+        var plugInConfigurations = this._gameConfiguration.PlugInConfigurations.Where(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.PkClearChatCommandPlugIn).GUID).ToList();
+        Assert.That(plugInConfigurations, Has.Count.EqualTo(1));
+        var configuration = plugInConfigurations[0].GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.PkClearChatCommandPlugIn.PKClearConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+        Assert.That(plugInConfigurations[0].IsActive, Is.True);
+        Assert.That(configuration?.AllowRegularPlayers, Is.True);
+        Assert.That(configuration?.ZenCostPerKill, Is.EqualTo(2_000_000_000));
+        Assert.That(configuration?.MaximumZenCost, Is.EqualTo(2_000_000_000));
     }
 
     private void AssertJewelOfGuardianDrop()
