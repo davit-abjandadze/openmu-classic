@@ -143,7 +143,13 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 
 ### 3.1 Launcher და შესვლა
 - [ ] **სუფთა კომპიუტერზე:** MEGA-დან გადმოწერა → launcher → update feed-ის
-      სინქრონიზაცია → Main.exe უერთდება `play.evote.ge`-ს
+      სინქრონიზაცია → Main.exe უერთდება `play.evote.ge`-ს.
+      2026-12-02, Claude (ამავე კომპიუტერზე, ცარიელ საქაღალდეში): `dist\OldMu.zip`
+      ამოიხსნა, ერთი ფაილი (`legacy/main_frame.rcss`) ძველ ვერსიად შეიცვალა →
+      launcher: "Updated 1 files. Ready to play.", Status Online; ფაილი feed-ის
+      ვერსიაა (93829597…); START GAME → `Main.exe connect /u188.129.223.243 /p44406`
+      → live-ის სია "Goddard" / "Goddard - VIP" ✅. დარჩა 👤: MEGA-დან გადმოწერა და
+      ნამდვილად სხვა კომპიუტერი (runtime-ები, დრაივერები)
 - [x] სერვერების სია: "Goddard" და "Goddard - VIP", PvP-ის გაფრთხილების გარეშე
 - [x] ჩვეულებრივი ანგარიში VIP სერვერზე ვერ შედის (ლოგი: "doesn't fulfill the join
       requirement Is VIP: 1"); VIP ანგარიში შედის. ⚠️ კლიენტი უარზე წერს
@@ -172,15 +178,22 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 
 ### 3.3 Level, სტატები, reset, party
 - [ ] EXP 100x (VIP სერვერზე 150x) — 1→100, 100→200 რამდენ ხანში.
-      `/resetinfo`: server 0 = x100, VIP 5 reset-ით = x120 (150 × 0.8) ✅; დრო 👤
+      `/resetinfo`: server 0 = x100, VIP 5 reset-ით = x120 (150 × 0.8) ✅. Claude, offline
+      leveling 10 წთ, ორი ერთნაირი DK (STR/VIT 1000) Lorencia-ს spider-ებთან: server 0 →
+      level 36 (545,001 EXP), VIP → level 40 (731,236 EXP, ×1.34) — VIP უფრო სწრაფია ✅.
+      ჩვეულებრივი აღჭურვილობით 1→100 / 100→200 დრო — 👤
 - [x] `/addstr`, `/addagi`, `/addvit`, `/addene`, `/add str 100` (STR 28→138,
       point 1000→860)
 - [x] `/reset` (level 400 → level 10, Resets 1, სტატები base-ზე, 500 point, ზენი 0),
       `/resetinfo`; EXP კლებულობს: 0–4 reset 1.0, 5 reset 0.8 (VIP-ზე x120)
 - [x] 2nd class quest (BK / SM / ME) ბოლომდე 👤
 - [x] party: ყველა ახლოს მდგომი წევრი **სრულ სოლო EXP-ს** იღებს 👤
-- [ ] buff-ები: Soul Barrier party-ზე, Greater Defense/Damage სხვა მოთამაშეზე,
-      Swell Life მთელ party-ზე
+- [x] buff-ები: Soul Barrier party-ზე, Greater Defense/Damage სხვა მოთამაშეზე,
+      Swell Life მთელ party-ზე. Claude, ბოტებით (party: Elf + DW + DK, მეოთხე Elf
+      party-ს გარეთ, effect-ის პაკეტებით): Greater Defense party-ს გარეთ მოთამაშეზე ✅,
+      Greater Damage party-ის წევრზე ✅, Soul Barrier party-ის წევრზე ✅ და party-ს
+      გარეთ — **არ** ედება ✅, Swell Life → სამივე party-ის წევრს, გარეთ მყოფს არა ✅.
+      ქალაქში (safe zone) skill-ები არ მუშაობს — ჩვეულებრივი MU-ს წესი
 
 ### 3.4 რუკები
 - [x] `M`-ში და `/move`-ით არ არის: Elvenland, Aida, Kanturu, Karutan, Raklion,
@@ -254,9 +267,24 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 - [x] იმავე სერვერზე შესვლა offline სესიას იღებს; მეორე სერვერზე — "already connected"
 
 ### 3.11 Castle Siege
-- [ ] siege მხოლოდ server 0-ზე; server 1-ზე siege NPC-ები არაფერს აკეთებენ
-- [ ] ლოკალურად (მოთხოვნები შემცირებული): რეგისტრაცია → marks → ბრძოლა →
-      crown → ჯილდო; Valley of Loren Crywolf-ით + gate 123
+- [x] siege მხოლოდ server 0-ზე; server 1-ზე siege NPC-ები არაფერს აკეთებენ. Claude,
+      ბოტით Valley of Loren-ის Guard-თან (220): server 0 → siege-ის პაკეტი (`B9 03`),
+      server 1 → მხოლოდ "Talking to this NPC (220, Guard) is not implemented yet."
+      ⚠️ ტექსტი მოთამაშისთვის უხეშია (VIP სერვერზე ჩანს)
+- [x] ლოკალურად (მოთხოვნები შემცირებული): რეგისტრაცია → marks → ბრძოლა →
+      crown → ჯილდო; Valley of Loren Crywolf-ით + gate 123. Claude, ბოტებით
+      (2026-12-02; ბაზაში მოკლე განრიგი, RegisterMinMembers 3, ჯილდოსთვის 60 წმ):
+      ფაზები თავისით: RegisterGuild → Idle2 → RegisterMark → Idle3 → Notify → Ready →
+      Start → End → EndCycle → ადრეული RegisterGuild ✅; გილდია TpSiege (master lvl 400)
+      დარეგისტრირდა ✅; Sign of Lord +3 ნიშნები 1…5 ✅, არასწორ ფაზაში უარი და ნივთი
+      რჩება ✅; Notify-ზე გილდია შეირჩა, ბოტებს თავდამსხმელის effect ✅; Start-ში
+      ორი switch + გვირგვინთან დგომა → 90 წმ-ში მფლობელი TpSiege, End-ის შემდეგ
+      `OwnerGuildId` = TpSiege, `IsOccupied` ✅; მონაწილეებს თითო ბრძოლაზე 5 × Box of
+      Kundun +4 ✅. gate 123: Crywolf (239,42) → Valley of Loren (157,39) ✅.
+      **არ შემოწმდა:** ჭიშკრის / statue-ების დანგრევა და ციხეში სიარული (ბოტები
+      Start-ის შემდეგ პირდაპირ switch-ებთან შევიდნენ), დამცველი გილდია — 👤
+      შენიშვნა: switch-ების ზუსტი ადგილი siege-ის NPC-კონფიგურაციაშია (Switch1
+      167,194), spawn-ის ცხრილში სხვა წერია (167,195)
 
 ### 3.12 დაცვა და დუპი (მხოლოდ ლოკალურად)
 2026-12-01, Claude: სკრიპტით მართული სატესტო კლიენტით (scratch, რეპოში არ არის;
@@ -294,7 +322,8 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
       დასაწყისი 585 / 491 MB → პიკი 620 / 514 (21:20–21:40) → GC-ის შემდეგ ~507 / 398
       (22:00–23:00) → 573 / 465 (23:00–23:30, Golden Invasion-ის დრო) → ბოლოს
       522 / 414 MB. handles 930–1140 მერყეობს, threads 34–38 — ზრდის ტენდენცია
-      არ არის. live-ზე `docker stats`-ით ცალკე შემოწმება — 👤
+      არ არის. live `docker stats` (2026-12-02 00:11): oldmu-server 916.6 MiB, 6.5 სთ
+      uptime, 0 მოთამაშე; 10-წუთიანი ჩანაწერი ~03:20-მდე მიდის
 
 ## 4. საიტი (oldmu.evote.ge) 👤 / 🤖
 
