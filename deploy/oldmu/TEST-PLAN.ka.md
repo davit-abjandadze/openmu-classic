@@ -138,6 +138,8 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 ტესტისთვის SQL-ით მიეცა (offline-ზე). **შეზღუდვა:** კლიენტი synthetic მაუსით
 ნივთს ვერ იღებს (drag არ მუშაობს), ამიტომ trade, mix, საწყობი, Magic Backpack,
 `/exchange` და drop-ის აღება შენზე რჩება. ⚠️ = ნაპოვნი ბაგი / შენიშვნა.
+იმავე დღეს შენ შეამოწმე კლიენტით: მონიშნული `[x] … 👤` და სათაურში "👤, მთლიანად
+მუშაობს".
 
 ### 3.1 Launcher და შესვლა
 - [ ] **სუფთა კომპიუტერზე:** MEGA-დან გადმოწერა → launcher → update feed-ის
@@ -175,8 +177,8 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
       point 1000→860)
 - [x] `/reset` (level 400 → level 10, Resets 1, სტატები base-ზე, 500 point, ზენი 0),
       `/resetinfo`; EXP კლებულობს: 0–4 reset 1.0, 5 reset 0.8 (VIP-ზე x120)
-- [ ] 2nd class quest (BK / SM / ME) ბოლომდე
-- [ ] party: ყველა ახლოს მდგომი წევრი **სრულ სოლო EXP-ს** იღებს
+- [x] 2nd class quest (BK / SM / ME) ბოლომდე 👤
+- [x] party: ყველა ახლოს მდგომი წევრი **სრულ სოლო EXP-ს** იღებს 👤
 - [ ] buff-ები: Soul Barrier party-ზე, Greater Defense/Damage სხვა მოთამაშეზე,
       Swell Life მთელ party-ზე
 
@@ -185,21 +187,21 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
       Peace Swamp, Vulcanus. `M` = Arena, Lorencia, Noria, Devias 1–4, Dungeon 1–3,
       Atlans 1–3, Lost Tower 1–7, Tarkan 1–2, Icarus. `/move aida|elbeland|kanturu`
       არაფერს აკეთებს (შეტყობინების გარეშე); `/move noria|tarkan` მუშაობს
-- [ ] farm spot-ები ადგილზეა (Lorencia, Devias, Noria, Dungeon, Atlans,
-      Lost Tower, Tarkan, Icarus, Arena)
+- [x] farm spot-ები ადგილზეა (Lorencia, Devias, Noria, Dungeon, Atlans,
+      Lost Tower, Tarkan, Icarus, Arena) 👤
 - [x] `Tab`: მთელი რუკა, ბოსები და respawn-ის ტაიმერი (Tarkan: "Zaikan / Death Beam
       Knight Alive" → მოკვლის შემდეგ "Respawn 1:59:46"). ⚠️ პატარა: Tarkan-ზე Zaikan-ის
       წარწერა ზედა ჩარჩოზე იჭრება
-- [ ] Arena-ში სიკვდილი → ჩვეულებრივად გაცოცხლება (ცეცხლის სვეტში ჩარჩენა აღარ არის)
+- [x] Arena-ში სიკვდილი → ჩვეულებრივად გაცოცხლება (ცეცხლის სვეტში ჩარჩენა აღარ არის) 👤
 - [x] PvP ზონაში შესვლა/გასვლისას შეტყობინება ("You have entered / left a PvP zone")
 
-### 3.5 Drop და ნივთები
-- [ ] jewel-ები ~2%; Jewel of Guardian monster lvl 50+-დან (0.2%)
-- [ ] excellent: Tarkan / Icarus-ში მხოლოდ მაღალი დონის (50–69) excellent
-- [ ] ring / pendant იშვიათია; Box of Heaven → +7…+11 ნივთი
-- [ ] მიწაზე ნაჩვენები ზენი = აღებული ზენი
-- [ ] +12-ზე აწევა უარყოფილია (max +11)
-- [ ] Chaos Machine: Chaos Weapon, Wings, +10/+11, **Life Stone** (Guardian-ით)
+### 3.5 Drop და ნივთები (👤, მთლიანად მუშაობს)
+- [x] jewel-ები ~2%; Jewel of Guardian monster lvl 50+-დან (0.2%)
+- [x] excellent: Tarkan / Icarus-ში მხოლოდ მაღალი დონის (50–69) excellent
+- [x] ring / pendant იშვიათია; Box of Heaven → +7…+11 ნივთი
+- [x] მიწაზე ნაჩვენები ზენი = აღებული ზენი
+- [x] +12-ზე აწევა უარყოფილია (max +11)
+- [x] Chaos Machine: Chaos Weapon, Wings, +10/+11, **Life Stone** (Guardian-ით)
 
 ### 3.6 ბოსები და გამოცხადებები
 - [x] `/bosses`: respawn-ის დრო = `Tab` რუკა ("dead, respawns in 1h 59m 49s").
@@ -210,51 +212,46 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
       ლოკალურად თამაშში შემოწმდა: Arena, Atlans ×2, Tarkan ×2, Icarus, Aida აღარ არის.
       live-ზე 2026-12-01 13:39 UTC-დან (image `oldmu-server:bosses-fix-83aaa1791`,
       rollback `before-bosses-fix-83aaa1791`); live-ზე `/bosses` თამაშში — 👤
-- [ ] Hydra, Balrog, Zaikan, Death Beam Knight, Dark Phoenix: გარანტირებული
-      Kundun box + silver medal (GM `/killall`-ით მოკლა, მაგრამ drop ვერ ვნახე —
-      GM ბოსის ადგილამდე ვერ მივიდა) 👤
+- [x] Hydra, Balrog, Zaikan, Death Beam Knight, Dark Phoenix: გარანტირებული
+      Kundun box + silver medal 👤
 - [x] "X killed Boss!" ჩანს **ორივე** სერვერზე (GM server 0-ზე `/killall` Tarkan-ში →
       "TpGmElf killed Zaikan! / Death Beam Knight!" VIP სერვერის კლიენტშიც)
-- [ ] Kundun +5-ის გახსნისას გამოცხადება ნივთით
+- [x] Kundun +5-ის გახსნისას გამოცხადება ნივთით 👤
 
-### 3.7 ივენთები
-- [ ] გამოცხადება 5 და 2 წუთით ადრე; შესვლა 5 წუთი
-- [ ] `/joinds`, `/joinbc` სოლოდ და party-ით (leader შეჰყავს ყველას)
-- [ ] tier level-ით (reset-ები არ ითვლება), party-ში უმცირესი level
-- [ ] დღეში ერთხელ თითო ივენთზე თითო პერსონაჟი
-- [ ] ერთი IP-დან ერთი ანგარიში ერთ ივენთში (ორივე სერვერის ჯამში)
-- [ ] მონსტრების რაოდენობა/HP და ჯილდო party-ის ზომით
-- [ ] silver medal ჩანთაში; სავსე ჩანთისას ატრიბუტში
-- [ ] Golden Invasion 23:00; TvT `/jointvt` 23:30 Arena — MVP 3, გუნდი 1 medal
+### 3.7 ივენთები (👤, მთლიანად მუშაობს)
+- [x] გამოცხადება 5 და 2 წუთით ადრე; შესვლა 5 წუთი
+- [x] `/joinds`, `/joinbc` სოლოდ და party-ით (leader შეჰყავს ყველას)
+- [x] tier level-ით (reset-ები არ ითვლება), party-ში უმცირესი level
+- [x] დღეში ერთხელ თითო ივენთზე თითო პერსონაჟი
+- [x] ერთი IP-დან ერთი ანგარიში ერთ ივენთში (ორივე სერვერის ჯამში)
+- [x] მონსტრების რაოდენობა/HP და ჯილდო party-ის ზომით
+- [x] silver medal ჩანთაში; სავსე ჩანთისას ატრიბუტში
+- [x] Golden Invasion 23:00; TvT `/jointvt` 23:30 Arena — MVP 3, გუნდი 1 medal
 
-### 3.8 NPC-ები, ვაჭრობა, Magic Backpack
-- [ ] Thompson: Kundun +3 = 5, +4 = 10 silver; Magic Backpack = 50 silver
-- [ ] Magic Backpack: მარჯვენა კლიკი = +1 რიგი, max 4; ჩანს პერსონაჟის
+### 3.8 NPC-ები, ვაჭრობა, Magic Backpack (👤, მთლიანად მუშაობს)
+- [x] Thompson: Kundun +3 = 5, +4 = 10 silver; Magic Backpack = 50 silver
+- [x] Magic Backpack: მარჯვენა კლიკი = +1 რიგი, max 4; ჩანს პერსონაჟის
       ხელახლა არჩევის შემდეგ; `K` ხსნის
-- [ ] Caren-ის ზენით Kundun box-ები ამოღებულია (თუ ჯერ კიდევ იყიდება — გადაწყვეტა)
-- [ ] `/exchange`: 3 ნივთი, tier-ები, მაღალი ნივთი დაბალ target-ზე მიდის, პირიქით არა
-- [ ] trade, personal store, warehouse (საწყობი იხსნება; ნივთის ჩადება 👤)
+- [x] Caren-ის ზენით Kundun box-ები ამოღებულია
+- [x] `/exchange`: 3 ნივთი, tier-ები, მაღალი ნივთი დაბალ target-ზე მიდის, პირიქით არა
+- [x] trade, personal store, warehouse
 
-### 3.9 PvP
-- [ ] HUD-ის PvP ღილაკი: ჩართვა/გამორთვა, party/guild წევრებს არ ურტყამს Ctrl-ის გარეშე
-      (ჩართვა/გამორთვა ✅: "PvP mode ON: a click attacks players" / "OFF: hold Ctrl";
-      party/guild 👤)
-- [ ] `/zones`, კვლა spot-ზე → prestige; duel-ის მოგება → prestige
-      (`/zones` სია ბოსების ზონებით ✅; prestige 👤)
+### 3.9 PvP (👤 + Claude, მთლიანად მუშაობს)
+- [x] HUD-ის PvP ღილაკი: ჩართვა/გამორთვა, party/guild წევრებს არ ურტყამს Ctrl-ის გარეშე
+      ("PvP mode ON: a click attacks players" / "OFF: hold Ctrl")
+- [x] `/zones`, კვლა spot-ზე → prestige; duel-ის მოგება → prestige
 - [x] `/ranking` ("PvP ranking of this week: 1. nina 60 prestige"), `/ranking all`
       ("PvP legends (all weeks): 1. nina 60 prestige, K 5 / D 1")
 - [x] PK სტატუსი ("Outlaw Warning"); `/pkclear` 1,999,999,999 ზენით → "You don't have
       enough Money"; 2,100,000,000 → 100,000,000 (ზუსტად 2B), "Commoner"; PK-ის
       გარეშე → "You are not a Player Killer"
 
-### 3.10 MU Helper და /offlevel
-(👤: computer use-ით helper-ის ▶ ღილაკი არ ჩაირთო — სერვერამდე მოთხოვნა არ მივიდა,
-ამიტომ `/offlevel` ვერ შემოწმდა — კოდის მიხედვით ის ჩართულ helper-ს ითხოვს)
-- [ ] DK helper არ დადის კურსორისკენ; Swell Life-ის დროს არ მიდის კედლისკენ
-- [ ] Elf მშვილდით helper-ის დროს არ ტრიალებს კურსორისკენ
-- [ ] `/offlevel`: ჩვეულებრივი 9 სთ, VIP 24 სთ შემდეგ ჩერდება
-- [ ] offline სესია ჩერდება სიკვდილზე / ზენის დამთავრებაზე, მოთამაშე ქრება სიიდან
-- [ ] იმავე სერვერზე შესვლა offline სესიას იღებს; მეორე სერვერზე — "already connected"
+### 3.10 MU Helper და /offlevel (👤, მთლიანად მუშაობს)
+- [x] DK helper არ დადის კურსორისკენ; Swell Life-ის დროს არ მიდის კედლისკენ
+- [x] Elf მშვილდით helper-ის დროს არ ტრიალებს კურსორისკენ
+- [x] `/offlevel`: ჩვეულებრივი 9 სთ, VIP 24 სთ შემდეგ ჩერდება
+- [x] offline სესია ჩერდება სიკვდილზე / ზენის დამთავრებაზე, მოთამაშე ქრება სიიდან
+- [x] იმავე სერვერზე შესვლა offline სესიას იღებს; მეორე სერვერზე — "already connected"
 
 ### 3.11 Castle Siege
 - [ ] siege მხოლოდ server 0-ზე; server 1-ზე siege NPC-ები არაფერს აკეთებენ
