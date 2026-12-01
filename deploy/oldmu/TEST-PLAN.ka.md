@@ -1,0 +1,311 @@
+# Old MU — სრული ტესტის გეგმა (თამაში, საიტი, ბაზა, ადმინკა)
+
+ეს ფაილი ცვლის `CLIENT-TEST.ka.md`-ს: თამაშის ნაწილი აქ განახლებულია ყველა იმ
+ფუნქციით, რაც მას შემდეგ დაემატა (VIP, Magic Backpack, donations, /offlevel-ის
+ლიმიტი, /pkclear, Castle Siege ერთ სერვერზე …).
+
+ნიშნები: 🤖 — Claude-ს შეუძლია თავად გააკეთოს (build, ტესტები, SQL, curl);
+👤 — შენ, კლიენტით ან ბრაუზერით. მონიშნე `[x]`-ით. ბაგზე ჩაწერე: რა გააკეთე,
+რა მოხდა, რას ელოდი, რომელ სერვერზე (ლოკალური / live) და დრო.
+
+## 0. წესები და გარემო
+
+- **დესტრუქციული ტესტები მხოლოდ ლოკალურად** (დუპი, კლიენტის მოკვლა, სერვერის
+  restart, ბაზის აღდგენა, map editor, Setup). live-ზე მხოლოდ smoke-ტესტი (ნაწილი 6).
+- ლოკალური გარემო = **live ბაზის უახლესი dump-ის ასლი** ცალკე Postgres
+  კონტეინერში, რომ რეალურ მონაცემებზე ვტესტოთ და live-ს არ შევეხოთ.
+- ორი კლიენტი, ორი ანგარიში (ერთი GM, ერთი ჩვეულებრივი), IP-ლიმიტების ტესტზე
+  მესამე ანგარიში და მეორე IP (მაგ. ტელეფონის hotspot).
+- ლოგები: სერვერი `docker compose logs openmu-startup` / ლოკალურად `logs` საქაღალდე;
+  კლიენტი `%APPDATA%\MuMain\Client-*\MuError.log`; საიტი `docker compose logs website`.
+  ASP.NET-ის შეცდომების სანახავად: `Serilog__MinimumLevel__Override__Microsoft=Error`.
+- რიგი: 1 → 2 → 3 → 4 → 5, ბოლოს 6. ყოველი deploy-ის შემდეგ მხოლოდ ნაწილი 6.
+
+## 1. ავტომატური ტესტები და build 🤖
+
+შედეგი 2026-12-01 (commit d92c71996): ✅ ყველაფერი გავიდა.
+
+- [x] `dotnet build src/MUnique.OpenMU.sln` — 0 შეცდომა (62 warning)
+- [x] `dotnet test src/MUnique.OpenMU.sln --no-build` — ~6000 ტესტი, 0 ჩავარდნილი,
+      18 skipped (flaky `ControllerCreatedAfterDisposalIsDisposedAsync`-იც გავიდა)
+- [x] `dotnet build website/OldMuSite` — 0 შეცდომა, 0 warning
+- [x] build-ის შემდეგ `docs/Packets`, `ServerToClientPacketTests.cs`, `Web.Map.js`
+      არ შეცვლილა (თუ შეიცვალა — აღდგენა, არ დაკომიტდეს)
+- [x] **ცარიელი ბაზა:** ინიციალიზაცია 40 წამი, შეცდომა არ არის; მეორე start-ზე
+      pending update 0. ⚠️ ახალი ინსტალაცია live-ისგან განსხვავდება — იხ. 2, "კოდი = live"
+- [x] **live-ის ასლი:** 09:15-ის dump-ზე გაეშვა მხოლოდ "Classic: /pkclear cost"
+      (config = 2,000,000,000), მეორე start-ზე pending 0; API key-ის გარეშე 401,
+      ადმინკა → login. ცნობილი გაფრთხილებები: `libgssapi_krb5.so.2`, ორი
+      `Unknown plugin type` (418a1e15…, 6b0e2d47…), Raklion "Selupan isn't configured"
+      (Raklion გამორთულია — ნორმალურია)
+
+## 2. ბაზა 🤖
+
+### Backup და აღდგენა
+- [x] `oldmu-backup`: ყოველ 6 სთ-ში (03/09/15/21:15 UTC), 20 ჩაწერილი, 0 FAILED,
+      ფაილი ~1.5 MB, საქაღალდე 34 MB; დისკზე 75 GB თავისუფალი
+- [ ] 14 დღეზე ძველის წაშლა — ჯერ ვერ შემოწმდება (პირველი backup 26 ნოემბრისაა),
+      შემოწმდეს 10 დეკემბრის შემდეგ
+- [x] **აღდგენის წვრთნა:** ბოლო backup → ახალი Postgres 18 → სერვერი დაიწყო,
+      მონაცემები ადგილზეა. აღდგენა **3 წამი**. ⚠️ dump-ში არ არის DB-ის login
+      role-ები — ახალ Postgres-ზე **ჯერ** უნდა შეიქმნას, თორემ სერვერი ვერ შევა:
+
+      ```sql
+      create database openmu;
+      create role config  with login password 'config';
+      create role account with login password 'account';
+      create role friend  with login password 'friend';
+      create role guild   with login password 'guild';
+      ```
+      მერე `pg_restore -U postgres -d openmu --no-owner <file>.dump`
+- [ ] **საიტის მონაცემები:** `website-data` (donation-orders.json, donation-settings.json,
+      registrations.json, keys; სულ 32 KB) ავტომატურად **არ** ინახება — backup
+      მხოლოდ deploy-ის tgz-ებშია. **გადაწყვეტა: დაემატოს backup-ს**
+- [ ] backup-ები იმავე მანქანაზეა — **გადაწყვეტა:** off-site ასლი (სხვა დისკი / ღრუბელი)
+
+### მონაცემების მთლიანობა (SQL, live-ის ასლზე: 6 ანგარიში, 6 პერსონაჟი)
+- [x] მოთამაშეების საცავებში ორი ნივთი ერთ slot-ზე არ დევს, ნივთები ერთმანეთს
+      არ ფარავს, 8-უჯრიან ბადეს არ სცდება
+- [x] +12-ზე მაღალი ნივთები მხოლოდ GM-ის `Admin`-ს აქვს (+15 Aura set, ring-ები —
+      Season 6-ის ნივთები); ჩვეულებრივ მოთამაშეებს +11-ზე მაღალი არაფერი აქვთ
+- [x] აკრძალული კლასი მხოლოდ GM-ის `Admin` (Dimension Master, ანგარიში negroid);
+      საიტის რეიტინგში არ ჩანს
+- [x] `InventoryExtensions`: 5 პერსონაჟს 4, ერთს 0
+- [x] ზენი: უარყოფითი არსად; ლიმიტი int max (2,147,483,647)
+- [x] VIP: 2 მოქმედი grant (პირველი მთავრდება 7 დეკ.), დუბლიკატი არ არის
+- [ ] ადმინკის "VIP only" სია = 2 ანგარიში 👤
+- [x] update-ები: live 166, ახალი ინსტალაცია 165, pending 0
+- [ ] ⚠️ **ნარჩენები:** 101 საცავი პატრონის გარეშე, შიგ 3,785 ნივთი და 8.18B ზენი,
+      + 42 ნივთი საცავის გარეშე. წაშლილი პერსონაჟების ნარჩენია
+      (`DeleteCharacterAction` შლის პერსონაჟს, მაგრამ მის inventory-ს არა).
+      მოთამაშე მათ ვერ მისწვდება, დუპი არ არის — მხოლოდ გასაწმენდია
+
+### კოდი = live კონფიგურაცია (ახალი ინსტალაცია vs live-ის ასლი)
+plugin-ების ჩართვა/გამორთვა და პარამეტრები ემთხვევა, გარდა ქვემოთ ჩამოთვლილისა
+(ე.ი. DS/BC/Golden/TvT განრიგი, Castle Siege server 0, /pkclear და ა.შ. = კოდი).
+- [x] EXP 100, jewel 2%, excellent 1%, Loch 5%, quest item 50%, ring/pendant
+      0.5% / exc 0.02%, Guardian 0.2% — ემთხვევა
+- [x] VIP სერვერი 1.5 (150x) — donate გვერდზე (en/ru) სწორად წერია
+- [x] /offlevel: live-ში მნიშვნელობა არ ინახება → კოდის default 9 / 24 სთ მოქმედებს
+2026-12-01: სრული შედარება (ყველა config ცხრილი + NPC მაღაზიები) აჩვენა, რომ
+სხვაობა ბევრად მეტი იყო. **კოდი live-ს დაემთხვა** (live = სწორი), ახალი
+ინსტალაცია შემოწმდა ნამდვილ Postgres-ზე:
+- [x] ზენი 100 (იყო 500)
+- [x] Box of Heaven 2% (იყო 1%)
+- [x] Box of Kundun +1…+5: ნივთი 90%-ით (იყო 20%)
+- [x] Zaikan და Death Beam Knight: 2 silver medal, 5 drop (იყო 1 / 4)
+- [x] PvP spot-ები: 21, ბოსების ზონებით (იყო 16); Hell Maine Arena-ში 10/7-ზე
+- [x] DS/BC ბილეთების ნაწილები (Blood Bone, Devil's Eye/Key) არ ვარდება
+- [x] jewel drop-ში აღარ არის Town Portal Scroll და Jewel of Creation;
+      Jewel of Creation-ის jewel mix ამოღებულია
+- [x] მშვილდებს/არბალეტებს ისარი არ სჭირდება (ammo consumption 0)
+- [x] Arena-ს spawn gate 61-65/114-116 (იყო 101-103/115-117)
+- [x] 2 game server (`Database:GameServers` = 2), server 1 = VIP (Is VIP ≥ 1, EXP 1.5)
+- [x] საიტის guide (en/ru): Zaikan/DBK 2 medal
+- [ ] **შეგნებულად კოდში არ გადავიდა** (live-ის ბაზაში და backup-ებშია):
+      monster spawn-ები (live: მაგ. Atlans 48 spawn 371-ის ნაცვლად, 1 Balrog,
+      2 Hydra) და 12 NPC მაღაზიის მარაგი (Caren-ის Kundun box-ები live-ში აღარ იყიდება)
+- [x] დარჩენილი სხვაობები ქცევას არ ცვლის: live-ის ნარჩენები (Gold Medals,
+      TvT Points ატრიბუტები, 2 უცნობი plugin, წაშლილი "self-only buffs" update),
+      live-ში შეუნახავი მნიშვნელობები, რომლებიც default-ს უდრის (/offlevel 9/24 სთ,
+      PvP min victim level 50), Box of Heaven-ის გამოუყენებელი ItemLevel 10
+- [x] **ლოკალური ბაზა = live** (15:40-ის dump): `openmu-db-arena-local` (15440) და
+      `openmu-db` (5440), ერთი volume `openmu-local-live`, Postgres 18. ძველი
+      კონტეინერები შენახულია: `openmu-db-before-live-sync`,
+      `openmu-db-arena-local-before-live-sync`
+
+### უსაფრთხოება
+- [x] Postgres-ის პორტი გარედან არ ჩანს; ადმინკა მხოლოდ `127.0.0.1:8080`;
+      გახსნილია მხოლოდ თამაშის პორტები და საიტი (8081 → Cloudflare)
+- [ ] ⚠️ role-ების (`config`, `account`, `friend`, `guild`) პაროლები live-ზეც
+      default-ია (= სახელი). ბაზა გარედან მიუწვდომელია, ამიტომ რისკი დაბალია;
+      admin-ის (`DB_ADMIN_PW`) პაროლი `.env`-შია, არ შემიმოწმებია
+
+## 3. თამაში 👤
+
+### 3.1 Launcher და შესვლა
+- [ ] **სუფთა კომპიუტერზე:** MEGA-დან გადმოწერა → launcher → update feed-ის
+      სინქრონიზაცია → Main.exe უერთდება `play.evote.ge`-ს
+- [ ] სერვერების სია: "Goddard" და "Goddard - VIP", PvP-ის გაფრთხილების გარეშე
+- [ ] ჩვეულებრივი ანგარიში VIP სერვერზე ვერ შედის; VIP ანგარიში შედის
+- [ ] VIP სერვერზე მართლა VIP სერვერზე ხვდები (router-ის ბაგი აღარ მეორდება:
+      `/` ბრძანებით ან ლოგით შემოწმება, რომ server 1-ზეა)
+- [ ] VIP-ის ვადის გასვლის შემდეგ VIP სერვერზე შესვლა უარყოფილია
+
+### 3.2 პერსონაჟი
+- [ ] DK, DW, Elf, MG იქმნება; DL / Summoner / RF ღილაკები არ ჩანს
+- [ ] ახალ პერსონაჟს inventory-ს დამატებითი რიგები **დახურული** აქვს
+- [ ] master skill tree-ს ღილაკი არ ჩანს, `A` არაფერს ხსნის
+- [ ] გასვლა/შესვლა და სერვერის გადართვა: ნივთები, ზენი, level, სტატები შენახულია
+
+### 3.3 Level, სტატები, reset, party
+- [ ] EXP 100x (VIP სერვერზე 150x) — 1→100, 100→200 რამდენ ხანში
+- [ ] `/addstr`, `/addagi`, `/addvit`, `/addene`, `/add str 100`
+- [ ] `/reset` (350+), `/resetinfo`; reset-ის შემდეგ EXP კლებულობს reset-ების მიხედვით
+- [ ] 2nd class quest (BK / SM / ME) ბოლომდე
+- [ ] party: ყველა ახლოს მდგომი წევრი **სრულ სოლო EXP-ს** იღებს
+- [ ] buff-ები: Soul Barrier party-ზე, Greater Defense/Damage სხვა მოთამაშეზე,
+      Swell Life მთელ party-ზე
+
+### 3.4 რუკები
+- [ ] `M`-ში და `/move`-ით არ არის: Elvenland, Aida, Kanturu, Karutan, Raklion,
+      Peace Swamp, Vulcanus
+- [ ] farm spot-ები ადგილზეა (Lorencia, Devias, Noria, Dungeon, Atlans,
+      Lost Tower, Tarkan, Icarus, Arena)
+- [ ] `Tab`: მთელი რუკა, ბოსები და respawn-ის ტაიმერი
+- [ ] Arena-ში სიკვდილი → ჩვეულებრივად გაცოცხლება (ცეცხლის სვეტში ჩარჩენა აღარ არის)
+- [ ] PvP ზონაში შესვლა/გასვლისას შეტყობინება
+
+### 3.5 Drop და ნივთები
+- [ ] jewel-ები ~2%; Jewel of Guardian monster lvl 50+-დან (0.2%)
+- [ ] excellent: Tarkan / Icarus-ში მხოლოდ მაღალი დონის (50–69) excellent
+- [ ] ring / pendant იშვიათია; Box of Heaven → +7…+11 ნივთი
+- [ ] მიწაზე ნაჩვენები ზენი = აღებული ზენი
+- [ ] +12-ზე აწევა უარყოფილია (max +11)
+- [ ] Chaos Machine: Chaos Weapon, Wings, +10/+11, **Life Stone** (Guardian-ით)
+
+### 3.6 ბოსები და გამოცხადებები
+- [ ] `/bosses`: სია და respawn-ის დრო = `Tab` რუკა
+- [ ] Hydra, Balrog, Zaikan, Death Beam Knight, Dark Phoenix: გარანტირებული
+      Kundun box + silver medal
+- [ ] "X killed Boss!" ჩანს **ორივე** სერვერზე
+- [ ] Kundun +5-ის გახსნისას გამოცხადება ნივთით
+
+### 3.7 ივენთები
+- [ ] გამოცხადება 5 და 2 წუთით ადრე; შესვლა 5 წუთი
+- [ ] `/joinds`, `/joinbc` სოლოდ და party-ით (leader შეჰყავს ყველას)
+- [ ] tier level-ით (reset-ები არ ითვლება), party-ში უმცირესი level
+- [ ] დღეში ერთხელ თითო ივენთზე თითო პერსონაჟი
+- [ ] ერთი IP-დან ერთი ანგარიში ერთ ივენთში (ორივე სერვერის ჯამში)
+- [ ] მონსტრების რაოდენობა/HP და ჯილდო party-ის ზომით
+- [ ] silver medal ჩანთაში; სავსე ჩანთისას ატრიბუტში
+- [ ] Golden Invasion 23:00; TvT `/jointvt` 23:30 Arena — MVP 3, გუნდი 1 medal
+
+### 3.8 NPC-ები, ვაჭრობა, Magic Backpack
+- [ ] Thompson: Kundun +3 = 5, +4 = 10 silver; Magic Backpack = 50 silver
+- [ ] Magic Backpack: მარჯვენა კლიკი = +1 რიგი, max 4; ჩანს პერსონაჟის
+      ხელახლა არჩევის შემდეგ; `K` ხსნის
+- [ ] Caren-ის ზენით Kundun box-ები ამოღებულია (თუ ჯერ კიდევ იყიდება — გადაწყვეტა)
+- [ ] `/exchange`: 3 ნივთი, tier-ები, მაღალი ნივთი დაბალ target-ზე მიდის, პირიქით არა
+- [ ] trade, personal store, warehouse
+
+### 3.9 PvP
+- [ ] HUD-ის PvP ღილაკი: ჩართვა/გამორთვა, party/guild წევრებს არ ურტყამს Ctrl-ის გარეშე
+- [ ] `/zones`, კვლა spot-ზე → prestige; duel-ის მოგება → prestige
+- [ ] `/ranking`, `/ranking all`
+- [ ] PK სტატუსი; `/pkclear` ზუსტად 2,000,000,000 ზენი, ნაკლები ზენით უარი
+
+### 3.10 MU Helper და /offlevel
+- [ ] DK helper არ დადის კურსორისკენ; Swell Life-ის დროს არ მიდის კედლისკენ
+- [ ] Elf მშვილდით helper-ის დროს არ ტრიალებს კურსორისკენ
+- [ ] `/offlevel`: ჩვეულებრივი 9 სთ, VIP 24 სთ შემდეგ ჩერდება
+- [ ] offline სესია ჩერდება სიკვდილზე / ზენის დამთავრებაზე, მოთამაშე ქრება სიიდან
+- [ ] იმავე სერვერზე შესვლა offline სესიას იღებს; მეორე სერვერზე — "already connected"
+
+### 3.11 Castle Siege
+- [ ] siege მხოლოდ server 0-ზე; server 1-ზე siege NPC-ები არაფერს აკეთებენ
+- [ ] ლოკალურად (მოთხოვნები შემცირებული): რეგისტრაცია → marks → ბრძოლა →
+      crown → ჯილდო; Valley of Loren Crywolf-ით + gate 123
+
+### 3.12 დაცვა და დუპი (მხოლოდ ლოკალურად)
+- [ ] ერთი IP-დან მე-3 ანგარიში ვერ შედის (ორივე სერვერის ჯამში, /offlevel-იც ითვლება)
+- [ ] კლიენტის მოკვლა (Task Manager) trade-ის / mix-ის / NPC-სთან გაყიდვის დროს:
+      ნივთი არ ორმაგდება და არ იკარგება
+- [ ] `/offlevel` + შესვლა იმავე/მეორე სერვერზე: ნივთები არ ორმაგდება
+- [ ] სერვერის restart მოთამაშეებით: პროგრესი შენახულია
+- [ ] 10+ კლიენტი/ბოტი ერთად, სერვერი რამდენიმე საათი: მეხსიერება არ იზრდება
+      უსასრულოდ (`docker stats`)
+
+## 4. საიტი (oldmu.evote.ge) 👤 / 🤖
+
+### 4.1 გვერდები (en + ru)
+- [ ] index, register, ranking, guide, exchange, donate — იხსნება, ენის
+      გადამრთველი ენას ინარჩუნებს ბმულებზე
+- [ ] ტელეფონის სიგანეზე არაფერი გადადის ეკრანს გარეთ
+- [ ] Download (MEGA), Discord ბმულები მუშაობს; "No Shop" ტექსტი ადგილზეა
+- [ ] "N players online" = რეალური რაოდენობა
+- [ ] guide-ის ციფრები = თამაში: /pkclear 2B, Thompson ფასები, /offlevel 9/24 სთ,
+      ივენთების დრო, VIP 150x
+
+### 4.2 რეგისტრაცია 🤖
+- [ ] სწორი რეგისტრაცია → ამ ანგარიშით თამაშში შესვლა
+- [ ] დაკავებული login → შეცდომა; არასწორი/განსხვავებული პაროლები → შეცდომა
+- [ ] proof of work (~1 წმ); 3 წამზე სწრაფი გაგზავნა უარყოფილია
+- [ ] ერთი IP: 4-ე ანგარიში დღეში და 10 წუთში მეორე — უარყოფილია
+- [ ] honeypot შევსებული → უარი; challenge-ის მეორედ გამოყენება → უარი
+- [ ] სერვერი გათიშულია → "not available right now", არა 500
+
+### 4.3 რეიტინგი და exchange 🤖
+- [ ] 5 tab, ძებნა, კლასის ფილტრი, online წერტილები
+- [ ] reset თამაშში → რეიტინგში ჩანს ≤ 2 წუთში
+- [ ] exchange.html: tier-ები, სურათები (404 არ არის), სია = `/exchange` თამაშში
+
+### 4.4 Donations
+- [ ] ცარიელი IBAN → "not open yet"
+- [ ] შეკვეთა: არარსებული პერსონაჟი → უარი; backpack-ზე პერსონაჟი რომელსაც
+      ადგილი არ აქვს (4 რიგი) → უარი
+- [ ] **BOG:** შეკვეთა `OM-XXXXX` → admin confirm → პერსონაჟი offline →
+      VIP დღეები/რიგები ემატება; online → ელოდება logout-ს (≤ 5 წმ) და მერე
+- [ ] **CryptoBot (testnet):** invoice → გადახდა → webhook (სწორი ხელმოწერა)
+      → ავტომატური მიწოდება; არასწორი ხელმოწერა → უარი; webhook-ის გარეშე
+      polling-ით მაინც მიდის
+- [ ] VIP დღეები ემატება არსებულ VIP-ს (არ იწყება თავიდან)
+- [ ] სტატუსები: cancel, retry (Failed/Uncertain), delivered (Uncertain), expired
+- [ ] Telegram: შეტყობინება შექმნაზე / გადახდაზე / მიწოდებაზე / შეცდომაზე
+- [ ] შეკვეთის გვერდი სხვისი ID-ით არაფერს ამხელს გარდა სტატუსისა
+- [ ] SEPA — გადაიდო, სანამ ანგარიში არ არის
+
+### 4.5 საიტის ადმინი (/admin.html)
+- [ ] არასწორი პაროლი → უარი; ბევრი მცდელობა → შეზღუდვა?
+- [ ] პაკეტები (VIP / Magic Backpack), ფასები GEL/EUR/USD, IBAN — შენახვა და
+      donate გვერდზე ასახვა
+- [ ] live backpack პაკეტს სწორი სახელი აქვს (არა "VIP 30 days")
+- [ ] logout მუშაობს, cookie-ს გარეშე `/orders` და `/settings` → 401
+
+### 4.6 უსაფრთხოება 🤖
+- [ ] `data/` (keys, orders, settings) ბრაუზერიდან არ იხსნება
+- [ ] website API key-ით ban / account edit → 403 (მხოლოდ Registration + CashShop)
+- [ ] HTTPS მუშაობს, IP-ლიმიტები რეალურ IP-ს ითვლის (Cloudflare header-ით)
+- [ ] ახალ asset-ს deploy-მდე არ ვამოწმებთ live URL-ით (Cloudflare 404-ს ქეშავს)
+
+## 5. ადმინკა (SSH tunnel → localhost:8080) 👤
+
+### 5.1 შესვლა და დაცვა
+- [ ] გარედან (`play.evote.ge:8080`) ადმინკა არ იხსნება
+- [ ] არასწორი პაროლი → უარი; logout; `account/security`
+- [ ] `users`: admin-ების სია, ახალი admin-ის დამატება/წაშლა (ლოკალურად)
+- [ ] `setup` გვერდი live-ზე ბაზას ვერ გადაწერს (მხოლოდ ნახვა, არაფერს ვაჭერთ)
+
+### 5.2 Control Center
+- [ ] სერვერების სტატუსი, ონლაინ რაოდენობა
+- [ ] EXP / ზენის rate-ის ცვლილება ონლაინ მოთამაშეზე მოქმედებს re-login-ის გარეშე
+- [ ] per-server EXP (VIP 1.5)
+- [ ] feature plugin-ის ჩართვა/გამორთვა: გვერდის განახლებისა და restart-ის
+      შემდეგ ინახება
+
+### 5.3 ანგარიშები
+- [ ] ძებნა, ★ VIP badge, "VIP only" ფილტრი
+- [ ] ანგარიშის შექმნა → თამაშში შესვლა
+- [ ] ban → მოთამაშე გადის და ვეღარ შედის; unban → შედის
+- [ ] VIP გვერდი: მიცემა / გაგრძელება / შეწყვეტა; online ანგარიშზე უარი;
+      მიზეზი სავალდებულოა; `audit`-ში ჩანს
+- [ ] `logged-in`: სია, disconnect
+
+### 5.4 დანარჩენი გვერდები (ნახვა; ცვლილება მხოლოდ ლოკალურად)
+- [ ] `api-keys`: შექმნა, როლები, წაშლა (ძველი key მაშინვე წყვეტს მუშაობას)
+- [ ] `audit`, `logfiles`, `logging-configuration`
+- [ ] `castle-siege`, `guilds`, `leaderboards`, `servers`
+- [ ] `config-updates`: pending mandatory update არ არის
+- [ ] `plugins`, `edit-item-drops`, merchants, `chat-commands`, `content-activation`
+- [ ] map / terrain editor, `network-analyzer`, `discord` — მხოლოდ ლოკალურად
+- [ ] ცვლილება ერთ გვერდზე → მეორე browser tab-ში ძველი მნიშვნელობა არ ბრუნდება
+
+## 6. ყოველი deploy-ის შემდეგ (live smoke, ~10 წთ) 🤖 + 👤
+
+- [ ] deploy-მდე: `pg_dump`, rollback image tag, ონლაინ მოთამაშეები შემოწმებული
+- [ ] `/api/status` პასუხობს, ორივე game server online
+- [ ] სერვერის ლოგი: მხოლოდ ცნობილი გაფრთხილებები, mandatory update-ები გაეშვა
+- [ ] შესვლა ორივე სერვერზე, ერთი monster-ის მოკვლა, გასვლა
+- [ ] საიტი: index, ranking, donate options, register challenge იტვირთება
+- [ ] ადმინკა იხსნება, Control Center ჩანს
+- [ ] შემდეგი backup ფაილი გაჩნდა
