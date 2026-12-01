@@ -131,38 +131,61 @@ plugin-ების ჩართვა/გამორთვა და პარ
 
 ## 3. თამაში 👤
 
+შედეგი 2026-12-01 (Claude, ლოკალურად live-ის ასლზე `openmu-db-arena-local`,
+Debug build = live-ის კოდი, კლიენტი computer use-ით, ორი/სამი კლიენტი ერთ IP-ზე).
+ტესტის ანგარიშები (`tpgm` GM, `tpuser`, `tpvip`, `tpvipold`, `tpthird`) მხოლოდ
+ლოკალურ ბაზაშია, პაროლები `Desktop\OldMu\test-accounts.txt`-ში. level/ზენი/PK
+ტესტისთვის SQL-ით მიეცა (offline-ზე). **შეზღუდვა:** კლიენტი synthetic მაუსით
+ნივთს ვერ იღებს (drag არ მუშაობს), ამიტომ trade, mix, საწყობი, Magic Backpack,
+`/exchange` და drop-ის აღება შენზე რჩება. ⚠️ = ნაპოვნი ბაგი / შენიშვნა.
+
 ### 3.1 Launcher და შესვლა
 - [ ] **სუფთა კომპიუტერზე:** MEGA-დან გადმოწერა → launcher → update feed-ის
       სინქრონიზაცია → Main.exe უერთდება `play.evote.ge`-ს
-- [ ] სერვერების სია: "Goddard" და "Goddard - VIP", PvP-ის გაფრთხილების გარეშე
-- [ ] ჩვეულებრივი ანგარიში VIP სერვერზე ვერ შედის; VIP ანგარიში შედის
-- [ ] VIP სერვერზე მართლა VIP სერვერზე ხვდები (router-ის ბაგი აღარ მეორდება:
-      `/` ბრძანებით ან ლოგით შემოწმება, რომ server 1-ზეა)
-- [ ] VIP-ის ვადის გასვლის შემდეგ VIP სერვერზე შესვლა უარყოფილია
+- [x] სერვერების სია: "Goddard" და "Goddard - VIP", PvP-ის გაფრთხილების გარეშე
+- [x] ჩვეულებრივი ანგარიში VIP სერვერზე ვერ შედის (ლოგი: "doesn't fulfill the join
+      requirement Is VIP: 1"); VIP ანგარიში შედის. ⚠️ კლიენტი უარზე წერს
+      **"No charge info"** — მოთამაშისთვის გაუგებარია (კლიენტის ფიქსირებული ტექსტი)
+- [x] VIP სერვერზე მართლა VIP სერვერზე ხვდები: კლიენტი 45904-ს უერთდება (server 1).
+      ლოკალური ტესტი router-ს არ ამოწმებს — live-ზე ცალკე (ნაწილი 6)
+- [x] VIP-ის ვადის გასვლის შემდეგ VIP სერვერზე შესვლა უარყოფილია
+      ("Your individual subscription term is over")
 
 ### 3.2 პერსონაჟი
-- [ ] DK, DW, Elf, MG იქმნება; DL / Summoner / RF ღილაკები არ ჩანს
-- [ ] ახალ პერსონაჟს inventory-ს დამატებითი რიგები **დახურული** აქვს
-- [ ] master skill tree-ს ღილაკი არ ჩანს, `A` არაფერს ხსნის
-- [ ] გასვლა/შესვლა და სერვერის გადართვა: ნივთები, ზენი, level, სტატები შენახულია
+- [x] შექმნის ფანჯარაში მხოლოდ Dark Wizard, Dark Knight, Elf, Magic Gladiator;
+      DL / Summoner / RF არ ჩანს. შეიქმნა DK და Elf (DW, MG შექმნა არ მიცდია)
+- [x] ახალ პერსონაჟს inventory-ს დამატებითი რიგები **დახურული** აქვს (`K`: 1st–4th
+      დაკეტილია, ბაზაში `InventoryExtensions` = 0)
+- [x] master skill tree-ს ღილაკი არ ჩანს (Character info: Close / Quest / Pet),
+      `A` არაფერს ხსნის
+- [x] გასვლა/შესვლა და სერვერის გადართვა (server 1 → 0): პოზიცია (146,144), level,
+      სტატები, ნივთები და ზენი (warp-ის 2000/8000 ზენი ჩამოჭრილი) შენახულია.
+      ნივთის გადატანა და მერე შენახვა — 👤
 
 ### 3.3 Level, სტატები, reset, party
-- [ ] EXP 100x (VIP სერვერზე 150x) — 1→100, 100→200 რამდენ ხანში
-- [ ] `/addstr`, `/addagi`, `/addvit`, `/addene`, `/add str 100`
-- [ ] `/reset` (350+), `/resetinfo`; reset-ის შემდეგ EXP კლებულობს reset-ების მიხედვით
+- [ ] EXP 100x (VIP სერვერზე 150x) — 1→100, 100→200 რამდენ ხანში.
+      `/resetinfo`: server 0 = x100, VIP 5 reset-ით = x120 (150 × 0.8) ✅; დრო 👤
+- [x] `/addstr`, `/addagi`, `/addvit`, `/addene`, `/add str 100` (STR 28→138,
+      point 1000→860)
+- [x] `/reset` (level 400 → level 10, Resets 1, სტატები base-ზე, 500 point, ზენი 0),
+      `/resetinfo`; EXP კლებულობს: 0–4 reset 1.0, 5 reset 0.8 (VIP-ზე x120)
 - [ ] 2nd class quest (BK / SM / ME) ბოლომდე
 - [ ] party: ყველა ახლოს მდგომი წევრი **სრულ სოლო EXP-ს** იღებს
 - [ ] buff-ები: Soul Barrier party-ზე, Greater Defense/Damage სხვა მოთამაშეზე,
       Swell Life მთელ party-ზე
 
 ### 3.4 რუკები
-- [ ] `M`-ში და `/move`-ით არ არის: Elvenland, Aida, Kanturu, Karutan, Raklion,
-      Peace Swamp, Vulcanus
+- [x] `M`-ში და `/move`-ით არ არის: Elvenland, Aida, Kanturu, Karutan, Raklion,
+      Peace Swamp, Vulcanus. `M` = Arena, Lorencia, Noria, Devias 1–4, Dungeon 1–3,
+      Atlans 1–3, Lost Tower 1–7, Tarkan 1–2, Icarus. `/move aida|elbeland|kanturu`
+      არაფერს აკეთებს (შეტყობინების გარეშე); `/move noria|tarkan` მუშაობს
 - [ ] farm spot-ები ადგილზეა (Lorencia, Devias, Noria, Dungeon, Atlans,
       Lost Tower, Tarkan, Icarus, Arena)
-- [ ] `Tab`: მთელი რუკა, ბოსები და respawn-ის ტაიმერი
+- [x] `Tab`: მთელი რუკა, ბოსები და respawn-ის ტაიმერი (Tarkan: "Zaikan / Death Beam
+      Knight Alive" → მოკვლის შემდეგ "Respawn 1:59:46"). ⚠️ პატარა: Tarkan-ზე Zaikan-ის
+      წარწერა ზედა ჩარჩოზე იჭრება
 - [ ] Arena-ში სიკვდილი → ჩვეულებრივად გაცოცხლება (ცეცხლის სვეტში ჩარჩენა აღარ არის)
-- [ ] PvP ზონაში შესვლა/გასვლისას შეტყობინება
+- [x] PvP ზონაში შესვლა/გასვლისას შეტყობინება ("You have entered / left a PvP zone")
 
 ### 3.5 Drop და ნივთები
 - [ ] jewel-ები ~2%; Jewel of Guardian monster lvl 50+-დან (0.2%)
@@ -173,10 +196,18 @@ plugin-ების ჩართვა/გამორთვა და პარ
 - [ ] Chaos Machine: Chaos Weapon, Wings, +10/+11, **Life Stone** (Guardian-ით)
 
 ### 3.6 ბოსები და გამოცხადებები
-- [ ] `/bosses`: სია და respawn-ის დრო = `Tab` რუკა
+- [x] `/bosses`: respawn-ის დრო = `Tab` რუკა ("dead, respawns in 1h 59m 49s").
+      ⚠️ **ბაგი (გასწორდა):** სიაში 3-ჯერ ეწერა "Hell Maine (Aida): alive" — Aida
+      ამოღებულია, მაგრამ მისი 3 Hell Maine spawn ბაზაშია და
+      `BossMapMarkersPlugIn.GetBossStatusesAsync` `IsActive`-ს არ ამოწმებდა. ახლა
+      არააქტიური რუკები გამოტოვებულია (ტესტი `BossOfInactiveMapIsNotListedAsync`),
+      ლოკალურად თამაშში შემოწმდა: Arena, Atlans ×2, Tarkan ×2, Icarus, Aida აღარ არის.
+      **live-ზე ჯერ ძველი კოდია** — deploy დარჩა
 - [ ] Hydra, Balrog, Zaikan, Death Beam Knight, Dark Phoenix: გარანტირებული
-      Kundun box + silver medal
-- [ ] "X killed Boss!" ჩანს **ორივე** სერვერზე
+      Kundun box + silver medal (GM `/killall`-ით მოკლა, მაგრამ drop ვერ ვნახე —
+      GM ბოსის ადგილამდე ვერ მივიდა) 👤
+- [x] "X killed Boss!" ჩანს **ორივე** სერვერზე (GM server 0-ზე `/killall` Tarkan-ში →
+      "TpGmElf killed Zaikan! / Death Beam Knight!" VIP სერვერის კლიენტშიც)
 - [ ] Kundun +5-ის გახსნისას გამოცხადება ნივთით
 
 ### 3.7 ივენთები
@@ -195,13 +226,16 @@ plugin-ების ჩართვა/გამორთვა და პარ
       ხელახლა არჩევის შემდეგ; `K` ხსნის
 - [ ] Caren-ის ზენით Kundun box-ები ამოღებულია (თუ ჯერ კიდევ იყიდება — გადაწყვეტა)
 - [ ] `/exchange`: 3 ნივთი, tier-ები, მაღალი ნივთი დაბალ target-ზე მიდის, პირიქით არა
-- [ ] trade, personal store, warehouse
+- [ ] trade, personal store, warehouse (საწყობი იხსნება; ნივთის ჩადება 👤)
 
 ### 3.9 PvP
 - [ ] HUD-ის PvP ღილაკი: ჩართვა/გამორთვა, party/guild წევრებს არ ურტყამს Ctrl-ის გარეშე
 - [ ] `/zones`, კვლა spot-ზე → prestige; duel-ის მოგება → prestige
-- [ ] `/ranking`, `/ranking all`
-- [ ] PK სტატუსი; `/pkclear` ზუსტად 2,000,000,000 ზენი, ნაკლები ზენით უარი
+      (`/zones` სია ბოსების ზონებით ✅; prestige 👤)
+- [ ] `/ranking`, `/ranking all` (`/ranking` ✅: "1. nina 60 prestige"; `/ranking all` 👤)
+- [x] PK სტატუსი ("Outlaw Warning"); `/pkclear` 1,999,999,999 ზენით → "You don't have
+      enough Money"; 2,100,000,000 → 100,000,000 (ზუსტად 2B), "Commoner"; PK-ის
+      გარეშე → "You are not a Player Killer"
 
 ### 3.10 MU Helper და /offlevel
 - [ ] DK helper არ დადის კურსორისკენ; Swell Life-ის დროს არ მიდის კედლისკენ
@@ -216,7 +250,9 @@ plugin-ების ჩართვა/გამორთვა და პარ
       crown → ჯილდო; Valley of Loren Crywolf-ით + gate 123
 
 ### 3.12 დაცვა და დუპი (მხოლოდ ლოკალურად)
-- [ ] ერთი IP-დან მე-3 ანგარიში ვერ შედის (ორივე სერვერის ჯამში, /offlevel-იც ითვლება)
+- [x] ერთი IP-დან მე-3 ანგარიში ვერ შედის (ორივე სერვერის ჯამში: server 1 + server 0
+      → მე-3 უარი, ლოგი "exceeded the maximum connection limit of 2"). ⚠️ კლიენტი
+      წერს **"The server is full"**. /offlevel-ის დათვლა 👤
 - [ ] კლიენტის მოკვლა (Task Manager) trade-ის / mix-ის / NPC-სთან გაყიდვის დროს:
       ნივთი არ ორმაგდება და არ იკარგება
 - [ ] `/offlevel` + შესვლა იმავე/მეორე სერვერზე: ნივთები არ ორმაგდება
