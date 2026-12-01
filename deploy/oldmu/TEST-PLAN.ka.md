@@ -153,7 +153,10 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 
 ### 3.2 პერსონაჟი
 - [x] შექმნის ფანჯარაში მხოლოდ Dark Wizard, Dark Knight, Elf, Magic Gladiator;
-      DL / Summoner / RF არ ჩანს. შეიქმნა DK და Elf (DW, MG შექმნა არ მიცდია)
+      DL / Summoner / RF არ ჩანს. ოთხივე შეიქმნა (DK, DW, Elf, MG)
+- [ ] ⚠️ HUD-ზე ჩანს "MU Item Shop (X)" ღილაკი; `X` → "Cannot open MU Item Shop",
+      ანუ მაღაზია არ იხსნება, მაგრამ ღილაკი "No Shop"-ს ეწინააღმდეგება —
+      დამალვა კლიენტის CSS-ით (როგორც DL/RF ღილაკები)?
 - [x] ახალ პერსონაჟს inventory-ს დამატებითი რიგები **დახურული** აქვს (`K`: 1st–4th
       დაკეტილია, ბაზაში `InventoryExtensions` = 0)
 - [x] master skill tree-ს ღილაკი არ ჩანს (Character info: Close / Quest / Pet),
@@ -231,14 +234,19 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 
 ### 3.9 PvP
 - [ ] HUD-ის PvP ღილაკი: ჩართვა/გამორთვა, party/guild წევრებს არ ურტყამს Ctrl-ის გარეშე
+      (ჩართვა/გამორთვა ✅: "PvP mode ON: a click attacks players" / "OFF: hold Ctrl";
+      party/guild 👤)
 - [ ] `/zones`, კვლა spot-ზე → prestige; duel-ის მოგება → prestige
       (`/zones` სია ბოსების ზონებით ✅; prestige 👤)
-- [ ] `/ranking`, `/ranking all` (`/ranking` ✅: "1. nina 60 prestige"; `/ranking all` 👤)
+- [x] `/ranking` ("PvP ranking of this week: 1. nina 60 prestige"), `/ranking all`
+      ("PvP legends (all weeks): 1. nina 60 prestige, K 5 / D 1")
 - [x] PK სტატუსი ("Outlaw Warning"); `/pkclear` 1,999,999,999 ზენით → "You don't have
       enough Money"; 2,100,000,000 → 100,000,000 (ზუსტად 2B), "Commoner"; PK-ის
       გარეშე → "You are not a Player Killer"
 
 ### 3.10 MU Helper და /offlevel
+(👤: computer use-ით helper-ის ▶ ღილაკი არ ჩაირთო — სერვერამდე მოთხოვნა არ მივიდა,
+ამიტომ `/offlevel` ვერ შემოწმდა — კოდის მიხედვით ის ჩართულ helper-ს ითხოვს)
 - [ ] DK helper არ დადის კურსორისკენ; Swell Life-ის დროს არ მიდის კედლისკენ
 - [ ] Elf მშვილდით helper-ის დროს არ ტრიალებს კურსორისკენ
 - [ ] `/offlevel`: ჩვეულებრივი 9 სთ, VIP 24 სთ შემდეგ ჩერდება
