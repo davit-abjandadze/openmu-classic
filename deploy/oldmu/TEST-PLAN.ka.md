@@ -154,9 +154,12 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 ### 3.2 პერსონაჟი
 - [x] შექმნის ფანჯარაში მხოლოდ Dark Wizard, Dark Knight, Elf, Magic Gladiator;
       DL / Summoner / RF არ ჩანს. ოთხივე შეიქმნა (DK, DW, Elf, MG)
-- [ ] ⚠️ HUD-ზე ჩანს "MU Item Shop (X)" ღილაკი; `X` → "Cannot open MU Item Shop",
-      ანუ მაღაზია არ იხსნება, მაგრამ ღილაკი "No Shop"-ს ეწინააღმდეგება —
-      დამალვა კლიენტის CSS-ით (როგორც DL/RF ღილაკები)?
+- [x] HUD-ზე "MU Item Shop (X)" ღილაკი აღარ ჩანს. legacy თემაში ჩანდა (modern /
+      classic უკვე მალავდა), `X` → "Cannot open MU Item Shop". გასწორდა
+      `themes/legacy/main_frame.rcss`-ით (ღილაკი დამალულია, დანარჩენი 4 და PvP ღილაკი
+      ერთი ადგილით მარცხნივ), შემოწმდა თამაშში; გამოქვეყნდა 2026-12-01 update feed-ში
+      და `OldMu.zip`-ში. ⚠️ `X` ისევ აჩვენებს შეცდომას (საჭიროებს `Main.exe`-ს build-ს);
+      MEGA-ზე ხელახლა ატვირთვა — 👤
 - [x] ახალ პერსონაჟს inventory-ს დამატებითი რიგები **დახურული** აქვს (`K`: 1st–4th
       დაკეტილია, ბაზაში `InventoryExtensions` = 0)
 - [x] master skill tree-ს ღილაკი არ ჩანს (Character info: Close / Quest / Pet),
