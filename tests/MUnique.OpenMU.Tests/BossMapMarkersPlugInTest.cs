@@ -150,6 +150,28 @@ public class BossMapMarkersPlugInTest
         Assert.That(status, Is.EqualTo(new BossStatus("Hydra", "Atlans", true, TimeSpan.Zero)));
     }
 
+    /// <summary>
+    /// The bosses of an inactive map aren't listed, because the map can't be created and they never spawn.
+    /// </summary>
+    [Test]
+    public async Task BossOfInactiveMapIsNotListedAsync()
+    {
+        var (plugIn, monster, killer) = await this.CreateSetupAsync(HydraNumber).ConfigureAwait(false);
+        var inactiveMap = new BasicModel.GameMapDefinition { Number = 33, Name = "Aida", IsActive = false };
+        inactiveMap.MonsterSpawns.Add(new BasicModel.MonsterSpawnArea
+        {
+            MonsterDefinition = monster.Definition,
+            GameMap = inactiveMap,
+            Quantity = 1,
+            SpawnTrigger = SpawnTrigger.Automatic,
+        });
+        killer.GameContext.Configuration.Maps.Add(inactiveMap);
+
+        var statuses = await plugIn.GetBossStatusesAsync(killer.GameContext).ConfigureAwait(false);
+
+        Assert.That(statuses, Is.Empty);
+    }
+
     private async ValueTask<(BossMapMarkersPlugIn PlugIn, Monster Monster, Player Killer)> CreateSetupAsync(short monsterNumber)
     {
         var gameContext = this.CreateGameServerContext();

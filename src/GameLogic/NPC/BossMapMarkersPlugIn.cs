@@ -125,12 +125,13 @@ public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKille
     /// <remarks>
     /// A map which wasn't created yet has no spawned monsters. Its bosses spawn as soon as the map gets
     /// created by the first player entering it, so they are reported as alive.
+    /// Inactive maps are skipped: they can't be created, so their bosses never spawn.
     /// </remarks>
     internal async ValueTask<IReadOnlyList<BossStatus>> GetBossStatusesAsync(IGameContext gameContext)
     {
         var configuration = this.Configuration ??= new BossMapMarkersConfiguration();
         var statuses = new List<BossStatus>();
-        foreach (var mapDefinition in gameContext.Configuration.Maps.OrderBy(m => m.Number))
+        foreach (var mapDefinition in gameContext.Configuration.Maps.Where(m => m.IsActive).OrderBy(m => m.Number))
         {
             var bossSpawns = mapDefinition.MonsterSpawns
                 .Where(s => s.SpawnTrigger == SpawnTrigger.Automatic
