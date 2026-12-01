@@ -119,6 +119,34 @@ docker compose exec backup sh -c 'dropdb --force openmu && createdb openmu && pg
 docker compose start openmu-startup
 ```
 
+A dump doesn't contain the login roles of the database. When you restore it into a **new**
+PostgreSQL (e.g. after losing the server), create them first, otherwise the server can't connect:
+
+```sql
+create role config  with login password 'config';
+create role account with login password 'account';
+create role friend  with login password 'friend';
+create role guild   with login password 'guild';
+```
+
+### A copy on a Windows PC
+
+`Pull-OldMuBackups.ps1` copies the dumps which aren't copied yet and an archive of the website data
+(volume `oldmu_website-data`: donation orders and settings, registrations, keys — the backup container
+doesn't save it) over SSH to a folder of a Windows PC, `D:\OldMuBackups` by default, and deletes copies
+older than 60 days. Each run writes a line into `backup.log` there.
+
+To run it four times a day (30 minutes after the server backups, while you're logged on, without a
+window), register the scheduled task once from this folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Register-OldMuBackupTask.ps1
+```
+
+Remove it with `Unregister-ScheduledTask -TaskName 'Old MU backup to D'`. The website data archive is
+restored by extracting it into the volume, e.g.
+`docker run --rm -i -v oldmu_website-data:/d alpine tar xzf - -C /d < website-data-<time>.tgz`.
+
 ## Launcher
 
 Set `Host` in the launcher's `launcher.json` to `PUBLIC_HOST` and keep

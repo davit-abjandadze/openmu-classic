@@ -58,10 +58,18 @@
       create role guild   with login password 'guild';
       ```
       მერე `pg_restore -U postgres -d openmu --no-owner <file>.dump`
-- [ ] **საიტის მონაცემები:** `website-data` (donation-orders.json, donation-settings.json,
-      registrations.json, keys; სულ 32 KB) ავტომატურად **არ** ინახება — backup
-      მხოლოდ deploy-ის tgz-ებშია. **გადაწყვეტა: დაემატოს backup-ს**
-- [ ] backup-ები იმავე მანქანაზეა — **გადაწყვეტა:** off-site ასლი (სხვა დისკი / ღრუბელი)
+- [x] **საიტის მონაცემები:** `website-data` (donation-orders.json, donation-settings.json,
+      registrations.json, keys) სერვერზე ავტომატურად არ ინახება, ამიტომ
+      `Pull-OldMuBackups.ps1` ყოველ გაშვებაზე მის არქივს D:-ზე იღებს
+- [x] **ასლი სხვა მანქანაზე:** `D:\OldMuBackups` (ამ კომპიუტერის ცალკე HDD):
+      `db\` = სერვერის ყველა dump (ზომა სერვერს ედრება), `website-data\` = არქივები,
+      60 დღე, ჟურნალი `backup.log`. შემოწმდა: 20 dump, უახლესი dump-ის აღდგენა
+      კითხულობს 135 ცხრილს, არქივში 4 ფაილია
+- [ ] scheduled task (დღეში 4-ჯერ) ჩაირთვება `Register-OldMuBackupTask.ps1`-ით,
+      მისი გაშვება შენ გჭირდება (ავტო რეჟიმმა task-ის შექმნა არ დამაშვა).
+      მერე შემოწმდეს `backup.log`, რომ გაშვებები გრძელდება
+- [ ] ⚠️ ასლი მხოლოდ მაშინ კეთდება, როცა ეს კომპიუტერი ჩართულია და შესულია
+      მომხმარებელი; ღრუბლოვანი ასლი (მაგ. Google Drive) ჯერ არ არის
 
 ### მონაცემების მთლიანობა (SQL, live-ის ასლზე: 6 ანგარიში, 6 პერსონაჟი)
 - [x] მოთამაშეების საცავებში ორი ნივთი ერთ slot-ზე არ დევს, ნივთები ერთმანეთს
