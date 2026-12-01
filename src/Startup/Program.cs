@@ -883,6 +883,7 @@ internal sealed class Program : IDisposable
 
         // A public server must not get the test accounts, which have well-known passwords and game master rights.
         var createTestAccounts = this._configuration.GetValue("Database:CreateTestAccounts", true);
-        await initialization.CreateInitialDataAsync(3, createTestAccounts).ConfigureAwait(false);
+        var gameServers = this._configuration.GetValue<byte>("Database:GameServers", 3);
+        await initialization.CreateInitialDataAsync(gameServers, createTestAccounts).ConfigureAwait(false);
     }
 }

@@ -25,7 +25,7 @@ public static class ClassicRates
     /// <summary>
     /// The money rate: dropped zen is multiplied with it.
     /// </summary>
-    public const float MoneyAmountRate = 500;
+    public const float MoneyAmountRate = 100;
 
     /// <summary>
     /// The drop chance of the common jewel drop group of all maps (2 %).
@@ -51,6 +51,18 @@ public static class ClassicRates
     /// The time how long a dropped item stays on the ground.
     /// </summary>
     public static readonly TimeSpan ItemDropDuration = TimeSpan.FromSeconds(50);
+
+    /// <summary>
+    /// The items (group, number) which the common jewel drop group of the Season 6 data drops, but not the one of the classic server.
+    /// </summary>
+    /// <remarks>
+    /// The Town Portal Scroll is sold by the merchants, and the Jewel of Creation belongs to later seasons.
+    /// </remarks>
+    public static readonly IReadOnlyList<(byte Group, short Number)> ItemsNotInJewelDrop =
+    [
+        (14, 10), // Town Portal Scroll
+        (14, 22), // Jewel of Creation
+    ];
 
     private const short ExcellentDropGroupNumber = 3;
 
@@ -97,6 +109,14 @@ public static class ClassicRates
         }
 
         SetChance(gameConfiguration, GuidHelper.CreateGuid<DropItemGroup>(JewelsDropGroupNumber), JewelDropChance);
+        if (gameConfiguration.DropItemGroups.FirstOrDefault(g => g.GetId() == GuidHelper.CreateGuid<DropItemGroup>(JewelsDropGroupNumber)) is { } jewels)
+        {
+            foreach (var item in jewels.PossibleItems.Where(i => ItemsNotInJewelDrop.Contains((i.Group, i.Number))).ToList())
+            {
+                jewels.PossibleItems.Remove(item);
+            }
+        }
+
         SetChance(gameConfiguration, GuidHelper.CreateGuid<DropItemGroup>(ExcellentDropGroupNumber), ExcellentDropChance);
         SetChance(gameConfiguration, GuidHelper.CreateGuid<DropItemGroup>(Version095d.Maps.Icarus.Number, LochsFeatherDropGroupNumber), LochsFeatherDropChance);
         foreach (var (quest, item, characterClass) in QuestItemDropGroups)

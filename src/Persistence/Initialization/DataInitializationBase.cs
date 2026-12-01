@@ -266,6 +266,16 @@ public abstract class DataInitializationBase : IDataInitializationPlugIn
         // nothing to do by default.
     }
 
+    /// <summary>
+    /// Called after a game server definition has been created with its defaults and endpoints.
+    /// Derived initializations can use it to configure single servers, e.g. their experience rate or join requirements.
+    /// </summary>
+    /// <param name="gameServer">The game server definition.</param>
+    protected virtual void OnGameServerDefinitionCreated(GameServerDefinition gameServer)
+    {
+        // nothing to do by default.
+    }
+
     private PlayerShopCurrenciesConfiguration CreatePlayerShopCurrenciesConfiguration()
     {
         var configuration = new PlayerShopCurrenciesConfiguration();
@@ -365,6 +375,8 @@ public abstract class DataInitializationBase : IDataInitializationPlugIn
                 server.Endpoints.Add(endPoint);
                 port++;
             }
+
+            this.OnGameServerDefinitionCreated(server);
         }
     }
 

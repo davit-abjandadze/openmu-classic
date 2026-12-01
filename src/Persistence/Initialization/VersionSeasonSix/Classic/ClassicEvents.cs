@@ -96,6 +96,17 @@ public static class ClassicEvents
     public static readonly TimeOnly TeamVsTeamTime = new(23, 30);
 
     /// <summary>
+    /// The parts of the event tickets (group, number) which don't drop from monsters, because the events are free:
+    /// the Blood Bone of the Invisibility Cloak and the Devil's Eye and Devil's Key of the Devil's Invitation.
+    /// </summary>
+    public static readonly IReadOnlyList<(byte Group, short Number)> TicketPartsWithoutDrop =
+    [
+        (13, 17), // Blood Bone
+        (14, 17), // Devil's Eye
+        (14, 18), // Devil's Key
+    ];
+
+    /// <summary>
     /// Adapts the mini game definitions: free tiers by level (six Devil Squares, seven Blood Castles), entered in instances per party, with double experience.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
@@ -103,6 +114,34 @@ public static class ClassicEvents
     {
         Adapt(gameConfiguration, MiniGameType.DevilSquare, DevilSquareTierLevels);
         Adapt(gameConfiguration, MiniGameType.BloodCastle, BloodCastleTierLevels);
+    }
+
+    /// <summary>
+    /// Removes the drop groups of the <see cref="TicketPartsWithoutDrop"/> from the maps and monsters. It can be applied multiple times with the same result.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <returns>The task.</returns>
+    public static async ValueTask RemoveTicketPartDropsAsync(IContext context, GameConfiguration gameConfiguration)
+    {
+        var dropGroups = gameConfiguration.DropItemGroups
+            .Where(g => g.PossibleItems.Count > 0 && g.PossibleItems.All(i => TicketPartsWithoutDrop.Contains((i.Group, i.Number))))
+            .ToList();
+        foreach (var dropGroup in dropGroups)
+        {
+            foreach (var map in gameConfiguration.Maps)
+            {
+                map.DropItemGroups.Remove(dropGroup);
+            }
+
+            foreach (var monster in gameConfiguration.Monsters)
+            {
+                monster.DropItemGroups.Remove(dropGroup);
+            }
+
+            gameConfiguration.DropItemGroups.Remove(dropGroup);
+            await context.DeleteAsync(dropGroup).ConfigureAwait(false);
+        }
     }
 
     /// <summary>

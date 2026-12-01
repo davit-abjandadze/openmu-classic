@@ -61,8 +61,11 @@ public class ClassicDataInitialization : DataInitialization
         await base.OnGameConfigurationInitializedAsync().ConfigureAwait(false);
         ClassicContentRestriction.Apply(this.GameConfiguration);
         ClassicContentRestriction.ApplySummonEnergy(this.Context, this.GameConfiguration);
+        await ClassicContentRestriction.RemoveJewelOfCreationMixAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicRates.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicEvents.ApplyToMiniGames(this.GameConfiguration);
+        await ClassicEvents.RemoveTicketPartDropsAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
+        ClassicAmmunition.Apply(this.GameConfiguration);
         await ClassicMerchantStores.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicBoxes.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicJewelryDrops.Apply(this.Context, this.GameConfiguration);
@@ -70,10 +73,18 @@ public class ClassicDataInitialization : DataInitialization
         ClassicIcarusMonsters.Apply(this.Context, this.GameConfiguration);
         ClassicFarmSpots.Apply(this.Context, this.GameConfiguration);
         ClassicArenaPens.Apply(this.GameConfiguration);
+        ClassicArenaSpawnGate.Apply(this.GameConfiguration);
         await ClassicMedalMerchant.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicCastleSiege.Apply(this.Context, this.GameConfiguration);
         ClassicCastleSiege.ActivateSuppliers(this.GameConfiguration);
         this.AddCharacterStatAttributes(PvpStats.All.Concat(HuntingJewelStats.All).Concat(MedalStats.All).Concat(HuntingPointStats.All).Concat(TeamVsTeamStats.All).Concat(MiniGameEntryStats.All));
+    }
+
+    /// <inheritdoc />
+    protected override void OnGameServerDefinitionCreated(GameServerDefinition gameServer)
+    {
+        base.OnGameServerDefinitionCreated(gameServer);
+        ClassicGameServers.Apply(this.Context, this.GameConfiguration, gameServer);
     }
 
     /// <inheritdoc />

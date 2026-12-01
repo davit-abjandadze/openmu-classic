@@ -35,7 +35,7 @@ internal class ClassicDataInitializationTest
     {
         this._contextProvider = new InMemoryPersistenceContextProvider();
         var dataInitialization = new ClassicDataInitialization(this._contextProvider, new NullLoggerFactory());
-        await dataInitialization.CreateInitialDataAsync(1, true).ConfigureAwait(false);
+        await dataInitialization.CreateInitialDataAsync(2, true).ConfigureAwait(false);
         this._context = this._contextProvider.CreateNewContext();
         this._gameConfiguration = (await this._context.GetAsync<GameConfiguration>().ConfigureAwait(false)).First();
     }
@@ -1024,8 +1024,8 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the PvP plugin is active with two spots on each of the eight classic maps,
-    /// and that the PvP attributes are stat attributes of all classes, so that they are persisted.
+    /// Tests that the PvP plugin is active with two spots on each of the eight classic maps and a spot around each
+    /// field boss, and that the PvP attributes are stat attributes of all classes, so that they are persisted.
     /// </summary>
     [Test]
     public void PvpSpotsAreActiveAndConfigured()
@@ -1038,8 +1038,19 @@ internal class ClassicDataInitializationTest
             TestContext.Out.WriteLine(spot);
         }
 
-        Assert.That(spots, Has.Count.EqualTo(16));
-        Assert.That(spots.GroupBy(s => s.MapNumber).Select(g => g.Count()), Is.All.EqualTo(2));
+        Assert.That(spots, Has.Count.EqualTo(21));
+        Assert.That(spots.Where(s => s.Name.EndsWith(" 1") || s.Name.EndsWith(" 2")).GroupBy(s => s.MapNumber).Select(g => g.Count()), Is.All.EqualTo(2));
+        foreach (var boss in ClassicBosses.Bosses)
+        {
+            var map = this._gameConfiguration.Maps.Single(m => m.Number == boss.MapNumber && m.Discriminator == 0);
+            foreach (var spawn in map.MonsterSpawns.Where(s => s.MonsterDefinition?.Number == boss.MonsterNumber && s.SpawnTrigger == SpawnTrigger.Automatic))
+            {
+                Assert.That(
+                    spots.Any(s => s.MapNumber == boss.MapNumber && s.X1 <= spawn.X1 && spawn.X2 <= s.X2 && s.Y1 <= spawn.Y1 && spawn.Y2 <= s.Y2),
+                    Is.True,
+                    $"{boss.Name} at {spawn.X1}/{spawn.Y1} is in a PvP spot");
+            }
+        }
         foreach (var characterClass in this._gameConfiguration.CharacterClasses)
         {
             foreach (var attribute in MUnique.OpenMU.GameLogic.PvP.PvpStats.All)
@@ -1191,7 +1202,7 @@ internal class ClassicDataInitializationTest
     {
         Assert.That(this._gameConfiguration.ExperienceRate, Is.EqualTo(ClassicRates.ExperienceRate));
         Assert.That(this._gameConfiguration.ItemDropDuration, Is.EqualTo(TimeSpan.FromSeconds(50)));
-        Assert.That(this._gameConfiguration.GlobalBaseAttributeValues.Single(a => a.Definition?.Id == Stats.MoneyAmountRate.Id).Value, Is.EqualTo(500));
+        Assert.That(this._gameConfiguration.GlobalBaseAttributeValues.Single(a => a.Definition?.Id == Stats.MoneyAmountRate.Id).Value, Is.EqualTo(100));
 
         double ChanceOf(Guid id) => this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == id).Chance;
         Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(4)), Is.EqualTo(0.02), "jewels");
@@ -1199,7 +1210,48 @@ internal class ClassicDataInitializationTest
         Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(10, 1)), Is.EqualTo(0.05), "Loch's Feather");
         Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(0, 23, 4)), Is.EqualTo(0.5), "Scroll of Emperor (Dark Knight)");
         Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(1, 26, 0)), Is.EqualTo(0.5), "Soul Shard of Wizard");
-        Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(14, 11, 7)), Is.EqualTo(0.01), "Box of Heaven");
+        Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(14, 11, 7)), Is.EqualTo(0.02), "Box of Heaven");
+
+        var jewels = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == GuidHelper.CreateGuid<DropItemGroup>(4));
+        Assert.That(jewels.PossibleItems.Any(i => ClassicRates.ItemsNotInJewelDrop.Contains((i.Group, i.Number))), Is.False, "no Town Portal Scroll and Jewel of Creation");
+        Assert.That(jewels.PossibleItems.Any(i => i is { Group: 14, Number: 13 }), Is.True, "Jewel of Bless");
+    }
+
+    /// <summary>
+    /// Tests the settings of the classic server which aren't rates: the VIP server, the Box of Kundun content,
+    /// the bows without ammunition, the ticket parts without drops, the jewel mixes and the Arena spawn gate.
+    /// </summary>
+    [Test]
+    public async Task ServerSettingsAreConfiguredAsync()
+    {
+        var servers = (await this._context.GetAsync<GameServerDefinition>().ConfigureAwait(false)).OrderBy(s => s.ServerID).ToList();
+        Assert.That(servers.Select(s => (int)s.ServerID), Is.EqualTo(new[] { 0, 1 }));
+        Assert.That(servers[0].ExperienceRate, Is.EqualTo(1.0f));
+        Assert.That(servers[0].JoinRequirements, Is.Empty);
+        Assert.That(servers[1].ExperienceRate, Is.EqualTo(ClassicGameServers.VipExperienceRate));
+        Assert.That(servers[1].JoinRequirements.Select(r => (r.Attribute?.Id, r.MinimumValue)), Is.EqualTo(new[] { ((Guid?)Stats.IsVip.Id, 1) }));
+
+        var boxOfLuck = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
+        for (var level = ClassicBoxes.FirstBoxOfKundunLevel; level <= ClassicBoxes.LastBoxOfKundunLevel; level++)
+        {
+            Assert.That(ClassicBoxes.GetBoxOfKundunItemGroup(boxOfLuck, level)?.Chance, Is.EqualTo(ClassicBoxes.BoxOfKundunItemChance), $"Box of Luck +{level}");
+        }
+
+        var bowPowerUps = this._gameConfiguration.Items.Where(i => i.Group == 4).SelectMany(i => i.BasePowerUpAttributes).Where(p => p.TargetAttribute == Stats.AmmunitionConsumptionRate).ToList();
+        Assert.That(bowPowerUps, Is.Not.Empty);
+        Assert.That(bowPowerUps.Select(p => p.BaseValue), Is.All.EqualTo(0));
+
+        var ticketPartDrops = this._gameConfiguration.DropItemGroups.Where(g => g.PossibleItems.Any(i => ClassicEvents.TicketPartsWithoutDrop.Contains((i.Group, i.Number))));
+        Assert.That(ticketPartDrops, Is.Empty);
+        Assert.That(this._gameConfiguration.Maps.SelectMany(m => m.DropItemGroups).Where(g => g.PossibleItems.Any(i => i is { Group: 13, Number: 16 })), Is.Not.Empty, "the Scroll of Archangel still drops");
+
+        Assert.That(this._gameConfiguration.JewelMixes.Where(m => m.SingleJewel is { Group: 14, Number: 22 }), Is.Empty, "no Jewel of Creation mix");
+        Assert.That(this._gameConfiguration.JewelMixes.Count(m => m.SingleJewel is { Group: 14, Number: 13 }), Is.EqualTo(1), "Jewel of Bless mix");
+
+        var arena = this._gameConfiguration.Maps.Single(m => m.Number == 6 && m.Discriminator == 0);
+        var spawnGates = arena.ExitGates.Where(g => g.IsSpawnGate).Select(g => (g.X1, g.Y1, g.X2, g.Y2)).ToList();
+        Assert.That(spawnGates, Does.Contain(ClassicArenaSpawnGate.Area));
+        Assert.That(spawnGates, Does.Not.Contain(ClassicArenaSpawnGate.OriginalArea));
     }
 
     /// <summary>
@@ -1528,8 +1580,8 @@ internal class ClassicDataInitializationTest
         {
             (49, 7, 10, 1, 70), // Hydra, Atlans, Box of Kundun +3
             (38, 4, 10, 1, 70), // Balrog, Lost Tower, Box of Kundun +3
-            (59, 8, 11, 1, 120), // Zaikan, Tarkan, Box of Kundun +4
-            (63, 8, 11, 1, 120), // Death Beam Knight, Tarkan, Box of Kundun +4
+            (59, 8, 11, 2, 120), // Zaikan, Tarkan, Box of Kundun +4
+            (63, 8, 11, 2, 120), // Death Beam Knight, Tarkan, Box of Kundun +4
             (77, 10, 11, 6, 240), // Dark Phoenix, Icarus, Box of Kundun +4
             (309, 6, 11, 6, 240), // Hell Maine, Arena, Box of Kundun +4
         };

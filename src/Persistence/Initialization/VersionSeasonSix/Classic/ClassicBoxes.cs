@@ -18,6 +18,7 @@ using MUnique.OpenMU.Persistence.Initialization.Properties;
 ///     Equipment is capped at the drop level of Dragon Armor.</item>
 ///   <item>Monsters of at least level <see cref="BoxOfHeavenMinimumMonsterLevel"/> drop the Box of Heaven with a chance of
 ///     <see cref="BoxOfHeavenDropChance"/>, on all maps which have the common jewel drop.</item>
+///   <item>A Box of Kundun gives an excellent item with a chance of <see cref="BoxOfKundunItemChance"/>.</item>
 ///   <item>Caren the Barmaid sells the Box of Kundun +1 to +4 (Box of Luck +8 to +11).</item>
 ///   <item>The excellent Archangel weapons drop from the Box of Kundun +5 instead of the +4. They are the strongest weapons
 ///     of the classic server, but the other weapons of the +5 are either weaker or not part of it.</item>
@@ -70,9 +71,18 @@ public static class ClassicBoxes
     public const byte HighestBoxOfKundunLevel = BoxOfKundunPlus4Level;
 
     /// <summary>
-    /// The chance that a monster drops the Box of Heaven (1 %).
+    /// The chance that a monster drops the Box of Heaven (2 %).
     /// </summary>
-    public const double BoxOfHeavenDropChance = 0.01;
+    public const double BoxOfHeavenDropChance = 0.02;
+
+    /// <summary>
+    /// The chance that a Box of Kundun gives an excellent item of its level (90 %), instead of its other content.
+    /// </summary>
+    /// <remarks>
+    /// The Season 6 data gives an item in 20 % of the cases only. The boxes are the main reward of the bosses
+    /// and the medal merchant of the classic server, so they give an item nearly every time.
+    /// </remarks>
+    public const double BoxOfKundunItemChance = 0.9;
 
     /// <summary>
     /// The minimum level of the monsters which drop the Box of Heaven, so that it doesn't drop in the beginner areas.
@@ -134,6 +144,13 @@ public static class ClassicBoxes
 
         MoveArchangelWeaponsToBoxOfKundunPlus5(gameConfiguration, boxOfLuck);
         LimitBoxOfKundunDrops(gameConfiguration, boxOfLuck);
+        for (var level = FirstBoxOfKundunLevel; level <= LastBoxOfKundunLevel; level++)
+        {
+            if (GetBoxOfKundunItemGroup(boxOfLuck, level) is { } itemGroup)
+            {
+                itemGroup.Chance = BoxOfKundunItemChance;
+            }
+        }
     }
 
     /// <summary>
