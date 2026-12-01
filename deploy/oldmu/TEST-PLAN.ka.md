@@ -202,7 +202,8 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
       `BossMapMarkersPlugIn.GetBossStatusesAsync` `IsActive`-ს არ ამოწმებდა. ახლა
       არააქტიური რუკები გამოტოვებულია (ტესტი `BossOfInactiveMapIsNotListedAsync`),
       ლოკალურად თამაშში შემოწმდა: Arena, Atlans ×2, Tarkan ×2, Icarus, Aida აღარ არის.
-      **live-ზე ჯერ ძველი კოდია** — deploy დარჩა
+      live-ზე 2026-12-01 13:39 UTC-დან (image `oldmu-server:bosses-fix-83aaa1791`,
+      rollback `before-bosses-fix-83aaa1791`); live-ზე `/bosses` თამაშში — 👤
 - [ ] Hydra, Balrog, Zaikan, Death Beam Knight, Dark Phoenix: გარანტირებული
       Kundun box + silver medal (GM `/killall`-ით მოკლა, მაგრამ drop ვერ ვნახე —
       GM ბოსის ადგილამდე ვერ მივიდა) 👤
