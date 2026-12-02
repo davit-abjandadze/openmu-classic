@@ -393,7 +393,8 @@ settings-ის ასლი `~/openmu/donation-settings-before-backpack-name.js
       პერსონაჟზე 1 წმ-ში delivered; მეორე confirm → 409. backpack, როცა ანგარიში online
       იყო: `paid` + "waiting for logout", logout-იდან ~3 წმ-ში delivered,
       `InventoryExtensions` 0 → 1
-- [ ] **CryptoBot (testnet):** საჭიროა testnet token — 👤. ლოკალურად: webhook
+- [x] **CryptoBot (testnet):** გამოტოვდა შენი გადაწყვეტილებით (2026-12-02) —
+      invoice → გადახდა → მიწოდება testnet-ით **არ შემოწმებულა**. ლოკალურად: webhook
       ხელმოწერის გარეშე / არასწორი ხელმოწერით → 401
 - [x] VIP დღეები ემატება არსებულ VIP-ს: 7 დეკ. → 14 დეკ. → 21 დეკ.
 - [x] სტატუსები: cancel (pending → cancelled, მერე confirm → 409); Failed → retry →
