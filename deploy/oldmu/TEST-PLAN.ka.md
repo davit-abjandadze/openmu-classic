@@ -433,35 +433,109 @@ settings-ის ასლი `~/openmu/donation-settings-before-backpack-name.js
 
 ## 5. ადმინკა (SSH tunnel → localhost:8080) 👤
 
+შედეგი 2026-12-02 (Claude). ყველაფერი **ლოკალურად**: live-ის ასლი
+(`openmu-db-arena-local`) + Debug სერვერი, ადმინკა Playwright-ით (Edge, headless),
+ლოკალური bootstrap admin `tpadmin` (`OPENMU_ADMIN_USER/PASSWORD`, მხოლოდ მეხსიერებაში,
+ბაზაში არ ჩაიწერა). თამაშის მხარე — სკრიპტით მართული კლიენტით (3.12-ის `DupeTest`).
+სატესტო ანგარიში `tpadmacc` / პერსონაჟი `TpAdmDk` ლოკალურ ბაზაში დარჩა. live-ზე
+მხოლოდ გარედან (curl); SSH ამ სესიაში არ დამეშვა, ამიტომ live-ის შიგნით არაფერი
+შემიმოწმებია.
+
 ### 5.1 შესვლა და დაცვა
-- [ ] გარედან (`play.evote.ge:8080`) ადმინკა არ იხსნება
-- [ ] არასწორი პაროლი → უარი; logout; `account/security`
-- [ ] `users`: admin-ების სია, ახალი admin-ის დამატება/წაშლა (ლოკალურად)
-- [ ] `setup` გვერდი live-ზე ბაზას ვერ გადაწერს (მხოლოდ ნახვა, არაფერს ვაჭერთ)
+- [x] გარედან ადმინკა არ იხსნება: `play.evote.ge:8080` → კავშირი არ არის;
+      `oldmu.evote.ge:8080` / `:8443` (Cloudflare-ის პორტები) → მხოლოდ საიტი, `/login` 404
+- [x] შესვლის გარეშე ნებისმიერი გვერდი → `/login?ReturnUrl=…`; არასწორი პაროლი და
+      უცნობი login → ერთი და იგივე "The login name or password is wrong." (ლოგში
+      ჩაიწერა); logout → cookie იშლება, `/accounts` → login; `account/security` იხსნება
+      (2FA ჯერ არ არის ჩართული)
+- [x] `users`: ახალი Viewer `tpviewer` შეიქმნა → შედის; `/users`, `/setup`, `/api-keys`,
+      `/control-center` → "Access denied", `/accounts` — მხოლოდ ნახვა; წაშლის შემდეგ ვეღარ
+      შედის. ⚠️ წაშლა **დადასტურების გარეშე** ხდება; ფორმაში პაროლი ღიად ჩანს
+      (`type=text`); admin user-ის შექმნა/წაშლა `audit`-ში არ ჩანს
+- [x] ⚠️ **live-ის admin `devadmin`** (Administrator, 2FA გამორთული) ისევ **dev პაროლით**
+      შედის (`website/OldMuSite/data/dev-credentials.txt`). ადმინკა მხოლოდ
+      `127.0.0.1:8080`-ზეა, ამიტომ რისკი დაბალია, მაგრამ პაროლი შესაცვლელია და 2FA
+      ჩასართავი — 👤
+- [x] ⚠️ `setup` **ბაზის გადაწერა შეუძლია**: Administrator-ს აქვს "Re-install" (JS confirm
+      "All the current data is getting deleted…"; Cancel-ზე არაფერი ხდება — შემოწმდა) და
+      snapshot / JSON backup-ის აღდგენა. დაცვა = მხოლოდ Administrator როლი + confirm.
+      live-ზე ამ გვერდზე არაფერს ვაჭერთ
 
 ### 5.2 Control Center
-- [ ] სერვერების სტატუსი, ონლაინ რაოდენობა
-- [ ] EXP / ზენის rate-ის ცვლილება ონლაინ მოთამაშეზე მოქმედებს re-login-ის გარეშე
-- [ ] per-server EXP (VIP 1.5)
-- [ ] feature plugin-ის ჩართვა/გამორთვა: გვერდის განახლებისა და restart-ის
-      შემდეგ ინახება
+- [x] სერვერების სტატუსი (Server 0/1, 2 Connect Server Started, Discord Bot Stopped),
+      ონლაინ რაოდენობა (bot-ით 0 → 1); მნიშვნელობები = live (EXP 100, zen 100, server 1 ×1.5)
+- [x] EXP rate მოქმედებს ონლაინ (offline-leveling) პერსონაჟზე re-login-ის გარეშე.
+      `TpAdmDk` (level 30, STR/VIT 1000, Lorencia spider-ები), ყოველ ჯერზე იგივე საწყისი
+      მდგომარეობა, 4 წთ `/offlevel`: ×100 → **+208,029** EXP (level 30); 60 წმ-ზე
+      ×100 → ×1000 → **+1,229,755** (level 30→47, ×5.9). ზენის rate ლაივზე — 2026-11-30-ის
+      ფიქსი (94c96adf0), აქ ხელახლა არ შემიმოწმებია
+- [x] ⚠️ **per-server EXP ცვლილება restart-მდე არ მოქმედებს**: server 0 ×1 → ×10 სესიის
+      შუაში → +215,664, სესიამდე → +212,121 (= ×1). მნიშვნელობა `GameServerDefinition`-შია,
+      რომელსაც game server მხოლოდ start-ზე კითხულობს, Control Center კი წერს "The changes
+      apply to the running game servers". live-ის VIP ×1.5 მუშაობს (3.3)
+- [x] feature plugin (Stat Reset Feature) Activate → გვერდის განახლება → Active →
+      სერვერის restart → Active → Deactivate (დაბრუნდა)
+- [x] 🔴 **ბაგი: server 0-ის რედაქტირების შემდეგ სერვერი აღარ ირთვება.** restart-ზე
+      `InvalidOperationException: There is no current configuration`
+      (`GameServerDefinitionRepository.LoadDependentDataAsync`). მიზეზი: ჯერ join
+      requirement-ები იტვირთება (server 1-ის "Is VIP ≥ 1" → AttributeDefinition config
+      cache-დან) და მხოლოდ მერე ხდება context-ის current game configuration. ეს მუშაობს,
+      სანამ ბაზა server 0-ს პირველს აბრუნებს; Control Center-ში server 0-ის EXP-ის
+      შენახვამ Postgres-ში მისი row ბოლოში გადაიტანა → server 1 პირველი → crash
+      (ორჯერ განმეორდა). ლოკალურად გამოსწორდა server 1-ის no-op update-ით (row ისევ
+      ბოლოშია) → სერვერი ჩაირთო. **live-ზეც ასე მოხდება**, თუ server 0-ის ჩანაწერი
+      შეიცვლება (მაგ. Control Center-ში მისი EXP) და მერე restart იქნება — live deploy-მდე
+      server 0-ს ნუ შეცვლი.
+      ✅ **გამოსწორდა კოდში** (deploy ჯერ არა): configuration ახლა collection-ებზე ადრე
+      იტვირთება. ტესტი `GameServerDefinitionLoadingEfCoreTests` (Explicit, Postgres):
+      ფიქსით გადის, ფიქსის გარეშე იგივე შეცდომით ვარდება. ლოკალურად server 1 პირველი
+      რიგით → სერვერი ჩაირთო, server 1-ს "Is VIP ≥ 1" აქვს
+- [x] ⚠️ ცალკე ნაპოვნი: ვადაგასული VIP ლოკალურ PC-ზე კიდევ 4 საათი მოქმედებს — ჩატვირთული
+      `ValidUntil` არის `Kind=Local` (+04), `IsValidAt` კი UTC-ს ადარებს (tpadmacc: ვადა
+      18:08 UTC, 19:31 UTC-ზე `IsValidAt=True` → შევიდა VIP server 1-ზე). live Docker UTC-შია,
+      იქ ეს არ ჩანს. ძველი პრობლემაა, ამ ფიქსთან კავშირი არ აქვს; ჯერ არ გასწორებულა
 
 ### 5.3 ანგარიშები
-- [ ] ძებნა, ★ VIP badge, "VIP only" ფილტრი
-- [ ] ანგარიშის შექმნა → თამაშში შესვლა
-- [ ] ban → მოთამაშე გადის და ვეღარ შედის; unban → შედის
-- [ ] VIP გვერდი: მიცემა / გაგრძელება / შეწყვეტა; online ანგარიშზე უარი;
-      მიზეზი სავალდებულოა; `audit`-ში ჩანს
-- [ ] `logged-in`: სია, disconnect
+- [x] ძებნა ("rato" → ratorato), ★ VIP badge (tooltip "VIP until 12/7/2026 …"),
+      "VIP only" = ratarata, ratarata1 (2 ანგარიში, = ნაწილი 2)
+- [x] ანგარიშის შექმნა (`tpadmacc`, Create Account ფორმა) → bot-ით პერსონაჟის შექმნა და
+      თამაშში შესვლა "Okay"; `audit`-ში `accounts_create`
+- [x] ban (Edit → Status Banned) → შემდეგი შესვლა `AccountBlocked`, ban logout-ის შემდეგაც
+      ინახება; unban (Normal) → შედის. ⚠️ UI-ში ban ონლაინ მოთამაშეს **არ აგდებს** — ის
+      თამაშს აგრძელებს logout-მდე; ამიტომ: ban, მერე `logged-in` → Disconnect.
+      (ონლაინ ban-ი, რომელიც აგდებს, მხოლოდ MCP/API-შია: `players_ban`.) ban/unban
+      `audit`-ში **არ ჩანს** (ზოგადი რედაქტორით ხდება)
+- [x] VIP გვერდი: მიზეზის გარეშე → "The Reason field is required." / "An audit reason …
+      is required."; +3 დღე → 5 დეკ., +7 → 12 დეკ. (ემატება); "End VIP" → დასრულდა;
+      ონლაინ ანგარიშზე → უარი ("The account is online. Use players_disconnect first …" —
+      ტექსტი MCP-ის სახელებს იყენებს); ყველაფერი `audit`-შია (Succeeded / Failed).
+      ⚠️ პატარა: დასრულების შემდეგ წერია "VIP until <ახლანდელი დრო>" და არა "Not a VIP"
+- [x] `logged-in`: bot-ის ანგარიში ჩანს (პერსონაჟი, server 0); Disconnect → bot-მა მიიღო
+      "You got disconnected by an administrator.", `audit`-ში `players_set_offline`
+- [x] 🔴 **ბაგი: "Off-level Players" → Stop არაფერს აკეთებს** (შეცდომის გარეშე, სესია
+      სიაში რჩება და გრძელდება). `OfflineAccountService.StopOfflinePlayerAsync` სერვერს
+      Id-ით ეძებს `IGameServer`-ის ფილტრის გარეშე და Id 0-ზე chat server-ს პოულობს.
+      დროებით (live deploy-მდე): ამ ანგარიშით შესვლა იმავე სერვერზე აჩერებს სესიას.
+      ✅ **გამოსწორდა კოდში** (deploy ჯერ არა): მხოლოდ `IGameServer`-ებში ეძებს; ტესტი
+      `OfflineAccountServiceTests`; ლოკალურად Stop-მა სესია სიიდან მოხსნა
 
 ### 5.4 დანარჩენი გვერდები (ნახვა; ცვლილება მხოლოდ ლოკალურად)
-- [ ] `api-keys`: შექმნა, როლები, წაშლა (ძველი key მაშინვე წყვეტს მუშაობას)
-- [ ] `audit`, `logfiles`, `logging-configuration`
-- [ ] `castle-siege`, `guilds`, `leaderboards`, `servers`
-- [ ] `config-updates`: pending mandatory update არ არის
-- [ ] `plugins`, `edit-item-drops`, merchants, `chat-commands`, `content-activation`
-- [ ] map / terrain editor, `network-analyzer`, `discord` — მხოლოდ ლოკალურად
-- [ ] ცვლილება ერთ გვერდზე → მეორე browser tab-ში ძველი მნიშვნელობა არ ბრუნდება
+- [x] `api-keys`: Viewer key შეიქმნა (სრული key ერთხელ ჩანს) → GET 200, ანგარიშის შექმნა
+      403; წაშლა (დადასტურებით) → იმავე წამს 401. ⚠️ **live-ის ბაზაში აქტიურია dev key**
+      `omu_wurj8DX9…` (Registration), რომლის სრული მნიშვნელობა `dev-credentials.txt`-შია —
+      ლოკალურ ასლზე 200 დააბრუნა. live API გარედან მიუწვდომელია, მაგრამ ეს key
+      წასაშლელია (live საიტი `omu_66a543e8…`-ს იყენებს) — 👤
+- [x] `audit` (VIP, create, disconnect, website-ის donation-ები; Failed-ზე შეცდომის ტექსტი
+      არ ინახება), `logfiles`, `logging-configuration` — იხსნება
+- [x] `castle-siege`, `guilds`, `leaderboards`, `servers` — იხსნება
+- [x] `config-updates`: "No configuration data update available."
+- [x] `plugins`, `edit-item-drops`, merchants, `chat-commands`, `content-activation`,
+      cash shop, account links, dashboard — იხსნება
+- [x] map / terrain editor, `network-analyzer`, `discord` — ლოკალურად იხსნება (არაფერი
+      შეცვლილა). 21-ვე გვერდზე: Blazor-ის შეცდომის ზოლი და console error არ არის
+- [x] ორი tab: Control Center A-ში Party Size 5 → 6, ძველ B-ში Drop duration 50 → 51 →
+      ახალ tab-ში 6 და 51 (B-მ A-ს ცვლილება არ დააბრუნა; ინახება მხოლოდ შეცვლილი ველი,
+      preview-თი). დაბრუნდა 5 / 50. ზოგადი რედაქტორი (`edit-config`) ასე არ შემიმოწმებია
 
 ## 6. ყოველი deploy-ის შემდეგ (live smoke, ~10 წთ) 🤖 + 👤
 
