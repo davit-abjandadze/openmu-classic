@@ -496,5 +496,8 @@ public sealed class DuelRoom : AsyncDisposable
         await this.NotifyDuelFinishedAsync().ConfigureAwait(false);
         await Task.Delay(10000, default).ConfigureAwait(false);
         await this.MovePlayersToExitAsync().ConfigureAwait(false);
+
+        // Without it, the client stays in its duel mode and only lets the player attack the former opponent.
+        await this.AllPlayers.ForEachAsync(player => player.InvokeViewPlugInAsync<IDuelEndedPlugIn>(p => p.DuelEndedAsync())).ConfigureAwait(false);
     }
 }
