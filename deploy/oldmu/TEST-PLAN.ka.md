@@ -335,8 +335,11 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 საქაღალდით და ცალკე API key-ით (`Registration,CashShop`). ტესტის შემდეგ ყველაფერი
 აღდგა: სატესტო ანგარიშები და key წაშლილია, `ratarata`-ს პაროლი, VIP ვადა (7 დეკ.) და
 `ffff`-ის inventory (0) — ძველ მნიშვნელობებზეა. შენიშვნა: ნაწილი 3-ის ანგარიშები
-(`tpgm` …) ლოკალურ ბაზაში აღარ არის. live სერვერზე SSH-ით შემოწმება ავტო რეჟიმმა არ
-დამაშვა — ეს პუნქტები 👤.
+(`tpgm` …) ლოკალურ ბაზაში აღარ არის.
+**live-ზე გასწორდა 2026-12-02 ~17:50 UTC** (website image `oldmu-website:https-redirect`
+= latest; rollback `oldmu-website:before-website-https-redirect`, `~/openmu/website-before-
+website-https-redirect.tgz`, `website-data-before-website-https-redirect.tgz`; donation
+settings-ის ასლი `~/openmu/donation-settings-before-backpack-name.json`).
 
 ### 4.1 გვერდები (en + ru)
 - [x] index, register, ranking, guide, exchange, donate (+ admin) — 200, en და ru;
@@ -345,12 +348,11 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
       წესრიგში იყო. ⚠️ **ბაგი (გასწორდა):** `ru/guide.html`-ის ბოსების ცხრილი 456 px
       იყო (გრძელი სიტყვები "Возрождение", "серебряных"), გვერდი გაგანიერდა და ☰ მენიუს
       ღილაკი და "EN" ეკრანს გარეთ გავიდა. გასწორდა soft hyphen-ებით (`&shy;`):
-      ტელეფონზე სიტყვა დეფისით იყოფა, desktop-ზე არაფერი იცვლება. ლოკალურად შემოწმდა;
-      live-ზე ჯერ არ არის (საჭიროა საიტის deploy)
+      ტელეფონზე სიტყვა დეფისით იყოფა, desktop-ზე არაფერი იცვლება. live-ზეა
 - [x] Download → MEGA ბმული (`DOWNLOAD_URL`), Discord ბმული ადგილზეა (en + ru);
       "No Shop" / "Нет Магазина" ადგილზეა. თვითონ MEGA/Discord გვერდები არ გამიხსნია
-- [ ] "N players online" = რეალური რაოდენობა: live `/api/status` 17:40 UTC-ზე →
-      2 მოთამაშე; სერვერთან შედარება ვერ მოხერხდა (SSH) — 👤 Control Center-ით
+- [x] "N players online" = რეალური რაოდენობა: საიტი 2, სერვერის `/api/status` 2
+      (`playersList` 2 სახელი)
 - [x] guide-ის ციფრები (en + ru): `/pkclear` 2,000,000,000 ✅, Thompson Kundun +3 = 5 /
       +4 = 10 ✅, ბოსები და medal-ები ✅; VIP 150x და /offlevel 24 / 9 სთ donate
       გვერდზეა ✅. ივენთების დრო (DS 13:00/19:00/22:00, BC 13:30/19:30/22:30, Golden
@@ -409,9 +411,8 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 - [x] პაკეტები, ფასები, IBAN: შენახვა → donate options-ში მაშინვე ჩანს (bog, vip7
       6.5 GEL); IBAN ნორმალიზდება (ჰარები, დიდი ასოები); არასწორი IBAN და პაკეტი VIP +
       backpack ერთად → 400
-- [ ] ⚠️ **live backpack პაკეტს ჰქვია "VIP 30 days"** (`/api/donate/options`: id
-      `backpack`, 1 backpack, 1.5 USD / 3 GEL). შეკვეთის გვერდზე და Telegram-ში ეს სახელი
-      ჩანს — გაასწორე `/admin.html`-ში ("Magic Backpack") — 👤
+- [x] live backpack პაკეტს ერქვა **"VIP 30 days"** (id `backpack`, 1 backpack, 1.5 USD /
+      3 GEL) — ⚠️ გასწორდა: ახლა "Magic Backpack" (admin API-ით, სხვა არაფერი შეცვლილა)
 - [x] logout → 200, მერე `/orders` და `/settings` → 401; cookie-ს გარეშე orders,
       settings, PUT settings, confirm → 401
 
@@ -421,10 +422,11 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 - [x] website API key (`Registration,CashShop`) ლოკალურად: ban, პაროლის შეცვლა,
       disconnect, შეტყობინების გაგზავნა → 403; cash-shop grant დაშვებულია (CashShop
       როლი); key-ის გარეშე → 401
-- [ ] HTTPS მუშაობს ✅ (CSP, X-Frame-Options DENY). ⚠️ `http://oldmu.evote.ge` **არ
-      გადადის** https-ზე (200 http-ით) და HSTS არ არის — Cloudflare-ში "Always Use
-      HTTPS" — 👤. IP-ლიმიტები რეალურ IP-ს ითვლის: live-ის ლოგში ("created from …")
-      შემოწმება SSH-ს სჭირდება — 👤
+- [x] HTTPS მუშაობს (CSP, X-Frame-Options DENY). ⚠️ `http://` https-ზე არ გადადიოდა და
+      HSTS არ იყო — გასწორდა საიტში: `X-Forwarded-Proto: http` → 308 https-ზე (იგივე
+      მისამართი და query), https-ზე `Strict-Transport-Security: max-age=31536000`;
+      header-ის გარეშე (სერვერიდან პირდაპირ) არაფერი იცვლება. IP-ლიმიტები რეალურ IP-ს
+      ითვლის: `registrations.json`-ში საჯარო IP (93.177.x.x), არა docker-ის 172.x
 - [x] ახალ asset-ს deploy-მდე არ ვამოწმებთ live URL-ით (Cloudflare 404-ს ქეშავს) —
       წესი; ამ ტესტში ახალი asset არ ყოფილა
 

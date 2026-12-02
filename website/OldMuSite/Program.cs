@@ -82,6 +82,28 @@ if (siteOptions.TrustForwardedHeaders)
     // The proxy runs in the same docker network, whose address isn't known in advance.
     forwarded.KnownIPNetworks.Clear();
     forwarded.KnownProxies.Clear();
+
+    // The proxy (Cloudflare) also accepts plain http; send those visitors to https. A request without
+    // the header comes from the server itself (e.g. a local check) and is answered as it is. This runs
+    // before UseForwardedHeaders, which takes the header away.
+    app.Use(async (context, next) =>
+    {
+        var proto = context.Request.Headers["X-Forwarded-Proto"].ToString();
+        if (string.Equals(proto, "http", StringComparison.OrdinalIgnoreCase))
+        {
+            var request = context.Request;
+            context.Response.Redirect($"https://{request.Host}{request.PathBase}{request.Path}{request.QueryString}", permanent: true, preserveMethod: true);
+            return;
+        }
+
+        if (string.Equals(proto, "https", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.Headers.StrictTransportSecurity = "max-age=31536000";
+        }
+
+        await next(context).ConfigureAwait(false);
+    });
+
     app.UseForwardedHeaders(forwarded);
 }
 
