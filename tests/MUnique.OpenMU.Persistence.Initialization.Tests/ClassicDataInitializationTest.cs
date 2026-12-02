@@ -1621,6 +1621,44 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the classic data doesn't run the Raklion event, because its maps are removed.
+    /// </summary>
+    [Test]
+    public void RaklionIsInactive()
+    {
+        var raklion = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Raklion.RaklionPlugIn).GUID);
+        Assert.That(raklion.IsActive, Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the update of the leftovers of removed content deactivates the Raklion event and removes the configurations
+    /// of the removed classic updates, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateRemovesLeftoversOfRemovedContentAsync()
+    {
+        var raklion = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Raklion.RaklionPlugIn).GUID);
+        raklion.IsActive = true;
+        foreach (var typeId in ClassicRemovedContentLeftoversUpdatePlugIn.RemovedUpdatePlugInIds)
+        {
+            var removed = this._context.CreateNew<PlugInConfiguration>();
+            removed.TypeId = typeId;
+            removed.IsActive = true;
+            this._gameConfiguration.PlugInConfigurations.Add(removed);
+        }
+
+        var count = this._gameConfiguration.PlugInConfigurations.Count;
+
+        var update = new ClassicRemovedContentLeftoversUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(raklion.IsActive, Is.False);
+        Assert.That(this._gameConfiguration.PlugInConfigurations.Any(c => ClassicRemovedContentLeftoversUpdatePlugIn.RemovedUpdatePlugInIds.Contains(c.TypeId)), Is.False);
+        Assert.That(this._gameConfiguration.PlugInConfigurations, Has.Count.EqualTo(count - ClassicRemovedContentLeftoversUpdatePlugIn.RemovedUpdatePlugInIds.Count));
+    }
+
+    /// <summary>
     /// Tests that the bosses respawn after their delays and drop a Box of Kundun and silver medals on their map only.
     /// </summary>
     [Test]

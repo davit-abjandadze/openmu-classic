@@ -19,6 +19,7 @@ using MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents;
 using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
 using MUnique.OpenMU.GameLogic.PlugIns.UnlockCharacterClass;
 using MUnique.OpenMU.GameLogic.PvP;
+using MUnique.OpenMU.GameLogic.Raklion;
 using MUnique.OpenMU.GameLogic.Resets;
 using MUnique.OpenMU.PlugIns;
 
@@ -77,7 +78,8 @@ public static class ClassicPlugInDefaults
     public const byte CastleSiegeGameServerId = 0;
 
     /// <summary>
-    /// The plugins which the classic server doesn't use: Chaos Castle, the White Wizard and Red Dragon invasions and the Happy Hour.
+    /// The plugins which the classic server doesn't use: Chaos Castle, the White Wizard and Red Dragon invasions, the Happy Hour
+    /// and the Raklion event, whose maps are removed.
     /// </summary>
     private static readonly Type[] InactivePlugIns =
     [
@@ -85,6 +87,7 @@ public static class ClassicPlugInDefaults
         typeof(WhiteWizardInvasionPlugIn),
         typeof(RedDragonInvasionPlugIn),
         typeof(HappyHourPlugIn),
+        typeof(RaklionPlugIn),
     ];
 
     /// <summary>
@@ -550,6 +553,15 @@ public static class ClassicPlugInDefaults
         configuration.RequiredItems = new ItemExchangeConfiguration().RequiredItems;
         configuration.Tiers = ItemExchangeConfiguration.CreateDefaultTiers();
         plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
+    /// Deactivates the <see cref="RaklionPlugIn"/>, because the maps of the event (La Cleon and its hatchery) are removed.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void DeactivateRaklion(GameConfiguration gameConfiguration)
+    {
+        SetActive(gameConfiguration, false, [typeof(RaklionPlugIn)]);
     }
 
     /// <summary>

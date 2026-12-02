@@ -40,10 +40,10 @@ spot spawns eight monsters. The paths around the pens start with Atlans monsters
 and progress through Tarkan and Icarus. The right path and bottom strip also have
 spots, with space left around Hell Maine.
 
-**Classic: entrances into the Arena pens** opens the doorways between the pillars
-of the eleven walled pens. The game client has its own copy of the terrain, so
-publish the changed `Data/World7/EncTerrain7.att` in a client patch as well.
-Players without the patch can't walk through the doorways.
+**Classic: leftovers of removed content** deactivates the Raklion event, whose
+maps are removed, and deletes the configurations of two classic updates which
+don't exist anymore. Before, each start logged two `Unknown plugin type`
+warnings and a warning that Selupan isn't configured.
 
 **Classic: buffs on other players** undoes an earlier restriction of the classic
 data: Soul Barrier can be cast on party members, Greater Defense and Greater

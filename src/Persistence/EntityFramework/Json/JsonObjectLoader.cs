@@ -27,8 +27,12 @@ public class JsonObjectLoader
     /// not even for prepared statements, so this happens on every execution.
     /// The statements of one command run in one (implicit) transaction, so the setting is just effective for
     /// the query. When the command runs in an explicit transaction, it's effective until the end of the transaction.
+    /// A plain <c>SET LOCAL</c> would have the same effect, but PostgreSQL logs the warning
+    /// "SET LOCAL can only be used in transaction blocks" for each of these commands, because the implicit
+    /// transaction of the extended query protocol doesn't count as a transaction block. <c>set_config</c>
+    /// doesn't warn, and the <c>DO</c> block keeps it from adding a result set before the one of the query.
     /// </remarks>
-    private const string DisableJitStatement = "SET LOCAL jit = off;";
+    private const string DisableJitStatement = "DO $$BEGIN PERFORM set_config('jit', 'off', true); END$$;";
 
     /// <summary>
     /// The cache of the built queries. Building a query walks the whole navigation tree of the entity type
