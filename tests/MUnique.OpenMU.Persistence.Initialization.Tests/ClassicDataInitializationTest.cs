@@ -127,13 +127,13 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that no content newer than Season 1 is active, except the bosses which the classic server spawns additionally
-    /// the suppliers of the Castle Siege and the Magic Backpack, which the medal merchant sells.
+    /// the suppliers of the Castle Siege, the Magic Backpack, which the medal merchant sells, and the Duel Arena.
     /// </summary>
     [Test]
     public void NoNewerContentIsActive()
     {
         var target = ClassicContentRestriction.TargetVersion;
-        Assert.That(this._gameConfiguration.Maps.Where(m => m.IsActive && m.IntroducedIn > target), Is.Empty);
+        Assert.That(this._gameConfiguration.Maps.Where(m => m.IsActive && m.IntroducedIn > target && m.Number != 64), Is.Empty);
         var addedMonsters = ClassicBosses.Bosses.Where(b => b.Spawn is not null).Select(b => b.MonsterNumber).Concat(ClassicCastleSiege.SupplierNumbers).ToHashSet();
         Assert.That(this._gameConfiguration.Monsters.Where(m => m.IsActive && m.IntroducedIn > target && !addedMonsters.Contains(m.Number)), Is.Empty);
         Assert.That(this._gameConfiguration.Items.Where(m => m.IsActive && m.IntroducedIn > target && !(m.Group == 14 && m.Number == 162)), Is.Empty);
@@ -848,6 +848,33 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         this.AssertPkClearCost();
+    }
+
+    /// <summary>
+    /// Tests that duels can start: the Duel Arena is active and the duel exit leads to an active map.
+    /// </summary>
+    [Test]
+    public void DuelsAreEnabled()
+    {
+        this.AssertDuelsEnabled();
+    }
+
+    /// <summary>
+    /// Tests that the update enables duels on an existing classic database which has the Duel Arena deactivated
+    /// and the duel exit in the inactive Vulcanus.
+    /// </summary>
+    [Test]
+    public async Task UpdateEnablesDuelsAsync()
+    {
+        var vulcanus = this._gameConfiguration.Maps.Single(m => m.Number == 63);
+        this._gameConfiguration.Maps.Single(m => m.Number == 64).IsActive = false;
+        this._gameConfiguration.DuelConfiguration!.Exit = vulcanus.ExitGates.First();
+
+        var update = new ClassicDuelUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertDuelsEnabled();
     }
 
     /// <summary>
@@ -2122,6 +2149,20 @@ internal class ClassicDataInitializationTest
         Assert.That(configuration?.AllowRegularPlayers, Is.True);
         Assert.That(configuration?.ZenCostPerKill, Is.EqualTo(2_000_000_000));
         Assert.That(configuration?.MaximumZenCost, Is.EqualTo(2_000_000_000));
+    }
+
+    private void AssertDuelsEnabled()
+    {
+        var duelConfiguration = this._gameConfiguration.DuelConfiguration;
+        Assert.Multiple(() =>
+        {
+            Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 64).IsActive, Is.True, "Duel Arena");
+            Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 63).IsActive, Is.False, "Vulcanus");
+            Assert.That(duelConfiguration?.DuelAreas, Has.Count.EqualTo(4));
+            Assert.That(duelConfiguration?.DuelAreas.Select(a => a.FirstPlayerGate?.Map?.Number), Is.All.EqualTo((short)64));
+            Assert.That(duelConfiguration?.Exit?.Map?.Number, Is.EqualTo((short)0), "Lorencia");
+            Assert.That(duelConfiguration?.Exit?.IsSpawnGate, Is.True);
+        });
     }
 
     private void AssertJewelOfGuardianDrop()

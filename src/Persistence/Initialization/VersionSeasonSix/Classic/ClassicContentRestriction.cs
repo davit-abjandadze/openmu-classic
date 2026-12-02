@@ -10,6 +10,7 @@ using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 using MUnique.OpenMU.Persistence.Initialization.Skills;
+using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Maps;
 
 /// <summary>
 /// Restricts the content of the season 6 data to a classic server:
@@ -135,6 +136,7 @@ public class ClassicContentRestriction
         }
 
         DeactivateRemovedMaps(gameConfiguration);
+        EnableDuels(gameConfiguration);
 
         foreach (var monster in gameConfiguration.Monsters.Where(m => IsTooNew(m.IntroducedIn)
                      || (m.IntroducedIn == GameVersion.Unknown && !ClassicMonstersOfUnknownVersion.Contains(m.Number))))
@@ -281,6 +283,29 @@ public class ClassicContentRestriction
                     // other skills are not affected.
                     break;
             }
+        }
+    }
+
+    /// <summary>
+    /// Keeps duels working, although their arena is newer than <see cref="TargetVersion"/>:
+    /// the Duel Arena stays active, and the duel exit leads to the Lorencia safezone instead of the inactive Vulcanus.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <remarks>
+    /// Duelists are warped to the Duel Arena when the duel starts. It has no warp list entry, so it's only reachable by a duel.
+    /// </remarks>
+    internal static void EnableDuels(GameConfiguration gameConfiguration)
+    {
+        if (gameConfiguration.Maps.FirstOrDefault(m => m.Number == DuelArena.Number) is { } duelArena)
+        {
+            duelArena.IsActive = true;
+        }
+
+        if (gameConfiguration.DuelConfiguration is { } duelConfiguration
+            && duelConfiguration.Exit?.Map is not { IsActive: true }
+            && gameConfiguration.Maps.FirstOrDefault(m => m.Number == Lorencia.Number)?.ExitGates.FirstOrDefault(g => g.IsSpawnGate) is { } lorenciaSafezone)
+        {
+            duelConfiguration.Exit = lorenciaSafezone;
         }
     }
 
