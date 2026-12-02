@@ -329,55 +329,104 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 
 ## 4. საიტი (oldmu.evote.ge) 👤 / 🤖
 
+შედეგი 2026-12-02 (Claude). live-ზე მხოლოდ კითხვა (GET, ბრაუზერი, ტელეფონის სიგანე
+375 px); რეგისტრაცია, donations და admin — **ლოკალურად**: live-ის ასლი
+(`openmu-db-arena-local`) + Debug სერვერი + საიტი `dotnet run`-ით, ცალკე data
+საქაღალდით და ცალკე API key-ით (`Registration,CashShop`). ტესტის შემდეგ ყველაფერი
+აღდგა: სატესტო ანგარიშები და key წაშლილია, `ratarata`-ს პაროლი, VIP ვადა (7 დეკ.) და
+`ffff`-ის inventory (0) — ძველ მნიშვნელობებზეა. შენიშვნა: ნაწილი 3-ის ანგარიშები
+(`tpgm` …) ლოკალურ ბაზაში აღარ არის. live სერვერზე SSH-ით შემოწმება ავტო რეჟიმმა არ
+დამაშვა — ეს პუნქტები 👤.
+
 ### 4.1 გვერდები (en + ru)
-- [ ] index, register, ranking, guide, exchange, donate — იხსნება, ენის
-      გადამრთველი ენას ინარჩუნებს ბმულებზე
-- [ ] ტელეფონის სიგანეზე არაფერი გადადის ეკრანს გარეთ
-- [ ] Download (MEGA), Discord ბმულები მუშაობს; "No Shop" ტექსტი ადგილზეა
-- [ ] "N players online" = რეალური რაოდენობა
-- [ ] guide-ის ციფრები = თამაში: /pkclear 2B, Thompson ფასები, /offlevel 9/24 სთ,
-      ივენთების დრო, VIP 150x
+- [x] index, register, ranking, guide, exchange, donate (+ admin) — 200, en და ru;
+      ყველა შიდა ბმული ენას ინარჩუნებს, ენას მხოლოდ გადამრთველი ცვლის
+- [x] ტელეფონის სიგანეზე (375 px) არაფერი გადადის ეკრანს გარეთ — 12-დან 11 გვერდი
+      წესრიგში იყო. ⚠️ **ბაგი (გასწორდა):** `ru/guide.html`-ის ბოსების ცხრილი 456 px
+      იყო (გრძელი სიტყვები "Возрождение", "серебряных"), გვერდი გაგანიერდა და ☰ მენიუს
+      ღილაკი და "EN" ეკრანს გარეთ გავიდა. გასწორდა soft hyphen-ებით (`&shy;`):
+      ტელეფონზე სიტყვა დეფისით იყოფა, desktop-ზე არაფერი იცვლება. ლოკალურად შემოწმდა;
+      live-ზე ჯერ არ არის (საჭიროა საიტის deploy)
+- [x] Download → MEGA ბმული (`DOWNLOAD_URL`), Discord ბმული ადგილზეა (en + ru);
+      "No Shop" / "Нет Магазина" ადგილზეა. თვითონ MEGA/Discord გვერდები არ გამიხსნია
+- [ ] "N players online" = რეალური რაოდენობა: live `/api/status` 17:40 UTC-ზე →
+      2 მოთამაშე; სერვერთან შედარება ვერ მოხერხდა (SSH) — 👤 Control Center-ით
+- [x] guide-ის ციფრები (en + ru): `/pkclear` 2,000,000,000 ✅, Thompson Kundun +3 = 5 /
+      +4 = 10 ✅, ბოსები და medal-ები ✅; VIP 150x და /offlevel 24 / 9 სთ donate
+      გვერდზეა ✅. ივენთების დრო (DS 13:00/19:00/22:00, BC 13:30/19:30/22:30, Golden
+      23:00, TvT 23:30) აქ კონფიგთან არ შემიდარებია — თამაშში ნაწილი 3.7-ში შემოწმდა
 
 ### 4.2 რეგისტრაცია 🤖
-- [ ] სწორი რეგისტრაცია → ამ ანგარიშით თამაშში შესვლა
-- [ ] დაკავებული login → შეცდომა; არასწორი/განსხვავებული პაროლები → შეცდომა
-- [ ] proof of work (~1 წმ); 3 წამზე სწრაფი გაგზავნა უარყოფილია
-- [ ] ერთი IP: 4-ე ანგარიში დღეში და 10 წუთში მეორე — უარყოფილია
-- [ ] honeypot შევსებული → უარი; challenge-ის მეორედ გამოყენება → უარი
-- [ ] სერვერი გათიშულია → "not available right now", არა 500
+- [x] სწორი რეგისტრაცია → ამ ანგარიშით თამაშში შესვლა: საიტით შექმნილი `tpweb2` →
+      `LoginProbe` → "Okay", არასწორი პაროლით → "InvalidPassword". შენიშვნა: `LoginProbe`
+      პაროლის მხოლოდ 10 byte-ს აგზავნის, ამიტომ 10+ სიმბოლოს პაროლი მასთან ყოველთვის
+      ვარდება — ეს საიტის ბაგი არ არის (ჰეში სერვერის BCrypt-ით შემოწმდა: სწორია)
+- [x] დაკავებული login (`negroid`) → 409 "already taken"; login `ab` / კირილიცა,
+      მოკლე პაროლი, განსხვავებული პაროლები, პაროლი = login → 400 და სწორი ველი
+- [x] proof of work 21 bit (Python-ში 1.9 წმ); 3 წამზე ადრე → "That was too fast";
+      არასწორი nonce → "security check failed"
+- [x] ერთ IP-ზე: მეორე ანგარიში 10 წუთში → 429 "Try again in 10 min"; 4-ე დღეში → 429
+      "already created 3 accounts today"; ფორმის 11-ე გაგზავნა 10 წუთში → 429
+- [x] honeypot შევსებული → უარი (ლოგში "dropped by the honeypot"); challenge-ის
+      მეორედ გამოყენება → "already used"
+- [x] სერვერი მიუწვდომელია → რეგისტრაცია 503 "not available right now", ranking და
+      exchange 503 ტექსტით, `/api/status` → online false (500 არსად)
 
 ### 4.3 რეიტინგი და exchange 🤖
-- [ ] 5 tab, ძებნა, კლასის ფილტრი, online წერტილები
-- [ ] reset თამაშში → რეიტინგში ჩანს ≤ 2 წუთში
-- [ ] exchange.html: tier-ები, სურათები (404 არ არის), სია = `/exchange` თამაშში
+- [x] 5 tab (ლოკალურად და live-ზე), ძებნა ("nin" → nina), კლასის ფილტრი (Fairy Elf →
+      Muse Elf, Dark Knight → DK + BK), ცარიელ DS/BC-ზე "Nobody is ranked here yet",
+      უცნობი board → 404; GM `Admin` სიაში არ ჩანს. online წერტილი — მხოლოდ "Offline"
+      ვნახე (ონლაინ პერსონაჟი არ მყავდა) — 👤
+- [x] reset → რეიტინგში 1 წთ 50 წმ-ში (ცვლილება SQL-ით, cache 2 წთ)
+- [x] exchange.html (ლოკალურად და live-ზე): 33 სურათი, 404 არცერთი; სია
+      `/api/guide/exchange`-იდან მოდის (იგივე კონფიგი, რასაც `/exchange` იყენებს): 3 tier
+      (0+ / 26+ / 44+), საჭიროა 3 ნივთი
 
 ### 4.4 Donations
-- [ ] ცარიელი IBAN → "not open yet"
-- [ ] შეკვეთა: არარსებული პერსონაჟი → უარი; backpack-ზე პერსონაჟი რომელსაც
-      ადგილი არ აქვს (4 რიგი) → უარი
-- [ ] **BOG:** შეკვეთა `OM-XXXXX` → admin confirm → პერსონაჟი offline →
-      VIP დღეები/რიგები ემატება; online → ელოდება logout-ს (≤ 5 წმ) და მერე
-- [ ] **CryptoBot (testnet):** invoice → გადახდა → webhook (სწორი ხელმოწერა)
-      → ავტომატური მიწოდება; არასწორი ხელმოწერა → უარი; webhook-ის გარეშე
-      polling-ით მაინც მიდის
-- [ ] VIP დღეები ემატება არსებულ VIP-ს (არ იწყება თავიდან)
-- [ ] სტატუსები: cancel, retry (Failed/Uncertain), delivered (Uncertain), expired
-- [ ] Telegram: შეტყობინება შექმნაზე / გადახდაზე / მიწოდებაზე / შეცდომაზე
-- [ ] შეკვეთის გვერდი სხვისი ID-ით არაფერს ამხელს გარდა სტატუსისა
+- [x] გადახდის მეთოდი არ არის (ცარიელი IBAN) → "Donations are not open yet"
+- [x] შეკვეთა: არარსებული პერსონაჟი → უარი (სახელი case-sensitive-ია: `FFFF` ≠ `ffff`,
+      ტექსტიც ასე წერს); backpack პერსონაჟზე, რომელსაც 4 რიგი აქვს → "already has the
+      largest inventory"; ჩაურთველი მეთოდი → "Choose a payment method"
+- [x] **BOG:** `OM-46KTG` (VIP 7, 6.5 GEL, IBAN/holder ჩანს) → confirm → offline
+      პერსონაჟზე 1 წმ-ში delivered; მეორე confirm → 409. backpack, როცა ანგარიში online
+      იყო: `paid` + "waiting for logout", logout-იდან ~3 წმ-ში delivered,
+      `InventoryExtensions` 0 → 1
+- [ ] **CryptoBot (testnet):** საჭიროა testnet token — 👤. ლოკალურად: webhook
+      ხელმოწერის გარეშე / არასწორი ხელმოწერით → 401
+- [x] VIP დღეები ემატება არსებულ VIP-ს: 7 დეკ. → 14 დეკ. → 21 დეკ.
+- [x] სტატუსები: cancel (pending → cancelled, მერე confirm → 409); Failed → retry →
+      delivered (პერსონაჟი გადავარქვი → "Account not found." → Failed, დავაბრუნე →
+      retry); "delivered" მხოლოდ Uncertain-ზე (Failed/Delivered-ზე 409). Uncertain და
+      expired (მხოლოდ CryptoBot) ლოკალურად ვერ მივიღე — არ შემოწმდა
+- [ ] Telegram — ლოკალურად token არ არის — 👤
+- [x] შეკვეთის გვერდი სხვისი ID-ით: ID 128-bit შემთხვევითია, გამოცნობილი → 404.
+      ჩანს: პერსონაჟი, პაკეტი, თანხა, საბანკო რეკვიზიტები, სტატუსი; **არ ჩანს:** login,
+      IP, admin-ის შენიშვნა, შეცდომა
 - [ ] SEPA — გადაიდო, სანამ ანგარიში არ არის
 
 ### 4.5 საიტის ადმინი (/admin.html)
-- [ ] არასწორი პაროლი → უარი; ბევრი მცდელობა → შეზღუდვა?
-- [ ] პაკეტები (VIP / Magic Backpack), ფასები GEL/EUR/USD, IBAN — შენახვა და
-      donate გვერდზე ასახვა
-- [ ] live backpack პაკეტს სწორი სახელი აქვს (არა "VIP 30 days")
-- [ ] logout მუშაობს, cookie-ს გარეშე `/orders` და `/settings` → 401
+- [x] არასწორი პაროლი → 401; 6-ე მცდელობა 15 წუთში → 429 (5 / 15 წთ ერთ IP-ზე)
+- [x] პაკეტები, ფასები, IBAN: შენახვა → donate options-ში მაშინვე ჩანს (bog, vip7
+      6.5 GEL); IBAN ნორმალიზდება (ჰარები, დიდი ასოები); არასწორი IBAN და პაკეტი VIP +
+      backpack ერთად → 400
+- [ ] ⚠️ **live backpack პაკეტს ჰქვია "VIP 30 days"** (`/api/donate/options`: id
+      `backpack`, 1 backpack, 1.5 USD / 3 GEL). შეკვეთის გვერდზე და Telegram-ში ეს სახელი
+      ჩანს — გაასწორე `/admin.html`-ში ("Magic Backpack") — 👤
+- [x] logout → 200, მერე `/orders` და `/settings` → 401; cookie-ს გარეშე orders,
+      settings, PUT settings, confirm → 401
 
 ### 4.6 უსაფრთხოება 🤖
-- [ ] `data/` (keys, orders, settings) ბრაუზერიდან არ იხსნება
-- [ ] website API key-ით ban / account edit → 403 (მხოლოდ Registration + CashShop)
-- [ ] HTTPS მუშაობს, IP-ლიმიტები რეალურ IP-ს ითვლის (Cloudflare header-ით)
-- [ ] ახალ asset-ს deploy-მდე არ ვამოწმებთ live URL-ით (Cloudflare 404-ს ქეშავს)
+- [x] live: `/data/registrations.json`, `donation-orders.json`, `donation-settings.json`,
+      `/data/keys/`, `appsettings.json`, `OldMuSite.dll` → 404; `/api/admin/*` → 401
+- [x] website API key (`Registration,CashShop`) ლოკალურად: ban, პაროლის შეცვლა,
+      disconnect, შეტყობინების გაგზავნა → 403; cash-shop grant დაშვებულია (CashShop
+      როლი); key-ის გარეშე → 401
+- [ ] HTTPS მუშაობს ✅ (CSP, X-Frame-Options DENY). ⚠️ `http://oldmu.evote.ge` **არ
+      გადადის** https-ზე (200 http-ით) და HSTS არ არის — Cloudflare-ში "Always Use
+      HTTPS" — 👤. IP-ლიმიტები რეალურ IP-ს ითვლის: live-ის ლოგში ("created from …")
+      შემოწმება SSH-ს სჭირდება — 👤
+- [x] ახალ asset-ს deploy-მდე არ ვამოწმებთ live URL-ით (Cloudflare 404-ს ქეშავს) —
+      წესი; ამ ტესტში ახალი asset არ ყოფილა
 
 ## 5. ადმინკა (SSH tunnel → localhost:8080) 👤
 
