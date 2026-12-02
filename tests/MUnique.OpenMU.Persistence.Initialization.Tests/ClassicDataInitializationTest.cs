@@ -878,6 +878,30 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that area skills hit (enemy) players.
+    /// </summary>
+    [Test]
+    public void AreaSkillsHitPlayers()
+    {
+        Assert.That(this._gameConfiguration.AreaSkillHitsPlayer, Is.True);
+    }
+
+    /// <summary>
+    /// Tests that the update lets area skills hit players on an existing classic database.
+    /// </summary>
+    [Test]
+    public async Task UpdateLetsAreaSkillsHitPlayersAsync()
+    {
+        this._gameConfiguration.AreaSkillHitsPlayer = false;
+
+        var update = new ClassicAreaSkillPvpUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(this._gameConfiguration.AreaSkillHitsPlayer, Is.True);
+    }
+
+    /// <summary>
     /// Tests that the monsters of the normal maps drop the Jewel of Guardian, which is needed for the Life Stone.
     /// </summary>
     [Test]

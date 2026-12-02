@@ -60,6 +60,9 @@ public class ClassicDataInitialization : DataInitialization
     {
         await base.OnGameConfigurationInitializedAsync().ConfigureAwait(false);
         ClassicContentRestriction.Apply(this.GameConfiguration);
+
+        // Area skills hit enemy players too, but never party or guild members (see AreaSkillTargetSelector).
+        this.GameConfiguration.AreaSkillHitsPlayer = true;
         ClassicContentRestriction.ApplySummonEnergy(this.Context, this.GameConfiguration);
         await ClassicContentRestriction.RemoveJewelOfCreationMixAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicRates.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);

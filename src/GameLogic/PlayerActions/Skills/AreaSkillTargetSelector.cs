@@ -186,7 +186,45 @@ public static class AreaSkillTargetSelector
             .Where(a => a.IsActive())
             .Where(a => a is not Monster { SummonedBy: not null })
             .Where(a => a.CheckSkillTargetRestrictions(player, skill))
-            .Where(a => player.GameContext.Configuration.AreaSkillHitsPlayer || a is not Player);
+            .Where(a => a is not Player targetPlayer || CanAreaSkillHitPlayer(player, targetPlayer));
+    }
+
+    /// <summary>
+    /// Determines whether an area skill of the attacker may hit the target player.
+    /// Area skills hit players only when the configuration allows it, and never
+    /// friends: members of the same party or guild. During a duel, the duelists
+    /// only hit each other.
+    /// </summary>
+    /// <param name="attacker">The attacking player.</param>
+    /// <param name="target">The target player.</param>
+    /// <returns><c>true</c> if the area skill may hit the target player.</returns>
+    internal static bool CanAreaSkillHitPlayer(Player attacker, Player target)
+    {
+        if (!attacker.GameContext.Configuration.AreaSkillHitsPlayer || attacker == target)
+        {
+            return false;
+        }
+
+        var attackerDuel = attacker.DuelRoom is { State: DuelState.DuelStarted } a ? a : null;
+        var targetDuel = target.DuelRoom is { State: DuelState.DuelStarted } t ? t : null;
+        if (attackerDuel is not null || targetDuel is not null)
+        {
+            return attackerDuel == targetDuel;
+        }
+
+        if (attacker.Party is { } party && party == target.Party)
+        {
+            return false;
+        }
+
+        if (attacker.GuildStatus is { } attackerGuild
+            && target.GuildStatus is { } targetGuild
+            && attackerGuild.GuildId == targetGuild.GuildId)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     private static IEnumerable<IAttackable> GetTargetsInRange(Player player, Point targetAreaCenter, Skill skill, byte rotation)

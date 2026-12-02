@@ -188,7 +188,7 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
                     player.CurrentMap?
                         .GetAttackablesInRange(player.Position, skill.Range)
                         .Where(a => a != player)
-                        .Where(a => player.GameContext.Configuration.AreaSkillHitsPlayer || a is NonPlayerCharacter)
+                        .Where(a => a is NonPlayerCharacter || (a is Player targetPlayer && AreaSkillTargetSelector.CanAreaSkillHitPlayer(player, targetPlayer)))
                         .Where(a => !a.IsAtSafezone())
                         .Where(a => filterPlugin.IsTargetWithinBounds(player, a, player.Position, rotationToTarget))
                         .ToList();
@@ -210,7 +210,8 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
                     return targetsOfTarget.OfType<Monster>();
                 }
 
-                return targetsOfTarget;
+                // The explicitly targeted player is checked by the caller; the implicit ones must not be friends.
+                return targetsOfTarget.Where(a => a == targetedTarget || a is not Player targetPlayer || AreaSkillTargetSelector.CanAreaSkillHitPlayer(player, targetPlayer));
             }
             else
             {
