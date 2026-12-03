@@ -91,6 +91,7 @@ window.OldMuLocale = (() => {
     'The password must have 6 to 20 characters, without spaces.': 'Пароль должен содержать от 6 до 20 символов без пробелов.',
     'The password must not be the same as the login.': 'Пароль не должен совпадать с логином.',
     "The passwords don't match.": 'Пароли не совпадают.',
+    'Accept the terms to create an account.': 'Чтобы создать аккаунт, примите условия.',
     'Preparing the security check…': 'Готовим проверку безопасности…',
     'The security check could not be loaded.': 'Не удалось загрузить проверку безопасности.',
     'Your browser could not run the security check.': 'Браузер не смог выполнить проверку безопасности.',

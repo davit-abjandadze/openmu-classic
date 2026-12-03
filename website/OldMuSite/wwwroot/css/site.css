@@ -729,3 +729,13 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .admin-box p { color: var(--muted); font-size: 13.5px; margin: 8px 0 0; }
 .admin-login { width: min(380px, 100%); margin: 40px auto; }
 .form-message.ok { display: block; background: rgba(74, 222, 128, 0.1); border: 1px solid rgba(74, 222, 128, 0.4); color: #c9f5d6; }
+
+/* Terms and privacy pages */
+.legal { max-width: 880px; padding: 36px 0 20px; }
+.legal-date { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+
+/* Checkbox fields, e.g. accepting the terms on the registration form */
+.field-check label { display: flex; gap: 10px; align-items: flex-start; text-transform: none; letter-spacing: normal; font-size: 14px; font-weight: 500; color: #d2d0de; cursor: pointer; }
+.field-check input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; padding: 0; accent-color: var(--gold); }
+.field-check a { text-decoration: underline; text-underline-offset: 3px; }
+.field-check.invalid label { color: var(--bad); }

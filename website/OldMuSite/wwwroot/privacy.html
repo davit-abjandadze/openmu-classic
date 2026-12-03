@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy – Old MU</title>
+  <meta name="description" content="Which data Old MU keeps, why, for how long, and who else gets it.">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=legal">
+  <script src="/js/localization.js?v=legal" defer></script>
+  <script src="/js/site.js?v=discord" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Old MU home"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Change language">
+        <span lang="en" aria-current="true" aria-label="English">EN</span>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/privacy.html" data-language-link>RU</a>
+      </div>
+      <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/#info">Server</a>
+        <a href="/guide.html">Guide</a>
+        <a href="/#events">Events</a>
+        <a href="/ranking.html">Ranking</a>
+        <a href="/donate.html">Donate</a>
+        <a href="/#start">Download</a>
+        <span class="status-pill" data-status><span class="dot"></span><span data-status-text>Checking…</span></span>
+        <a class="btn btn-red btn-small" href="/register.html">Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>Privacy</h1>
+        <span class="ornament"></span>
+        <p class="page-lead">We keep as little about you as we can – no e-mail, no real name.</p>
+      </div>
+    </section>
+
+    <div class="wrap legal">
+      <p class="legal-date">Last change: 3 December 2026</p>
+
+      <section class="guide-section" id="data">
+        <h2>1. What we keep</h2>
+        <ul>
+          <li><b>Account:</b> your login and your password – the password only as a one-way hash (bcrypt), so nobody, also not the staff, can read it.</li>
+          <li><b>Game data:</b> characters, items, zen, guilds, friends, rankings and settings. Character names and rankings are public on this site.</li>
+          <li><b>IP addresses:</b> when you register, log in or order a donation. Server logs also record logins and game events.</li>
+          <li><b>Donations:</b> the order code, character, package, amount, payment method, payment number and status. For a bank transfer we see the name and account the money comes from, as on any transfer.</li>
+          <li><b>Discord:</b> your Discord user id, only if you link the account with <span class="cmd">/discord</span>.</li>
+        </ul>
+        <p>We don't ask for your e-mail, phone number, real name or address.</p>
+      </section>
+
+      <section class="guide-section" id="purpose">
+        <h2>2. Why</h2>
+        <ul>
+          <li>To run your account and the game.</li>
+          <li>To stop bots and abuse – e.g. the limits of accounts per IP and of registrations.</li>
+          <li>To find cheaters, investigate reports and fix errors.</li>
+          <li>To deliver donation rewards and answer questions about them.</li>
+        </ul>
+        <p>We don't sell your data, don't use it for advertising and don't show ads.</p>
+      </section>
+
+      <section class="guide-section" id="others">
+        <h2>3. Who else gets data</h2>
+        <ul>
+          <li><b>Cloudflare</b> carries the traffic of this website and sees your IP address.</li>
+          <li><b>Google Fonts</b> delivers the fonts of this site, so your browser sends it your IP address.</li>
+          <li><b>MEGA</b>, when you download the game from there.</li>
+          <li><b>Payment providers</b> – Bank of Georgia, CryptoBot (Telegram) or NOWPayments – process your payment under their own privacy policies. We give them only the order code, the amount, the package and the character name.</li>
+          <li>The staff gets a Telegram message about each donation order (code, character, package, status).</li>
+          <li>Authorities, only if the law requires it.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" id="cookies">
+        <h2>4. Cookies</h2>
+        <p>This site sets no cookies for visitors and uses no tracking or analytics. Only the staff's admin page uses a login cookie.</p>
+      </section>
+
+      <section class="guide-section" id="storage">
+        <h2>5. Where and how long</h2>
+        <ul>
+          <li>The data is kept on our own server and in backups. Backups are deleted after at most 60 days.</li>
+          <li>Account and game data are kept as long as the account exists.</li>
+          <li>Registration IP addresses are kept for the registration limits, for one day.</li>
+          <li>Donation orders are kept for questions, disputes and our own bookkeeping.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" id="rights">
+        <h2>6. Your rights</h2>
+        <p>You can ask us which data we keep about your account, to correct it or to delete the account with all its characters. Write to us on <a href="#" data-discord>Discord</a>; we'll ask you to prove that the account is yours. A deleted account can't be restored. Donation orders are kept even after a deletion.</p>
+      </section>
+
+      <section class="guide-section" id="contact">
+        <h2>7. Contact</h2>
+        <p>Questions about your data: <a href="#" data-discord>Discord</a>. See also the <a href="/terms.html">terms</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© Old MU. MU Online is a trademark of Webzen. This is a private, non-commercial server.</span>
+      <span><a href="/register.html">Register</a> · <a href="/ranking.html">Ranking</a> · <a href="/">Home</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+    </div>
+  </footer>
+</body>
+</html>

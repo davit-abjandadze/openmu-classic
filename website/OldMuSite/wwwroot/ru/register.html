@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=donate">
-  <script src="/js/localization.js?v=donate" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=legal">
+  <script src="/js/localization.js?v=legal" defer></script>
   <script src="/js/site.js?v=discord" defer></script>
-  <script src="/js/register.js" defer></script>
+  <script src="/js/register.js?v=terms" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -69,6 +69,11 @@
           </div>
 
           <!-- Left empty by people; filled by form bots. -->
+          <div class="field field-check" data-field="terms">
+            <label for="terms"><input id="terms" name="terms" type="checkbox" required><span>Я принимаю <a href="/ru/terms.html" target="_blank">условия и правила</a> и <a href="/ru/privacy.html" target="_blank">политику конфиденциальности</a>.</span></label>
+            <div class="hint" data-hint=""></div>
+          </div>
+
           <div class="hp" aria-hidden="true">
             <label for="website">Сайт</label>
             <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">

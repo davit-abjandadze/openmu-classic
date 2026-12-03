@@ -19,7 +19,11 @@
       return null;
     },
     repeat: (v) => v === form.password.value ? null : "The passwords don't match.",
+    terms: (v) => v ? null : 'Accept the terms to create an account.',
   };
+
+  // A checkbox counts by being checked, every other field by its text.
+  const valueOf = (input) => input.type === 'checkbox' ? input.checked : input.value;
 
   let challenge = null; // { token, nonce } once solved
   let solving = null;   // promise of the running solution
@@ -78,7 +82,7 @@
   function validate() {
     let first = null;
     for (const [name, rule] of Object.entries(rules)) {
-      const error = rule(form[name].value);
+      const error = rule(valueOf(form[name]));
       markField(name, error);
       if (error && !first) first = name;
     }
@@ -88,9 +92,12 @@
   // Validate a field when leaving it, and again while typing once it was marked invalid.
   for (const name of Object.keys(rules)) {
     const input = form[name];
-    input.addEventListener('blur', () => { if (input.value) markField(name, rules[name](input.value)); });
+    if (input.type !== 'checkbox') {
+      input.addEventListener('blur', () => { if (input.value) markField(name, rules[name](input.value)); });
+    }
+
     input.addEventListener('input', () => {
-      if (input.closest('.field').classList.contains('invalid')) markField(name, rules[name](input.value));
+      if (input.closest('.field').classList.contains('invalid')) markField(name, rules[name](valueOf(input)));
     });
   }
 
@@ -114,6 +121,7 @@
           login: form.login.value.trim(),
           password: form.password.value,
           passwordRepeat: form.repeat.value,
+          acceptTerms: form.terms.checked,
           website: form.website.value,
           token: solved.token,
           nonce: solved.nonce,

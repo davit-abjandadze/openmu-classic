@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конфиденциальность – Old MU</title>
+  <meta name="description" content="Какие данные хранит Old MU, зачем, как долго и кто ещё их получает.">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=legal">
+  <script src="/js/localization.js?v=legal" defer></script>
+  <script src="/js/site.js?v=discord" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/ru/" aria-label="Главная страница Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Сменить язык">
+        <span lang="ru" aria-current="true" aria-label="Русский">RU</span>
+        <a lang="en" hreflang="en" aria-label="English" href="/privacy.html" data-language-link>EN</a>
+      </div>
+      <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/ru/#info">Сервер</a>
+        <a href="/ru/guide.html">Гайд</a>
+        <a href="/ru/#events">События</a>
+        <a href="/ru/ranking.html">Рейтинг</a>
+        <a href="/ru/donate.html">Донат</a>
+        <a href="/ru/#start">Скачать</a>
+        <span class="status-pill" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></span>
+        <a class="btn btn-red btn-small" href="/ru/register.html">Регистрация</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>Конфиденциальность</h1>
+        <span class="ornament"></span>
+        <p class="page-lead">Мы храним о вас как можно меньше — без почты и без настоящего имени.</p>
+      </div>
+    </section>
+
+    <div class="wrap legal">
+      <p class="legal-date">Последнее изменение: 3 декабря 2026</p>
+
+      <section class="guide-section" id="data">
+        <h2>1. Что мы храним</h2>
+        <ul>
+          <li><b>Аккаунт:</b> логин и пароль — пароль только в виде необратимого хеша (bcrypt), поэтому никто, включая администрацию, не может его прочитать.</li>
+          <li><b>Игровые данные:</b> персонажи, предметы, зен, гильдии, друзья, рейтинги и настройки. Имена персонажей и рейтинги публично видны на этом сайте.</li>
+          <li><b>IP-адреса:</b> при регистрации, входе в игру и заказе доната. Логи сервера также записывают входы и игровые события.</li>
+          <li><b>Донаты:</b> код заказа, персонаж, пакет, сумма, способ оплаты, номер платежа и статус. При банковском переводе мы видим имя и счёт отправителя, как при любом переводе.</li>
+          <li><b>Discord:</b> ваш ID пользователя Discord, только если вы привяжете аккаунт командой <span class="cmd">/discord</span>.</li>
+        </ul>
+        <p>Мы не спрашиваем почту, телефон, настоящее имя или адрес.</p>
+      </section>
+
+      <section class="guide-section" id="purpose">
+        <h2>2. Зачем</h2>
+        <ul>
+          <li>Чтобы вести ваш аккаунт и игру.</li>
+          <li>Чтобы останавливать ботов и злоупотребления — например, ограничения аккаунтов на IP и регистраций.</li>
+          <li>Чтобы находить читеров, разбирать жалобы и исправлять ошибки.</li>
+          <li>Чтобы выдавать награды за донат и отвечать на вопросы о них.</li>
+        </ul>
+        <p>Мы не продаём ваши данные, не используем их для рекламы и не показываем рекламу.</p>
+      </section>
+
+      <section class="guide-section" id="others">
+        <h2>3. Кто ещё получает данные</h2>
+        <ul>
+          <li><b>Cloudflare</b> передаёт трафик этого сайта и видит ваш IP-адрес.</li>
+          <li><b>Google Fonts</b> отдаёт шрифты сайта, поэтому ваш браузер передаёт ему ваш IP-адрес.</li>
+          <li><b>MEGA</b>, если вы скачиваете игру оттуда.</li>
+          <li><b>Платёжные сервисы</b> — Bank of Georgia, CryptoBot (Telegram) или NOWPayments — обрабатывают платёж по своим политикам конфиденциальности. Мы передаём им только код заказа, сумму, пакет и имя персонажа.</li>
+          <li>Администрация получает сообщение в Telegram о каждом заказе доната (код, персонаж, пакет, статус).</li>
+          <li>Государственные органы — только если этого требует закон.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" id="cookies">
+        <h2>4. Cookies</h2>
+        <p>Сайт не ставит посетителям cookies и не использует трекинг или аналитику. Cookie для входа использует только страница администрации.</p>
+      </section>
+
+      <section class="guide-section" id="storage">
+        <h2>5. Где и как долго</h2>
+        <ul>
+          <li>Данные хранятся на нашем собственном сервере и в резервных копиях. Копии удаляются не позже чем через 60 дней.</li>
+          <li>Данные аккаунта и игры хранятся, пока существует аккаунт.</li>
+          <li>IP-адреса регистраций хранятся для лимитов регистрации в течение одного дня.</li>
+          <li>Заказы доната хранятся для вопросов, споров и нашего учёта.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" id="rights">
+        <h2>6. Ваши права</h2>
+        <p>Вы можете спросить, какие данные о вашем аккаунте мы храним, попросить исправить их или удалить аккаунт со всеми персонажами. Напишите нам в <a href="#" data-discord>Discord</a>; мы попросим доказать, что аккаунт ваш. Удалённый аккаунт восстановить нельзя. Заказы доната сохраняются и после удаления.</p>
+      </section>
+
+      <section class="guide-section" id="contact">
+        <h2>7. Контакты</h2>
+        <p>Вопросы о ваших данных: <a href="#" data-discord>Discord</a>. См. также <a href="/ru/terms.html">условия</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© Old MU. MU Online — товарный знак Webzen. Это частный некоммерческий сервер.</span>
+      <span><a href="/ru/register.html">Регистрация</a> · <a href="/ru/ranking.html">Рейтинг</a> · <a href="/ru/">Главная</a> · <a href="/ru/terms.html">Условия</a> · <a href="/ru/privacy.html">Конфиденциальность</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -222,6 +222,11 @@ app.MapPost("/api/register", async (RegisterRequest request, HttpContext context
         return Results.BadRequest(new { error = "The password must not be the same as the login.", field = "password" });
     }
 
+    if (!request.AcceptTerms)
+    {
+        return Results.BadRequest(new { error = "Accept the terms to create an account.", field = "terms" });
+    }
+
     if (challenges.Verify(request.Token, request.Nonce) is { } challengeError)
     {
         return Results.BadRequest(new { error = challengeError });
@@ -261,7 +266,8 @@ app.Run();
 /// <param name="Website">The honeypot field, which must stay empty.</param>
 /// <param name="Token">The proof-of-work challenge.</param>
 /// <param name="Nonce">The solution of the challenge.</param>
-internal sealed record RegisterRequest(string? Login, string? Password, string? PasswordRepeat, string? Website, string? Token, string? Nonce);
+/// <param name="AcceptTerms">A value indicating whether the terms and the privacy policy have been accepted.</param>
+internal sealed record RegisterRequest(string? Login, string? Password, string? PasswordRepeat, string? Website, string? Token, string? Nonce, bool AcceptTerms);
 
 /// <summary>The rules for login names and passwords.</summary>
 /// <remarks>
