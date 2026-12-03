@@ -68,6 +68,11 @@ builder.Services.AddRateLimiter(limiter =>
         RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
 
+    // Guessing the password of a player through the password change.
+    limiter.AddPolicy("password", context => RateLimitPartition.GetFixedWindowLimiter(
+        RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15) }));
+
     // Guessing the admin password: a few tries per address, and not many more from everybody together.
     limiter.AddPolicy("admin-login", context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
@@ -257,6 +262,59 @@ app.MapPost("/api/register", async (RegisterRequest request, HttpContext context
     }
 }).RequireRateLimiting("register");
 
+app.MapPost("/api/account/password", async (ChangePasswordRequest request, HttpContext context, GameServerApi api, ILogger<Program> logger) =>
+{
+    var login = request.Login?.Trim() ?? string.Empty;
+    var current = request.CurrentPassword ?? string.Empty;
+    var password = request.NewPassword ?? string.Empty;
+    if (!Validation.LoginName().IsMatch(login))
+    {
+        return Results.BadRequest(new { error = "The login must have 4 to 10 letters (a-z) or digits.", field = "login" });
+    }
+
+    if (current.Length == 0)
+    {
+        return Results.BadRequest(new { error = "Enter your current password.", field = "current" });
+    }
+
+    if (!Validation.Password().IsMatch(password))
+    {
+        return Results.BadRequest(new { error = "The password must have 6 to 20 characters, without spaces.", field = "password" });
+    }
+
+    if (password != request.NewPasswordRepeat)
+    {
+        return Results.BadRequest(new { error = "The passwords don't match.", field = "repeat" });
+    }
+
+    if (string.Equals(login, password, StringComparison.OrdinalIgnoreCase))
+    {
+        return Results.BadRequest(new { error = "The password must not be the same as the login.", field = "password" });
+    }
+
+    if (password == current)
+    {
+        return Results.BadRequest(new { error = "The new password must be different from the current one.", field = "password" });
+    }
+
+    var ip = RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress);
+    switch (await api.ChangePasswordAsync(login, current, password, context.RequestAborted).ConfigureAwait(false))
+    {
+        case ChangePasswordResult.Changed:
+            logger.LogInformation("Password of account {Login} changed from {Ip}.", login, ip);
+            return Results.Ok(new { login });
+        case ChangePasswordResult.WrongPassword:
+            logger.LogInformation("Password change of account {Login} from {Ip} failed: wrong login or password.", login, ip);
+            return Results.BadRequest(new { error = "The login or the current password is wrong.", field = "current" });
+        case ChangePasswordResult.Online:
+            return Results.Conflict(new { error = "The account is in the game. Log out first, then try again." });
+        case ChangePasswordResult.NotAllowed:
+            return Results.Json(new { error = "The password of this account can't be changed here." }, statusCode: StatusCodes.Status403Forbidden);
+        default:
+            return Results.Json(new { error = "The password change is not available right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).RequireRateLimiting("password");
+
 app.Run();
 
 /// <summary>The registration form.</summary>
@@ -268,6 +326,13 @@ app.Run();
 /// <param name="Nonce">The solution of the challenge.</param>
 /// <param name="AcceptTerms">A value indicating whether the terms and the privacy policy have been accepted.</param>
 internal sealed record RegisterRequest(string? Login, string? Password, string? PasswordRepeat, string? Website, string? Token, string? Nonce, bool AcceptTerms);
+
+/// <summary>The form of the password change.</summary>
+/// <param name="Login">The login name.</param>
+/// <param name="CurrentPassword">The current password.</param>
+/// <param name="NewPassword">The new password.</param>
+/// <param name="NewPasswordRepeat">The repeated new password.</param>
+internal sealed record ChangePasswordRequest(string? Login, string? CurrentPassword, string? NewPassword, string? NewPasswordRepeat);
 
 /// <summary>The rules for login names and passwords.</summary>
 /// <remarks>

@@ -22,6 +22,25 @@ public enum CreateAccountResult
     Unavailable,
 }
 
+/// <summary>The result of a password change.</summary>
+public enum ChangePasswordResult
+{
+    /// <summary>The password was changed.</summary>
+    Changed,
+
+    /// <summary>The login or the current password is wrong.</summary>
+    WrongPassword,
+
+    /// <summary>The account is logged in to the game.</summary>
+    Online,
+
+    /// <summary>The account is privileged (e.g. a game master); only an administrator can change its password.</summary>
+    NotAllowed,
+
+    /// <summary>The server couldn't be reached or refused the API key.</summary>
+    Unavailable,
+}
+
 /// <summary>The result of giving the reward of a donation.</summary>
 public enum RewardStatus
 {
@@ -65,7 +84,7 @@ public sealed record ServerStatus(bool Online, int Players, IReadOnlySet<string>
 }
 
 /// <summary>
-/// Talks to the admin panel API of the game server: <c>POST api/accounts</c>, <c>GET api/status</c> and <c>GET api/rankings</c>.
+/// Talks to the admin panel API of the game server: <c>POST api/accounts</c>, <c>GET api/status</c>, <c>GET api/rankings</c> and others.
 /// </summary>
 public sealed class GameServerApi
 {
@@ -134,6 +153,41 @@ public sealed class GameServerApi
         {
             this._logger.LogError(ex, "The game server API is not reachable.");
             return CreateAccountResult.Unavailable;
+        }
+    }
+
+    /// <summary>Changes the password of an account, whose owner gave the current one.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="currentPassword">The current password.</param>
+    /// <param name="newPassword">The new password.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result.</returns>
+    public async Task<ChangePasswordResult> ChangePasswordAsync(string loginName, string currentPassword, string newPassword, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = this.CreateRequest(HttpMethod.Post, "api/accounts/" + Uri.EscapeDataString(loginName) + "/password/change");
+            request.Content = new StringContent(JsonSerializer.Serialize(new { currentPassword, newPassword }), System.Text.Encoding.UTF8, "application/json");
+            using var response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            switch (response.StatusCode)
+            {
+                case HttpStatusCode.OK:
+                    return ChangePasswordResult.Changed;
+                case HttpStatusCode.BadRequest:
+                    return ChangePasswordResult.WrongPassword;
+                case HttpStatusCode.Conflict:
+                    return ChangePasswordResult.Online;
+                case HttpStatusCode.Forbidden when (await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false)).Contains("administrator", StringComparison.Ordinal):
+                    return ChangePasswordResult.NotAllowed;
+                default:
+                    this._logger.LogError("Password change failed with {Status}.", (int)response.StatusCode);
+                    return ChangePasswordResult.Unavailable;
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            this._logger.LogError(ex, "The game server API is not reachable.");
+            return ChangePasswordResult.Unavailable;
         }
     }
 
