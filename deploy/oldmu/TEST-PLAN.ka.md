@@ -486,7 +486,7 @@ settings-ის ასლი `~/openmu/donation-settings-before-backpack-name.js
       ბოლოშია) → სერვერი ჩაირთო. **live-ზეც ასე მოხდება**, თუ server 0-ის ჩანაწერი
       შეიცვლება (მაგ. Control Center-ში მისი EXP) და მერე restart იქნება — live deploy-მდე
       server 0-ს ნუ შეცვლი.
-      ✅ **გამოსწორდა კოდში** (deploy ჯერ არა): configuration ახლა collection-ებზე ადრე
+      ✅ **გამოსწორდა კოდში** (live-ზე 3cfe9fb21-ით, 2026-12-02): configuration ახლა collection-ებზე ადრე
       იტვირთება. ტესტი `GameServerDefinitionLoadingEfCoreTests` (Explicit, Postgres):
       ფიქსით გადის, ფიქსის გარეშე იგივე შეცდომით ვარდება. ლოკალურად server 1 პირველი
       რიგით → სერვერი ჩაირთო, server 1-ს "Is VIP ≥ 1" აქვს
@@ -497,7 +497,7 @@ settings-ის ასლი `~/openmu/donation-settings-before-backpack-name.js
       მიზეზი: ანგარიში JSON-ით იტვირთება, Postgres `timestamptz`-ს session-ის offset-ით
       აბრუნებს (`…+04:00`), System.Text.Json კი მას `Local`-ად კითხულობს. იგივე მიზეზია
       5.3-ის "VIP until <ახლანდელი დრო>"-ისაც (დასრულებული grant კიდევ 4 სთ "ვალიდურია").
-      ✅ **გამოსწორდა კოდში** (deploy ჯერ არა): `TimestampAsUtcJsonConverter` offset-იან
+      ✅ **გამოსწორდა კოდში** (live 2026-12-03 14:44 UTC): `TimestampAsUtcJsonConverter` offset-იან
       timestamp-ს UTC-ად კითხულობს (როგორც Npgsql); ტესტი `TimestampAsUtcJsonConverterTests`.
       ლოკალურ ბაზაზე ჯერ არ შემოწმებულა (Docker გამორთული იყო) — 👤/🤖
 
@@ -522,7 +522,7 @@ settings-ის ასლი `~/openmu/donation-settings-before-backpack-name.js
       სიაში რჩება და გრძელდება). `OfflineAccountService.StopOfflinePlayerAsync` სერვერს
       Id-ით ეძებს `IGameServer`-ის ფილტრის გარეშე და Id 0-ზე chat server-ს პოულობს.
       დროებით (live deploy-მდე): ამ ანგარიშით შესვლა იმავე სერვერზე აჩერებს სესიას.
-      ✅ **გამოსწორდა კოდში** (deploy ჯერ არა): მხოლოდ `IGameServer`-ებში ეძებს; ტესტი
+      ✅ **გამოსწორდა კოდში** (live 2026-12-03 14:44 UTC): მხოლოდ `IGameServer`-ებში ეძებს; ტესტი
       `OfflineAccountServiceTests`; ლოკალურად Stop-მა სესია სიიდან მოხსნა
 
 ### 5.4 დანარჩენი გვერდები (ნახვა; ცვლილება მხოლოდ ლოკალურად)
@@ -545,10 +545,20 @@ settings-ის ასლი `~/openmu/donation-settings-before-backpack-name.js
 
 ## 6. ყოველი deploy-ის შემდეგ (live smoke, ~10 წთ) 🤖 + 👤
 
-- [ ] deploy-მდე: `pg_dump`, rollback image tag, ონლაინ მოთამაშეები შემოწმებული
-- [ ] `/api/status` პასუხობს, ორივე game server online
-- [ ] სერვერის ლოგი: მხოლოდ ცნობილი გაფრთხილებები, mandatory update-ები გაეშვა
-- [ ] შესვლა ორივე სერვერზე, ერთი monster-ის მოკვლა, გასვლა
-- [ ] საიტი: index, ranking, donate options, register challenge იტვირთება
-- [ ] ადმინკა იხსნება, Control Center ჩანს
-- [ ] შემდეგი backup ფაილი გაჩნდა
+პირველი გავლა: deploy `vip-utc-7d8c91e7a` (2026-12-03 14:44 UTC, Claude) — VIP-ის
+დროის ზონის ფიქსი (`Persistence.EntityFramework.dll`) და off-level Stop-ის ფიქსი
+(`Web.Shared.dll`, live-ზე 30 ნოემბრის ვერსია იყო). image `oldmu-server:vip-utc-7d8c91e7a`
+= latest, rollback `oldmu-server:before-vip-utc-7d8c91e7a`.
+
+- [x] deploy-მდე: `pg_dump` → `~/openmu/before-vip-utc-7d8c91e7a.dump` (1.56 MB),
+      rollback tag, ონლაინ 2 მოთამაშე (restart-მა ~1 წთ-ით გააგდო)
+- [x] `/api/status` → online; ლოგში Game Server 0 და 1 initialized, connect server-ში
+      ორივე დარეგისტრირდა; restart-იდან რამდენიმე წუთში 1 მოთამაშე ისევ შემოვიდა
+      (ანგარიში ახალი კოდით ჩაიტვირთა)
+- [x] სერვერის ლოგი: 0 Error/Exception. ერთადერთი ხაზი `libgssapi_krb5.so.2` (.NET-ის
+      native ბიბლიოთეკა, კოდის ცვლილებასთან კავშირი არ აქვს); ახალი mandatory update არ იყო
+- [ ] შესვლა ორივე სერვერზე, ერთი monster-ის მოკვლა, გასვლა — 👤
+- [x] საიტი: index, ranking, donate, guide, ru → 200; donate options (cryptoBot,
+      nowPayments, bog) და register challenge → 200
+- [x] ადმინკა იხსნება (`127.0.0.1:8080/login` → 200); Control Center შესვლით — 👤
+- [ ] შემდეგი backup ფაილი გაჩნდა — ბოლო `openmu-20261203-091525.dump`, შემდეგი 15:15 UTC-ზე
