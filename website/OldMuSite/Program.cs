@@ -16,6 +16,7 @@ builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.Convert
 builder.Services.AddHttpClient<CryptoBotClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHttpClient<NowPaymentsClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<DonationStore>();
+builder.Services.AddSingleton<NewsStore>();
 builder.Services.AddSingleton<DonationWorker>();
 builder.Services.AddHttpClient(nameof(TelegramNotifier), client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddSingleton<TelegramNotifier>();
@@ -129,6 +130,7 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapDonationEndpoints();
+app.MapNewsEndpoints();
 
 app.MapGet("/api/status", async (GameServerApi api, IOptionsMonitor<SiteOptions> options, CancellationToken cancellationToken) =>
 {

@@ -739,3 +739,18 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .field-check input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; padding: 0; accent-color: var(--gold); }
 .field-check a { text-decoration: underline; text-underline-offset: 3px; }
 .field-check.invalid label { color: var(--bad); }
+
+/* ---------- countdown and news ---------- */
+.countdown { display: grid; gap: 6px; justify-items: center; width: 100%; padding: 14px 12px; background: rgba(8, 12, 23, 0.72); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.countdown-title { font: 700 20px/1.1 var(--serif); color: var(--gold-2); letter-spacing: 0.06em; text-transform: uppercase; }
+.countdown-date { font-size: 13px; color: var(--muted); }
+.countdown-boxes { display: flex; gap: 10px; }
+.countdown-boxes span { display: grid; justify-items: center; min-width: 62px; padding: 6px 4px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 6px; }
+.countdown-boxes b { font: 700 26px/1.1 var(--serif); color: #fff; font-variant-numeric: tabular-nums; }
+.news-list { display: grid; gap: 18px; max-width: 820px; margin: 0 auto; }
+.news-post { padding: 20px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.news-post time { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.news-post h3 { font-size: 19px; color: var(--gold-2); margin: 6px 0 8px; }
+.news-post p { margin: 0; color: #d2d0de; white-space: pre-line; }
+.news-edit { display: grid; gap: 6px; margin-bottom: 14px; }
+.news-edit textarea { resize: vertical; font: inherit; }

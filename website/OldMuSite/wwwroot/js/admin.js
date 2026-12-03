@@ -260,6 +260,66 @@
     packagesBody.append(packageRow({ ...newPackages[button.dataset.addPackage], priceGel: 0, priceUsd: 0, active: true }));
   }));
 
+  // ---------- news ----------
+
+  const newsForm = document.querySelector('[data-news]');
+  const postsBox = document.querySelector('[data-posts]');
+  const openingInput = document.querySelector('[data-opening]');
+
+  // The admin types Tbilisi time (UTC+4, no daylight saving time), whatever the time zone of the browser is.
+  const tbilisiOffsetMs = 4 * 60 * 60 * 1000;
+  const toTbilisiInput = (utc) => utc ? new Date(new Date(utc).getTime() + tbilisiOffsetMs).toISOString().slice(0, 16) : '';
+  const fromTbilisiInput = (value) => value ? new Date(Date.parse(value + ':00Z') - tbilisiOffsetMs).toISOString() : null;
+
+  function postBox(post) {
+    const box = element('div', 'admin-box news-edit');
+    const field = (label, name, value, multiline) => {
+      const input = element(multiline ? 'textarea' : 'input', 'admin-input');
+      input.name = name;
+      input.value = value ?? '';
+      if (multiline) input.rows = 4;
+      if (name === 'date') input.type = 'date';
+      box.append(element('label', '', label), input);
+    };
+    field('თარიღი', 'date', (post.dateUtc || new Date().toISOString()).slice(0, 10));
+    field('სათაური (EN)', 'titleEn', post.titleEn);
+    field('ტექსტი (EN)', 'textEn', post.textEn, true);
+    field('სათაური (RU)', 'titleRu', post.titleRu);
+    field('ტექსტი (RU)', 'textRu', post.textRu, true);
+    const remove = element('button', 'mini-btn bad', 'პოსტის წაშლა');
+    remove.type = 'button';
+    remove.addEventListener('click', () => { if (confirm('წავშალო ეს პოსტი?')) box.remove(); });
+    box.append(remove);
+    return box;
+  }
+
+  async function loadNews() {
+    try {
+      const news = await api('/api/admin/news');
+      openingInput.value = toTbilisiInput(news.openingUtc);
+      postsBox.replaceChildren(...news.posts.map(postBox));
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  newsForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const posts = [...postsBox.querySelectorAll('.news-edit')].map((box) => {
+      const get = (name) => box.querySelector(`[name="${name}"]`).value;
+      return { dateUtc: `${get('date')}T00:00:00Z`, titleEn: get('titleEn'), textEn: get('textEn'), titleRu: get('titleRu'), textRu: get('textRu') };
+    });
+    try {
+      await api('/api/admin/news', { method: 'PUT', body: JSON.stringify({ openingUtc: fromTbilisiInput(openingInput.value), posts }) });
+      showMessage('სიახლეები შენახულია.', true);
+      loadNews();
+    } catch (error) {
+      showMessage(error.message);
+    }
+  });
+
+  document.querySelector('[data-add-post]').addEventListener('click', () => postsBox.prepend(postBox({})));
+
   // ---------- tabs, login ----------
 
   document.querySelectorAll('[data-tab]').forEach((tab) => tab.addEventListener('click', () => {
@@ -267,6 +327,7 @@
     document.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== tab.dataset.tab; });
     showMessage('');
     if (tab.dataset.tab === 'settings') loadSettings();
+    else if (tab.dataset.tab === 'news') loadNews();
     else loadOrders();
   }));
 

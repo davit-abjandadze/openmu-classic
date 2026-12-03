@@ -9,11 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=donate">
+  <link rel="stylesheet" href="/css/site.css?v=news">
   <script src="/js/localization.js?v=donate" defer></script>
   <script src="/js/site.js?v=discord" defer></script>
   <script src="/js/classes.js" defer></script>
   <script src="/js/home-ranking.js" defer></script>
+  <script src="/js/news.js?v=1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -48,6 +49,16 @@
           <a class="btn btn-red" href="/ru/register.html">Создать аккаунт</a>
           <a class="btn" href="#start" data-download>Скачать</a>
         </div>
+        <div class="countdown" data-countdown hidden>
+          <b class="countdown-title" data-countdown-title>Открытие сервера</b>
+          <span class="countdown-date" data-countdown-date></span>
+          <div class="countdown-boxes">
+            <span><b data-countdown-days>00</b>дн</span>
+            <span><b data-countdown-hours>00</b>ч</span>
+            <span><b data-countdown-minutes>00</b>мин</span>
+            <span><b data-countdown-seconds>00</b>сек</span>
+          </div>
+        </div>
         <div class="hero-badges">
           <a class="online-badge" href="/ru/ranking.html" data-online-badge hidden>
             <span class="dot"></span><b data-online-count>0</b> <span data-online-label>игроков онлайн</span>
@@ -68,6 +79,16 @@
           <div class="fact"><b>55</b><span>Макс. ресетов</span></div>
           <div class="fact"><b>S1</b><span>Контент</span></div>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="news" data-news-section hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Новости</h2>
+          <span class="ornament"></span>
+        </div>
+        <div class="news-list" data-news-list></div>
       </div>
     </section>
 
