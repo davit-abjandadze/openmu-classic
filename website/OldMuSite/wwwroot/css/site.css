@@ -301,6 +301,9 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 /* footer */
 .site-footer { padding: 36px 0 44px; color: var(--muted); font-size: 14px; }
 .site-footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.site-footer .toplists { justify-content: center; margin-top: 18px; }
+.toplists img { display: block; height: auto; border-radius: 6px; transition: transform 0.3s; }
+.toplists a:hover img { transform: scale(1.03); }
 
 /* ---------- register page ---------- */
 .register-page { min-height: 100vh; display: grid; grid-template-columns: 1fr minmax(380px, 520px); }
@@ -747,6 +750,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 /* ---------- countdown and news ---------- */
 .countdown { display: grid; gap: 6px; justify-items: center; width: 100%; padding: 14px 12px; background: rgba(8, 12, 23, 0.72); border: 1px solid var(--line-strong); border-radius: var(--radius); }
 .countdown-title { font: 700 20px/1.1 var(--serif); color: var(--gold-2); letter-spacing: 0.06em; text-transform: uppercase; }
+.countdown-obt { font: 700 46px/1 var(--serif); color: var(--gold-2); letter-spacing: 0.18em; text-shadow: 0 0 18px rgba(240, 200, 110, 0.45); }
 .countdown-date { font-size: 13px; color: var(--muted); }
 .countdown-boxes { display: flex; gap: 10px; }
 .countdown-boxes span { display: grid; justify-items: center; min-width: 62px; padding: 6px 4px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 6px; }
