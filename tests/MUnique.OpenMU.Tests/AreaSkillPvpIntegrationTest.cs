@@ -1,0 +1,301 @@
+// <copyright file="AreaSkillPvpIntegrationTest.cs" company="MUnique">
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace MUnique.OpenMU.Tests;
+
+using Microsoft.Extensions.Logging.Abstractions;
+using MUnique.OpenMU.AttributeSystem;
+using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
+using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.Pathfinding;
+using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
+using MUnique.OpenMU.Persistence.InMemory;
+using MUnique.OpenMU.PlugIns;
+
+/// <summary>
+/// Casts the real area skills of the classic data at players in Lorencia, through
+/// <see cref="AreaSkillAttackAction"/> down to the damage, and checks who gets hurt.
+/// The unit tests of the target rule itself are in <see cref="AreaSkillPlayerTargetTest"/>.
+/// </summary>
+[TestFixture]
+public class AreaSkillPvpIntegrationTest
+{
+    private const short HellfireNumber = 10;
+    private const short EvilSpiritNumber = 9;
+    private const byte DarkWizardNumber = 0;
+
+    /// <summary>
+    /// The number of casts after which a hit is expected: a hit on a player may miss.
+    /// </summary>
+    private const int Casts = 30;
+
+    private static readonly Point AttackerPosition = new(50, 127);
+    private static readonly Point TargetPosition = new(51, 127);
+
+    private GameConfiguration _configuration = null!;
+    private IGameContext _gameContext = null!;
+    private GameMap _lorencia = null!;
+    private bool _classicAreaSkillHitsPlayer;
+
+    /// <summary>
+    /// Creates the classic data and a game context with its plugin configuration, once for all tests.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [OneTimeSetUp]
+    public async Task CreateGameAsync()
+    {
+        var contextProvider = new InMemoryPersistenceContextProvider();
+        await new ClassicDataInitialization(contextProvider, NullLoggerFactory.Instance).CreateInitialDataAsync(1, false).ConfigureAwait(false);
+        using var context = contextProvider.CreateNewContext();
+        this._configuration = (await context.GetAsync<GameConfiguration>().ConfigureAwait(false)).Single();
+        this._classicAreaSkillHitsPlayer = this._configuration.AreaSkillHitsPlayer;
+
+        var mapInitializer = new MapInitializer(this._configuration, new NullLogger<MapInitializer>(), NullDropGenerator.Instance, null);
+        var plugInManager = new PlugInManager(this._configuration.PlugInConfigurations, NullLoggerFactory.Instance, null, null);
+        var gameContext = new GameContext(this._configuration, contextProvider, mapInitializer, NullLoggerFactory.Instance, plugInManager, NullDropGenerator.Instance, new ConfigurationChangeMediator());
+        mapInitializer.PlugInManager = gameContext.PlugInManager;
+        mapInitializer.PathFinderPool = gameContext.PathFinderPool;
+        this._gameContext = gameContext;
+        this._lorencia = (await gameContext.GetMapAsync(0).ConfigureAwait(false))!;
+    }
+
+    /// <summary>
+    /// Restores the configuration value which some tests change.
+    /// </summary>
+    [SetUp]
+    public void SetUp()
+    {
+        this._configuration.AreaSkillHitsPlayer = true;
+    }
+
+    /// <summary>
+    /// Tests that the classic data lets area skills hit players at all.
+    /// </summary>
+    [Test]
+    public void ClassicDataLetsAreaSkillsHitPlayers()
+    {
+        Assert.That(this._classicAreaSkillHitsPlayer, Is.True);
+    }
+
+    /// <summary>
+    /// Tests that Hellfire hurts a stranger next to the wizard.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task HellfireHitsStrangerAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+
+        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target).ConfigureAwait(false), Is.True);
+    }
+
+    /// <summary>
+    /// Tests that Evil Spirit, whose hits are delivered with a delay, hurts a stranger.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task EvilSpiritHitsStrangerAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+
+        Assert.That(await this.CastUntilHurtAsync(attacker, EvilSpiritNumber, target, TimeSpan.FromMilliseconds(1500)).ConfigureAwait(false), Is.True);
+    }
+
+    /// <summary>
+    /// Tests that nobody gets hurt when the configuration doesn't allow area skills to hit players.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task NoPlayerIsHurtWhenConfigurationIsOffAsync()
+    {
+        this._configuration.AreaSkillHitsPlayer = false;
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+
+        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target).ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that Hellfire doesn't hurt a party member.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task HellfireSparesPartyMemberAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+        var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
+        attacker.Party = party;
+        target.Party = party;
+
+        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target).ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that Hellfire doesn't hurt a member of the own guild.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task HellfireSparesGuildMemberAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+        attacker.GuildStatus = new GuildMemberStatus(1, GuildPosition.GuildMaster);
+        target.GuildStatus = new GuildMemberStatus(1, GuildPosition.NormalMember);
+
+        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target).ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that Hellfire doesn't hurt a player who stands in the safezone.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task HellfireSparesPlayerInSafezoneAsync()
+    {
+        var (outside, inside) = this.FindSafezoneBorder();
+        var attacker = await this.CreateWizardAsync(outside).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(inside).ConfigureAwait(false);
+
+        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target).ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that during a duel Hellfire hurts the opponent, even of the same guild,
+    /// but not a bystander, and that the bystander's Hellfire doesn't hurt the duelist.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task DuelistsHurtOnlyEachOtherAsync()
+    {
+        var duelist = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var opponent = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+        var bystander = await this.CreateWizardAsync(new Point(AttackerPosition.X, (byte)(AttackerPosition.Y + 1))).ConfigureAwait(false);
+        duelist.GuildStatus = new GuildMemberStatus(1, GuildPosition.GuildMaster);
+        opponent.GuildStatus = new GuildMemberStatus(1, GuildPosition.NormalMember);
+        var duel = new DuelRoom(new DuelArea(), duelist, opponent) { State = DuelState.DuelStarted };
+        duelist.DuelRoom = duel;
+        opponent.DuelRoom = duel;
+
+        var opponentHurt = await this.CastUntilHurtAsync(duelist, HellfireNumber, opponent).ConfigureAwait(false);
+        var bystanderHurtByDuelist = await this.CastUntilHurtAsync(duelist, HellfireNumber, bystander).ConfigureAwait(false);
+        var duelistHurtByBystander = await this.CastUntilHurtAsync(bystander, HellfireNumber, duelist).ConfigureAwait(false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opponentHurt, Is.True, "opponent");
+            Assert.That(bystanderHurtByDuelist, Is.False, "duelist hurts bystander");
+            Assert.That(duelistHurtByBystander, Is.False, "bystander hurts duelist");
+        });
+    }
+
+    /// <summary>
+    /// Casts the skill up to <see cref="Casts"/> times and tells whether the target got hurt.
+    /// The health is restored before each cast, so the target never dies.
+    /// </summary>
+    private async ValueTask<bool> CastUntilHurtAsync(Player attacker, short skillNumber, Player target, TimeSpan? hitDelay = null)
+    {
+        var action = new AreaSkillAttackAction();
+        for (var i = 0; i < Casts; i++)
+        {
+            RestoreHealthAndMana(attacker);
+            RestoreHealthAndMana(target);
+            await action.AttackAsync(attacker, 0, (ushort)skillNumber, attacker.Position, 0).ConfigureAwait(false);
+            if (hitDelay is { } delay)
+            {
+                await Task.Delay(delay).ConfigureAwait(false);
+            }
+
+            if (IsHurt(target))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsHurt(Player player)
+    {
+        var attributes = player.Attributes!;
+        return attributes[Stats.CurrentHealth] < attributes[Stats.MaximumHealth]
+               || attributes[Stats.CurrentShield] < attributes[Stats.MaximumShield];
+    }
+
+    private static void RestoreHealthAndMana(Player player)
+    {
+        var attributes = player.Attributes!;
+        attributes[Stats.CurrentHealth] = attributes[Stats.MaximumHealth];
+        attributes[Stats.CurrentShield] = attributes[Stats.MaximumShield];
+        attributes[Stats.CurrentMana] = attributes[Stats.MaximumMana];
+        attributes[Stats.CurrentAbility] = attributes[Stats.MaximumAbility];
+    }
+
+    private (Point Outside, Point Inside) FindSafezoneBorder()
+    {
+        var terrain = this._lorencia.Terrain;
+        for (byte x = 1; x < byte.MaxValue; x++)
+        {
+            for (byte y = 0; y < byte.MaxValue; y++)
+            {
+                if (terrain.SafezoneMap[x, y] && terrain.WalkMap[x, y]
+                    && !terrain.SafezoneMap[x - 1, y] && terrain.WalkMap[x - 1, y])
+                {
+                    return (new Point((byte)(x - 1), y), new Point(x, y));
+                }
+            }
+        }
+
+        throw new InvalidOperationException("Lorencia has no walkable safezone border.");
+    }
+
+    private async ValueTask<Player> CreateWizardAsync(Point position)
+    {
+        var characterClass = this._configuration.CharacterClasses.Single(c => c.Number == DarkWizardNumber);
+        var character = PlayerTestHelper.CreateCharacter(this._gameContext);
+        character.CharacterClass = characterClass;
+        character.Attributes.Clear();
+        foreach (var attributeDefinition in characterClass.StatAttributes)
+        {
+            character.Attributes.Add(new StatAttribute(attributeDefinition.Attribute!, attributeDefinition.BaseValue));
+        }
+
+        character.CurrentMap = this._lorencia.Definition;
+        character.PositionX = position.X;
+        character.PositionY = position.Y;
+
+        var player = await PlayerTestHelper.CreatePlayerAsync(this._gameContext, character).ConfigureAwait(false);
+        await player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+        var attributes = player.Attributes!;
+        attributes[Stats.Level] = 300;
+        attributes[Stats.BaseEnergy] = 1000;
+        attributes[Stats.BaseVitality] = 1000;
+        attributes[Stats.BaseAgility] = 300;
+        foreach (var number in new[] { HellfireNumber, EvilSpiritNumber })
+        {
+            await player.SkillList!.AddLearnedSkillAsync(this._configuration.Skills.Single(s => s.Number == number)).ConfigureAwait(false);
+        }
+
+        player.Position = position;
+        if (player.CurrentMap != this._lorencia)
+        {
+            player.SetCurrentMapSilently(this._lorencia);
+        }
+
+        if (!this._lorencia.GetAttackablesInRange(position, 0).Contains(player))
+        {
+            await this._lorencia.AddAsync(player).ConfigureAwait(false);
+        }
+
+        player.IsAlive = true;
+        Assert.That(player.IsAtSafezone(), Is.EqualTo(this._lorencia.Terrain.SafezoneMap[position.X, position.Y]), "precondition: safezone state of the position");
+        return player;
+    }
+}
