@@ -21,7 +21,8 @@ using MUnique.OpenMU.Web.AdminPanel.Operations;
 /// allows nothing else that changes data, so the API key of a website should get only that role. The caller
 /// is meant to be a server side application, which keeps the API key to itself and protects its form against
 /// abuse (a captcha, a rate limit per visitor): this server only sees that application, not the visitors behind it.
-/// Changing the state or the password of an account still needs the operator role.
+/// With that role, the website can also let a player change the password, if the player knows the current one.
+/// Changing the state of an account, or resetting its password without the current one, still needs the operator role.
 /// </remarks>
 [ApiController]
 [Route("api/accounts")]
@@ -78,6 +79,19 @@ public class AccountController : ControllerBase
     [Authorize(AuthenticationSchemes = ApiKeyAuthenticationDefaults.AuthenticationScheme, Policy = AdminPolicies.AuthenticatedOperator)]
     public ValueTask<JsonObject> SetStateAsync(string loginName, [FromBody] AccountStateChange change, CancellationToken cancellationToken)
         => this._operations.SetStateAsync(loginName, change.State ?? throw new AdminOperationException("An account state is required.", AdminOperationErrorKind.InvalidInput), change.Reason, cancellationToken);
+
+    /// <summary>Changes the password of an offline account for its owner, who has to give the current password.</summary>
+    /// <param name="loginName">The exact account login name.</param>
+    /// <param name="change">The current and the new password.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// <c>200</c> when it was changed, <c>400</c> when the login or the current password is wrong or the new
+    /// password is invalid, <c>403</c> for a privileged account, and <c>409</c> when the account is online.
+    /// </returns>
+    [HttpPost("{loginName}/password/change")]
+    [Authorize(AuthenticationSchemes = ApiKeyAuthenticationDefaults.ApiSchemes, Policy = AdminPolicies.AuthenticatedRegistration)]
+    public ValueTask<JsonObject> ChangePasswordAsync(string loginName, [FromBody] OwnPasswordChange change, CancellationToken cancellationToken)
+        => this._operations.ChangePasswordAsync(loginName, change.CurrentPassword, change.NewPassword, cancellationToken);
 
     /// <summary>Resets an offline account's password without returning the secret.</summary>
     /// <param name="loginName">The exact account login name.</param>

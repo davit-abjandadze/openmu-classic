@@ -153,6 +153,51 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
             },
             cancellationToken);
 
+    /// <summary>Changes the password of an offline account for its owner, who has to know the current password.</summary>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="currentPassword">The current password; never recorded in the audit trail.</param>
+    /// <param name="newPassword">The new password; never recorded in the audit trail.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A success status with no credentials.</returns>
+    /// <remarks>
+    /// It needs only the <see cref="AdminRoles.Registration"/> role, so that the website where players
+    /// registered can offer it, too. An unknown login and a wrong password give the same error, so it
+    /// can't be used to find out which logins exist. The password of a game master or another privileged
+    /// account can't be changed this way, only with <see cref="ResetPasswordAsync"/>.
+    /// </remarks>
+    [AdminOperation("Registration", ReadOnly = false)]
+    [NotExposedToAgents("Players change their own password on the website. Agents reset a password with accounts_reset_password.")]
+    public ValueTask<JsonObject> ChangePasswordAsync(string loginName, string currentPassword, string newPassword, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.Registration,
+            "accounts_change_password",
+            new { loginName },
+            async _ =>
+            {
+                if (newPassword.Length is < 3 or > 20 || newPassword.Any(c => c is < ' ' or > '~'))
+                {
+                    throw new AdminOperationException($"The {nameof(newPassword)} must contain 3-20 printable ASCII characters.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                using var context = persistence.CreateNewPlayerContext(await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false));
+                var account = await context.GetAccountByLoginNameAsync(loginName, cancellationToken).ConfigureAwait(false);
+                if (account is null || string.IsNullOrEmpty(currentPassword) || !BCrypt.Net.BCrypt.Verify(currentPassword, account.PasswordHash))
+                {
+                    throw new AdminOperationException("The login or the current password is wrong.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                if (IsPrivileged(account.State))
+                {
+                    throw new AdminOperationException("The password of this account can only be changed by an administrator.", AdminOperationErrorKind.Forbidden);
+                }
+
+                await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
+                account.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+                await SaveAsync(context, cancellationToken).ConfigureAwait(false);
+                return AdminReadResult.From(new { loginName = account.LoginName, status = "password_changed" });
+            },
+            cancellationToken);
+
     /// <summary>Gives an offline account the VIP status for some days, or extends its current VIP status by them.</summary>
     /// <param name="loginName">The exact login name.</param>
     /// <param name="days">The number of days, 1 to <see cref="MaximumVipDays"/>.</param>

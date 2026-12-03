@@ -13,6 +13,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
+using MUnique.OpenMU.Persistence.AdminAuth;
 using MUnique.OpenMU.Persistence.InMemory;
 using MUnique.OpenMU.Web.AdminPanel.API;
 using MUnique.OpenMU.Web.AdminPanel.Operations;
@@ -28,6 +29,8 @@ public class AccountControllerTests
 
     private AccountController _controller = null!;
 
+    private Dictionary<string, byte> _onlineAccounts = null!;
+
     /// <summary>
     /// Sets up an empty in-memory database and the controller.
     /// </summary>
@@ -39,7 +42,13 @@ public class AccountControllerTests
         gameConfigurationSource
             .Setup(s => s.GetOwnerAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GameConfiguration());
-        this._controller = new AccountController(new AccountWriteOperations(this._persistenceContextProvider, gameConfigurationSource.Object, Mock.Of<ILoginServer>(), AdminOperationTestServices.CreateExecutor("api")))
+        this._onlineAccounts = new Dictionary<string, byte>();
+        var loginServer = new Mock<ILoginServer>();
+        loginServer.Setup(l => l.GetSnapshotAsync()).Returns(() => ValueTask.FromResult(this._onlineAccounts));
+
+        // Like the API key of the website, the caller has only the registration role.
+        var executor = AdminOperationTestServices.CreateExecutor("api", actor: () => new AdminActor("website-id", "website", "api", [AdminRoles.Registration]));
+        this._controller = new AccountController(new AccountWriteOperations(this._persistenceContextProvider, gameConfigurationSource.Object, loginServer.Object, executor))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
@@ -121,6 +130,75 @@ public class AccountControllerTests
     public void InvalidRegistrationIsRejected(string loginName, string password, string? eMail, string invalidMember)
     {
         Assert.That(GetInvalidMembers(CreateRegistration(loginName, password, eMail)), Is.EqualTo(new[] { invalidMember }));
+    }
+
+    /// <summary>
+    /// The owner of an account changes its password by giving the current one.
+    /// </summary>
+    [Test]
+    public async Task ChangePasswordWithCurrentPasswordAsync()
+    {
+        await this._controller.RegisterAsync(CreateRegistration("newbie", "secret1", null), CancellationToken.None).ConfigureAwait(false);
+
+        var result = await this._controller.ChangePasswordAsync("newbie", new OwnPasswordChange { CurrentPassword = "secret1", NewPassword = "better2" }, CancellationToken.None).ConfigureAwait(false);
+
+        Assert.That((string?)result["status"], Is.EqualTo("password_changed"));
+        var account = await this.GetAccountAsync("newbie").ConfigureAwait(false);
+        Assert.That(BCrypt.Net.BCrypt.Verify("better2", account!.PasswordHash), Is.True);
+    }
+
+    /// <summary>
+    /// A wrong current password and an unknown login give the same error, and nothing changes.
+    /// </summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="currentPassword">The given current password.</param>
+    [TestCase("newbie", "wrong12")]
+    [TestCase("newbie", "")]
+    [TestCase("nobody", "secret1")]
+    public async Task ChangePasswordRejectsWrongCredentialsAsync(string loginName, string currentPassword)
+    {
+        await this._controller.RegisterAsync(CreateRegistration("newbie", "secret1", null), CancellationToken.None).ConfigureAwait(false);
+
+        var error = Assert.ThrowsAsync<AdminOperationException>(async () => await this._controller.ChangePasswordAsync(loginName, new OwnPasswordChange { CurrentPassword = currentPassword, NewPassword = "better2" }, CancellationToken.None).ConfigureAwait(false));
+
+        Assert.That(error!.Kind, Is.EqualTo(AdminOperationErrorKind.InvalidInput));
+        Assert.That(error.Message, Is.EqualTo("The login or the current password is wrong."));
+        Assert.That(BCrypt.Net.BCrypt.Verify("secret1", (await this.GetAccountAsync("newbie").ConfigureAwait(false))!.PasswordHash), Is.True);
+    }
+
+    /// <summary>
+    /// The password of a game master can't be changed this way, even with the right current password.
+    /// </summary>
+    [Test]
+    public async Task ChangePasswordRejectsGameMasterAsync()
+    {
+        await this._controller.RegisterAsync(CreateRegistration("gamemaster", "secret1", null), CancellationToken.None).ConfigureAwait(false);
+        using (var context = this._persistenceContextProvider.CreateNewPlayerContext(new GameConfiguration()))
+        {
+            var account = await context.GetAccountByLoginNameAsync("gamemaster").ConfigureAwait(false);
+            account!.State = AccountState.GameMaster;
+            await context.SaveChangesAsync().ConfigureAwait(false);
+        }
+
+        var error = Assert.ThrowsAsync<AdminOperationException>(async () => await this._controller.ChangePasswordAsync("gamemaster", new OwnPasswordChange { CurrentPassword = "secret1", NewPassword = "better2" }, CancellationToken.None).ConfigureAwait(false));
+
+        Assert.That(error!.Kind, Is.EqualTo(AdminOperationErrorKind.Forbidden));
+        Assert.That(BCrypt.Net.BCrypt.Verify("secret1", (await this.GetAccountAsync("gamemaster").ConfigureAwait(false))!.PasswordHash), Is.True);
+    }
+
+    /// <summary>
+    /// The password of an account which is logged in can't be changed, because the game server would save the old one again.
+    /// </summary>
+    [Test]
+    public async Task ChangePasswordRejectsOnlineAccountAsync()
+    {
+        await this._controller.RegisterAsync(CreateRegistration("newbie", "secret1", null), CancellationToken.None).ConfigureAwait(false);
+        this._onlineAccounts["newbie"] = 0;
+
+        var error = Assert.ThrowsAsync<AdminOperationException>(async () => await this._controller.ChangePasswordAsync("newbie", new OwnPasswordChange { CurrentPassword = "secret1", NewPassword = "better2" }, CancellationToken.None).ConfigureAwait(false));
+
+        Assert.That(error!.Kind, Is.EqualTo(AdminOperationErrorKind.Conflict));
+        Assert.That(BCrypt.Net.BCrypt.Verify("secret1", (await this.GetAccountAsync("newbie").ConfigureAwait(false))!.PasswordHash), Is.True);
     }
 
     private static AccountRegistration CreateRegistration(string loginName, string password, string? eMail)
