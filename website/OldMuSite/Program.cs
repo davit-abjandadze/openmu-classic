@@ -120,7 +120,7 @@ app.Use(async (context, next) =>
     headers["X-Content-Type-Options"] = "nosniff";
     headers["X-Frame-Options"] = "DENY";
     headers["Referrer-Policy"] = "same-origin";
-    headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: https://servera-mu.online https://mmotop.ru; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; worker-src 'self'; frame-ancestors 'none'";
+    headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: https://servera-mu.online https://mmotop.ru https://bestgames.to; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; worker-src 'self'; frame-ancestors 'none'";
     await next(context).ConfigureAwait(false);
 });
 
