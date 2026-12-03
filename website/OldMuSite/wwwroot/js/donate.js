@@ -1,8 +1,9 @@
 'use strict';
 
 // The donation page: the donor chooses a character, a payment method and a package, and gets an order.
-// A bank transfer shows the account and the code for the purpose; a crypto payment opens the CryptoBot.
-// The order is kept in the address (?order=...), so a reload or a later visit shows its state.
+// A bank transfer shows the account and the code for the purpose; a crypto payment opens the CryptoBot
+// or the invoice page of NOWPayments. The order is kept in the address (?order=...), so a reload or a
+// later visit shows its state.
 (() => {
   const { russian, t } = window.OldMuLocale;
   const form = document.getElementById('donate-form');
@@ -17,11 +18,15 @@
   let pollTimer = null;
 
   const methodInfo = {
+    nowPayments: { title: 'Crypto (any wallet)', text: 'USDC, USDT, BTC, ETH, LTC and more from any wallet or exchange (Coinbase, Binance, Kraken, MetaMask, …). Confirmed automatically.' },
     cryptoBot: { title: 'Crypto (Telegram)', text: 'USDT, TON, BTC and more through @CryptoBot. Confirmed automatically.' },
     sepa: { title: 'SEPA bank transfer', text: 'In EUR, from a European bank account.' },
     bog: { title: 'Georgian bank transfer', text: 'In GEL, from a Georgian bank (Bank of Georgia, TBC, …).' },
   };
-  const currencyOf = { cryptoBot: 'USD', sepa: 'EUR', bog: 'GEL' };
+  const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', sepa: 'EUR', bog: 'GEL' };
+  const isCrypto = (method) => method === 'cryptoBot' || method === 'nowPayments';
+  // Telegram's CryptoBot is common in Russia; elsewhere a wallet or an exchange is, so each page shows its usual one first.
+  const methodOrder = russian ? ['cryptoBot', 'nowPayments', 'sepa', 'bog'] : ['nowPayments', 'cryptoBot', 'sepa', 'bog'];
 
   const money = (amount, currency) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
   const days = (count) => russian
@@ -85,7 +90,7 @@
       element('span', 'price', money(p.prices[method], currencyOf[method])),
       element('span', '', [
         p.backpacks ? t('+{rows} inventory rows for this character').replace('{rows}', 4 * p.backpacks) : '',
-        method === 'cryptoBot' ? t('paid in crypto at the current rate') : '',
+        isCrypto(method) ? t('paid in crypto at the current rate') : '',
       ].filter(Boolean).join(' · ') || ' '),
     ])));
   }
@@ -96,7 +101,9 @@
       return;
     }
 
-    methodsBox.replaceChildren(...options.methods.map((m, index) => choice('method', m, index === 0, [
+    const methods = options.methods.filter((m) => methodInfo[m])
+      .sort((a, b) => methodOrder.indexOf(a) - methodOrder.indexOf(b));
+    methodsBox.replaceChildren(...methods.map((m, index) => choice('method', m, index === 0, [
       element('b', '', t(methodInfo[m].title)),
       element('span', '', t(methodInfo[m].text)),
     ])));
@@ -162,11 +169,18 @@
     } else if (order.status === 'pending') {
       const box = element('div', 'pay-box');
       box.append(payRow('Amount', money(order.amount, order.currency) + ' ' + t('in crypto')));
-      const pay = element('a', 'btn btn-red', t('Pay with @CryptoBot'));
+      const pay = element('a', 'btn btn-red', t(order.method === 'nowPayments' ? 'Pay with crypto' : 'Pay with @CryptoBot'));
       pay.href = order.payUrl;
       pay.target = '_blank';
       pay.rel = 'noopener';
-      parts.push(box, pay, statusLine('', t('Waiting for the payment. This page updates by itself.'), true));
+      parts.push(box, pay);
+      if (order.paymentStatus === 'partially_paid') {
+        parts.push(element('div', 'pay-warning', t('Less than the price has arrived. Send the rest to the same address on the payment page, or contact us with the order code.')));
+      } else if (['confirming', 'confirmed', 'sending'].includes(order.paymentStatus)) {
+        parts.push(statusLine('', t('Your payment was seen. Waiting for the confirmations of the network, which can take a while. This page updates by itself.'), true));
+      } else {
+        parts.push(statusLine('', t('Waiting for the payment. This page updates by itself.'), true));
+      }
       poll = 5000;
     } else if (order.status === 'paid' && order.backpacks) {
       parts.push(statusLine('', order.waitingForLogout

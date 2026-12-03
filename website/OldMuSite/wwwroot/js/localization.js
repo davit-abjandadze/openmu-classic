@@ -112,6 +112,14 @@ window.OldMuLocale = (() => {
     'Registration is not available right now. Please try again later.': 'Регистрация сейчас недоступна. Попробуйте позже.',
     'Crypto (Telegram)': 'Криптовалюта (Telegram)',
     'USDT, TON, BTC and more through @CryptoBot. Confirmed automatically.': 'USDT, TON, BTC и другие через @CryptoBot. Подтверждается автоматически.',
+    'Crypto (any wallet)': 'Криптовалюта (любой кошелёк)',
+    'USDC, USDT, BTC, ETH, LTC and more from any wallet or exchange (Coinbase, Binance, Kraken, MetaMask, …). Confirmed automatically.':
+      'USDC, USDT, BTC, ETH, LTC и другие с любого кошелька или биржи (Coinbase, Binance, Kraken, MetaMask, …). Подтверждается автоматически.',
+    'Pay with crypto': 'Оплатить криптовалютой',
+    'Less than the price has arrived. Send the rest to the same address on the payment page, or contact us with the order code.':
+      'Поступило меньше нужной суммы. Отправьте остаток на тот же адрес со страницы оплаты или свяжитесь с нами, указав код заказа.',
+    'Your payment was seen. Waiting for the confirmations of the network, which can take a while. This page updates by itself.':
+      'Ваш платёж замечен. Ждём подтверждений сети, это может занять некоторое время. Страница обновится сама.',
     'SEPA bank transfer': 'Банковский перевод SEPA',
     'In EUR, from a European bank account.': 'В евро, с европейского банковского счёта.',
     'Georgian bank transfer': 'Перевод в грузинский банк',

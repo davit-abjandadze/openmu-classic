@@ -7,7 +7,7 @@
   <title>დონაციები – Old MU</title>
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/site.css?v=donate2">
-  <script src="/js/admin.js?v=newpkg" defer></script>
+  <script src="/js/admin.js?v=nowpay" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -90,6 +90,12 @@
               <label class="check"><input type="checkbox" name="cryptoBot.enabled"> ჩართულია</label>
               <label>მისაღები ვალუტები</label><input class="admin-input" name="cryptoBot.assets" placeholder="USDT,TON,BTC">
               <p data-cryptobot-state></p>
+            </div>
+            <div class="admin-box">
+              <h2>NOWPayments (კრიპტო, ნებისმიერი საფულე)</h2>
+              <label class="check"><input type="checkbox" name="nowPayments.enabled"> ჩართულია</label>
+              <p>მისაღებ ვალუტებს (USDC, USDT, BTC, ETH, LTC…) NOWPayments-ის კაბინეტში ირჩევ. ფასი USD-ია, ისევე როგორც CryptoBot-ზე.</p>
+              <p data-nowpayments-state></p>
             </div>
           </div>
 

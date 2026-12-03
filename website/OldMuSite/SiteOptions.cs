@@ -57,8 +57,21 @@ public sealed class SiteOptions
     public bool CryptoBotTestnet { get; set; }
 
     /// <summary>
+    /// API key of NOWPayments, created in its dashboard; crypto payments through NOWPayments are off
+    /// while it, the IPN secret or the public address is empty.
+    /// </summary>
+    public string NowPaymentsApiKey { get; set; } = string.Empty;
+
+    /// <summary>IPN secret of NOWPayments (payment settings of its dashboard; shown only once), which signs its callbacks.</summary>
+    public string NowPaymentsIpnSecret { get; set; } = string.Empty;
+
+    /// <summary>Base address of the NOWPayments API; <c>https://api-sandbox.nowpayments.io/v1/</c> for its sandbox, which needs a sandbox account.</summary>
+    public string NowPaymentsApiUrl { get; set; } = "https://api.nowpayments.io/v1/";
+
+    /// <summary>
     /// Public address of the site, e.g. <c>https://oldmu.evote.ge</c>, for the button which leads back
-    /// from the CryptoBot after a payment. Without it, the bot shows no such button.
+    /// from the CryptoBot or NOWPayments after a payment, and for the callbacks of NOWPayments.
+    /// Without it, the CryptoBot shows no such button and NOWPayments is off.
     /// </summary>
     public string PublicUrl { get; set; } = string.Empty;
 

@@ -1,6 +1,6 @@
 'use strict';
 
-// The admin page of the donations: confirm bank transfers, look after problems, edit the packages and accounts.
+// The admin page of the donations: confirm bank transfers, look after problems, edit the packages, accounts and methods.
 (() => {
   const loginForm = document.querySelector('[data-login]');
   const adminBox = document.querySelector('[data-admin]');
@@ -24,7 +24,8 @@
     Expired: 'ვადაგასული',
     Cancelled: 'გაუქმებული',
   };
-  const methodNames = { Bog: 'BOG', Sepa: 'SEPA', CryptoBot: 'CryptoBot' };
+  const methodNames = { Bog: 'BOG', Sepa: 'SEPA', CryptoBot: 'CryptoBot', NowPayments: 'NOWPayments' };
+  const isCrypto = (method) => method === 'CryptoBot' || method === 'NowPayments';
   const actions = {
     Pending: [['confirm', 'თანხა ჩამოვიდა', 'ok'], ['cancel', 'გაუქმება', 'bad']],
     Expired: [['confirm', 'თანხა ჩამოვიდა', 'ok'], ['cancel', 'გაუქმება', 'bad']],
@@ -87,7 +88,10 @@
 
   async function runAction(order, action) {
     const reward = order.backpacks ? `${order.character}-ს ${order.backpacks} Magic Backpack` : `${order.character}-ის ანგარიშს ${order.vipDays} დღე VIP`;
-    if (action === 'confirm' && !confirm(`ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?\n\nამის შემდეგ ${reward} ჩაერიცხება.`)) return;
+    const seen = isCrypto(order.method)
+      ? `${methodNames[order.method]}-ის კაბინეტში ნამდვილად ჩანს ${money(order.amount, order.currency)}-ის გადახდა შეკვეთაზე ${order.code}?`
+      : `ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?`;
+    if (action === 'confirm' && !confirm(`${seen}\n\nამის შემდეგ ${reward} ჩაერიცხება.`)) return;
     if (action === 'cancel' && !confirm(`გავაუქმო შეკვეთა ${order.code}? არაფერი ჩაირიცხება.`)) return;
     if (action === 'delivered' && !confirm(`${order.backpacks ? 'Magic Backpack' : 'ანგარიშზე VIP'} ნამდვილად ჩაირიცხა (შეამოწმე ადმინ პანელში)? შეკვეთა ${order.code} მოინიშნება ჩარიცხულად ხელახლა გაგზავნის გარეშე.`)) return;
     try {
@@ -134,7 +138,7 @@
         cell(date(order.createdUtc), order.paidUtc && `გადახდა: ${date(order.paidUtc)}`),
         cell(order.character, order.loginName && `ანგარიში: ${order.loginName}`),
         cell(order.packageName, order.backpacks ? `${order.backpacks} Magic Backpack` : `${order.vipDays} დღე`),
-        cell(money(order.amount, order.currency), methodNames[order.method] || order.method),
+        cell(money(order.amount, order.currency), methodNames[order.method] || order.method, order.paymentStatus && `გადახდის სტატუსი: ${order.paymentStatus}`),
         status,
         buttons,
       );
@@ -189,7 +193,7 @@
     return tr;
   }
 
-  function fill(settings, cryptoBotConfigured, testnet) {
+  function fill(settings, cryptoBotConfigured, testnet, nowPaymentsMissing, nowPaymentsApiUrl) {
     for (const field of settingsForm.querySelectorAll('[name*="."]')) {
       const [group, key] = field.name.split('.');
       const value = settings[group][key];
@@ -200,19 +204,23 @@
     document.querySelector('[data-cryptobot-state]').textContent = cryptoBotConfigured
       ? `API ტოკენი დაყენებულია${testnet ? ' (სატესტო ქსელი, ნამდვილი ფული არ მოდის)' : ''}.`
       : 'API ტოკენი არ არის დაყენებული (Site__CryptoBotToken სერვერზე), ამიტომ კრიპტო საიტზე არ გამოჩნდება.';
+    const sandbox = /sandbox/i.test(nowPaymentsApiUrl || '') ? ' (sandbox, ნამდვილი ფული არ მოდის)' : '';
+    document.querySelector('[data-nowpayments-state]').textContent = nowPaymentsMissing.length
+      ? `სერვერზე არ არის დაყენებული: ${nowPaymentsMissing.join(', ')}, ამიტომ NOWPayments საიტზე არ გამოჩნდება.`
+      : `API გასაღები და IPN საიდუმლო დაყენებულია${sandbox}.`;
   }
 
   async function loadSettings() {
     try {
       const result = await api('/api/admin/settings');
-      fill(result.settings, result.cryptoBotConfigured, result.cryptoBotTestnet);
+      fill(result.settings, result.cryptoBotConfigured, result.cryptoBotTestnet, result.nowPaymentsMissing || [], result.nowPaymentsApiUrl);
     } catch (error) {
       showMessage(error.message);
     }
   }
 
   function readSettings() {
-    const settings = { bog: {}, sepa: {}, cryptoBot: {}, packages: [] };
+    const settings = { bog: {}, sepa: {}, cryptoBot: {}, nowPayments: {}, packages: [] };
     for (const field of settingsForm.querySelectorAll('[name*="."]')) {
       const [group, key] = field.name.split('.');
       settings[group][key] = field.type === 'checkbox' ? field.checked : field.value.trim();

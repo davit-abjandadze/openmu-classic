@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 /// <summary>
 /// Tells the admin in Telegram what happens with the donations: a new order, a payment which the
-/// CryptoBot confirmed, a reward which was given, and a problem which needs a look.
+/// CryptoBot or NOWPayments confirmed, a reward which was given, and a problem which needs a look.
 /// </summary>
 /// <remarks>
 /// The messages are sent by a bot (<c>Site__TelegramBotToken</c>, from @BotFather) to one chat
@@ -43,14 +43,19 @@ public sealed class TelegramNotifier : BackgroundService
     /// <summary>Reports a new order.</summary>
     /// <param name="order">The order.</param>
     public void OrderCreated(DonationOrder order)
-        => this.Send(order.Method == PaymentMethod.CryptoBot
+        => this.Send(order.Method is PaymentMethod.CryptoBot or PaymentMethod.NowPayments
             ? $"🆕 ახალი შეკვეთა (კრიპტო, გადახდას ელოდება)\n{Describe(order)}"
             : $"🆕 ახალი შეკვეთა — შეამოწმე ბანკი!\n{Describe(order)}\nდანიშნულებაში უნდა ეწეროს: {order.Code}\n{this.AdminLink()}");
 
-    /// <summary>Reports a payment which the CryptoBot confirmed.</summary>
+    /// <summary>Reports a payment which the CryptoBot or NOWPayments confirmed.</summary>
     /// <param name="order">The order.</param>
     public void OrderPaid(DonationOrder order)
-        => this.Send($"💰 გადახდილია (CryptoBot)\n{Describe(order)}");
+        => this.Send($"💰 გადახდილია ({MethodName(order.Method)})\n{Describe(order)}");
+
+    /// <summary>Reports a crypto payment which needs a look: paid only in part, failed or refunded.</summary>
+    /// <param name="order">The order, with the problem as its last error.</param>
+    public void PaymentProblem(DonationOrder order)
+        => this.Send($"⚠️ შესამოწმებელი გადახდა\n{Describe(order)}\n{order.LastError}\n{this.AdminLink()}");
 
     /// <summary>Reports a reward which was given.</summary>
     /// <param name="order">The order, as it was before the reward.</param>
@@ -100,14 +105,16 @@ public sealed class TelegramNotifier : BackgroundService
         var reward = order.Backpacks > 0
             ? (order.Backpacks == 1 ? "Magic Backpack" : $"Magic Backpack ×{order.Backpacks}")
             : $"VIP {order.VipDays} დღე";
-        var method = order.Method switch
-        {
-            PaymentMethod.Bog => "BOG",
-            PaymentMethod.Sepa => "SEPA",
-            _ => "CryptoBot",
-        };
-        return $"{order.Code} · {order.Character} · {reward}\n{order.Amount.ToString("0.##", CultureInfo.InvariantCulture)} {order.Currency} ({method})";
+        return $"{order.Code} · {order.Character} · {reward}\n{order.Amount.ToString("0.##", CultureInfo.InvariantCulture)} {order.Currency} ({MethodName(order.Method)})";
     }
+
+    private static string MethodName(PaymentMethod method) => method switch
+    {
+        PaymentMethod.Bog => "BOG",
+        PaymentMethod.Sepa => "SEPA",
+        PaymentMethod.NowPayments => "NOWPayments",
+        _ => "CryptoBot",
+    };
 
     private string AdminLink()
     {

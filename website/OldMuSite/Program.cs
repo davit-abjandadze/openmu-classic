@@ -14,6 +14,7 @@ builder.Services.AddSingleton<RegistrationLimiter>();
 builder.Services.AddHttpClient<GameServerApi>(client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddHttpClient<CryptoBotClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddHttpClient<NowPaymentsClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<DonationStore>();
 builder.Services.AddSingleton<DonationWorker>();
 builder.Services.AddHttpClient(nameof(TelegramNotifier), client => client.Timeout = TimeSpan.FromSeconds(15));

@@ -15,7 +15,8 @@ using Microsoft.Extensions.Options;
 /// <remarks>
 /// A donor chooses a package, a payment method and the character which gets the reward. A bank transfer
 /// gets a short code for its purpose, which an admin finds in the bank statement and confirms on the admin page.
-/// A CryptoBot invoice is confirmed by the bot itself. The <see cref="DonationWorker"/> then gives the reward.
+/// A CryptoBot or NOWPayments invoice is confirmed by the provider itself. The <see cref="DonationWorker"/>
+/// then gives the reward.
 /// </remarks>
 public static partial class DonationEndpoints
 {
@@ -29,10 +30,10 @@ public static partial class DonationEndpoints
     /// <param name="app">The application.</param>
     public static void MapDonationEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/donate/options", (DonationStore store, CryptoBotClient cryptoBot) =>
+        app.MapGet("/api/donate/options", (DonationStore store, CryptoBotClient cryptoBot, NowPaymentsClient nowPayments) =>
         {
             var settings = store.GetSettings();
-            var methods = GetAvailableMethods(settings, cryptoBot);
+            var methods = GetAvailableMethods(settings, cryptoBot, nowPayments);
             return Results.Ok(new
             {
                 methods = methods.Select(ToName),
@@ -47,7 +48,7 @@ public static partial class DonationEndpoints
             });
         });
 
-        app.MapPost("/api/donate/orders", async (OrderRequest request, HttpContext context, DonationStore store, CryptoBotClient cryptoBot, GameServerApi api, TelegramNotifier telegram, IOptionsMonitor<SiteOptions> options, ILogger<DonationStore> logger) =>
+        app.MapPost("/api/donate/orders", async (OrderRequest request, HttpContext context, DonationStore store, CryptoBotClient cryptoBot, NowPaymentsClient nowPayments, GameServerApi api, TelegramNotifier telegram, IOptionsMonitor<SiteOptions> options, ILogger<DonationStore> logger) =>
         {
             var settings = store.GetSettings();
             var character = request.Character?.Trim() ?? string.Empty;
@@ -61,7 +62,7 @@ public static partial class DonationEndpoints
                 return Results.BadRequest(new { error = "Choose a package.", field = "package" });
             }
 
-            if (!Enum.TryParse<PaymentMethod>(request.Method, true, out var method) || !GetAvailableMethods(settings, cryptoBot).Contains(method))
+            if (!Enum.TryParse<PaymentMethod>(request.Method, true, out var method) || !GetAvailableMethods(settings, cryptoBot, nowPayments).Contains(method))
             {
                 return Results.BadRequest(new { error = "Choose a payment method.", field = "method" });
             }
@@ -127,6 +128,26 @@ public static partial class DonationEndpoints
                     o.PayUrl = invoice.PayUrl;
                 }) ?? order;
             }
+            else if (method == PaymentMethod.NowPayments)
+            {
+                var returnUrl = $"{options.CurrentValue.PublicUrl.TrimEnd('/')}/donate.html?order={order.Id}";
+                var invoice = await nowPayments.CreateInvoiceAsync(amount, order.Code, AsciiOnly($"Old MU - {package.Name} for {exactName}"), returnUrl, context.RequestAborted).ConfigureAwait(false);
+                if (invoice is null)
+                {
+                    store.Update(order.Id, [OrderStatus.Pending], o =>
+                    {
+                        o.Status = OrderStatus.Cancelled;
+                        o.LastError = "The NOWPayments invoice couldn't be created.";
+                    });
+                    return Results.Json(new { error = "The crypto payment is not available right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+                }
+
+                order = store.Update(order.Id, [OrderStatus.Pending], o =>
+                {
+                    o.InvoiceId = invoice.InvoiceId;
+                    o.PayUrl = invoice.InvoiceUrl;
+                }) ?? order;
+            }
 
             logger.LogInformation("Donation order {Code}: {Package} for {Character} by {Method}.", order.Code, package.Id, exactName, method);
             telegram.OrderCreated(order);
@@ -151,12 +172,44 @@ public static partial class DonationEndpoints
             if ((string?)update?["update_type"] == "invoice_paid" && update["payload"] is JsonObject invoiceObject)
             {
                 var invoice = CryptoBotClient.Parse(invoiceObject);
-                if (invoice.Payload is { } orderId && store.Get(orderId) is { } order && order.InvoiceId == invoice.InvoiceId
+                if (invoice.Payload is { } orderId && store.Get(orderId) is { } order && order.Method == PaymentMethod.CryptoBot && order.InvoiceId == invoice.InvoiceId
                     && DonationWorker.MarkPaid(store, order.Id, "CryptoBot") is { } paid)
                 {
                     logger.LogInformation("Order {Code} was paid through the CryptoBot.", order.Code);
                     telegram.OrderPaid(paid);
                     worker.WakeUp();
+                }
+            }
+
+            return Results.Ok();
+        });
+
+        app.MapPost(NowPaymentsClient.CallbackPath, async (HttpContext context, DonationStore store, NowPaymentsClient nowPayments, DonationWorker worker, ILogger<NowPaymentsClient> logger) =>
+        {
+            using var buffer = new MemoryStream();
+            await context.Request.Body.CopyToAsync(buffer, context.RequestAborted).ConfigureAwait(false);
+            var body = buffer.ToArray();
+            if (!nowPayments.IsValidSignature(body, context.Request.Headers["x-nowpayments-sig"]))
+            {
+                logger.LogWarning("NOWPayments callback with an invalid signature from {Ip}.", context.Connection.RemoteIpAddress);
+                return Results.Unauthorized();
+            }
+
+            // Callbacks of payouts and the like have no payment id; they don't concern donations. A repeated
+            // deposit to the address of a payment may name only the payment it follows.
+            if (JsonNode.Parse(body) is JsonObject paymentObject && NowPaymentsClient.Parse(paymentObject) is { PaymentId: > 0 } payment)
+            {
+                var order = store.Find(o => o.Method == PaymentMethod.NowPayments
+                    && ((payment.InvoiceId is { } invoiceId && o.InvoiceId == invoiceId)
+                        || (payment.OrderId is { } code && o.Code == code)
+                        || (payment.ParentPaymentId is { } parentId && o.PaymentId == parentId))).FirstOrDefault();
+                if (order is null)
+                {
+                    logger.LogWarning("NOWPayments callback for payment {Payment} (invoice {Invoice}, order {OrderId}), which belongs to no order.", payment.PaymentId, payment.InvoiceId, payment.OrderId);
+                }
+                else
+                {
+                    worker.Apply(order, payment, "NOWPayments");
                 }
             }
 
@@ -209,7 +262,7 @@ public static partial class DonationEndpoints
             return Results.Ok(new
             {
                 total = orders.Count,
-                waiting = store.Find(o => o.Status is OrderStatus.Pending && o.Method != PaymentMethod.CryptoBot).Count,
+                waiting = store.Find(o => o.Status is OrderStatus.Pending && o.Method is PaymentMethod.Bog or PaymentMethod.Sepa).Count,
                 problems = store.Find(o => o.Status is OrderStatus.Failed or OrderStatus.Uncertain).Count,
                 orders = orders.Take(MaximumListedOrders),
             });
@@ -253,8 +306,15 @@ public static partial class DonationEndpoints
             return Results.Ok(changed);
         });
 
-        admin.MapGet("/settings", (DonationStore store, CryptoBotClient cryptoBot, IOptionsMonitor<SiteOptions> options) =>
-            Results.Ok(new { settings = store.GetSettings(), cryptoBotConfigured = cryptoBot.IsConfigured, cryptoBotTestnet = options.CurrentValue.CryptoBotTestnet }));
+        admin.MapGet("/settings", (DonationStore store, CryptoBotClient cryptoBot, NowPaymentsClient nowPayments, IOptionsMonitor<SiteOptions> options) =>
+            Results.Ok(new
+            {
+                settings = store.GetSettings(),
+                cryptoBotConfigured = cryptoBot.IsConfigured,
+                cryptoBotTestnet = options.CurrentValue.CryptoBotTestnet,
+                nowPaymentsMissing = nowPayments.GetMissingSettings(),
+                nowPaymentsApiUrl = options.CurrentValue.NowPaymentsApiUrl,
+            }));
 
         admin.MapPut("/settings", (DonationSettings settings, DonationStore store) =>
         {
@@ -274,6 +334,7 @@ public static partial class DonationEndpoints
         settings.Bog ??= new();
         settings.Sepa ??= new();
         settings.CryptoBot ??= new();
+        settings.NowPayments ??= new();
         foreach (var package in settings.Packages)
         {
             package.Id = package.Id?.Trim() ?? string.Empty;
@@ -322,12 +383,17 @@ public static partial class DonationEndpoints
     }
 
     /// <summary>Gets the methods which are switched on and complete, in the order in which the page shows them.</summary>
-    private static List<PaymentMethod> GetAvailableMethods(DonationSettings settings, CryptoBotClient cryptoBot)
+    private static List<PaymentMethod> GetAvailableMethods(DonationSettings settings, CryptoBotClient cryptoBot, NowPaymentsClient nowPayments)
     {
         var methods = new List<PaymentMethod>();
         if (settings.CryptoBot.Enabled && cryptoBot.IsConfigured && settings.CryptoBot.Assets.Length > 0)
         {
             methods.Add(PaymentMethod.CryptoBot);
+        }
+
+        if (settings.NowPayments.Enabled && nowPayments.IsConfigured)
+        {
+            methods.Add(PaymentMethod.NowPayments);
         }
 
         if (settings.Sepa.Enabled && settings.Sepa.Iban.Length > 0 && settings.Sepa.Holder.Length > 0)
@@ -354,8 +420,12 @@ public static partial class DonationEndpoints
     {
         PaymentMethod.Bog => "bog",
         PaymentMethod.Sepa => "sepa",
+        PaymentMethod.NowPayments => "nowPayments",
         _ => "cryptoBot",
     };
+
+    /// <summary>Keeps the printable ASCII characters of a text, e.g. for the invoice description, whose callback NOWPayments signs.</summary>
+    private static string AsciiOnly(string text) => new(text.Where(c => c is >= ' ' and <= '~').ToArray());
 
     /// <summary>Creates what the donor sees of an order: the payment details, but nothing of the admin side.</summary>
     private static object ToView(DonationOrder order, DonationSettings settings)
@@ -384,6 +454,7 @@ public static partial class DonationEndpoints
             order.VipUntilUtc,
             order.InventoryExtensions,
             payUrl = order.Status == OrderStatus.Pending ? order.PayUrl : null,
+            order.PaymentStatus,
             waitingForLogout = order.Status == OrderStatus.Paid && order.LastError?.Contains("online", StringComparison.OrdinalIgnoreCase) == true,
             bank = account is null ? null : new { account.Holder, account.Iban, account.Bic, account.Bank },
         };
@@ -403,7 +474,7 @@ public static partial class DonationEndpoints
 /// <summary>A donation order of the donation page.</summary>
 /// <param name="Character">The character name.</param>
 /// <param name="Package">The package id.</param>
-/// <param name="Method">The payment method: <c>bog</c>, <c>sepa</c> or <c>cryptoBot</c>.</param>
+/// <param name="Method">The payment method: <c>bog</c>, <c>sepa</c>, <c>cryptoBot</c> or <c>nowPayments</c>.</param>
 internal sealed record OrderRequest(string? Character, string? Package, string? Method);
 
 /// <summary>The login of the admin page.</summary>

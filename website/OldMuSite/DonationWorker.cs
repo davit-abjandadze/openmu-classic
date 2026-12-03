@@ -1,7 +1,9 @@
 namespace OldMu.Site;
 
+using System.Globalization;
+
 /// <summary>
-/// Notices paid CryptoBot invoices and gives the rewards of paid orders through the game server API.
+/// Notices paid CryptoBot and NOWPayments invoices and gives the rewards of paid orders through the game server API.
 /// </summary>
 /// <remarks>
 /// Only this worker gives rewards, one order after the other, so an order is never rewarded twice
@@ -17,8 +19,16 @@ public sealed class DonationWorker : BackgroundService
     /// <summary>The interval while an order waits for its player to log out.</summary>
     private static readonly TimeSpan LogoutInterval = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// How far the states of a NOWPayments payment are along; a payment of the same invoice which is
+    /// less far doesn't replace the one which the order follows. The states which aren't listed (expired,
+    /// failed, refunded) are less far than all of these.
+    /// </summary>
+    private static readonly string[] PaymentProgress = ["waiting", "confirming", "confirmed", "sending", "partially_paid", "finished"];
+
     private readonly DonationStore _store;
     private readonly CryptoBotClient _cryptoBot;
+    private readonly NowPaymentsClient _nowPayments;
     private readonly IServiceScopeFactory _scopes;
     private readonly TelegramNotifier _telegram;
     private readonly ILogger<DonationWorker> _logger;
@@ -27,13 +37,15 @@ public sealed class DonationWorker : BackgroundService
     /// <summary>Initializes a new instance of the <see cref="DonationWorker"/> class.</summary>
     /// <param name="store">The order store.</param>
     /// <param name="cryptoBot">The CryptoBot client.</param>
+    /// <param name="nowPayments">The NOWPayments client.</param>
     /// <param name="scopes">Creates the scopes for the game server API client.</param>
     /// <param name="telegram">Tells the admin about payments, rewards and problems.</param>
     /// <param name="logger">The logger.</param>
-    public DonationWorker(DonationStore store, CryptoBotClient cryptoBot, IServiceScopeFactory scopes, TelegramNotifier telegram, ILogger<DonationWorker> logger)
+    public DonationWorker(DonationStore store, CryptoBotClient cryptoBot, NowPaymentsClient nowPayments, IServiceScopeFactory scopes, TelegramNotifier telegram, ILogger<DonationWorker> logger)
     {
         this._store = store;
         this._cryptoBot = cryptoBot;
+        this._nowPayments = nowPayments;
         this._scopes = scopes;
         this._telegram = telegram;
         this._logger = logger;
@@ -62,6 +74,67 @@ public sealed class DonationWorker : BackgroundService
         }
     }
 
+    /// <summary>
+    /// Takes over the state of a NOWPayments payment for its order: <c>finished</c> marks it as paid,
+    /// <c>partially_paid</c>, <c>failed</c> and <c>refunded</c> are noted for the admin, and the others
+    /// are shown to the donor.
+    /// </summary>
+    /// <param name="order">The order of the invoice of the payment.</param>
+    /// <param name="payment">The payment.</param>
+    /// <param name="source">Where the state comes from, for the note of the order.</param>
+    public void Apply(DonationOrder order, NowPaymentsPayment payment, string source)
+    {
+        var isNews = false;
+        var changed = this._store.Update(order.Id, [OrderStatus.Pending, OrderStatus.Expired], o =>
+        {
+            // The donor may have chosen another currency on the invoice page meanwhile; the order keeps
+            // following the payment which is further along.
+            if (o.PaymentId is { } followed && followed != payment.PaymentId
+                && Array.IndexOf(PaymentProgress, payment.Status) < Array.IndexOf(PaymentProgress, o.PaymentStatus))
+            {
+                return;
+            }
+
+            isNews = o.PaymentId != payment.PaymentId || o.PaymentStatus != payment.Status;
+            o.PaymentId = payment.PaymentId;
+            o.PaymentStatus = payment.Status;
+            switch (payment.Status)
+            {
+                case "finished":
+                    o.Status = OrderStatus.Paid;
+                    o.PaidUtc = DateTime.UtcNow;
+                    o.Note = $"{source}: payment {payment.PaymentId} finished ({payment.ActuallyPaid?.ToString(CultureInfo.InvariantCulture)} {payment.PayCurrency})";
+                    o.LastError = null;
+                    break;
+                case "partially_paid":
+                    o.LastError = $"Partially paid: {payment.ActuallyPaid?.ToString(CultureInfo.InvariantCulture)} of {payment.PayAmount?.ToString(CultureInfo.InvariantCulture)} {payment.PayCurrency} (payment {payment.PaymentId}). Check NOWPayments; confirm or cancel by hand.";
+                    break;
+                case "failed" or "refunded":
+                    o.LastError = $"NOWPayments payment {payment.PaymentId} {payment.Status}.";
+                    break;
+                case "expired" when o.Status == OrderStatus.Pending:
+                    o.Status = OrderStatus.Expired;
+                    break;
+            }
+        });
+
+        if (changed is null || !isNews)
+        {
+            return;
+        }
+
+        this._logger.LogInformation("Order {Code}: NOWPayments payment {Payment} is {Status} ({Source}).", order.Code, payment.PaymentId, payment.Status, source);
+        if (changed.Status == OrderStatus.Paid)
+        {
+            this._telegram.OrderPaid(changed);
+            this.WakeUp();
+        }
+        else if (payment.Status is "partially_paid" or "failed" or "refunded")
+        {
+            this._telegram.PaymentProblem(changed);
+        }
+    }
+
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -71,6 +144,7 @@ public sealed class DonationWorker : BackgroundService
             try
             {
                 await this.CheckInvoicesAsync(stoppingToken).ConfigureAwait(false);
+                await this.CheckNowPaymentsAsync(stoppingToken).ConfigureAwait(false);
                 waitingForLogout = await this.DeliverAsync(stoppingToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -119,6 +193,36 @@ public sealed class DonationWorker : BackgroundService
                 {
                     this._store.Update(order.Id, [OrderStatus.Pending], o => o.Status = OrderStatus.Expired);
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Asks NOWPayments again for the payments which its callbacks named, in case a later callback got lost,
+    /// and lets orders expire whose invoice wasn't paid in time.
+    /// </summary>
+    private async Task CheckNowPaymentsAsync(CancellationToken cancellationToken)
+    {
+        var open = this._store.Find(o => o.Method == PaymentMethod.NowPayments && o.Status == OrderStatus.Pending);
+        var expiredBefore = DateTime.UtcNow - NowPaymentsClient.PaymentLifetime;
+        foreach (var order in open)
+        {
+            if (order.CreatedUtc < expiredBefore)
+            {
+                this._store.Update(order.Id, [OrderStatus.Pending], o => o.Status = OrderStatus.Expired);
+                continue;
+            }
+
+            // Without a payment the donor hasn't chosen a currency yet; a partial payment waits for the admin.
+            if (order.PaymentId is not { } paymentId || order.PaymentStatus == "partially_paid" || !this._nowPayments.IsConfigured)
+            {
+                continue;
+            }
+
+            if (await this._nowPayments.GetPaymentAsync(paymentId, cancellationToken).ConfigureAwait(false) is { } payment
+                && payment.PaymentId == paymentId && payment.Status != order.PaymentStatus)
+            {
+                this.Apply(order, payment, "NOWPayments (checked)");
             }
         }
     }

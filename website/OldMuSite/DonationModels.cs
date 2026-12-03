@@ -11,6 +11,11 @@ public enum PaymentMethod
 
     /// <summary>An invoice of the CryptoBot in Telegram, priced in USD and paid in crypto; confirmed automatically.</summary>
     CryptoBot,
+
+    /// <summary>
+    /// An invoice of NOWPayments, priced in USD and paid in crypto from any wallet or exchange; confirmed automatically.
+    /// </summary>
+    NowPayments,
 }
 
 /// <summary>The state of a donation order.</summary>
@@ -104,6 +109,16 @@ public sealed class CryptoBotSettings
     public string Assets { get; set; } = "USDT,TON,BTC,ETH,LTC,TRX";
 }
 
+/// <summary>
+/// The NOWPayments method; the API key and the IPN secret are secrets of the site options, and the
+/// crypto currencies which the invoice page offers are chosen in the NOWPayments dashboard.
+/// </summary>
+public sealed class NowPaymentsSettings
+{
+    /// <summary>Gets or sets a value indicating whether donors can choose this method.</summary>
+    public bool Enabled { get; set; }
+}
+
 /// <summary>The settings of the donation page, which the admin page edits.</summary>
 public sealed class DonationSettings
 {
@@ -118,6 +133,9 @@ public sealed class DonationSettings
 
     /// <summary>Gets or sets the CryptoBot method.</summary>
     public CryptoBotSettings CryptoBot { get; set; } = new();
+
+    /// <summary>Gets or sets the NOWPayments method.</summary>
+    public NowPaymentsSettings NowPayments { get; set; } = new();
 
     /// <summary>Creates the settings of a new site, with example packages.</summary>
     /// <returns>The settings.</returns>
@@ -187,11 +205,20 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the login name which got the reward.</summary>
     public string? LoginName { get; set; }
 
-    /// <summary>Gets or sets the CryptoBot invoice.</summary>
+    /// <summary>Gets or sets the invoice of the CryptoBot or of NOWPayments.</summary>
     public long? InvoiceId { get; set; }
 
-    /// <summary>Gets or sets the link to pay the CryptoBot invoice.</summary>
+    /// <summary>Gets or sets the link to pay the invoice.</summary>
     public string? PayUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets the NOWPayments payment of the invoice which was heard of last; one is created
+    /// for each crypto currency which the donor chooses on the invoice page.
+    /// </summary>
+    public long? PaymentId { get; set; }
+
+    /// <summary>Gets or sets the state of that payment at NOWPayments, e.g. <c>confirming</c>.</summary>
+    public string? PaymentStatus { get; set; }
 
     /// <summary>Gets or sets the last problem with the order, for the admin.</summary>
     public string? LastError { get; set; }

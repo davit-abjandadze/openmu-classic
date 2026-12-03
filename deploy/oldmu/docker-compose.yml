@@ -62,6 +62,11 @@ services:
       Site__AdminPassword: ${WEBSITE_ADMIN_PASSWORD:-}
       Site__CryptoBotToken: ${CRYPTOBOT_TOKEN:-}
       Site__CryptoBotTestnet: ${CRYPTOBOT_TESTNET:-false}
+      # Crypto from any wallet through NOWPayments: off without the API key and the IPN secret of its dashboard.
+      # It needs WEBSITE_PUBLIC_URL, because NOWPayments reports the payments to /api/donate/nowpayments of the site.
+      Site__NowPaymentsApiKey: ${NOWPAYMENTS_API_KEY:-}
+      Site__NowPaymentsIpnSecret: ${NOWPAYMENTS_IPN_SECRET:-}
+      Site__NowPaymentsApiUrl: ${NOWPAYMENTS_API_URL:-https://api.nowpayments.io/v1/}
       Site__PublicUrl: ${WEBSITE_PUBLIC_URL:-}
       # Telegram messages about donations: the bot token of @BotFather and the admin's chat with the bot.
       Site__TelegramBotToken: ${TELEGRAM_BOT_TOKEN:-}
