@@ -48,6 +48,16 @@
     return img;
   }
 
+  function vipPicture(vipDays) {
+    const crown = vipDays >= 30 ? 'gold' : vipDays >= 14 ? 'silver' : 'bronze';
+    const img = element('img', 'choice-img');
+    img.src = `/img/vip/crown-${crown}.webp`;
+    img.alt = '';
+    img.width = 96;
+    img.height = 96;
+    return img;
+  }
+
   const packageName = (vipDays, backpackCount) => backpackCount ? backpacks(backpackCount) : `VIP · ${days(vipDays)}`;
   const date = (value) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
@@ -108,7 +118,7 @@
     const checked = available.some((p) => p.id === current) ? current : available[0]?.id;
     packagesNote.hidden = available.length === options.packages.length;
     packagesBox.replaceChildren(...available.map((p) => choice('package', p.id, p.id === checked, [
-      ...(p.backpacks ? [backpackPicture('choice-img')] : []),
+      p.backpacks ? backpackPicture('choice-img') : vipPicture(p.vipDays),
       element('b', '', packageName(p.vipDays, p.backpacks)),
       element('span', 'price', money(p.prices[method], currencyOf[method])),
       element('span', '', [
