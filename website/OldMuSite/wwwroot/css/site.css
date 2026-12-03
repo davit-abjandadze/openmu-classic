@@ -301,7 +301,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 /* footer */
 .site-footer { padding: 36px 0 44px; color: var(--muted); font-size: 14px; }
 .site-footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.site-footer .toplists { justify-content: center; margin-top: 18px; }
+.site-footer .toplists { justify-content: center; align-items: center; margin-top: 18px; }
 .toplists img { display: block; height: auto; border-radius: 6px; transition: transform 0.3s; }
 .toplists a:hover img { transform: scale(1.03); }
 
