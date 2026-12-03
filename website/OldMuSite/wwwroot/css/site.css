@@ -304,6 +304,8 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .site-footer .toplists { justify-content: center; align-items: center; margin-top: 18px; }
 .toplists img { display: block; height: auto; border-radius: 6px; transition: transform 0.3s; }
 .toplists a:hover img { transform: scale(1.03); }
+.toplist-text { display: inline-flex; align-items: center; height: 31px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--gold); font-size: 13px; text-decoration: none; transition: transform 0.3s, border-color 0.3s; }
+.toplist-text:hover { transform: scale(1.03); border-color: var(--gold); }
 
 /* ---------- register page ---------- */
 .register-page { min-height: 100vh; display: grid; grid-template-columns: 1fr minmax(380px, 520px); }
