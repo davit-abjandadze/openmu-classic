@@ -493,7 +493,13 @@ settings-ის ასლი `~/openmu/donation-settings-before-backpack-name.js
 - [x] ⚠️ ცალკე ნაპოვნი: ვადაგასული VIP ლოკალურ PC-ზე კიდევ 4 საათი მოქმედებს — ჩატვირთული
       `ValidUntil` არის `Kind=Local` (+04), `IsValidAt` კი UTC-ს ადარებს (tpadmacc: ვადა
       18:08 UTC, 19:31 UTC-ზე `IsValidAt=True` → შევიდა VIP server 1-ზე). live Docker UTC-შია,
-      იქ ეს არ ჩანს. ძველი პრობლემაა, ამ ფიქსთან კავშირი არ აქვს; ჯერ არ გასწორებულა
+      იქ ეს არ ჩანს. ძველი პრობლემაა, ამ ფიქსთან კავშირი არ აქვს.
+      მიზეზი: ანგარიში JSON-ით იტვირთება, Postgres `timestamptz`-ს session-ის offset-ით
+      აბრუნებს (`…+04:00`), System.Text.Json კი მას `Local`-ად კითხულობს. იგივე მიზეზია
+      5.3-ის "VIP until <ახლანდელი დრო>"-ისაც (დასრულებული grant კიდევ 4 სთ "ვალიდურია").
+      ✅ **გამოსწორდა კოდში** (deploy ჯერ არა): `TimestampAsUtcJsonConverter` offset-იან
+      timestamp-ს UTC-ად კითხულობს (როგორც Npgsql); ტესტი `TimestampAsUtcJsonConverterTests`.
+      ლოკალურ ბაზაზე ჯერ არ შემოწმებულა (Docker გამორთული იყო) — 👤/🤖
 
 ### 5.3 ანგარიშები
 - [x] ძებნა ("rato" → ratorato), ★ VIP badge (tooltip "VIP until 12/7/2026 …"),
