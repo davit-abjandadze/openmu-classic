@@ -111,7 +111,6 @@ public sealed class TelegramNotifier : BackgroundService
     private static string MethodName(PaymentMethod method) => method switch
     {
         PaymentMethod.Bog => "BOG",
-        PaymentMethod.Sepa => "SEPA",
         PaymentMethod.NowPayments => "NOWPayments",
         _ => "CryptoBot",
     };

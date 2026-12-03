@@ -24,7 +24,7 @@
     Expired: 'ვადაგასული',
     Cancelled: 'გაუქმებული',
   };
-  const methodNames = { Bog: 'BOG', Sepa: 'SEPA', CryptoBot: 'CryptoBot', NowPayments: 'NOWPayments' };
+  const methodNames = { Bog: 'BOG', CryptoBot: 'CryptoBot', NowPayments: 'NOWPayments' };
   const isCrypto = (method) => method === 'CryptoBot' || method === 'NowPayments';
   const actions = {
     Pending: [['confirm', 'თანხა ჩამოვიდა', 'ok'], ['cancel', 'გაუქმება', 'bad']],
@@ -185,7 +185,6 @@
       input('vipDays', p.vipDays, 'number'),
       input('backpacks', p.backpacks, 'number'),
       input('priceGel', p.priceGel, 'number'),
-      input('priceEur', p.priceEur, 'number'),
       input('priceUsd', p.priceUsd, 'number'),
       input('active', p.active, 'checkbox'),
       last,
@@ -220,7 +219,7 @@
   }
 
   function readSettings() {
-    const settings = { bog: {}, sepa: {}, cryptoBot: {}, nowPayments: {}, packages: [] };
+    const settings = { bog: {}, cryptoBot: {}, nowPayments: {}, packages: [] };
     for (const field of settingsForm.querySelectorAll('[name*="."]')) {
       const [group, key] = field.name.split('.');
       settings[group][key] = field.type === 'checkbox' ? field.checked : field.value.trim();
@@ -233,7 +232,6 @@
         vipDays: Number(get('vipDays').value),
         backpacks: Number(get('backpacks').value),
         priceGel: Number(get('priceGel').value),
-        priceEur: Number(get('priceEur').value),
         priceUsd: Number(get('priceUsd').value),
         active: get('active').checked,
       });
@@ -258,7 +256,7 @@
     backpack: { id: '', name: 'Magic Backpack', vipDays: 0, backpacks: 1 },
   };
   document.querySelectorAll('[data-add-package]').forEach((button) => button.addEventListener('click', () => {
-    packagesBody.append(packageRow({ ...newPackages[button.dataset.addPackage], priceGel: 0, priceEur: 0, priceUsd: 0, active: true }));
+    packagesBody.append(packageRow({ ...newPackages[button.dataset.addPackage], priceGel: 0, priceUsd: 0, active: true }));
   }));
 
   // ---------- tabs, login ----------

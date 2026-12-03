@@ -120,8 +120,6 @@ window.OldMuLocale = (() => {
       'Поступило меньше нужной суммы. Отправьте остаток на тот же адрес со страницы оплаты или свяжитесь с нами, указав код заказа.',
     'Your payment was seen. Waiting for the confirmations of the network, which can take a while. This page updates by itself.':
       'Ваш платёж замечен. Ждём подтверждений сети, это может занять некоторое время. Страница обновится сама.',
-    'SEPA bank transfer': 'Банковский перевод SEPA',
-    'In EUR, from a European bank account.': 'В евро, с европейского банковского счёта.',
     'Georgian bank transfer': 'Перевод в грузинский банк',
     'In GEL, from a Georgian bank (Bank of Georgia, TBC, …).': 'В лари, из грузинского банка (Bank of Georgia, TBC, …).',
     'paid in crypto at the current rate': 'оплата криптовалютой по текущему курсу',

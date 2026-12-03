@@ -6,9 +6,6 @@ public enum PaymentMethod
     /// <summary>A bank transfer to the account at the Bank of Georgia, in GEL, with the order code as purpose.</summary>
     Bog,
 
-    /// <summary>A SEPA transfer in EUR, with the order code as reference.</summary>
-    Sepa,
-
     /// <summary>An invoice of the CryptoBot in Telegram, priced in USD and paid in crypto; confirmed automatically.</summary>
     CryptoBot,
 
@@ -70,9 +67,6 @@ public sealed class DonationPackage
     /// <summary>Gets or sets the price for a transfer to the Georgian bank account.</summary>
     public decimal PriceGel { get; set; }
 
-    /// <summary>Gets or sets the price for a SEPA transfer.</summary>
-    public decimal PriceEur { get; set; }
-
     /// <summary>Gets or sets the price of the crypto invoice; paid in crypto at the rate of the CryptoBot.</summary>
     public decimal PriceUsd { get; set; }
 
@@ -92,7 +86,7 @@ public sealed class BankAccountSettings
     /// <summary>Gets or sets the name of the account holder.</summary>
     public string Holder { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the SWIFT/BIC code; only needed for SEPA.</summary>
+    /// <summary>Gets or sets the SWIFT/BIC code, for transfers from abroad.</summary>
     public string Bic { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the name of the bank.</summary>
@@ -128,9 +122,6 @@ public sealed class DonationSettings
     /// <summary>Gets or sets the Georgian bank account.</summary>
     public BankAccountSettings Bog { get; set; } = new() { Bank = "Bank of Georgia", Bic = "BAGAGE22" };
 
-    /// <summary>Gets or sets the European bank account for SEPA transfers.</summary>
-    public BankAccountSettings Sepa { get; set; } = new();
-
     /// <summary>Gets or sets the CryptoBot method.</summary>
     public CryptoBotSettings CryptoBot { get; set; } = new();
 
@@ -143,10 +134,10 @@ public sealed class DonationSettings
     {
         Packages =
         [
-            new() { Id = "vip7", Name = "VIP 7 days", VipDays = 7, PriceGel = 5, PriceEur = 2, PriceUsd = 2 },
-            new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceGel = 15, PriceEur = 5, PriceUsd = 5 },
-            new() { Id = "vip90", Name = "VIP 90 days", VipDays = 90, PriceGel = 35, PriceEur = 12, PriceUsd = 12 },
-            new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceGel = 10, PriceEur = 3, PriceUsd = 3 },
+            new() { Id = "vip7", Name = "VIP 7 days", VipDays = 7, PriceGel = 5, PriceUsd = 2 },
+            new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceGel = 15, PriceUsd = 5 },
+            new() { Id = "vip90", Name = "VIP 90 days", VipDays = 90, PriceGel = 35, PriceUsd = 12 },
+            new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceGel = 10, PriceUsd = 3 },
         ],
     };
 }
@@ -181,7 +172,7 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the amount to pay.</summary>
     public decimal Amount { get; set; }
 
-    /// <summary>Gets or sets the currency of the amount: GEL, EUR or USD.</summary>
+    /// <summary>Gets or sets the currency of the amount: GEL or USD.</summary>
     public string Currency { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the state.</summary>

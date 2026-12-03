@@ -262,7 +262,7 @@ public static partial class DonationEndpoints
             return Results.Ok(new
             {
                 total = orders.Count,
-                waiting = store.Find(o => o.Status is OrderStatus.Pending && o.Method is PaymentMethod.Bog or PaymentMethod.Sepa).Count,
+                waiting = store.Find(o => o.Status is OrderStatus.Pending && o.Method == PaymentMethod.Bog).Count,
                 problems = store.Find(o => o.Status is OrderStatus.Failed or OrderStatus.Uncertain).Count,
                 orders = orders.Take(MaximumListedOrders),
             });
@@ -332,7 +332,6 @@ public static partial class DonationEndpoints
     {
         settings.Packages ??= [];
         settings.Bog ??= new();
-        settings.Sepa ??= new();
         settings.CryptoBot ??= new();
         settings.NowPayments ??= new();
         foreach (var package in settings.Packages)
@@ -354,7 +353,7 @@ public static partial class DonationEndpoints
                 return $"Package {package.Id}: give either VIP days (1-3650) or Magic Backpacks (1-{MaximumBackpacks}), not both.";
             }
 
-            if (package.PriceGel < 0 || package.PriceEur < 0 || package.PriceUsd < 0)
+            if (package.PriceGel < 0 || package.PriceUsd < 0)
             {
                 return $"Package {package.Id}: a price must not be negative.";
             }
@@ -365,16 +364,14 @@ public static partial class DonationEndpoints
             return $"The id \"{duplicate.Key}\" is used twice.";
         }
 
-        foreach (var account in new[] { settings.Bog, settings.Sepa })
+        var account = settings.Bog;
+        account.Iban = (account.Iban ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
+        account.Holder = account.Holder?.Trim() ?? string.Empty;
+        account.Bic = account.Bic?.Trim().ToUpperInvariant() ?? string.Empty;
+        account.Bank = account.Bank?.Trim() ?? string.Empty;
+        if (account.Iban.Length > 0 && !Iban().IsMatch(account.Iban))
         {
-            account.Iban = (account.Iban ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
-            account.Holder = account.Holder?.Trim() ?? string.Empty;
-            account.Bic = account.Bic?.Trim().ToUpperInvariant() ?? string.Empty;
-            account.Bank = account.Bank?.Trim() ?? string.Empty;
-            if (account.Iban.Length > 0 && !Iban().IsMatch(account.Iban))
-            {
-                return $"\"{account.Iban}\" is not an IBAN.";
-            }
+            return $"\"{account.Iban}\" is not an IBAN.";
         }
 
         settings.CryptoBot.Assets = string.Join(',', (settings.CryptoBot.Assets ?? string.Empty)
@@ -396,11 +393,6 @@ public static partial class DonationEndpoints
             methods.Add(PaymentMethod.NowPayments);
         }
 
-        if (settings.Sepa.Enabled && settings.Sepa.Iban.Length > 0 && settings.Sepa.Holder.Length > 0)
-        {
-            methods.Add(PaymentMethod.Sepa);
-        }
-
         if (settings.Bog.Enabled && settings.Bog.Iban.Length > 0 && settings.Bog.Holder.Length > 0)
         {
             methods.Add(PaymentMethod.Bog);
@@ -412,14 +404,12 @@ public static partial class DonationEndpoints
     private static (decimal Amount, string Currency) GetPrice(DonationPackage package, PaymentMethod method) => method switch
     {
         PaymentMethod.Bog => (package.PriceGel, "GEL"),
-        PaymentMethod.Sepa => (package.PriceEur, "EUR"),
         _ => (package.PriceUsd, "USD"),
     };
 
     private static string ToName(PaymentMethod method) => method switch
     {
         PaymentMethod.Bog => "bog",
-        PaymentMethod.Sepa => "sepa",
         PaymentMethod.NowPayments => "nowPayments",
         _ => "cryptoBot",
     };
@@ -430,12 +420,7 @@ public static partial class DonationEndpoints
     /// <summary>Creates what the donor sees of an order: the payment details, but nothing of the admin side.</summary>
     private static object ToView(DonationOrder order, DonationSettings settings)
     {
-        var account = order.Method switch
-        {
-            PaymentMethod.Bog => settings.Bog,
-            PaymentMethod.Sepa => settings.Sepa,
-            _ => null,
-        };
+        var account = order.Method == PaymentMethod.Bog ? settings.Bog : null;
 
         return new
         {
@@ -474,7 +459,7 @@ public static partial class DonationEndpoints
 /// <summary>A donation order of the donation page.</summary>
 /// <param name="Character">The character name.</param>
 /// <param name="Package">The package id.</param>
-/// <param name="Method">The payment method: <c>bog</c>, <c>sepa</c>, <c>cryptoBot</c> or <c>nowPayments</c>.</param>
+/// <param name="Method">The payment method: <c>bog</c>, <c>cryptoBot</c> or <c>nowPayments</c>.</param>
 internal sealed record OrderRequest(string? Character, string? Package, string? Method);
 
 /// <summary>The login of the admin page.</summary>

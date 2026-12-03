@@ -20,13 +20,12 @@
   const methodInfo = {
     nowPayments: { title: 'Crypto (any wallet)', text: 'USDC, USDT, BTC, ETH, LTC and more from any wallet or exchange (Coinbase, Binance, Kraken, MetaMask, …). Confirmed automatically.' },
     cryptoBot: { title: 'Crypto (Telegram)', text: 'USDT, TON, BTC and more through @CryptoBot. Confirmed automatically.' },
-    sepa: { title: 'SEPA bank transfer', text: 'In EUR, from a European bank account.' },
     bog: { title: 'Georgian bank transfer', text: 'In GEL, from a Georgian bank (Bank of Georgia, TBC, …).' },
   };
-  const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', sepa: 'EUR', bog: 'GEL' };
+  const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', bog: 'GEL' };
   const isCrypto = (method) => method === 'cryptoBot' || method === 'nowPayments';
   // Telegram's CryptoBot is common in Russia; elsewhere a wallet or an exchange is, so each page shows its usual one first.
-  const methodOrder = russian ? ['cryptoBot', 'nowPayments', 'sepa', 'bog'] : ['nowPayments', 'cryptoBot', 'sepa', 'bog'];
+  const methodOrder = russian ? ['cryptoBot', 'nowPayments', 'bog'] : ['nowPayments', 'cryptoBot', 'bog'];
 
   const money = (amount, currency) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
   const days = (count) => russian

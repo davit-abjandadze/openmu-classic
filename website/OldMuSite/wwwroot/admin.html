@@ -7,7 +7,7 @@
   <title>დონაციები – Old MU</title>
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/site.css?v=donate2">
-  <script src="/js/admin.js?v=nowpay" defer></script>
+  <script src="/js/admin.js?v=nosepa" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -78,14 +78,6 @@
               <label>BIC / SWIFT</label><input class="admin-input" name="bog.bic">
             </div>
             <div class="admin-box">
-              <h2>SEPA (EUR)</h2>
-              <label class="check"><input type="checkbox" name="sepa.enabled"> ჩართულია</label>
-              <label>IBAN</label><input class="admin-input" name="sepa.iban" placeholder="LT00 0000 0000 0000 0000">
-              <label>მიმღები</label><input class="admin-input" name="sepa.holder">
-              <label>ბანკი (მაგ. Wise, Paysera)</label><input class="admin-input" name="sepa.bank">
-              <label>BIC / SWIFT</label><input class="admin-input" name="sepa.bic">
-            </div>
-            <div class="admin-box">
               <h2>CryptoBot (Telegram)</h2>
               <label class="check"><input type="checkbox" name="cryptoBot.enabled"> ჩართულია</label>
               <label>მისაღები ვალუტები</label><input class="admin-input" name="cryptoBot.assets" placeholder="USDT,TON,BTC">
@@ -104,7 +96,7 @@
             <div class="table-scroll">
               <table class="admin-table">
                 <thead>
-                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Magic Backpack</th><th>ფასი GEL</th><th>ფასი EUR</th><th>ფასი USD (კრიპტო)</th><th>აქტიური</th><th></th></tr>
+                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Magic Backpack</th><th>ფასი GEL</th><th>ფასი USD (კრიპტო)</th><th>აქტიური</th><th></th></tr>
                 </thead>
                 <tbody data-packages></tbody>
               </table>
