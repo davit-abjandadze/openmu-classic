@@ -111,6 +111,12 @@ public sealed class NowPaymentsSettings
 {
     /// <summary>Gets or sets a value indicating whether donors can choose this method.</summary>
     public bool Enabled { get; set; }
+
+    /// <summary>
+    /// Gets or sets the smallest package price (USD) for which donors can choose this method. NOWPayments refuses
+    /// payments below its own minimum, which depends on the coin and its network fees (about 10-14 USD in December 2026).
+    /// </summary>
+    public decimal MinimumUsd { get; set; } = 15;
 }
 
 /// <summary>The settings of the donation page, which the admin page edits.</summary>

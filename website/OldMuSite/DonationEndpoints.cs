@@ -43,7 +43,7 @@ public static partial class DonationEndpoints
                     p.Name,
                     p.VipDays,
                     p.Backpacks,
-                    prices = methods.ToDictionary(ToName, m => GetPrice(p, m).Amount),
+                    prices = methods.Where(m => IsOffered(settings, p, m)).ToDictionary(ToName, m => GetPrice(p, m).Amount),
                 }),
             });
         });
@@ -65,6 +65,11 @@ public static partial class DonationEndpoints
             if (!Enum.TryParse<PaymentMethod>(request.Method, true, out var method) || !GetAvailableMethods(settings, cryptoBot, nowPayments).Contains(method))
             {
                 return Results.BadRequest(new { error = "Choose a payment method.", field = "method" });
+            }
+
+            if (!IsOffered(settings, package, method))
+            {
+                return Results.BadRequest(new { error = "This package can't be paid this way. Choose another payment method.", field = "package" });
             }
 
             var (answered, found) = await api.FindCharacterAsync(character, context.RequestAborted).ConfigureAwait(false);
@@ -374,6 +379,11 @@ public static partial class DonationEndpoints
             return $"\"{account.Iban}\" is not an IBAN.";
         }
 
+        if (settings.NowPayments.MinimumUsd is < 0 or > 10000)
+        {
+            return "The NOWPayments minimum must be between 0 and 10000 USD.";
+        }
+
         settings.CryptoBot.Assets = string.Join(',', (settings.CryptoBot.Assets ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => a.ToUpperInvariant()));
         return null;
@@ -388,7 +398,8 @@ public static partial class DonationEndpoints
             methods.Add(PaymentMethod.CryptoBot);
         }
 
-        if (settings.NowPayments.Enabled && nowPayments.IsConfigured)
+        if (settings.NowPayments.Enabled && nowPayments.IsConfigured
+            && settings.Packages.Any(p => p.Active && IsOffered(settings, p, PaymentMethod.NowPayments)))
         {
             methods.Add(PaymentMethod.NowPayments);
         }
@@ -400,6 +411,13 @@ public static partial class DonationEndpoints
 
         return methods;
     }
+
+    /// <summary>
+    /// Gets a value indicating whether a package can be paid with a method: NOWPayments refuses payments below its
+    /// minimum amount, so it isn't offered for the packages which are cheaper than the minimum of the settings.
+    /// </summary>
+    private static bool IsOffered(DonationSettings settings, DonationPackage package, PaymentMethod method)
+        => method != PaymentMethod.NowPayments || package.PriceUsd >= settings.NowPayments.MinimumUsd;
 
     private static (decimal Amount, string Currency) GetPrice(DonationPackage package, PaymentMethod method) => method switch
     {

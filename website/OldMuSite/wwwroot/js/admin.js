@@ -222,7 +222,8 @@
     const settings = { bog: {}, cryptoBot: {}, nowPayments: {}, packages: [] };
     for (const field of settingsForm.querySelectorAll('[name*="."]')) {
       const [group, key] = field.name.split('.');
-      settings[group][key] = field.type === 'checkbox' ? field.checked : field.value.trim();
+      settings[group][key] = field.type === 'checkbox' ? field.checked
+        : field.type === 'number' ? Number(field.value) : field.value.trim();
     }
     for (const tr of packagesBody.querySelectorAll('tr')) {
       const get = (name) => tr.querySelector(`[name="${name}"]`);

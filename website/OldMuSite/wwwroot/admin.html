@@ -7,7 +7,7 @@
   <title>დონაციები – Old MU</title>
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/site.css?v=donate2">
-  <script src="/js/admin.js?v=nosepa" defer></script>
+  <script src="/js/admin.js?v=paylogos" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -86,6 +86,8 @@
             <div class="admin-box">
               <h2>NOWPayments (კრიპტო, ნებისმიერი საფულე)</h2>
               <label class="check"><input type="checkbox" name="nowPayments.enabled"> ჩართულია</label>
+              <label>მინიმალური ფასი, USD</label><input class="admin-input" type="number" min="0" step="0.01" name="nowPayments.minimumUsd">
+              <p>უფრო იაფ პაკეტებზე ეს მეთოდი არ ჩანს: NOWPayments-ს თავისი მინიმუმი აქვს (~$10–14, მონეტაზეა დამოკიდებული) და ნაკლებ გადახდას არ იღებს.</p>
               <p>მისაღებ ვალუტებს (USDC, USDT, BTC, ETH, LTC…) NOWPayments-ის კაბინეტში ირჩევ. ფასი USD-ია, ისევე როგორც CryptoBot-ზე.</p>
               <p data-nowpayments-state></p>
             </div>

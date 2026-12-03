@@ -153,6 +153,9 @@ window.OldMuLocale = (() => {
     'Enter the name of your character.': 'Введите имя вашего персонажа.',
     'Choose a package.': 'Выберите пакет.',
     'Choose a payment method.': 'Выберите способ оплаты.',
+    "Cheaper packages can't be paid this way, because the payment service has a minimum amount. Choose another payment method for them.":
+      'Более дешёвые пакеты так оплатить нельзя: у платёжного сервиса есть минимальная сумма. Для них выберите другой способ оплаты.',
+    "This package can't be paid this way. Choose another payment method.": 'Этот пакет так оплатить нельзя. Выберите другой способ оплаты.',
     'The game server is not reachable right now. Please try again later.': 'Игровой сервер сейчас недоступен. Попробуйте позже.',
     'There is no character with this name. Check the spelling, upper and lower case included.':
       'Персонажа с таким именем нет. Проверьте написание, включая заглавные и строчные буквы.',

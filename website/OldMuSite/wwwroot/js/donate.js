@@ -11,17 +11,22 @@
   const submit = form.querySelector('[data-submit]');
   const methodsBox = form.querySelector('[data-methods]');
   const packagesBox = form.querySelector('[data-packages]');
+  const packagesNote = element('p', 'choice-note', t("Cheaper packages can't be paid this way, because the payment service has a minimum amount. Choose another payment method for them."));
+  packagesNote.hidden = true;
+  packagesBox.after(packagesNote);
   const orderBox = document.querySelector('[data-order]');
   const empty = document.querySelector('[data-empty]');
   const locale = russian ? 'ru-RU' : 'en-US';
   let options = null;
   let pollTimer = null;
 
+  // The logos are pictures of /img/pay; those of NOWPayments are the coins which its text names.
   const methodInfo = {
-    nowPayments: { title: 'Crypto (any wallet)', text: 'USDC, USDT, BTC, ETH, LTC and more from any wallet or exchange (Coinbase, Binance, Kraken, MetaMask, …). Confirmed automatically.' },
-    cryptoBot: { title: 'Crypto (Telegram)', text: 'USDT, TON, BTC and more through @CryptoBot. Confirmed automatically.' },
-    bog: { title: 'Georgian bank transfer', text: 'In GEL, from a Georgian bank (Bank of Georgia, TBC, …).' },
+    nowPayments: { title: 'Crypto (any wallet)', text: 'USDC, USDT, BTC, ETH, LTC and more from any wallet or exchange (Coinbase, Binance, Kraken, MetaMask, …). Confirmed automatically.', logos: ['usdc', 'usdt', 'btc', 'eth', 'ltc'] },
+    cryptoBot: { title: 'Crypto (Telegram)', text: 'USDT, TON, BTC and more through @CryptoBot. Confirmed automatically.', logos: ['telegram'] },
+    bog: { title: 'Georgian bank transfer', text: 'In GEL, from a Georgian bank (Bank of Georgia, TBC, …).', logos: ['bog'] },
   };
+  const logoNames = { usdc: 'USDC', usdt: 'USDT', btc: 'Bitcoin', eth: 'Ethereum', ltc: 'Litecoin', telegram: 'Telegram', bog: 'Bank of Georgia' };
   const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', bog: 'GEL' };
   const isCrypto = (method) => method === 'cryptoBot' || method === 'nowPayments';
   // Telegram's CryptoBot is common in Russia; elsewhere a wallet or an exchange is, so each page shows its usual one first.
@@ -76,14 +81,33 @@
     return label;
   }
 
+  function methodLogos(names) {
+    const box = element('span', 'method-logos');
+    box.append(...names.map((name) => {
+      const img = element('img');
+      img.src = `/img/pay/${name}.svg`;
+      img.alt = logoNames[name];
+      img.title = logoNames[name];
+      // The logo of the bank is wider than high; the coins are round.
+      img.width = name === 'bog' ? 31 : 26;
+      img.height = 26;
+      return img;
+    }));
+    return box;
+  }
+
   function selectedMethod() {
     return form.querySelector('input[name="method"]:checked')?.value;
   }
 
+  // A method without a price for a package can't take its payment, e.g. NOWPayments below its minimum amount.
   function renderPackages() {
     const method = selectedMethod();
+    const available = options.packages.filter((p) => p.prices[method] !== undefined);
     const current = form.querySelector('input[name="package"]:checked')?.value;
-    packagesBox.replaceChildren(...options.packages.map((p, index) => choice('package', p.id, current ? current === p.id : index === 0, [
+    const checked = available.some((p) => p.id === current) ? current : available[0]?.id;
+    packagesNote.hidden = available.length === options.packages.length;
+    packagesBox.replaceChildren(...available.map((p) => choice('package', p.id, p.id === checked, [
       ...(p.backpacks ? [backpackPicture('choice-img')] : []),
       element('b', '', packageName(p.vipDays, p.backpacks)),
       element('span', 'price', money(p.prices[method], currencyOf[method])),
@@ -103,6 +127,7 @@
     const methods = options.methods.filter((m) => methodInfo[m])
       .sort((a, b) => methodOrder.indexOf(a) - methodOrder.indexOf(b));
     methodsBox.replaceChildren(...methods.map((m, index) => choice('method', m, index === 0, [
+      methodLogos(methodInfo[m].logos),
       element('b', '', t(methodInfo[m].title)),
       element('span', '', t(methodInfo[m].text)),
     ])));

@@ -657,6 +657,9 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .choice span { font-size: 13.5px; color: var(--muted); }
 .choice .price { font: 700 22px/1.2 var(--sans); color: var(--gold-2); margin-top: 4px; }
 .choice:hover { border-color: var(--line-strong); }
+.choice .method-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.method-logos img { height: 26px; width: auto; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45)); }
+.choice-note { color: var(--muted); font-size: 13.5px; margin: 10px 0 0; }
 .choice .choice-img { width: 96px; height: 96px; margin: -12px auto -2px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)); }
 .order-item { display: flex; align-items: center; gap: 12px; }
 .order-item .order-img { width: 72px; height: 72px; flex: none; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6)); }
