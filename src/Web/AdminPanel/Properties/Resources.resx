@@ -294,6 +294,9 @@
   <data name="Disconnect" xml:space="preserve">
     <value>Disconnect</value>
   </data>
+  <data name="BannedAccountDisconnected" xml:space="preserve">
+    <value>The banned account {0} was online and has been disconnected.</value>
+  </data>
   <data name="LiveMap" xml:space="preserve">
     <value>Live Map</value>
   </data>

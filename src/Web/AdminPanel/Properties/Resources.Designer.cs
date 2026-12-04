@@ -715,6 +715,15 @@ namespace MUnique.OpenMU.Web.AdminPanel.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to The banned account {0} was online and has been disconnected..
+        /// </summary>
+        public static string BannedAccountDisconnected {
+            get {
+                return ResourceManager.GetString("BannedAccountDisconnected", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Bot Players.
         /// </summary>
         public static string BotPlayers {

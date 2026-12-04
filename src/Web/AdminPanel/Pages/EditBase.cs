@@ -261,6 +261,7 @@ public abstract class EditBase : ComponentBase, IAsyncDisposable
                 var success = await context.SaveChangesAsync().ConfigureAwait(true);
                 var text = success ? Resources.SavedChanges : Resources.NoChangesToSave;
                 this.ToastService.ShowSuccess(text);
+                await this.OnChangesSavedAsync().ConfigureAwait(true);
             }
             else
             {
@@ -279,6 +280,12 @@ public abstract class EditBase : ComponentBase, IAsyncDisposable
             this.ToastService.ShowError(text);
         }
     }
+
+    /// <summary>
+    /// Called after the changes of the <see cref="Model"/> were saved successfully.
+    /// </summary>
+    /// <returns>The task.</returns>
+    protected virtual ValueTask OnChangesSavedAsync() => ValueTask.CompletedTask;
 
     /// <summary>
     /// Refreshes the data by discarding changes and reloading it from the database.
