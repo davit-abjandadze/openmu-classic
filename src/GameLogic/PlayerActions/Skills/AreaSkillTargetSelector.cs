@@ -190,8 +190,15 @@ public static class AreaSkillTargetSelector
     /// <summary>
     /// Applies the filters which every implicit area target must pass: not the
     /// attacker, no safezone, active, no summoned monsters, skill restrictions,
-    /// and no players except the duel opponent (see <see cref="CanAreaSkillHitPlayer"/>).
+    /// and no players.
     /// </summary>
+    /// <remarks>
+    /// Players are hit only as the explicit target of the attack: the player
+    /// under the cursor, which the client sends only when he may be attacked
+    /// (Ctrl or the PvP mode toggle, a murderer, the duel opponent, ...). A player
+    /// who isn't under the cursor is never hit, not even the duel opponent,
+    /// whether the skill hits an area or not.
+    /// </remarks>
     /// <param name="candidates">The candidates.</param>
     /// <param name="player">The attacking player.</param>
     /// <param name="skill">The skill.</param>
@@ -204,34 +211,7 @@ public static class AreaSkillTargetSelector
             .Where(a => a.IsActive())
             .Where(a => a is not Monster { SummonedBy: not null })
             .Where(a => a.CheckSkillTargetRestrictions(player, skill))
-            .Where(a => a is not Player targetPlayer || CanAreaSkillHitPlayer(player, targetPlayer));
-    }
-
-    /// <summary>
-    /// Determines whether an area skill of the attacker may hit the target player
-    /// as an implicit target, i.e. a player who just stands in the area.
-    /// Only the opponent of a started duel is hit implicitly, and only when the
-    /// configuration allows area skills to hit players.
-    /// </summary>
-    /// <param name="attacker">The attacking player.</param>
-    /// <param name="target">The target player.</param>
-    /// <returns><c>true</c> if the area skill may hit the target player.</returns>
-    /// <remarks>
-    /// Other players are hit only as the explicit target of the attack: the
-    /// player under the cursor, which the client sends only when it may be
-    /// attacked (Ctrl or the PvP mode toggle, a murderer, ...). A player who
-    /// isn't under the cursor is never hit, even with Ctrl or the PvP mode,
-    /// whether the skill hits an area or not.
-    /// </remarks>
-    internal static bool CanAreaSkillHitPlayer(Player attacker, Player target)
-    {
-        if (!attacker.GameContext.Configuration.AreaSkillHitsPlayer || attacker == target)
-        {
-            return false;
-        }
-
-        return attacker.DuelRoom is { State: DuelState.DuelStarted } duel
-            && target.DuelRoom == duel;
+            .Where(a => a is not Player);
     }
 
     private static IEnumerable<IAttackable> GetTargetsInRange(Player player, Point targetAreaCenter, Skill skill, byte rotation)

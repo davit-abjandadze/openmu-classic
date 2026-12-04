@@ -23,7 +23,7 @@ public class AreaSkillHitAction
             || player.IsAtSafezone()
             || !target.IsAlive
             || target.IsAtSafezone()
-            || (target is Player targetPlayer && !AreaSkillTargetSelector.CanAreaSkillHitPlayer(player, targetPlayer)))
+            || target is Player)
         {
             return;
         }

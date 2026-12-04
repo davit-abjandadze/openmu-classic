@@ -188,7 +188,7 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
                     player.CurrentMap?
                         .GetAttackablesInRange(player.Position, skill.Range)
                         .Where(a => a != player)
-                        .Where(a => a is NonPlayerCharacter || (a is Player targetPlayer && AreaSkillTargetSelector.CanAreaSkillHitPlayer(player, targetPlayer)))
+                        .Where(a => a is NonPlayerCharacter)
                         .Where(a => !a.IsAtSafezone())
                         .Where(a => filterPlugin.IsTargetWithinBounds(player, a, player.Position, rotationToTarget))
                         .ToList();
@@ -210,8 +210,8 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
                     return targetsOfTarget.OfType<Monster>();
                 }
 
-                // The explicitly targeted player is checked by the caller; implicit players are only hit in a duel.
-                return targetsOfTarget.Where(a => a == targetedTarget || a is not Player targetPlayer || AreaSkillTargetSelector.CanAreaSkillHitPlayer(player, targetPlayer));
+                // The explicitly targeted player is checked by the caller; implicit players are never hit.
+                return targetsOfTarget.Where(a => a == targetedTarget || a is not Player);
             }
             else
             {

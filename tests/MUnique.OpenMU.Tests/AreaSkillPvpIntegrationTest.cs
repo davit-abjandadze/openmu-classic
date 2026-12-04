@@ -21,7 +21,7 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// Casts the real area skills of the classic data at players in Lorencia, through
 /// <see cref="AreaSkillAttackAction"/> down to the damage, and checks who gets hurt.
-/// The unit tests of the target rule itself are in <see cref="AreaSkillPlayerTargetTest"/>.
+/// The handling of the target id is tested in <see cref="AreaSkillPlayerTargetTest"/>.
 /// </summary>
 [TestFixture]
 public class AreaSkillPvpIntegrationTest
@@ -237,12 +237,13 @@ public class AreaSkillPvpIntegrationTest
     }
 
     /// <summary>
-    /// Tests that during a duel Hellfire hurts the opponent, even of the same guild,
-    /// but not a bystander, and that the bystander's Hellfire doesn't hurt the duelist.
+    /// Tests that during a duel Hellfire hurts the opponent (even of the same guild)
+    /// only when the cursor is on him, and never a bystander; and that the
+    /// bystander's Hellfire doesn't hurt the duelist.
     /// </summary>
     /// <returns>The task.</returns>
     [Test]
-    public async Task DuelistsHurtOnlyEachOtherAsync()
+    public async Task DuelistsHurtOpponentOnlyUnderCursorAsync()
     {
         var duelist = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
         var opponent = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
@@ -253,13 +254,15 @@ public class AreaSkillPvpIntegrationTest
         duelist.DuelRoom = duel;
         opponent.DuelRoom = duel;
 
-        var opponentHurt = await this.CastUntilHurtAsync(duelist, HellfireNumber, opponent).ConfigureAwait(false);
+        var opponentHurtWithoutCursor = await this.CastUntilHurtAsync(duelist, HellfireNumber, opponent).ConfigureAwait(false);
+        var opponentHurtUnderCursor = await this.CastUntilHurtAsync(duelist, HellfireNumber, opponent, opponent.Id).ConfigureAwait(false);
         var bystanderHurtByDuelist = await this.CastUntilHurtAsync(duelist, HellfireNumber, bystander).ConfigureAwait(false);
         var duelistHurtByBystander = await this.CastUntilHurtAsync(bystander, HellfireNumber, duelist).ConfigureAwait(false);
 
         Assert.Multiple(() =>
         {
-            Assert.That(opponentHurt, Is.True, "opponent");
+            Assert.That(opponentHurtWithoutCursor, Is.False, "opponent without cursor");
+            Assert.That(opponentHurtUnderCursor, Is.True, "opponent under cursor");
             Assert.That(bystanderHurtByDuelist, Is.False, "duelist hurts bystander");
             Assert.That(duelistHurtByBystander, Is.False, "bystander hurts duelist");
         });
