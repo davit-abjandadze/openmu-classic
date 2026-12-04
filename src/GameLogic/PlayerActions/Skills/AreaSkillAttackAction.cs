@@ -46,9 +46,7 @@ public class AreaSkillAttackAction
             return;
         }
 
-        // The client sends the own id instead of a target to signal a forced attack (Ctrl or PvP mode).
-        var isForcedAttack = skill.SkillType != SkillType.Buff && AreaSkillTargetSelector.IsForcedAttackSignal(player, extraTargetId);
-        if (isForcedAttack)
+        if (AreaSkillTargetSelector.IsOwnId(player, extraTargetId))
         {
             extraTargetId = AreaSkillTargetSelector.UndefinedTarget;
         }
@@ -64,7 +62,7 @@ public class AreaSkillAttackAction
             || (skill.SkillType is SkillType.AreaSkillExplicitHits && hitImplicitlyForExplicitSkill))
         {
             // todo: delayed automatic hits, like evil spirit, flame, triple shot... when hitImplicitlyForExplicitSkill = true.
-            await this.PerformAutomaticHitsAsync(player, extraTargetId, targetAreaCenter, skillEntry, skill, rotation, isForcedAttack).ConfigureAwait(false);
+            await this.PerformAutomaticHitsAsync(player, extraTargetId, targetAreaCenter, skillEntry, skill, rotation).ConfigureAwait(false);
         }
     }
 
@@ -159,7 +157,7 @@ public class AreaSkillAttackAction
         }
     }
 
-    private async ValueTask PerformAutomaticHitsAsync(Player player, ushort extraTargetId, Point targetAreaCenter, SkillEntry skillEntry, Skill skill, byte rotation, bool isForcedAttack)
+    private async ValueTask PerformAutomaticHitsAsync(Player player, ushort extraTargetId, Point targetAreaCenter, SkillEntry skillEntry, Skill skill, byte rotation)
     {
         bool isCombo = false;
         if (player.ComboState is { } comboState)
@@ -170,7 +168,7 @@ public class AreaSkillAttackAction
         var effectiveRotation = AreaSkillTargetSelector.CorrectRotationForLockedTarget(player, skill, extraTargetId, rotation);
 
         IAttackable? extraTarget = null;
-        var targets = AreaSkillTargetSelector.GetTargets(player, targetAreaCenter, skill, effectiveRotation, extraTargetId, isForcedAttack);
+        var targets = AreaSkillTargetSelector.GetTargets(player, targetAreaCenter, skill, effectiveRotation, extraTargetId);
         if (skill.AreaSkillSettings is not { } areaSkillSettings
             || AreaSkillSettingsAreDefault(areaSkillSettings))
         {
@@ -187,7 +185,7 @@ public class AreaSkillAttackAction
         }
         else
         {
-            extraTarget = await this.AttackTargetsAsync(player, extraTargetId, targetAreaCenter, skillEntry, areaSkillSettings, targets, effectiveRotation, isCombo, isForcedAttack).ConfigureAwait(false);
+            extraTarget = await this.AttackTargetsAsync(player, extraTargetId, targetAreaCenter, skillEntry, areaSkillSettings, targets, effectiveRotation, isCombo).ConfigureAwait(false);
         }
 
         if (isCombo)
@@ -196,7 +194,7 @@ public class AreaSkillAttackAction
         }
     }
 
-    private async Task<IAttackable?> AttackTargetsAsync(Player player, ushort extraTargetId, Point targetAreaCenter, SkillEntry skillEntry, AreaSkillSettings areaSkillSettings, IEnumerable<IAttackable> targets, byte rotation, bool isCombo, bool isForcedAttack)
+    private async Task<IAttackable?> AttackTargetsAsync(Player player, ushort extraTargetId, Point targetAreaCenter, SkillEntry skillEntry, AreaSkillSettings areaSkillSettings, IEnumerable<IAttackable> targets, byte rotation, bool isCombo)
     {
         skillEntry.ThrowNotInitializedProperty(skillEntry.Skill is null, nameof(skillEntry.Skill));
         var skill = skillEntry.Skill!;
@@ -234,7 +232,7 @@ public class AreaSkillAttackAction
         }
 
         ValueTask ApplyToTargetAsync(IAttackable target) => this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo);
-        var scheduler = new DeferredHitScheduler(player, skillEntry, skill, areaSkillSettings, targetAreaCenter, effectiveRotation, extraTargetId, extraProjectiles, ApplyToTargetAsync, isForcedAttack);
+        var scheduler = new DeferredHitScheduler(player, skillEntry, skill, areaSkillSettings, targetAreaCenter, effectiveRotation, extraTargetId, extraProjectiles, ApplyToTargetAsync);
 
         // Process each projectile separately
         for (int projectileIndex = 0; projectileIndex < projectileCount; projectileIndex++)

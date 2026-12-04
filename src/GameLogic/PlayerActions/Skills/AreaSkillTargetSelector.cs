@@ -36,15 +36,14 @@ public static class AreaSkillTargetSelector
     /// <param name="skill">The skill.</param>
     /// <param name="rotation">The rotation in which the player is looking.</param>
     /// <param name="extraTargetId">The extra target identifier.</param>
-    /// <param name="isForcedAttack">If set to <c>true</c>, the attacker forces the attack (Ctrl or PvP mode), so enemy players in the area are hit, too.</param>
     /// <returns>The targets.</returns>
-    public static IEnumerable<IAttackable> GetTargets(Player player, Point targetAreaCenter, Skill skill, byte rotation, ushort extraTargetId, bool isForcedAttack = false)
+    public static IEnumerable<IAttackable> GetTargets(Player player, Point targetAreaCenter, Skill skill, byte rotation, ushort extraTargetId)
     {
         var isExtraTargetDefined = extraTargetId != UndefinedTarget;
         var extraTarget = isExtraTargetDefined ? player.GetObject(extraTargetId) as IAttackable : null;
         if (extraTarget == player)
         {
-            // The own id is the forced attack signal (see IsForcedAttackSignal), never a target.
+            // The caster is never the target of his own attack (see IsOwnId).
             extraTarget = null;
         }
 
@@ -74,7 +73,7 @@ public static class AreaSkillTargetSelector
             yield return extraTarget;
         }
 
-        foreach (var target in GetTargetsInRange(player, targetAreaCenter, skill, rotation, isForcedAttack))
+        foreach (var target in GetTargetsInRange(player, targetAreaCenter, skill, rotation))
         {
             // Skip the extra target if we already yielded it
             if (target.Id == extraTargetId)
@@ -87,14 +86,14 @@ public static class AreaSkillTargetSelector
     }
 
     /// <summary>
-    /// Determines whether the extra target id of an area skill is the signal of a
-    /// forced attack. The client sends the own id instead of a target when Ctrl is
-    /// held or the PvP mode is on; the own id is never a valid target of an attack.
+    /// Determines whether the extra target id of an area skill is the own id of the
+    /// attacker. A client version of 2026-12-04 sent it, when Ctrl was held or the
+    /// PvP mode was on, instead of "no target". It's never a target.
     /// </summary>
     /// <param name="player">The attacking player.</param>
     /// <param name="extraTargetId">The extra target identifier.</param>
-    /// <returns><c>true</c> if the attack is forced.</returns>
-    public static bool IsForcedAttackSignal(Player player, ushort extraTargetId)
+    /// <returns><c>true</c> if the id is the own id of the attacker.</returns>
+    public static bool IsOwnId(Player player, ushort extraTargetId)
     {
         return extraTargetId == ViewExtensions.ConstantPlayerId || extraTargetId == player.Id;
     }
@@ -191,14 +190,13 @@ public static class AreaSkillTargetSelector
     /// <summary>
     /// Applies the filters which every implicit area target must pass: not the
     /// attacker, no safezone, active, no summoned monsters, skill restrictions,
-    /// and players only as allowed by <see cref="CanAreaSkillHitPlayer"/>.
+    /// and no players except the duel opponent (see <see cref="CanAreaSkillHitPlayer"/>).
     /// </summary>
     /// <param name="candidates">The candidates.</param>
     /// <param name="player">The attacking player.</param>
     /// <param name="skill">The skill.</param>
-    /// <param name="isForcedAttack">If set to <c>true</c>, the attacker forces the attack (Ctrl or PvP mode).</param>
     /// <returns>The valid targets.</returns>
-    internal static IEnumerable<IAttackable> WhereAttackableByDefault(IEnumerable<IAttackable> candidates, Player player, Skill skill, bool isForcedAttack = false)
+    internal static IEnumerable<IAttackable> WhereAttackableByDefault(IEnumerable<IAttackable> candidates, Player player, Skill skill)
     {
         return candidates
             .Where(a => a != player)
@@ -206,70 +204,44 @@ public static class AreaSkillTargetSelector
             .Where(a => a.IsActive())
             .Where(a => a is not Monster { SummonedBy: not null })
             .Where(a => a.CheckSkillTargetRestrictions(player, skill))
-            .Where(a => a is not Player targetPlayer || CanAreaSkillHitPlayer(player, targetPlayer, isForcedAttack));
+            .Where(a => a is not Player targetPlayer || CanAreaSkillHitPlayer(player, targetPlayer));
     }
 
     /// <summary>
     /// Determines whether an area skill of the attacker may hit the target player
     /// as an implicit target, i.e. a player who just stands in the area.
-    /// Area skills hit players only when the configuration allows it. During a
-    /// started duel, the duelists only hit each other. Otherwise, players are
-    /// only hit when the attacker forces the attack (Ctrl or the PvP mode), and
-    /// never friends: members of the same party or guild.
+    /// Only the opponent of a started duel is hit implicitly, and only when the
+    /// configuration allows area skills to hit players.
     /// </summary>
     /// <param name="attacker">The attacking player.</param>
     /// <param name="target">The target player.</param>
-    /// <param name="isForcedAttack">If set to <c>true</c>, the attacker forces the attack.</param>
     /// <returns><c>true</c> if the area skill may hit the target player.</returns>
     /// <remarks>
-    /// Without a forced attack, area skills (e.g. Evil Spirit, Hellfire, Inferno,
-    /// Flame, Aqua Beam) would kill bystanders who were never attacked. The client
-    /// signals the forced attack with the own id as extra target, see
-    /// <see cref="IsForcedAttackSignal"/>. An explicit target player is checked
-    /// separately and doesn't need it.
+    /// Other players are hit only as the explicit target of the attack: the
+    /// player under the cursor, which the client sends only when it may be
+    /// attacked (Ctrl or the PvP mode toggle, a murderer, ...). A player who
+    /// isn't under the cursor is never hit, even with Ctrl or the PvP mode,
+    /// whether the skill hits an area or not.
     /// </remarks>
-    internal static bool CanAreaSkillHitPlayer(Player attacker, Player target, bool isForcedAttack = false)
+    internal static bool CanAreaSkillHitPlayer(Player attacker, Player target)
     {
         if (!attacker.GameContext.Configuration.AreaSkillHitsPlayer || attacker == target)
         {
             return false;
         }
 
-        var attackerDuel = attacker.DuelRoom is { State: DuelState.DuelStarted } a ? a : null;
-        var targetDuel = target.DuelRoom is { State: DuelState.DuelStarted } t ? t : null;
-        if (attackerDuel is not null || targetDuel is not null)
-        {
-            return attackerDuel == targetDuel;
-        }
-
-        if (!isForcedAttack)
-        {
-            return false;
-        }
-
-        if (attacker.Party is { } party && party == target.Party)
-        {
-            return false;
-        }
-
-        if (attacker.GuildStatus is { } attackerGuild
-            && target.GuildStatus is { } targetGuild
-            && attackerGuild.GuildId == targetGuild.GuildId)
-        {
-            return false;
-        }
-
-        return true;
+        return attacker.DuelRoom is { State: DuelState.DuelStarted } duel
+            && target.DuelRoom == duel;
     }
 
-    private static IEnumerable<IAttackable> GetTargetsInRange(Player player, Point targetAreaCenter, Skill skill, byte rotation, bool isForcedAttack)
+    private static IEnumerable<IAttackable> GetTargetsInRange(Player player, Point targetAreaCenter, Skill skill, byte rotation)
     {
         var (queryCenter, queryRange) = GetQueryCenterAndRange(player.Position, targetAreaCenter, skill);
 
         IEnumerable<IAttackable> targetsInRange = player.CurrentMap?
                     .GetAttackablesInRange(queryCenter, queryRange)
             ?? [];
-        targetsInRange = WhereAttackableByDefault(targetsInRange, player, skill, isForcedAttack);
+        targetsInRange = WhereAttackableByDefault(targetsInRange, player, skill);
 
         if (skill.AreaSkillSettings is { UseFrustumFilter: true } areaSkillSettings)
         {

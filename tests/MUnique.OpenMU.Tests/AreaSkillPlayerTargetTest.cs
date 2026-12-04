@@ -43,38 +43,18 @@ internal class AreaSkillPlayerTargetTest
     }
 
     /// <summary>
-    /// Tests that a stranger is hit when the attacker forces the attack (Ctrl or PvP mode).
+    /// Tests that the own id is recognized, which a former client version sent instead of "no target".
     /// </summary>
     [Test]
-    public void StrangerIsHitByForcedAttack()
-    {
-        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target, true), Is.True);
-    }
-
-    /// <summary>
-    /// Tests that the own id, which the client sends instead of a target, signals a forced attack.
-    /// </summary>
-    [Test]
-    public void OwnIdSignalsForcedAttack()
+    public void OwnIdIsRecognized()
     {
         Assert.Multiple(() =>
         {
-            Assert.That(AreaSkillTargetSelector.IsForcedAttackSignal(this._attacker, ViewExtensions.ConstantPlayerId), Is.True, "constant id");
-            Assert.That(AreaSkillTargetSelector.IsForcedAttackSignal(this._attacker, this._attacker.Id), Is.True, "own id");
-            Assert.That(AreaSkillTargetSelector.IsForcedAttackSignal(this._attacker, AreaSkillTargetSelector.UndefinedTarget), Is.False, "no target");
-            Assert.That(AreaSkillTargetSelector.IsForcedAttackSignal(this._attacker, this._target.Id), Is.False, "other player");
+            Assert.That(AreaSkillTargetSelector.IsOwnId(this._attacker, ViewExtensions.ConstantPlayerId), Is.True, "constant id");
+            Assert.That(AreaSkillTargetSelector.IsOwnId(this._attacker, this._attacker.Id), Is.True, "own id");
+            Assert.That(AreaSkillTargetSelector.IsOwnId(this._attacker, AreaSkillTargetSelector.UndefinedTarget), Is.False, "no target");
+            Assert.That(AreaSkillTargetSelector.IsOwnId(this._attacker, this._target.Id), Is.False, "other player");
         });
-    }
-
-    /// <summary>
-    /// Tests that no player is hit by a forced attack when the configuration doesn't allow it.
-    /// </summary>
-    [Test]
-    public void NoPlayerIsHitByForcedAttackWhenConfigurationIsOff()
-    {
-        this._attacker.GameContext.Configuration.AreaSkillHitsPlayer = false;
-
-        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target, true), Is.False);
     }
 
     /// <summary>
@@ -89,7 +69,7 @@ internal class AreaSkillPlayerTargetTest
     }
 
     /// <summary>
-    /// Tests that a member of the own party is not hit, even by a forced attack.
+    /// Tests that a member of the own party is not hit.
     /// </summary>
     [Test]
     public void PartyMemberIsNotHit()
@@ -98,21 +78,21 @@ internal class AreaSkillPlayerTargetTest
         this._attacker.Party = party;
         this._target.Party = party;
 
-        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target, true), Is.False);
+        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target), Is.False);
     }
 
     /// <summary>
-    /// Tests that a forced attack doesn't hit a member of the own guild, but a member of another guild.
+    /// Tests that neither a member of the own guild nor of another guild is hit.
     /// </summary>
     [Test]
     public void GuildMemberIsNotHit()
     {
         this._attacker.GuildStatus = new GuildMemberStatus(1, GuildPosition.GuildMaster);
         this._target.GuildStatus = new GuildMemberStatus(1, GuildPosition.NormalMember);
-        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target, true), Is.False);
+        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target), Is.False);
 
         this._target.GuildStatus = new GuildMemberStatus(2, GuildPosition.NormalMember);
-        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target, true), Is.True);
+        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target), Is.False);
     }
 
     /// <summary>
@@ -131,8 +111,8 @@ internal class AreaSkillPlayerTargetTest
         Assert.Multiple(() =>
         {
             Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target), Is.True, "opponent");
-            Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, bystander, true), Is.False, "duelist hits bystander");
-            Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(bystander, this._attacker, true), Is.False, "bystander hits duelist");
+            Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, bystander), Is.False, "duelist hits bystander");
+            Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(bystander, this._attacker), Is.False, "bystander hits duelist");
         });
     }
 }

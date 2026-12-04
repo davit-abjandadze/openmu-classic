@@ -112,13 +112,12 @@ public class AreaSkillPvpIntegrationTest
     }
 
     /// <summary>
-    /// Tests that Hellfire hurts a stranger when the attacker forces the attack
-    /// (Ctrl or PvP mode), which the client signals with the own id, and that
-    /// the attacker doesn't hurt himself with it.
+    /// Tests that the own id as extra target, which a former client version sent
+    /// with Ctrl or the PvP mode, neither hurts a bystander nor the attacker.
     /// </summary>
     /// <returns>The task.</returns>
     [Test]
-    public async Task ForcedHellfireHurtsStrangerAsync()
+    public async Task OwnIdHurtsNobodyAsync()
     {
         var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
         var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
@@ -128,53 +127,32 @@ public class AreaSkillPvpIntegrationTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(targetHurt, Is.True, "stranger");
+            Assert.That(targetHurt, Is.False, "bystander");
             Assert.That(attackerHurt, Is.False, "attacker");
         });
     }
 
     /// <summary>
-    /// Tests that a forced Evil Spirit, whose hits are delivered with a delay, hurts a stranger.
+    /// Tests that Evil Spirit, whose hits are delivered with a delay, hurts the
+    /// player under the cursor (the explicit target), but not the one next to him.
     /// </summary>
     /// <returns>The task.</returns>
     [Test]
-    public async Task ForcedEvilSpiritHurtsStrangerAsync()
+    public async Task EvilSpiritHurtsOnlyExplicitTargetAsync()
     {
         var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
         var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+        var bystander = await this.CreateWizardAsync(new Point(AttackerPosition.X, (byte)(AttackerPosition.Y + 1))).ConfigureAwait(false);
 
-        Assert.That(await this.CastUntilHurtAsync(attacker, EvilSpiritNumber, target, ViewExtensions.ConstantPlayerId, TimeSpan.FromMilliseconds(1500)).ConfigureAwait(false), Is.True);
-    }
+        var delay = TimeSpan.FromMilliseconds(1500);
+        var targetHurt = await this.CastUntilHurtAsync(attacker, EvilSpiritNumber, target, target.Id, delay).ConfigureAwait(false);
+        var bystanderHurt = await this.CastUntilHurtAsync(attacker, EvilSpiritNumber, bystander, target.Id, delay).ConfigureAwait(false);
 
-    /// <summary>
-    /// Tests that a forced Hellfire doesn't hurt a party member.
-    /// </summary>
-    /// <returns>The task.</returns>
-    [Test]
-    public async Task ForcedHellfireSparesPartyMemberAsync()
-    {
-        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
-        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
-        var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
-        attacker.Party = party;
-        target.Party = party;
-
-        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target, ViewExtensions.ConstantPlayerId).ConfigureAwait(false), Is.False);
-    }
-
-    /// <summary>
-    /// Tests that a forced Hellfire doesn't hurt a member of the own guild.
-    /// </summary>
-    /// <returns>The task.</returns>
-    [Test]
-    public async Task ForcedHellfireSparesGuildMemberAsync()
-    {
-        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
-        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
-        attacker.GuildStatus = new GuildMemberStatus(1, GuildPosition.GuildMaster);
-        target.GuildStatus = new GuildMemberStatus(1, GuildPosition.NormalMember);
-
-        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target, ViewExtensions.ConstantPlayerId).ConfigureAwait(false), Is.False);
+        Assert.Multiple(() =>
+        {
+            Assert.That(targetHurt, Is.True, "explicit target");
+            Assert.That(bystanderHurt, Is.False, "bystander");
+        });
     }
 
     /// <summary>
