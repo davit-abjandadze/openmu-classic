@@ -126,7 +126,23 @@ app.Use(async (context, next) =>
 
 app.UseRateLimiter();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // Browsers may keep pictures for a week and styles and scripts for a day (page speed counts for
+    // search engines). The pages themselves are checked every time.
+    OnPrepareResponse = context =>
+    {
+        var path = context.Context.Request.Path;
+        if (path.StartsWithSegments("/img") || path.Equals("/favicon.ico"))
+        {
+            context.Context.Response.Headers.CacheControl = "public, max-age=604800";
+        }
+        else if (path.StartsWithSegments("/css") || path.StartsWithSegments("/js"))
+        {
+            context.Context.Response.Headers.CacheControl = "public, max-age=86400";
+        }
+    },
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapDonationEndpoints();
