@@ -11,6 +11,7 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
+using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
@@ -108,6 +109,72 @@ public class AreaSkillPvpIntegrationTest
         var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
 
         Assert.That(await this.CastUntilHurtAsync(attacker, EvilSpiritNumber, target, AreaSkillTargetSelector.UndefinedTarget, TimeSpan.FromMilliseconds(1500)).ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that Hellfire hurts a stranger when the attacker forces the attack
+    /// (Ctrl or PvP mode), which the client signals with the own id, and that
+    /// the attacker doesn't hurt himself with it.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task ForcedHellfireHurtsStrangerAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+
+        var targetHurt = await this.CastUntilHurtAsync(attacker, HellfireNumber, target, ViewExtensions.ConstantPlayerId).ConfigureAwait(false);
+        var attackerHurt = IsHurt(attacker);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(targetHurt, Is.True, "stranger");
+            Assert.That(attackerHurt, Is.False, "attacker");
+        });
+    }
+
+    /// <summary>
+    /// Tests that a forced Evil Spirit, whose hits are delivered with a delay, hurts a stranger.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task ForcedEvilSpiritHurtsStrangerAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+
+        Assert.That(await this.CastUntilHurtAsync(attacker, EvilSpiritNumber, target, ViewExtensions.ConstantPlayerId, TimeSpan.FromMilliseconds(1500)).ConfigureAwait(false), Is.True);
+    }
+
+    /// <summary>
+    /// Tests that a forced Hellfire doesn't hurt a party member.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task ForcedHellfireSparesPartyMemberAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+        var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
+        attacker.Party = party;
+        target.Party = party;
+
+        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target, ViewExtensions.ConstantPlayerId).ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that a forced Hellfire doesn't hurt a member of the own guild.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task ForcedHellfireSparesGuildMemberAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+        attacker.GuildStatus = new GuildMemberStatus(1, GuildPosition.GuildMaster);
+        target.GuildStatus = new GuildMemberStatus(1, GuildPosition.NormalMember);
+
+        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target, ViewExtensions.ConstantPlayerId).ConfigureAwait(false), Is.False);
     }
 
     /// <summary>

@@ -35,6 +35,7 @@ public sealed class DeferredHitScheduler
     private readonly SkillCasterOrigin _origin;
     private readonly FrustumBasedTargetFilter? _laneFilter;
     private readonly int _extraProjectiles;
+    private readonly bool _isForcedAttack;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DeferredHitScheduler"/> class.
@@ -48,8 +49,10 @@ public sealed class DeferredHitScheduler
     /// <param name="extraTargetId">The extra target identifier.</param>
     /// <param name="extraProjectiles">The number of extra projectiles from the attacker's attributes.</param>
     /// <param name="applyHitAsync">Applies a hit to a target.</param>
-    public DeferredHitScheduler(Player player, SkillEntry skillEntry, Skill skill, AreaSkillSettings settings, Point targetAreaCenter, byte rotation, ushort extraTargetId, int extraProjectiles, Func<IAttackable, ValueTask> applyHitAsync)
+    /// <param name="isForcedAttack">If set to <c>true</c>, the attacker forces the attack (Ctrl or PvP mode), so enemy players are hit, too.</param>
+    public DeferredHitScheduler(Player player, SkillEntry skillEntry, Skill skill, AreaSkillSettings settings, Point targetAreaCenter, byte rotation, ushort extraTargetId, int extraProjectiles, Func<IAttackable, ValueTask> applyHitAsync, bool isForcedAttack = false)
     {
+        this._isForcedAttack = isForcedAttack;
         this._player = player;
         this._skillEntry = skillEntry;
         this._skill = skill;
@@ -321,7 +324,8 @@ public sealed class DeferredHitScheduler
         var candidates = AreaSkillTargetSelector.WhereAttackableByDefault(
             map.GetAttackablesInRange(queryCenter, queryRange),
             this._player,
-            skill);
+            skill,
+            this._isForcedAttack);
 
         foreach (var target in candidates)
         {
