@@ -83,29 +83,53 @@ public class AreaSkillPvpIntegrationTest
     }
 
     /// <summary>
-    /// Tests that Hellfire hurts a stranger next to the wizard.
+    /// Tests that Hellfire doesn't hurt a stranger next to the wizard, who wasn't
+    /// attacked explicitly. The client sends Hellfire without a target, even when
+    /// Ctrl is held or the PvP mode is on.
     /// </summary>
     /// <returns>The task.</returns>
     [Test]
-    public async Task HellfireHitsStrangerAsync()
+    public async Task HellfireSparesBystanderAsync()
     {
         var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
         var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
 
-        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target).ConfigureAwait(false), Is.True);
+        Assert.That(await this.CastUntilHurtAsync(attacker, HellfireNumber, target, AreaSkillTargetSelector.UndefinedTarget).ConfigureAwait(false), Is.False);
     }
 
     /// <summary>
-    /// Tests that Evil Spirit, whose hits are delivered with a delay, hurts a stranger.
+    /// Tests that Evil Spirit, whose hits are delivered with a delay, doesn't hurt a bystander.
     /// </summary>
     /// <returns>The task.</returns>
     [Test]
-    public async Task EvilSpiritHitsStrangerAsync()
+    public async Task EvilSpiritSparesBystanderAsync()
     {
         var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
         var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
 
-        Assert.That(await this.CastUntilHurtAsync(attacker, EvilSpiritNumber, target, TimeSpan.FromMilliseconds(1500)).ConfigureAwait(false), Is.True);
+        Assert.That(await this.CastUntilHurtAsync(attacker, EvilSpiritNumber, target, AreaSkillTargetSelector.UndefinedTarget, TimeSpan.FromMilliseconds(1500)).ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the player whom the client sends as explicit target (a forced
+    /// attack with the cursor on him) is hurt, but a bystander next to him isn't.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task HellfireHurtsOnlyExplicitTargetAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+        var bystander = await this.CreateWizardAsync(new Point(AttackerPosition.X, (byte)(AttackerPosition.Y + 1))).ConfigureAwait(false);
+
+        var targetHurt = await this.CastUntilHurtAsync(attacker, HellfireNumber, target, target.Id).ConfigureAwait(false);
+        var bystanderHurt = await this.CastUntilHurtAsync(attacker, HellfireNumber, bystander, target.Id).ConfigureAwait(false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(targetHurt, Is.True, "explicit target");
+            Assert.That(bystanderHurt, Is.False, "bystander");
+        });
     }
 
     /// <summary>
@@ -200,14 +224,14 @@ public class AreaSkillPvpIntegrationTest
     /// Casts the skill up to <see cref="Casts"/> times and tells whether the target got hurt.
     /// The health is restored before each cast, so the target never dies.
     /// </summary>
-    private async ValueTask<bool> CastUntilHurtAsync(Player attacker, short skillNumber, Player target, TimeSpan? hitDelay = null)
+    private async ValueTask<bool> CastUntilHurtAsync(Player attacker, short skillNumber, Player target, ushort extraTargetId = AreaSkillTargetSelector.UndefinedTarget, TimeSpan? hitDelay = null)
     {
         var action = new AreaSkillAttackAction();
         for (var i = 0; i < Casts; i++)
         {
             RestoreHealthAndMana(attacker);
             RestoreHealthAndMana(target);
-            await action.AttackAsync(attacker, 0, (ushort)skillNumber, attacker.Position, 0).ConfigureAwait(false);
+            await action.AttackAsync(attacker, extraTargetId, (ushort)skillNumber, attacker.Position, 0).ConfigureAwait(false);
             if (hitDelay is { } delay)
             {
                 await Task.Delay(delay).ConfigureAwait(false);

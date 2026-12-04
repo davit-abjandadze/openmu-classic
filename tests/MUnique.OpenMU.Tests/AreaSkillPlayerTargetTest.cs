@@ -32,12 +32,13 @@ internal class AreaSkillPlayerTargetTest
     }
 
     /// <summary>
-    /// Tests that a stranger is hit.
+    /// Tests that a stranger who just stands in the area is not hit: without a
+    /// forced attack (Ctrl or PvP mode) on him, he is a bystander.
     /// </summary>
     [Test]
-    public void StrangerIsHit()
+    public void StrangerIsNotHit()
     {
-        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target), Is.True);
+        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target), Is.False);
     }
 
     /// <summary>
@@ -65,7 +66,7 @@ internal class AreaSkillPlayerTargetTest
     }
 
     /// <summary>
-    /// Tests that a member of the own guild is not hit, but a member of another guild is.
+    /// Tests that neither a member of the own guild nor of another guild is hit.
     /// </summary>
     [Test]
     public void GuildMemberIsNotHit()
@@ -75,11 +76,11 @@ internal class AreaSkillPlayerTargetTest
         Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target), Is.False);
 
         this._target.GuildStatus = new GuildMemberStatus(2, GuildPosition.NormalMember);
-        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target), Is.True);
+        Assert.That(AreaSkillTargetSelector.CanAreaSkillHitPlayer(this._attacker, this._target), Is.False);
     }
 
     /// <summary>
-    /// Tests that duelists hit each other, even in the same party or guild, but nobody else.
+    /// Tests that duelists hit each other, even in the same guild, but nobody else.
     /// </summary>
     [Test]
     public async Task DuelistsHitOnlyEachOtherAsync()

@@ -210,7 +210,7 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
                     return targetsOfTarget.OfType<Monster>();
                 }
 
-                // The explicitly targeted player is checked by the caller; the implicit ones must not be friends.
+                // The explicitly targeted player is checked by the caller; implicit players are only hit in a duel.
                 return targetsOfTarget.Where(a => a == targetedTarget || a is not Player targetPlayer || AreaSkillTargetSelector.CanAreaSkillHitPlayer(player, targetPlayer));
             }
             else

@@ -172,7 +172,7 @@ public static class AreaSkillTargetSelector
     /// <summary>
     /// Applies the filters which every implicit area target must pass: not the
     /// attacker, no safezone, active, no summoned monsters, skill restrictions,
-    /// and players only when the configuration allows hitting them.
+    /// and no players except the duel opponent (see <see cref="CanAreaSkillHitPlayer"/>).
     /// </summary>
     /// <param name="candidates">The candidates.</param>
     /// <param name="player">The attacking player.</param>
@@ -190,14 +190,23 @@ public static class AreaSkillTargetSelector
     }
 
     /// <summary>
-    /// Determines whether an area skill of the attacker may hit the target player.
-    /// Area skills hit players only when the configuration allows it, and never
-    /// friends: members of the same party or guild. During a duel, the duelists
-    /// only hit each other.
+    /// Determines whether an area skill of the attacker may hit the target player
+    /// as an implicit target, i.e. a player who just stands in the area.
+    /// Only the opponent of a started duel is hit implicitly, and only when the
+    /// configuration allows area skills to hit players.
     /// </summary>
     /// <param name="attacker">The attacking player.</param>
     /// <param name="target">The target player.</param>
     /// <returns><c>true</c> if the area skill may hit the target player.</returns>
+    /// <remarks>
+    /// Other players are hit only as the explicit target of the attack. The
+    /// client sends a player as explicit target only when the attacker forces
+    /// the attack (Ctrl or the PvP mode toggle) with the cursor on that player,
+    /// or when the player is a murderer. The server can't see Ctrl or the PvP
+    /// mode otherwise, and many area skills (e.g. Evil Spirit, Hellfire,
+    /// Inferno, Flame, Aqua Beam) never send an explicit target, so hitting
+    /// every non-friend in the area would kill bystanders who were never attacked.
+    /// </remarks>
     internal static bool CanAreaSkillHitPlayer(Player attacker, Player target)
     {
         if (!attacker.GameContext.Configuration.AreaSkillHitsPlayer || attacker == target)
@@ -205,26 +214,8 @@ public static class AreaSkillTargetSelector
             return false;
         }
 
-        var attackerDuel = attacker.DuelRoom is { State: DuelState.DuelStarted } a ? a : null;
-        var targetDuel = target.DuelRoom is { State: DuelState.DuelStarted } t ? t : null;
-        if (attackerDuel is not null || targetDuel is not null)
-        {
-            return attackerDuel == targetDuel;
-        }
-
-        if (attacker.Party is { } party && party == target.Party)
-        {
-            return false;
-        }
-
-        if (attacker.GuildStatus is { } attackerGuild
-            && target.GuildStatus is { } targetGuild
-            && attackerGuild.GuildId == targetGuild.GuildId)
-        {
-            return false;
-        }
-
-        return true;
+        return attacker.DuelRoom is { State: DuelState.DuelStarted } duel
+            && target.DuelRoom == duel;
     }
 
     private static IEnumerable<IAttackable> GetTargetsInRange(Player player, Point targetAreaCenter, Skill skill, byte rotation)
