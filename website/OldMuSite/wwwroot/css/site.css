@@ -262,6 +262,18 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .feature h3::before { content: ""; width: 8px; height: 8px; background: var(--red-2); transform: rotate(45deg); box-shadow: 0 0 8px var(--red-2); flex: none; }
 .feature p { margin: 0; color: var(--muted); }
 
+/* home page commands */
+.cmd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.cmd-card {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px;
+  transition: border-color 0.2s ease;
+}
+.cmd-card:hover { border-color: var(--line-strong); }
+.cmd-card .cmds { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmd-card p { margin: 0; color: var(--muted); font-size: 15px; }
+.cmd-more { margin: 22px 0 0; text-align: center; color: var(--muted); }
+
 /* events */
 .events-wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: stretch; }
 .events-art { border-radius: var(--radius); border: 1px solid var(--line); overflow: hidden; min-height: 320px; background: url("../img/castle.webp") center / cover; position: relative; }
@@ -509,7 +521,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 
 /* ---------- responsive ---------- */
 @media (max-width: 1000px) {
-  .features { grid-template-columns: repeat(2, 1fr); }
+  .features, .cmd-grid { grid-template-columns: repeat(2, 1fr); }
   .facts-grid { grid-template-columns: repeat(3, 1fr); }
   .fact:nth-child(3) { border-right: 0; }
   .fact:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
@@ -536,7 +548,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .nav .status-pill { border: 0; }
 }
 @media (max-width: 760px) {
-  .classes, .features, .steps { grid-template-columns: 1fr; }
+  .classes, .features, .cmd-grid, .steps { grid-template-columns: 1fr; }
   .hero { --hero-art-position: 62% 34%; min-height: 580px; }
   .hero::after {
     background:

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=seo">
+  <link rel="stylesheet" href="/css/site.css?v=commands">
   <script src="/js/localization.js?v=donate" defer></script>
   <script src="/js/site.js?v=discord" defer></script>
   <script src="/js/classes.js" defer></script>
@@ -48,7 +48,7 @@
         <a href="/guide.html">Guide</a>
         <a href="#events">Events</a>
         <a href="#ranking">Ranking</a>
-        <a href="/donate.html">Donate</a>
+        <!-- Donate is hidden from the menu for now: <a href="/donate.html">Donate</a> -->
         <a href="#start">Download</a>
         <span class="status-pill" data-status><span class="dot"></span><span data-status-text>Checking…</span></span>
         <a class="btn btn-red btn-small" href="/register.html">Register</a>
@@ -256,6 +256,28 @@
             <p class="note">Enter Devil Square with <b>/joinds</b>, Blood Castle with <b>/joinbc</b> and Team vs Team with <b>/jointvt</b>. The entrance is open for 5 minutes.</p>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="commands">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Important Commands</h2>
+          <span class="ornament"></span>
+          <p>Press Enter in the game and type the command into the chat.</p>
+        </div>
+        <div class="cmd-grid">
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/reset</span> <span class="cmd">/resetinfo</span></div><p>Resets your character from level 350. <b>/resetinfo</b> shows what the next reset needs and gives.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span></div><p>Adds stat points, e.g. <b>/addstr 100</b> puts 100 points into strength.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/joinds</span> <span class="cmd">/joinbc</span> <span class="cmd">/jointvt</span></div><p>Joins Devil Square, Blood Castle or Team vs Team while the entrance is open.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/offlevel</span></div><p>Keeps hunting with the MU Helper while you are offline.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/move map</span></div><p>Moves you to a map, like the move window (M), e.g. <b>/move devias</b>.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/openware</span></div><p>Opens your warehouse anywhere.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/bosses</span></div><p>Shows all bosses and when they come back.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/exchange</span></div><p>Exchanges excellent items, see <a href="/exchange.html">the list</a>.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/pkclear</span></div><p>Clears the killer status for 2,000,000,000 zen.</p></div>
+        </div>
+        <p class="cmd-more"><span class="cmd">/list</span> shows all commands in the game · <a href="/guide.html#commands">All commands in the guide</a></p>
       </div>
     </section>
 
