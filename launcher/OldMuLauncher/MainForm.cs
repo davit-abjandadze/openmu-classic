@@ -40,6 +40,7 @@ public sealed class MainForm : Form
 
     private readonly LauncherSettings settings;
     private bool updating;
+    private bool updated;
     private readonly Image artwork;
     private readonly System.Windows.Forms.Timer statusTimer = new() { Interval = 5000 };
     private readonly CancellationTokenSource disposing = new();
@@ -481,9 +482,10 @@ public sealed class MainForm : Form
 
     private void StartGame()
     {
-        if (File.Exists(Path.Combine(Path.GetDirectoryName(this.settings.ClientFullPath)!, ClientUpdater.PendingFile)))
+        // Players must not join with an outdated client, so the game starts only after a successful update check.
+        if (!this.updated)
         {
-            this.ShowMessage("Press Update to finish the interrupted update.", true);
+            this.ShowMessage("The client is not up to date. Press Update to retry.", true);
             return;
         }
 
@@ -512,6 +514,7 @@ public sealed class MainForm : Form
         }
 
         this.updating = true;
+        this.updated = false;
         try
         {
             var running = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(this.settings.ClientFullPath));
@@ -530,6 +533,7 @@ public sealed class MainForm : Form
             var progress = new Progress<string>(text => this.ShowMessage(text, false));
             var count = await Task.Run(() => ClientUpdater.ApplyAsync(this.settings.WebsiteUrl,
                 Path.GetDirectoryName(this.settings.ClientFullPath)!, progress));
+            this.updated = true;
             this.ShowMessage(count == 0 ? "Your client is up to date." : $"Updated {count} files. Ready to play.", false);
         }
         catch (Exception ex)
