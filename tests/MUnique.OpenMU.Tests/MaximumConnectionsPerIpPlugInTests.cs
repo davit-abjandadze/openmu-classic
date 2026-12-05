@@ -340,6 +340,50 @@ public class MaximumConnectionsPerIpPlugInTests
     }
 
     /// <summary>
+    /// Tests that an exempt account can log in although the limit of its IP address is reached.
+    /// </summary>
+    [Test]
+    public async ValueTask ExemptAccountIsNotLimitedAsync()
+    {
+        // Arrange
+        this._plugin.Configuration!.MaximumConnectionsPerIp = 1;
+        this._plugin.Configuration.ExemptAccounts = ["Admin"];
+        await this.AddLoggedInPlayerAsync("127.0.0.1").ConfigureAwait(false);
+        var (joiningPlayer, eventArgs) = await this.CreateJoiningPlayerAsync("127.0.0.1", "admin").ConfigureAwait(false);
+
+        // Act
+        await this._plugin.PlayerStateChangingAsync(joiningPlayer, eventArgs).ConfigureAwait(false);
+
+        // Assert
+        Assert.That(eventArgs.Cancel, Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the sessions of exempt accounts, including offline sessions, don't count toward the limit of their IP address,
+    /// while a not exempt account is still limited by the other not exempt sessions.
+    /// </summary>
+    [Test]
+    public async ValueTask SessionsOfExemptAccountsDoNotCountAsync()
+    {
+        // Arrange
+        this._plugin.Configuration!.MaximumConnectionsPerIp = 1;
+        this._plugin.Configuration.ExemptAccounts = ["admin", "admin2"];
+        await this.AddLoggedInPlayerAsync("127.0.0.1", "ADMIN").ConfigureAwait(false);
+        await AddOfflineSessionAsync(this._gameContext, "admin2", "127.0.0.1").ConfigureAwait(false);
+        var (joiningPlayer, eventArgs) = await this.CreateJoiningPlayerAsync("127.0.0.1", "other").ConfigureAwait(false);
+
+        // Act
+        await this._plugin.PlayerStateChangingAsync(joiningPlayer, eventArgs).ConfigureAwait(false);
+        await this.AddLoggedInPlayerAsync("127.0.0.1", "normal").ConfigureAwait(false);
+        var (limitedPlayer, limitedEventArgs) = await this.CreateJoiningPlayerAsync("127.0.0.1", "other2").ConfigureAwait(false);
+        await this._plugin.PlayerStateChangingAsync(limitedPlayer, limitedEventArgs).ConfigureAwait(false);
+
+        // Assert
+        Assert.That(eventArgs.Cancel, Is.False);
+        Assert.That(limitedEventArgs.Cancel, Is.True);
+    }
+
+    /// <summary>
     /// Tests that the plugin manager can create the plugin without the game servers of the process,
     /// e.g. when the game server runs in its own process.
     /// </summary>
@@ -380,10 +424,15 @@ public class MaximumConnectionsPerIpPlugInTests
         return offlinePlayer;
     }
 
-    private async ValueTask AddLoggedInPlayerAsync(string ipAddress)
+    private async ValueTask AddLoggedInPlayerAsync(string ipAddress, string? loginName = null)
     {
         var player = new TestPlayer(this._gameContext);
         player.SetIpAddress(ipAddress);
+        if (loginName is not null)
+        {
+            player.Account = new Account { LoginName = loginName };
+        }
+
         await player.PlayerState.TryAdvanceToAsync(PlayerState.LoginScreen).ConfigureAwait(false);
         await player.PlayerState.TryAdvanceToAsync(PlayerState.Authenticated).ConfigureAwait(false);
         await this._gameContext.AddPlayerAsync(player).ConfigureAwait(false);

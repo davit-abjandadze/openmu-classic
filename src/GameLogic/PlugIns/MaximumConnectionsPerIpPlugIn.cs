@@ -23,6 +23,7 @@ using MUnique.OpenMU.PlugIns;
 /// A login into the account of an offline session on the same game server takes that session over, so it doesn't count
 /// for that login. In the all-in-one deployment, the sessions of all game servers of the process count;
 /// otherwise only the ones of the own game server.
+/// The accounts of <see cref="MaximumConnectionsPerIpPlugInConfiguration.ExemptAccounts"/> are not limited and don't count.
 /// </remarks>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.MaximumConnectionsPerIpPlugIn_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.MaximumConnectionsPerIpPlugIn_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
@@ -69,6 +70,11 @@ public class MaximumConnectionsPerIpPlugIn : IPlayerStateChangingPlugIn, ISuppor
         }
 
         var config = this.Configuration ?? CreateDefaultConfiguration();
+        if (IsExempt(config, player.LoginNameInProgress))
+        {
+            return;
+        }
+
         var sameIpCount = 0;
         foreach (var gameContext in this.GetGameContexts(player.GameContext))
         {
@@ -77,7 +83,8 @@ public class MaximumConnectionsPerIpPlugIn : IPlayerStateChangingPlugIn, ISuppor
                 p != player
                 && GetIpAddress(p) == ipAddress
                 && p.PlayerState.CurrentState.IsLoggedIn()
-                && !IsTakenOverBy(p, player));
+                && !IsTakenOverBy(p, player)
+                && !IsExempt(config, p.Account?.LoginName));
         }
 
         if (sameIpCount >= config.MaximumConnectionsPerIp)
@@ -108,6 +115,11 @@ public class MaximumConnectionsPerIpPlugIn : IPlayerStateChangingPlugIn, ISuppor
         OfflinePlayer offlinePlayer => offlinePlayer.ClientIpAddress,
         _ => null,
     };
+
+    private static bool IsExempt(MaximumConnectionsPerIpPlugInConfiguration config, string? loginName)
+        => loginName is { Length: > 0 }
+           && config.ExemptAccounts is { Count: > 0 } exemptAccounts
+           && exemptAccounts.Any(exempt => string.Equals(exempt?.Trim(), loginName, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Determines whether the player is the offline session which the login of <paramref name="loggingInPlayer"/> takes over.

@@ -5263,6 +5263,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Exempt Accounts.
+        /// </summary>
+        public static string MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Caption {
+            get {
+                return ResourceManager.GetString("MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Caption", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The login names of the accounts which are exempt from the limit..
+        /// </summary>
+        public static string MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Description {
+            get {
+                return ResourceManager.GetString("MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Accounts Per IP in Events.
         /// </summary>
         public static string EventAccountsPerIpPlugIn_Name {
