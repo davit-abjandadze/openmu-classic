@@ -5,7 +5,9 @@
 namespace MUnique.OpenMU.Persistence.Initialization.Tests;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.ItemCrafting;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
@@ -1659,6 +1661,53 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the Chaos Goblin creates only the first and second wings of Dark Wizard, Dark Knight, Fairy Elf and Magic Gladiator,
+    /// and no wings of the Summoner, capes or third wings.
+    /// </summary>
+    [Test]
+    public void ChaosGoblinCreatesOnlyClassicWings()
+    {
+        this.AssertClassicWingCraftings();
+    }
+
+    /// <summary>
+    /// Tests that the update removes the Summoner wings from the wing combinations of an existing classic database,
+    /// and deletes the combinations of the capes and third wings, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateRestrictsWingCraftingsAsync()
+    {
+        var chaosGoblin = this._gameConfiguration.Monsters.Single(m => m.NpcWindow == NpcWindow.ChaosMachine);
+        ItemDefinition GetItem(byte group, short number) => this._gameConfiguration.Items.Single(i => i.Group == group && i.Number == number);
+        void AddResult(SimpleCraftingSettings settings, ItemDefinition item)
+        {
+            var result = this._context.CreateNew<ItemCraftingResultItem>();
+            result.ItemDefinition = item;
+            settings.ResultItems.Add(result);
+        }
+
+        AddResult(chaosGoblin.ItemCraftings.Single(c => c.Number == 11).SimpleCraftingSettings!, GetItem(12, 41));
+        AddResult(chaosGoblin.ItemCraftings.Single(c => c.Number == 7).SimpleCraftingSettings!, GetItem(12, 42));
+        foreach (var number in ClassicWingCraftings.RemovedCraftingNumbers)
+        {
+            var crafting = this._context.CreateNew<ItemCrafting>();
+            crafting.Number = number;
+            crafting.SimpleCraftingSettings = this._context.CreateNew<SimpleCraftingSettings>();
+            AddResult(crafting.SimpleCraftingSettings, GetItem(13, 30));
+            chaosGoblin.ItemCraftings.Add(crafting);
+        }
+
+        var craftingCount = chaosGoblin.ItemCraftings.Count;
+
+        var update = new ClassicWingCraftingsUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertClassicWingCraftings();
+        Assert.That(chaosGoblin.ItemCraftings, Has.Count.EqualTo(craftingCount - ClassicWingCraftings.RemovedCraftingNumbers.Count));
+    }
+
+    /// <summary>
     /// Tests that the bosses respawn after their delays and drop a Box of Kundun and silver medals on their map only.
     /// </summary>
     [Test]
@@ -2225,6 +2274,23 @@ internal class ClassicDataInitializationTest
             Assert.That(duelConfiguration?.Exit?.Map?.Number, Is.EqualTo((short)0), "Lorencia");
             Assert.That(duelConfiguration?.Exit?.IsSpawnGate, Is.True);
         });
+    }
+
+    private void AssertClassicWingCraftings()
+    {
+        var craftings = this._gameConfiguration.Monsters.Single(m => m.NpcWindow == NpcWindow.ChaosMachine).ItemCraftings;
+        IEnumerable<(byte, short)> GetResults(byte number) => craftings.Single(c => c.Number == number).SimpleCraftingSettings!.ResultItems
+            .Select(r => (r.ItemDefinition!.Group, r.ItemDefinition.Number));
+
+        Assert.That(GetResults(11), Is.EquivalentTo(new (byte, short)[] { (12, 0), (12, 1), (12, 2) }), "1st Level Wings: Elf, Heaven, Satan");
+        Assert.That(GetResults(7), Is.EquivalentTo(new (byte, short)[] { (12, 3), (12, 4), (12, 5), (12, 6) }), "2nd Level Wings: Spirits, Soul, Dragon, Darkness");
+        Assert.That(craftings.Where(c => c.Number is 24 or 38 or 39), Is.Empty, "no capes and third wings");
+        var wingResults = craftings
+            .SelectMany(c => c.SimpleCraftingSettings?.ResultItems ?? Enumerable.Empty<ItemCraftingResultItem>())
+            .Select(r => r.ItemDefinition)
+            .OfType<ItemDefinition>()
+            .Where(i => i.ItemSlot?.ItemSlots.Contains(InventoryConstants.WingsSlot) is true);
+        Assert.That(wingResults.Select(i => (i.Group, i.Number)), Is.SubsetOf(ClassicWingCraftings.CraftableWings), "no other wings are created");
     }
 
     private void AssertJewelOfGuardianDrop()

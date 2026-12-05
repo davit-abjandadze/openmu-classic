@@ -65,6 +65,7 @@ public class ClassicDataInitialization : DataInitialization
         this.GameConfiguration.AreaSkillHitsPlayer = true;
         ClassicContentRestriction.ApplySummonEnergy(this.Context, this.GameConfiguration);
         await ClassicContentRestriction.RemoveJewelOfCreationMixAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
+        await ClassicWingCraftings.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicRates.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicEvents.ApplyToMiniGames(this.GameConfiguration);
         await ClassicEvents.RemoveTicketPartDropsAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);

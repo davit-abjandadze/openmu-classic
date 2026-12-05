@@ -1187,6 +1187,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicAreaSkillPvpUpdatePlugIn_Description text.</summary>
         public static string ClassicAreaSkillPvpUpdatePlugIn_Description => ResourceManager.GetString("ClassicAreaSkillPvpUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicWingCraftingsUpdatePlugIn_Name text.</summary>
+        public static string ClassicWingCraftingsUpdatePlugIn_Name => ResourceManager.GetString("ClassicWingCraftingsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicWingCraftingsUpdatePlugIn_Description text.</summary>
+        public static string ClassicWingCraftingsUpdatePlugIn_Description => ResourceManager.GetString("ClassicWingCraftingsUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicRemovedContentLeftoversUpdatePlugIn_Name text.</summary>
         public static string ClassicRemovedContentLeftoversUpdatePlugIn_Name => ResourceManager.GetString("ClassicRemovedContentLeftoversUpdatePlugIn_Name", resourceCulture)!;
 
