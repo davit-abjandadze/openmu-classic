@@ -1487,7 +1487,7 @@
   <data name="MonsterAttributeScalerConfiguration_ScaleAllPercentage_Caption" xml:space="preserve"><value>Scale All Percentage</value></data>
   <data name="MaximumConnectionsPerIpPlugInConfiguration_MaximumConnectionsPerIp_Caption" xml:space="preserve"><value>Maximum Connections Per Ip</value></data>
   <data name="MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Caption" xml:space="preserve"><value>Exempt Accounts</value></data>
-  <data name="MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Description" xml:space="preserve"><value>The login names of the accounts which are exempt from the limit. Such an account can always log in, and it doesn't count toward the limit of its IP address.</value></data>
+  <data name="MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Description" xml:space="preserve"><value>The login names of the accounts which are exempt from the limit, separated by commas, e.g. "admin, admin2". Such an account can always log in, and it doesn't count toward the limit of its IP address.</value></data>
   <data name="EventAccountsPerIpConfiguration_MaximumAccountsPerIp_Caption" xml:space="preserve"><value>Maximum Accounts Per IP</value></data>
   <data name="LoginTimeoutPlugInConfiguration_Timeout_Caption" xml:space="preserve"><value>Timeout</value></data>
   <data name="SpeedHackDetectConfiguration_AttackSpeedMinIntervalMs_Caption" xml:space="preserve"><value>Attack Speed Min Interval Ms</value></data>

@@ -347,7 +347,7 @@ public class MaximumConnectionsPerIpPlugInTests
     {
         // Arrange
         this._plugin.Configuration!.MaximumConnectionsPerIp = 1;
-        this._plugin.Configuration.ExemptAccounts = ["Admin"];
+        this._plugin.Configuration.ExemptAccounts = "Admin";
         await this.AddLoggedInPlayerAsync("127.0.0.1").ConfigureAwait(false);
         var (joiningPlayer, eventArgs) = await this.CreateJoiningPlayerAsync("127.0.0.1", "admin").ConfigureAwait(false);
 
@@ -367,7 +367,7 @@ public class MaximumConnectionsPerIpPlugInTests
     {
         // Arrange
         this._plugin.Configuration!.MaximumConnectionsPerIp = 1;
-        this._plugin.Configuration.ExemptAccounts = ["admin", "admin2"];
+        this._plugin.Configuration.ExemptAccounts = " admin,admin2 ;";
         await this.AddLoggedInPlayerAsync("127.0.0.1", "ADMIN").ConfigureAwait(false);
         await AddOfflineSessionAsync(this._gameContext, "admin2", "127.0.0.1").ConfigureAwait(false);
         var (joiningPlayer, eventArgs) = await this.CreateJoiningPlayerAsync("127.0.0.1", "other").ConfigureAwait(false);

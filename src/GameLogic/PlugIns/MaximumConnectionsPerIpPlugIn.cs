@@ -70,7 +70,8 @@ public class MaximumConnectionsPerIpPlugIn : IPlayerStateChangingPlugIn, ISuppor
         }
 
         var config = this.Configuration ?? CreateDefaultConfiguration();
-        if (IsExempt(config, player.LoginNameInProgress))
+        var exemptAccounts = GetExemptAccounts(config);
+        if (IsExempt(exemptAccounts, player.LoginNameInProgress))
         {
             return;
         }
@@ -84,7 +85,7 @@ public class MaximumConnectionsPerIpPlugIn : IPlayerStateChangingPlugIn, ISuppor
                 && GetIpAddress(p) == ipAddress
                 && p.PlayerState.CurrentState.IsLoggedIn()
                 && !IsTakenOverBy(p, player)
-                && !IsExempt(config, p.Account?.LoginName));
+                && !IsExempt(exemptAccounts, p.Account?.LoginName));
         }
 
         if (sameIpCount >= config.MaximumConnectionsPerIp)
@@ -116,10 +117,13 @@ public class MaximumConnectionsPerIpPlugIn : IPlayerStateChangingPlugIn, ISuppor
         _ => null,
     };
 
-    private static bool IsExempt(MaximumConnectionsPerIpPlugInConfiguration config, string? loginName)
-        => loginName is { Length: > 0 }
-           && config.ExemptAccounts is { Count: > 0 } exemptAccounts
-           && exemptAccounts.Any(exempt => string.Equals(exempt?.Trim(), loginName, StringComparison.OrdinalIgnoreCase));
+    private static HashSet<string> GetExemptAccounts(MaximumConnectionsPerIpPlugInConfiguration config)
+        => new(
+            config.ExemptAccounts?.Split([',', ';', ' ', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries) ?? [],
+            StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsExempt(HashSet<string> exemptAccounts, string? loginName)
+        => loginName is { Length: > 0 } && exemptAccounts.Contains(loginName);
 
     /// <summary>
     /// Determines whether the player is the offline session which the login of <paramref name="loggingInPlayer"/> takes over.

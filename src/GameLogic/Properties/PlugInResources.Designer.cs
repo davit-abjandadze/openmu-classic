@@ -5272,7 +5272,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to The login names of the accounts which are exempt from the limit..
+        ///   Looks up a localized string similar to The login names of the accounts which are exempt from the limit, separated by commas, e.g. &quot;admin, admin2&quot;..
         /// </summary>
         public static string MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Description {
             get {
