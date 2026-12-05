@@ -7,7 +7,7 @@ namespace MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.Interfaces;
 
 /// <summary>
-/// Handles auto-accepting incoming party requests from friends and guild members
+/// Handles auto-accepting incoming party requests from friends, guild members or anyone
 /// based on the player's MU Helper settings flags.
 /// </summary>
 public static class PartyRequestHandler
@@ -38,10 +38,16 @@ public static class PartyRequestHandler
             return true;
         }
 
-        if (settings.AutoAcceptAnyone && await Bots.BotPartyHandler.TryScheduleAcceptAsync(receiver, requester).ConfigureAwait(false))
+        if (settings.AutoAcceptAnyone)
         {
-            // The actual accept happens shortly afterwards in the bot's own tick (a human-like delay);
-            // all bot-specific safeguards live in the handler, so this stays a thin criteria branch.
+            if (receiver.Account?.IsBot == true)
+            {
+                // The actual accept happens shortly afterwards in the bot's own tick (a human-like delay);
+                // all bot-specific safeguards live in the handler, so this stays a thin criteria branch.
+                return await Bots.BotPartyHandler.TryScheduleAcceptAsync(receiver, requester).ConfigureAwait(false);
+            }
+
+            await AcceptPartyRequestAsync(receiver, requester).ConfigureAwait(false);
             return true;
         }
 

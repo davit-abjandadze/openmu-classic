@@ -34,7 +34,8 @@ using MUnique.OpenMU.GameLogic.MuHelper;
 ///  27     [Skill2Delay:1][Skill2Con:1][Skill2PreCon:1][Skill2SubCon:2]
 ///         [RepairItem:1][PickAllNearItems:1][PickSelectedItems:1]
 ///  28     PetAttack (BYTE: 0=cease, 1=auto, 2=together)
-///  29     [UseSelfDefense:1][AutoAcceptFriend:1][AutoAcceptGuild:1][FallbackBasicAttack:1][Unused:4]
+///  29     [UseSelfDefense:1][AutoAcceptFriend:1][AutoAcceptGuild:1][FallbackBasicAttack:1]
+///         [AutoAcceptAnyone:1][Unused:3]
 ///  30-64  _UnusedPadding[35]
 ///  65-244 ExtraItems[12][15]  (null-terminated ASCII item name filters)
 ///  245-256 (trailing padding, ignored)
@@ -72,6 +73,7 @@ public static class MuHelperSettingsSerializer
     private const int AutoAcceptFriendFlag = 1 << 1;
     private const int AutoAcceptGuildFlag = 1 << 2;
     private const int FallbackBasicAttackFlag = 1 << 3;
+    private const int AutoAcceptAnyoneFlag = 1 << 4;
 
     private const int PickJewelFlag = 1 << 3;
     private const int PickSetItemFlag = 1 << 4;
@@ -192,6 +194,7 @@ public static class MuHelperSettingsSerializer
         bool autoAcceptFriend = (helperFlags & AutoAcceptFriendFlag) != 0;
         bool autoAcceptGuild = (helperFlags & AutoAcceptGuildFlag) != 0;
         bool fallbackBasicAttack = (helperFlags & FallbackBasicAttackFlag) != 0;
+        bool autoAcceptAnyone = (helperFlags & AutoAcceptAnyoneFlag) != 0;
 
         var extraNames = new List<string>();
         if (blob.Length >= ExtraItemsEndOffset)
@@ -261,6 +264,7 @@ public static class MuHelperSettingsSerializer
             UseSelfDefense = useSelfDefense,
             AutoAcceptFriend = autoAcceptFriend,
             AutoAcceptGuild = autoAcceptGuild,
+            AutoAcceptAnyone = autoAcceptAnyone,
             FallbackBasicAttack = fallbackBasicAttack,
         };
     }
