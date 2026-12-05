@@ -52,6 +52,8 @@ public class ChatViewPlugIn : IChatViewPlugIn
             return;
         }
 
+        message = ChatItemLinks.Resolve(message, sender, this._player);
+
         if (type == ChatMessageType.Gens && message.StartsWith(GensMessagePrefix, StringComparison.Ordinal))
         {
             // The game client removes two characters of a message to the gens, instead of just the prefix.
