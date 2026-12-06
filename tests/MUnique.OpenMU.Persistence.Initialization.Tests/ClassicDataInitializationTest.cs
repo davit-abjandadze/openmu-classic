@@ -1661,6 +1661,34 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the classic data doesn't run the Crywolf event, because the players can't reach the fortress.
+    /// </summary>
+    [Test]
+    public void CrywolfIsInactive()
+    {
+        var crywolf = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Crywolf.CrywolfPlugIn).GUID);
+        Assert.That(crywolf.IsActive, Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the update deactivates the Crywolf event of an existing classic database, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateDeactivatesCrywolfAsync()
+    {
+        var crywolf = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Crywolf.CrywolfPlugIn).GUID);
+        crywolf.IsActive = true;
+        var count = this._gameConfiguration.PlugInConfigurations.Count;
+
+        var update = new ClassicCrywolfEventUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(crywolf.IsActive, Is.False);
+        Assert.That(this._gameConfiguration.PlugInConfigurations, Has.Count.EqualTo(count));
+    }
+
+    /// <summary>
     /// Tests that the Chaos Goblin creates only the first and second wings of Dark Wizard, Dark Knight, Fairy Elf and Magic Gladiator,
     /// and no wings of the Summoner, capes or third wings.
     /// </summary>

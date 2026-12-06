@@ -8,6 +8,7 @@ using System.Text.Json.Serialization;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.CashShop;
 using MUnique.OpenMU.GameLogic.CastleSiege;
+using MUnique.OpenMU.GameLogic.Crywolf;
 using MUnique.OpenMU.GameLogic.HuntingRewards;
 using MUnique.OpenMU.GameLogic.ItemExchange;
 using MUnique.OpenMU.GameLogic.MiniGames;
@@ -27,7 +28,7 @@ using MUnique.OpenMU.PlugIns;
 /// Activates and configures the plugins of the classic server:
 /// resets with a rising required level, the experience rate by resets,
 /// and the PvP spots with prestige. The cash shop, the hunting rewards (/jewels, /hunt), Chaos Castle,
-/// the White Wizard and Red Dragon invasions and the Happy Hour are deactivated.
+/// the White Wizard and Red Dragon invasions, the Happy Hour and the Crywolf event are deactivated.
 /// </summary>
 public static class ClassicPlugInDefaults
 {
@@ -78,8 +79,8 @@ public static class ClassicPlugInDefaults
     public const byte CastleSiegeGameServerId = 0;
 
     /// <summary>
-    /// The plugins which the classic server doesn't use: Chaos Castle, the White Wizard and Red Dragon invasions, the Happy Hour
-    /// and the Raklion event, whose maps are removed.
+    /// The plugins which the classic server doesn't use: Chaos Castle, the White Wizard and Red Dragon invasions, the Happy Hour,
+    /// the Raklion event, whose maps are removed, and the Crywolf event (see <see cref="DeactivateCrywolf"/>).
     /// </summary>
     private static readonly Type[] InactivePlugIns =
     [
@@ -88,6 +89,7 @@ public static class ClassicPlugInDefaults
         typeof(RedDragonInvasionPlugIn),
         typeof(HappyHourPlugIn),
         typeof(RaklionPlugIn),
+        typeof(CrywolfPlugIn),
     ];
 
     /// <summary>
@@ -562,6 +564,17 @@ public static class ClassicPlugInDefaults
     public static void DeactivateRaklion(GameConfiguration gameConfiguration)
     {
         SetActive(gameConfiguration, false, [typeof(RaklionPlugIn)]);
+    }
+
+    /// <summary>
+    /// Deactivates the <see cref="CrywolfPlugIn"/>: the players can't take part in the defense of the Crywolf Fortress,
+    /// because its warp is for game masters only, but the event announced the attack of Balgass to all players
+    /// and let Balgass occupy the fortress without a fight.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void DeactivateCrywolf(GameConfiguration gameConfiguration)
+    {
+        SetActive(gameConfiguration, false, [typeof(CrywolfPlugIn)]);
     }
 
     /// <summary>
