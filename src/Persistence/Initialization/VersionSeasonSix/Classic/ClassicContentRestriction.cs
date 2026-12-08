@@ -239,23 +239,6 @@ public class ClassicContentRestriction
     }
 
     /// <summary>
-    /// Removes the jewel mix of the Jewel of Creation, because its packed jewel isn't part of the classic content.
-    /// It can be applied multiple times with the same result.
-    /// </summary>
-    /// <param name="context">The persistence context.</param>
-    /// <param name="gameConfiguration">The game configuration.</param>
-    /// <returns>The task.</returns>
-    internal static async ValueTask RemoveJewelOfCreationMixAsync(IContext context, GameConfiguration gameConfiguration)
-    {
-        // The single jewel 14/22 is the Jewel of Creation.
-        foreach (var mix in gameConfiguration.JewelMixes.Where(m => m.SingleJewel is { Group: 14, Number: 22 }).ToList())
-        {
-            gameConfiguration.JewelMixes.Remove(mix);
-            await context.DeleteAsync(mix).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>
     /// Restores the original targets of the buffs of Dark Wizard, Dark Knight and Fairy Elf, which an earlier
     /// version of the classic data restricted to the caster: Soul Barrier can be cast on party members,
     /// Greater Defense and Greater Damage on any player, and Swell Life affects the whole party.

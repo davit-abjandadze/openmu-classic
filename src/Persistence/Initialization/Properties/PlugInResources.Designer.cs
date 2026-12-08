@@ -1390,6 +1390,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
                 return ResourceManager.GetString("ClassicJewelOfGuardianDropUpdatePlugIn_Name", resourceCulture);
             }
         }
+
+        /// <summary>Gets the localized ClassicJewelBundlesUpdatePlugIn_Name text.</summary>
+        public static string ClassicJewelBundlesUpdatePlugIn_Name => ResourceManager.GetString("ClassicJewelBundlesUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicJewelBundlesUpdatePlugIn_Description text.</summary>
+        public static string ClassicJewelBundlesUpdatePlugIn_Description => ResourceManager.GetString("ClassicJewelBundlesUpdatePlugIn_Description", resourceCulture)!;
         
         /// <summary>
         ///   Looks up a localized string similar to Lets only the first game server (id 0, Goddard) host the Castle Siege. Before, every game server ran its own siege on the same castle data, so e.g. the VIP server had a second battle and the one which ended last decided the owner. The servers can be changed in the configuration of the Castle Siege plugin. Overwrites that configuration. Only applies to the classic (Season 1 content) data..

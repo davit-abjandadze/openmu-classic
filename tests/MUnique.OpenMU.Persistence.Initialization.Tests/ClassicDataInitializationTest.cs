@@ -1296,7 +1296,7 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests the settings of the classic server which aren't rates: the VIP server, the Box of Kundun content,
-    /// the bows without ammunition, the ticket parts without drops, the jewel mixes and the Arena spawn gate.
+    /// the bows without ammunition, the ticket parts without drops and the Arena spawn gate.
     /// </summary>
     [Test]
     public async Task ServerSettingsAreConfiguredAsync()
@@ -1322,8 +1322,6 @@ internal class ClassicDataInitializationTest
         Assert.That(ticketPartDrops, Is.Empty);
         Assert.That(this._gameConfiguration.Maps.SelectMany(m => m.DropItemGroups).Where(g => g.PossibleItems.Any(i => i is { Group: 13, Number: 16 })), Is.Not.Empty, "the Scroll of Archangel still drops");
 
-        Assert.That(this._gameConfiguration.JewelMixes.Where(m => m.SingleJewel is { Group: 14, Number: 22 }), Is.Empty, "no Jewel of Creation mix");
-        Assert.That(this._gameConfiguration.JewelMixes.Count(m => m.SingleJewel is { Group: 14, Number: 13 }), Is.EqualTo(1), "Jewel of Bless mix");
 
         var arena = this._gameConfiguration.Maps.Single(m => m.Number == 6 && m.Discriminator == 0);
         var spawnGates = arena.ExitGates.Where(g => g.IsSpawnGate).Select(g => (g.X1, g.Y1, g.X2, g.Y2)).ToList();
@@ -1993,6 +1991,67 @@ internal class ClassicDataInitializationTest
         Assert.That(merchant.MerchantStore.Items.Count(i => i.Definition == backpack), Is.EqualTo(1));
         Assert.That(backpack.IsActive, Is.True);
         Assert.That(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MedalMerchantPlugIn).GUID).IsActive, Is.True);
+    }
+
+    /// <summary>
+    /// Tests that the Jewels of Bless, Soul, Chaos and Creation can be bundled with the numbers which the client sends,
+    /// and that Lahap stands on a free, walkable safezone tile next to the fountain of Lorencia.
+    /// </summary>
+    [Test]
+    public void JewelsCanBeBundledAtLahapInLorencia()
+    {
+        var expectedMixes = new (byte Number, byte Group, short Jewel, short Bundle)[]
+        {
+            (0, 14, 13, 30), // Jewel of Bless
+            (1, 14, 14, 31), // Jewel of Soul
+            (3, 14, 22, 137), // Jewel of Creation
+            (7, 12, 15, 141), // Jewel of Chaos
+        };
+        foreach (var (number, group, jewel, bundle) in expectedMixes)
+        {
+            var mix = this._gameConfiguration.JewelMixes.Single(m => m.Number == number);
+            Assert.That(mix.SingleJewel, Is.Not.Null.And.Matches<ItemDefinition>(i => i.Group == group && i.Number == jewel), $"single jewel of mix {number}");
+            Assert.That(mix.MixedJewel, Is.Not.Null.And.Matches<ItemDefinition>(i => i.Group == 12 && i.Number == bundle && i.MaximumItemLevel == 2), $"bundle of mix {number}");
+        }
+
+        var lahap = this._gameConfiguration.Monsters.Single(m => m.Number == 256);
+        var lorencia = this._gameConfiguration.Maps.Single(m => m.Number == 0);
+        var spawn = lorencia.MonsterSpawns.Single(s => s.MonsterDefinition == lahap);
+        var terrain = new GameMapTerrain(lorencia);
+
+        Assert.That(lahap.IsActive, Is.True);
+        Assert.That(lahap.NpcWindow, Is.EqualTo(NpcWindow.Lahap));
+        Assert.That((spawn.X1, spawn.Y1, spawn.X2, spawn.Y2), Is.EqualTo((ClassicJewelBundles.X, ClassicJewelBundles.Y, ClassicJewelBundles.X, ClassicJewelBundles.Y)));
+        Assert.That(terrain.WalkMap[spawn.X1, spawn.Y1] && terrain.SafezoneMap[spawn.X1, spawn.Y1], Is.True);
+        Assert.That(lorencia.MonsterSpawns.Where(s => s != spawn && s.MonsterDefinition?.IsActive is true).Any(s => s.X1 == spawn.X1 && s.Y1 == spawn.Y1), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the jewel bundles update adds the Lahap spawn in Lorencia and the jewel mix of the Jewel of Creation
+    /// to an existing database which lacks them, also when it's applied twice.
+    /// </summary>
+    [Test]
+    public async Task JewelBundlesUpdateIsRepeatableAsync()
+    {
+        var lahap = this._gameConfiguration.Monsters.Single(m => m.Number == 256);
+        var lorencia = this._gameConfiguration.Maps.Single(m => m.Number == 0);
+        lorencia.MonsterSpawns.Remove(lorencia.MonsterSpawns.Single(s => s.MonsterDefinition == lahap));
+        var creationMix = this._gameConfiguration.JewelMixes.Single(m => m.SingleJewel is { Group: 14, Number: 22 });
+        this._gameConfiguration.JewelMixes.Remove(creationMix);
+        var mixCount = this._gameConfiguration.JewelMixes.Count;
+
+        var update = new ClassicJewelBundlesUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var spawn = lorencia.MonsterSpawns.Single(s => s.MonsterDefinition == lahap);
+        Assert.That((spawn.X1, spawn.Y1), Is.EqualTo((ClassicJewelBundles.X, ClassicJewelBundles.Y)));
+        Assert.That(spawn.GetId(), Is.EqualTo(ClassicJewelBundles.GetSpawnId()));
+        Assert.That(this._gameConfiguration.JewelMixes.Count, Is.EqualTo(mixCount + 1));
+        var mix = this._gameConfiguration.JewelMixes.Single(m => m.SingleJewel is { Group: 14, Number: 22 });
+        Assert.That(mix.Number, Is.EqualTo(3));
+        Assert.That(mix.GetId(), Is.EqualTo(creationMix.GetId()));
+        Assert.That(mix.MixedJewel, Is.Not.Null.And.Matches<ItemDefinition>(i => i.Group == 12 && i.Number == 137));
     }
 
     /// <summary>

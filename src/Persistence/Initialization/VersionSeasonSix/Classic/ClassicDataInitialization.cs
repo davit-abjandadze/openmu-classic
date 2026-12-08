@@ -64,7 +64,6 @@ public class ClassicDataInitialization : DataInitialization
         // Area skills hit enemy players too, but never party or guild members (see AreaSkillTargetSelector).
         this.GameConfiguration.AreaSkillHitsPlayer = true;
         ClassicContentRestriction.ApplySummonEnergy(this.Context, this.GameConfiguration);
-        await ClassicContentRestriction.RemoveJewelOfCreationMixAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicWingCraftings.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicRates.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicEvents.ApplyToMiniGames(this.GameConfiguration);
@@ -80,6 +79,7 @@ public class ClassicDataInitialization : DataInitialization
         ClassicArenaPens.Apply(this.GameConfiguration);
         ClassicArenaSpawnGate.Apply(this.Context, this.GameConfiguration);
         await ClassicMedalMerchant.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
+        ClassicJewelBundles.Apply(this.Context, this.GameConfiguration);
         ClassicCastleSiege.Apply(this.Context, this.GameConfiguration);
         ClassicCastleSiege.ActivateSuppliers(this.GameConfiguration);
         this.AddCharacterStatAttributes(PvpStats.All.Concat(HuntingJewelStats.All).Concat(MedalStats.All).Concat(HuntingPointStats.All).Concat(TeamVsTeamStats.All).Concat(MiniGameEntryStats.All));

@@ -105,7 +105,8 @@ plugin-ების ჩართვა/გამორთვა და პარ
 - [x] PvP spot-ები: 21, ბოსების ზონებით (იყო 16); Hell Maine Arena-ში 10/7-ზე
 - [x] DS/BC ბილეთების ნაწილები (Blood Bone, Devil's Eye/Key) არ ვარდება
 - [x] jewel drop-ში აღარ არის Town Portal Scroll და Jewel of Creation;
-      Jewel of Creation-ის jewel mix ამოღებულია
+      Jewel of Creation-ის jewel mix ამოღებულია (2026-12-08: mix დაბრუნდა,
+      `ClassicJewelBundlesUpdatePlugIn`)
 - [x] მშვილდებს/არბალეტებს ისარი არ სჭირდება (ammo consumption 0)
 - [x] Arena-ს spawn gate 61-65/114-116 (იყო 101-103/115-117)
 - [x] 2 game server (`Database:GameServers` = 2), server 1 = VIP (Is VIP ≥ 1, EXP 1.5)
@@ -248,6 +249,9 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 - [x] Caren-ის ზენით Kundun box-ები ამოღებულია
 - [x] `/exchange`: 3 ნივთი, tier-ები, მაღალი ნივთი დაბალ target-ზე მიდის, პირიქით არა
 - [x] trade, personal store, warehouse
+- [ ] Lahap Lorencia-ში, შადრევნის აღმოსავლეთით (144, 127) ჩანს და ფანჯარა იხსნება;
+      Bless, Soul, Chaos, Creation → 10/20/30 შეკვრა (500k zen ყოველ 10-ზე)
+      და დაშლა (1kk zen) მუშაობს. Lahap Devias-შიც დგას (193, 13)
 
 ### 3.9 PvP (👤 + Claude, მთლიანად მუშაობს)
 - [x] HUD-ის PvP ღილაკი: ჩართვა/გამორთვა, party/guild წევრებს არ ურტყამს Ctrl-ის გარეშე
