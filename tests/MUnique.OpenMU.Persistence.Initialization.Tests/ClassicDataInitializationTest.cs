@@ -1303,7 +1303,11 @@ internal class ClassicDataInitializationTest
 
         var arena = this._gameConfiguration.Maps.Single(m => m.Number == 6 && m.Discriminator == 0);
         var spawnGates = arena.ExitGates.Where(g => g.IsSpawnGate).Select(g => (g.X1, g.Y1, g.X2, g.Y2)).ToList();
-        Assert.That(spawnGates, Does.Contain(ClassicArenaSpawnGate.Area));
+        Assert.That(spawnGates, Is.EqualTo(new[] { ((byte)62, (byte)121, (byte)62, (byte)121) }));
+        var warp = this._gameConfiguration.WarpList.Single(w => w.Gate?.Map == arena).Gate!;
+        Assert.That((warp.X1, warp.Y1, warp.X2, warp.Y2), Is.EqualTo(ClassicArenaSpawnGate.Area));
+        var walkMap = new GameMapTerrain(arena).WalkMap;
+        Assert.That(walkMap[62, 121] && walkMap[62, 120], Is.True);
         Assert.That(spawnGates, Does.Not.Contain(ClassicArenaSpawnGate.OriginalArea));
     }
 
@@ -2185,6 +2189,9 @@ internal class ClassicDataInitializationTest
         }
 
         arena.TerrainData = original;
+        var previousWarp = this._gameConfiguration.WarpList.Single(w => w.Gate?.Map == arena).Gate!;
+        previousWarp.IsSpawnGate = true;
+        arena.ExitGates.Remove(arena.ExitGates.Single(g => g.X1 == 62 && g.Y1 == 121));
         Assert.That(new GameMapTerrain(arena).WalkMap[53, 39], Is.False);
 
         var update = new ClassicArenaPenEntrancesUpdatePlugIn();
@@ -2193,6 +2200,9 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         Assert.That(arena.TerrainData, Is.SameAs(updated));
+        Assert.That(arena.ExitGates.Count(g => g.IsSpawnGate), Is.EqualTo(1));
+        Assert.That(arena.ExitGates.Single(g => g.IsSpawnGate), Has.Property("X1").EqualTo(62).And.Property("Y1").EqualTo(121));
+        Assert.That(previousWarp.IsSpawnGate, Is.False);
         AssertArenaPensCanBeEntered(arena);
     }
 

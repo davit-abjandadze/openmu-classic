@@ -77,7 +77,7 @@ public class ClassicDataInitialization : DataInitialization
         ClassicIcarusMonsters.Apply(this.Context, this.GameConfiguration);
         ClassicFarmSpots.Apply(this.Context, this.GameConfiguration);
         ClassicArenaPens.Apply(this.GameConfiguration);
-        ClassicArenaSpawnGate.Apply(this.GameConfiguration);
+        ClassicArenaSpawnGate.Apply(this.Context, this.GameConfiguration);
         await ClassicMedalMerchant.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicCastleSiege.Apply(this.Context, this.GameConfiguration);
         ClassicCastleSiege.ActivateSuppliers(this.GameConfiguration);

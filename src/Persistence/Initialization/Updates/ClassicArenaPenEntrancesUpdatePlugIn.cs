@@ -33,6 +33,12 @@ public class ClassicArenaPenEntrancesUpdatePlugIn : UpdatePlugInBase
     public override bool IsMandatory => true;
 
     /// <inheritdoc />
+    public override int Version => 2;
+
+    /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 12, 7, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <inheritdoc />
     public override DateTime CreatedAt => new(2026, 11, 27, 0, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
@@ -41,6 +47,7 @@ public class ClassicArenaPenEntrancesUpdatePlugIn : UpdatePlugInBase
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
         {
             ClassicArenaPens.Apply(gameConfiguration);
+            ClassicArenaSpawnGate.Apply(context, gameConfiguration);
         }
 
         return ValueTask.CompletedTask;

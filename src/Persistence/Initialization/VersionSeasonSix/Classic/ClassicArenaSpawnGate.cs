@@ -8,13 +8,10 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Maps;
 
 /// <summary>
-/// Moves the main spawn gate of the Arena, where the characters appear after a warp to the Arena or a death in it,
-/// to the west of the battle field.
+/// Configures separate Arena arrivals for the warp list and for respawning.
 /// </summary>
 /// <remarks>
-/// The other two spawn gates of the Arena are the gates of the battle soccer field, whose tiles are blocked.
-/// The game server prefers a walkable spawn gate (<c>GetSafezoneGate</c> of the game logic), so this one is the
-/// gate which is actually used.
+/// The soccer gates remain available to the event but must not be selected for ordinary respawns.
 /// </remarks>
 public static class ClassicArenaSpawnGate
 {
@@ -29,17 +26,38 @@ public static class ClassicArenaSpawnGate
     internal static readonly (byte X1, byte Y1, byte X2, byte Y2) Area = (61, 114, 65, 116);
 
     /// <summary>
-    /// Moves the gate. It can be applied multiple times with the same result.
+    /// Sets the warp destination and the ordinary respawn gate.
     /// </summary>
+    /// <param name="context">The persistence context.</param>
     /// <param name="gameConfiguration">The game configuration.</param>
-    public static void Apply(GameConfiguration gameConfiguration)
+    public static void Apply(IContext context, GameConfiguration gameConfiguration)
     {
         foreach (var map in gameConfiguration.Maps.Where(map => map is { Number: Arena.Number, Discriminator: 0 }))
         {
-            if (map.ExitGates.FirstOrDefault(g => g is { IsSpawnGate: true } && (g.X1, g.Y1, g.X2, g.Y2) == OriginalArea) is { } gate)
+            foreach (var gate in map.ExitGates)
             {
-                (gate.X1, gate.Y1, gate.X2, gate.Y2) = Area;
+                var bounds = (gate.X1, gate.Y1, gate.X2, gate.Y2);
+                if (bounds == OriginalArea || bounds == Area)
+                {
+                    (gate.X1, gate.Y1, gate.X2, gate.Y2) = Area;
+                    gate.IsSpawnGate = false;
+                }
+                else if (bounds is (107, 114, 107, 114) or (107, 115, 107, 115))
+                {
+                    gate.IsSpawnGate = false;
+                }
             }
+
+            var respawn = map.ExitGates.FirstOrDefault(g => (g.X1, g.Y1, g.X2, g.Y2) == (62, 121, 62, 121));
+            if (respawn is null)
+            {
+                respawn = context.CreateNew<ExitGate>();
+                respawn.Map = map;
+                (respawn.X1, respawn.Y1, respawn.X2, respawn.Y2) = (62, 121, 62, 121);
+                map.ExitGates.Add(respawn);
+            }
+
+            respawn.IsSpawnGate = true;
         }
     }
 }
