@@ -13,7 +13,7 @@ public sealed class NewsContent
     public List<NewsPost> Posts { get; set; } = [];
 }
 
-/// <summary>A news post, in English and Russian.</summary>
+/// <summary>A news post, in English, Russian and Georgian.</summary>
 public sealed class NewsPost
 {
     /// <summary>Gets or sets the date (UTC) which the post shows.</summary>
@@ -30,6 +30,12 @@ public sealed class NewsPost
 
     /// <summary>Gets or sets the Russian text; the English one is shown when it's empty.</summary>
     public string TextRu { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Georgian title; the English one is shown when it's empty.</summary>
+    public string TitleKa { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Georgian text; the English one is shown when it's empty.</summary>
+    public string TextKa { get; set; } = string.Empty;
 }
 
 /// <summary>Keeps the news in <c>news.json</c> in the data folder.</summary>
@@ -149,18 +155,20 @@ public static class NewsEndpoints
             post.TitleRu = post.TitleRu?.Trim() ?? string.Empty;
             post.TextEn = post.TextEn?.Trim() ?? string.Empty;
             post.TextRu = post.TextRu?.Trim() ?? string.Empty;
+            post.TitleKa = post.TitleKa?.Trim() ?? string.Empty;
+            post.TextKa = post.TextKa?.Trim() ?? string.Empty;
             post.DateUtc = post.DateUtc.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(post.DateUtc, DateTimeKind.Utc) : post.DateUtc.ToUniversalTime();
             if (post.TitleEn.Length == 0)
             {
                 return "Every post needs an English title.";
             }
 
-            if (post.TitleEn.Length > MaximumTitleLength || post.TitleRu.Length > MaximumTitleLength)
+            if (post.TitleEn.Length > MaximumTitleLength || post.TitleRu.Length > MaximumTitleLength || post.TitleKa.Length > MaximumTitleLength)
             {
                 return $"A title may have at most {MaximumTitleLength} characters.";
             }
 
-            if (post.TextEn.Length > MaximumTextLength || post.TextRu.Length > MaximumTextLength)
+            if (post.TextEn.Length > MaximumTextLength || post.TextRu.Length > MaximumTextLength || post.TextKa.Length > MaximumTextLength)
             {
                 return $"A text may have at most {MaximumTextLength} characters.";
             }

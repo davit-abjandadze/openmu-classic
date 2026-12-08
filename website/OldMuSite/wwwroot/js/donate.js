@@ -5,7 +5,7 @@
 // or the invoice page of NOWPayments. The order is kept in the address (?order=...), so a reload or a
 // later visit shows its state.
 (() => {
-  const { russian, t } = window.OldMuLocale;
+  const { language, georgian, georgianDate, pick, t } = window.OldMuLocale;
   const form = document.getElementById('donate-form');
   const message = form.querySelector('[data-message]');
   const submit = form.querySelector('[data-submit]');
@@ -16,7 +16,7 @@
   packagesBox.after(packagesNote);
   const orderBox = document.querySelector('[data-order]');
   const empty = document.querySelector('[data-empty]');
-  const locale = russian ? 'ru-RU' : 'en-US';
+  const locale = { en: 'en-US', ru: 'ru-RU', ka: 'ka-GE' }[language];
   let options = null;
   let pollTimer = null;
 
@@ -29,13 +29,20 @@
   const logoNames = { usdc: 'USDC', usdt: 'USDT', btc: 'Bitcoin', eth: 'Ethereum', ltc: 'Litecoin', telegram: 'Telegram', bog: 'Bank of Georgia' };
   const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', bog: 'GEL' };
   const isCrypto = (method) => method === 'cryptoBot' || method === 'nowPayments';
-  // Telegram's CryptoBot is common in Russia; elsewhere a wallet or an exchange is, so each page shows its usual one first.
-  const methodOrder = russian ? ['cryptoBot', 'nowPayments', 'bog'] : ['nowPayments', 'cryptoBot', 'bog'];
+  // Telegram's CryptoBot is common in Russia, a bank transfer in Georgia; elsewhere a wallet or an exchange is,
+  // so each page shows its usual one first.
+  const methodOrder = pick({
+    en: ['nowPayments', 'cryptoBot', 'bog'],
+    ru: ['cryptoBot', 'nowPayments', 'bog'],
+    ka: ['bog', 'nowPayments', 'cryptoBot'],
+  });
 
   const money = (amount, currency) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
-  const days = (count) => russian
-    ? `${count} ${{ one: 'день', few: 'дня', many: 'дней', other: 'дня' }[new Intl.PluralRules('ru-RU').select(count)]}`
-    : `${count} ${count === 1 ? 'day' : 'days'}`;
+  const days = (count) => pick({
+    en: `${count} ${count === 1 ? 'day' : 'days'}`,
+    ru: `${count} ${{ one: 'день', few: 'дня', many: 'дней', other: 'дня' }[new Intl.PluralRules('ru-RU').select(count)]}`,
+    ka: `${count} დღე`,
+  });
   // One Magic Backpack unlocks one inventory extension of four rows.
   const backpacks = (count) => count === 1 ? t('Magic Backpack') : `${t('Magic Backpack')} ×${count}`;
   // The picture of the Magic Backpack (item 14/162), rendered from its model like the item pictures of the exchange page.
@@ -59,7 +66,9 @@
   }
 
   const packageName = (vipDays, backpackCount) => backpackCount ? backpacks(backpackCount) : `VIP · ${days(vipDays)}`;
-  const date = (value) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  const date = (value) => georgian
+    ? georgianDate(value, { time: true })
+    : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
   function element(tag, className, text) {
     const node = document.createElement(tag);

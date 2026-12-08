@@ -7,7 +7,7 @@
   if (!tabs || cards.length === 0) return;
 
   const Classes = window.OldMuClasses;
-  const { russian, t, number, page } = window.OldMuLocale;
+  const { t, pick, number, page } = window.OldMuLocale;
   const columns = {
     characters: [(e) => e.resets, (e) => e.level],
     'pvp-week': [(e) => e.prestige, (e) => e.kills, (e) => e.deaths, (e) => e.assists],
@@ -35,7 +35,7 @@
 
     const matching = entries.filter((e) => Classes.matches(e.characterClass, filter));
     link.textContent = matching.length > 0
-      ? russian ? `Весь рейтинг (${number(matching.length)})` : `See all ${matching.length}`
+      ? pick({ en: `See all ${matching.length}`, ru: `Весь рейтинг (${number(matching.length)})`, ka: `ყველას ნახვა (${number(matching.length)})` })
       : t('Open ranking');
     if (matching.length === 0) {
       message(card, 'Nobody is ranked here yet.');

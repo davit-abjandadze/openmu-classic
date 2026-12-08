@@ -2,11 +2,11 @@
 
 // The home page: the countdown to the opening and the latest news, both edited on the admin page.
 (() => {
-  const { russian } = window.OldMuLocale;
+  const { language, georgian, georgianDate, pick } = window.OldMuLocale;
   const countdown = document.querySelector('[data-countdown]');
   const newsSection = document.querySelector('[data-news-section]');
   const newsList = document.querySelector('[data-news-list]');
-  const locale = russian ? 'ru-RU' : 'en-GB';
+  const locale = { en: 'en-GB', ru: 'ru-RU', ka: 'ka-GE' }[language];
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -19,9 +19,11 @@
     const opening = new Date(openingUtc).getTime();
     if (!countdown || !(opening > Date.now())) return;
 
-    countdown.querySelector('[data-countdown-date]').textContent = new Intl.DateTimeFormat(locale, {
-      timeZone: 'Asia/Tbilisi', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
-    }).format(opening) + (russian ? ' (по Тбилиси)' : ' (Tbilisi time)');
+    const openingText = georgian
+      ? georgianDate(opening, { timeZone: 'Asia/Tbilisi', year: false, time: true })
+      : new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Tbilisi', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(opening);
+    countdown.querySelector('[data-countdown-date]').textContent = openingText
+      + pick({ en: ' (Tbilisi time)', ru: ' (по Тбилиси)', ka: ' (თბილისის დროით)' });
     const parts = ['days', 'hours', 'minutes', 'seconds'].map((name) => countdown.querySelector(`[data-countdown-${name}]`));
     countdown.hidden = false;
 
@@ -31,7 +33,7 @@
         .forEach((value, i) => { parts[i].textContent = String(value).padStart(2, '0'); });
       if (left === 0) {
         clearInterval(timer);
-        countdown.querySelector('[data-countdown-title]').textContent = russian ? 'Сервер открыт!' : 'The server is open!';
+        countdown.querySelector('[data-countdown-title]').textContent = pick({ en: 'The server is open!', ru: 'Сервер открыт!', ka: 'სერვერი გაიხსნა!' });
       }
     };
     const timer = setInterval(tick, 1000);
@@ -40,13 +42,15 @@
 
   function showNews(posts) {
     if (!newsSection || !posts.length) return;
-    const date = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+    const longDate = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+    const date = (value) => georgian ? georgianDate(value, { timeZone: 'UTC' }) : longDate.format(value);
     newsList.replaceChildren(...posts.map((post) => {
       const article = element('article', 'news-post');
-      const text = (russian && post.textRu) || post.textEn;
+      // A post without a text in the page's language shows the English one.
+      const text = pick({ en: post.textEn, ru: post.textRu, ka: post.textKa }) || post.textEn;
       article.append(
-        element('time', '', date.format(new Date(post.dateUtc))),
-        element('h3', '', (russian && post.titleRu) || post.titleEn),
+        element('time', '', date(new Date(post.dateUtc))),
+        element('h3', '', pick({ en: post.titleEn, ru: post.titleRu, ka: post.titleKa }) || post.titleEn),
       );
       if (text) article.append(element('p', '', text));
       return article;

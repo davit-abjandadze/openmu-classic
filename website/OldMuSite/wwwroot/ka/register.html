@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>რეგისტრაცია – Old MU</title>
+  <meta name="description" content="შექმენით Old MU-ს ანგარიში – მხოლოდ ლოგინი და პაროლი.">
+  <link rel="canonical" href="https://oldmu.evote.ge/ka/register.html">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register.html">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register.html">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register.html">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register.html">
+  <meta name="theme-color" content="#090a10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Old MU">
+  <meta property="og:title" content="რეგისტრაცია – Old MU">
+  <meta property="og:description" content="შექმენით Old MU-ს ანგარიში – მხოლოდ ლოგინი და პაროლი.">
+  <meta property="og:url" content="https://oldmu.evote.ge/ka/register.html">
+  <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Old MU – Legend Never Dies">
+  <meta property="og:locale" content="ka_GE">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=ka">
+  <script src="/js/localization.js?v=ka" defer></script>
+  <script src="/js/site.js?v=ka" defer></script>
+  <script src="/js/register.js?v=terms" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/ka/" aria-label="Old MU – მთავარი გვერდი"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="ენის შეცვლა">
+        <a lang="en" hreflang="en" aria-label="English" href="/register.html" data-language-link>EN</a>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/register.html" data-language-link>RU</a>
+        <span lang="ka" aria-current="true" aria-label="ქართული">GE</span>
+      </div>
+      <button class="menu-toggle" type="button" aria-label="მენიუ" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/ka/#info">სერვერი</a>
+        <a href="/ka/guide.html">გზამკვლევი</a>
+        <a href="/ka/#events">ივენთები</a>
+        <a href="/ka/ranking.html">რეიტინგი</a>
+        <!-- Donate is hidden from the menu for now: <a href="/ka/donate.html">დონაცია</a> -->
+        <a href="/ka/#start">ჩამოტვირთვა</a>
+        <a class="status-pill" href="/ka/ranking.html" data-status><span class="dot"></span><span data-status-text>მოწმდება…</span></a>
+        <a class="btn btn-red btn-small" href="/ka/register.html" aria-current="page">რეგისტრაცია</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="register-page">
+    <div class="register-art">
+      <img class="art-logo" src="/img/logo.webp" alt="" width="680" height="455">
+    </div>
+    <div class="register-side">
+      <div class="card">
+        <form id="register-form" novalidate autocomplete="off">
+          <h1>ანგარიშის შექმნა</h1>
+          <p class="lead">ელფოსტა საჭირო არ არის. დაიმახსოვრეთ პაროლი – მისი აღდგენა ელფოსტით შეუძლებელია.</p>
+
+          <div class="form-message" role="alert" data-message></div>
+
+          <div class="field" data-field="login">
+            <label for="login">ლოგინი</label>
+            <input id="login" name="login" type="text" autocapitalize="off" autocomplete="username" spellcheck="false"
+                   minlength="4" maxlength="10" pattern="[A-Za-z0-9]{4,10}" required>
+            <div class="hint" data-hint="4–10 ლათინური ასო (a–z) ან ციფრი.">4–10 ლათინური ასო (a–z) ან ციფრი.</div>
+          </div>
+
+          <div class="field" data-field="password">
+            <label for="password">პაროლი</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="20" required>
+            <div class="hint" data-hint="6–20 სიმბოლო, გამოტოვების გარეშე.">6–20 სიმბოლო, გამოტოვების გარეშე.</div>
+          </div>
+
+          <div class="field" data-field="repeat">
+            <label for="repeat">გაიმეორეთ პაროლი</label>
+            <input id="repeat" name="repeat" type="password" autocomplete="new-password" maxlength="20" required>
+            <div class="hint" data-hint="კიდევ ერთხელ ჩაწერეთ პაროლი.">კიდევ ერთხელ ჩაწერეთ პაროლი.</div>
+          </div>
+
+          <div class="field field-check" data-field="terms">
+            <label for="terms"><input id="terms" name="terms" type="checkbox" required><span>ვეთანხმები <a href="/ka/terms.html" target="_blank">წესებსა და პირობებს</a> და <a href="/ka/privacy.html" target="_blank">კონფიდენციალურობის პოლიტიკას</a>.</span></label>
+            <div class="hint" data-hint=""></div>
+          </div>
+
+          <!-- Left empty by people; filled by form bots. -->
+          <div class="hp" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+
+          <div class="security" data-security><span class="spinner"></span><span data-security-text>მზადდება უსაფრთხოების შემოწმება…</span></div>
+
+          <button class="btn btn-red" type="submit" data-submit>ანგარიშის შექმნა</button>
+          <p class="below">უკვე გაქვთ ანგარიში? <a href="/ka/#start">ჩამოტვირთეთ თამაში</a> · <a href="/ka/password.html">პაროლის შეცვლა</a></p>
+        </form>
+
+        <div class="success" data-success>
+          <div class="check">✓</div>
+          <h1>მოგესალმებით!</h1>
+          <p>თქვენი ანგარიში <b data-success-login></b> მზადაა. ჩამოტვირთეთ თამაში, გაუშვით ლაუნჩერი და შედით.</p>
+          <a class="btn btn-red" href="/ka/#start" data-download>ჩამოტვირთვა</a>
+          <p class="below"><a href="/ka/register.html">კიდევ ერთი ანგარიშის შექმნა</a></p>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

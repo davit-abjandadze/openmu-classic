@@ -2,16 +2,16 @@
 
 // Shared by all pages: mobile menu, server status, download/discord links, next event.
 (() => {
-  const { russian, t, number, playerLabel } = window.OldMuLocale;
-  const languageLink = document.querySelector('[data-language-link]');
-  const alternatePage = languageLink.getAttribute('href');
-  const syncLanguageLink = () => {
-    languageLink.href = alternatePage + location.search + location.hash;
+  const { t, pick, number, playerLabel } = window.OldMuLocale;
+  // The links to the same page in the other languages keep the query and the #hash (e.g. a ranking board).
+  const languageLinks = [...document.querySelectorAll('[data-language-link]')].map((link) => [link, link.getAttribute('href')]);
+  const syncLanguageLinks = () => {
+    languageLinks.forEach(([link, page]) => { link.href = page + location.search + location.hash; });
   };
-  syncLanguageLink();
-  window.addEventListener('hashchange', syncLanguageLink);
-  window.addEventListener('popstate', syncLanguageLink);
-  languageLink.addEventListener('click', syncLanguageLink);
+  syncLanguageLinks();
+  window.addEventListener('hashchange', syncLanguageLinks);
+  window.addEventListener('popstate', syncLanguageLinks);
+  languageLinks.forEach(([link]) => link.addEventListener('click', syncLanguageLinks));
 
   const toggle = document.querySelector('.menu-toggle');
   const nav = document.querySelector('.nav');
@@ -34,9 +34,11 @@
         pill.classList.toggle('offline', !status.online);
         const count = number(status.players);
         pill.querySelector('[data-status-text]').textContent = status.online
-          ? russian
-            ? `${count} ${playerLabel(status.players)}`
-            : `Online · ${count} ${status.players === 1 ? 'player' : 'players'}`
+          ? pick({
+            en: `Online · ${count} ${status.players === 1 ? 'player' : 'players'}`,
+            ru: `${count} ${playerLabel(status.players)}`,
+            ka: `ონლაინ · ${count} მოთამაშე`,
+          })
           : t('Offline');
       });
       document.querySelectorAll('[data-online-badge]').forEach((badge) => {
@@ -91,14 +93,18 @@
     if (!best) return;
     const hours = Math.floor(best.wait / 60);
     const minutes = best.wait % 60;
-    const left = russian
-      ? best.wait === 0 ? 'сейчас' : `через ${hours ? hours + ' ч ' : ''}${minutes} мин`
-      : best.wait === 0 ? 'now' : `in ${hours ? hours + ' h ' : ''}${minutes} min`;
+    const left = best.wait === 0
+      ? pick({ en: 'now', ru: 'сейчас', ka: 'ახლა' })
+      : pick({
+        en: `in ${hours ? hours + ' h ' : ''}${minutes} min`,
+        ru: `через ${hours ? hours + ' ч ' : ''}${minutes} мин`,
+        ka: `${hours ? hours + ' სთ ' : ''}${minutes} წთ-ში`,
+      });
     target.innerHTML = '';
-    target.append(russian ? 'Далее: ' : 'Next: ');
+    target.append(pick({ en: 'Next: ', ru: 'Далее: ', ka: 'შემდეგი: ' }));
     const b = document.createElement('b');
     b.textContent = best.name;
-    target.append(b, russian ? ` в ${best.time} · ${left}` : ` at ${best.time} – ${left}`);
+    target.append(b, pick({ en: ` at ${best.time} – ${left}`, ru: ` в ${best.time} · ${left}`, ka: ` ${best.time}-ზე · ${left}` }));
   }
 
   loadStatus();

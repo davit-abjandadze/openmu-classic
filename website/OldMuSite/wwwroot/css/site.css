@@ -16,8 +16,9 @@
   --bad: #ff6b5e;
   --radius: 6px;
   --wrap: 1160px;
-  --serif: "Cinzel", "Times New Roman", serif;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Cinzel and Inter have no Georgian letters; the Georgian pages load the Noto Georgian fonts for them. */
+  --serif: "Cinzel", "Noto Serif Georgian", "Times New Roman", serif;
+  --sans: "Inter", "Noto Sans Georgian", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -49,7 +50,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   border-bottom: 1px solid var(--line);
 }
 .site-header .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
-.brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 700; color: var(--text); letter-spacing: 0.08em; }
+.brand { display: flex; flex: none; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 700; color: var(--text); letter-spacing: 0.08em; }
 .brand img { width: 74px; height: auto; filter: drop-shadow(0 0 6px rgba(90, 169, 255, 0.45)); }
 .nav { display: flex; gap: 22px; margin-left: auto; align-items: center; }
 .nav a:not(.btn) { color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -566,6 +567,16 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .nav.open { display: flex; }
   .nav a, .nav .status-pill { padding: 12px 16px; }
   .nav .status-pill { border: 0; }
+}
+/* The Georgian menu is wider, so it goes into the menu button earlier. */
+@media (min-width: 961px) and (max-width: 1200px) {
+  html:lang(ka) .site-header .wrap { gap: 12px; }
+  html:lang(ka) .language-switch { margin-left: auto; }
+  html:lang(ka) .menu-toggle { display: block; margin-left: 0; }
+  html:lang(ka) .nav { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; gap: 0; background: rgba(5, 6, 12, 0.97); border-bottom: 1px solid var(--line); padding: 8px 0; }
+  html:lang(ka) .nav.open { display: flex; }
+  html:lang(ka) .nav a, html:lang(ka) .nav .status-pill { padding: 12px 16px; }
+  html:lang(ka) .nav .status-pill { border: 0; }
 }
 @media (max-width: 760px) {
   .classes, .features, .cmd-grid, .steps { grid-template-columns: 1fr; }

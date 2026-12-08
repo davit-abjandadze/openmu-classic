@@ -5,7 +5,7 @@
 // An item of a tier is exchanged only for excellent items of the drop levels of that tier.
 (() => {
   const Classes = window.OldMuClasses;
-  const { russian, t, number } = window.OldMuLocale;
+  const { pick, t, number } = window.OldMuLocale;
   const grid = document.querySelector('[data-targets]');
   const inputs = document.querySelector('[data-inputs]');
   const message = document.querySelector('[data-message]');
@@ -144,7 +144,7 @@
       const ul = el('ul');
       for (const item of list) {
         const li = el('li');
-        const level = russian ? `уровень выпадения ${item.dropLevel}` : `drop level ${item.dropLevel}`;
+        const level = pick({ en: `drop level ${item.dropLevel}`, ru: `уровень выпадения ${item.dropLevel}`, ka: `დროპის დონე ${item.dropLevel}` });
         li.append(el('span', '', item.name), el('small', '', level));
         ul.append(li);
       }
