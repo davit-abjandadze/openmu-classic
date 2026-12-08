@@ -10,13 +10,13 @@ using MUnique.OpenMU.DataModel.Configuration;
 /// Places the additional NPCs of the classic server:
 /// <list type="bullet">
 ///   <item>Lahap stands next to the Safety Guardian of Devias, at the exit of the town, and next to the one of Noria.</item>
-///   <item>The first floor of the Lost Tower and Atlans get a Safety Guardian, Potion Girl Amy and Lahap,
+///   <item>The first floor of the Lost Tower, Atlans and Tarkan get a Safety Guardian, Potion Girl Amy and Lahap,
 ///     where their warps arrive.</item>
 /// </list>
 /// </summary>
 /// <remarks>
 /// The Season 6 data places Lahap in the north of Devias (193, 13), far away from the Safety Guardian,
-/// so this spawn is moved. The Season 6 data has no NPCs in the Lost Tower and Atlans; version 0.75 had the
+/// so this spawn is moved. The Season 6 data has no NPCs in the Lost Tower, Atlans and Tarkan; version 0.75 had the
 /// Safety Guardian and Potion Girl Amy in the Lost Tower and the Safety Guardian in Atlans, on the same coordinates.
 /// The game client loads the models of these NPCs on any map.
 /// </remarks>
@@ -46,6 +46,11 @@ public static class ClassicMapNpcs
         new(Version075.Maps.Atlans.Number, 1, SafetyGuardianNumber, 23, 17, Direction.SouthWest),
         new(Version075.Maps.Atlans.Number, 2, PotionGirlAmyNumber, 20, 17, Direction.South),
         new(Version075.Maps.Atlans.Number, 3, LahapNumber, 26, 17, Direction.South),
+
+        // Just south of the spawn gate (187-203, 63-69).
+        new(Version095d.Maps.Tarkan.Number, 1, SafetyGuardianNumber, 192, 72, Direction.South),
+        new(Version095d.Maps.Tarkan.Number, 2, LahapNumber, 195, 72, Direction.South),
+        new(Version095d.Maps.Tarkan.Number, 3, PotionGirlAmyNumber, 198, 72, Direction.South),
     ];
 
     /// <summary>

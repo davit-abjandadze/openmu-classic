@@ -2055,8 +2055,8 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that Lahap stands next to the Safety Guardians of Devias and Noria, that the first floor of the Lost Tower
-    /// and Atlans have a Safety Guardian, Potion Girl Amy and Lahap next to the spawn gate where their warps arrive,
+    /// Tests that Lahap stands next to the Safety Guardians of Devias and Noria, that the first floor of the Lost Tower,
+    /// Atlans and Tarkan have a Safety Guardian, Potion Girl Amy and Lahap next to the spawn gate where their warps arrive,
     /// and that each of them stands on a free, walkable safezone tile.
     /// </summary>
     [Test]
@@ -2075,6 +2075,9 @@ internal class ClassicDataInitializationTest
             (7, potionGirlAmy, 20, 17), // Atlans
             (7, safetyGuardian, 23, 17),
             (7, lahap, 26, 17),
+            (8, safetyGuardian, 192, 72), // Tarkan
+            (8, lahap, 195, 72),
+            (8, potionGirlAmy, 198, 72),
         };
 
         static bool IsNear(MonsterSpawnArea spawn, byte x1, byte y1, byte x2, byte y2)
@@ -2108,7 +2111,8 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that the map NPCs update moves the Lahap of Devias from where the Season 6 data places him and adds the
-    /// missing NPC spawns to an existing database, also when it's applied twice.
+    /// missing NPC spawns to an existing database, also when it's applied twice. Version 1 of the update didn't add
+    /// the NPCs of Tarkan, so a database which it updated lacks them, too.
     /// </summary>
     [Test]
     public async Task MapNpcsUpdateIsRepeatableAsync()
@@ -2116,6 +2120,7 @@ internal class ClassicDataInitializationTest
         var lahap = this._gameConfiguration.Monsters.Single(m => m.Number == 256);
         var devias = this._gameConfiguration.Maps.Single(m => m.Number == 2 && m.Discriminator == 0);
         var lostTower = this._gameConfiguration.Maps.Single(m => m.Number == 4 && m.Discriminator == 0);
+        var tarkan = this._gameConfiguration.Maps.Single(m => m.Number == 8 && m.Discriminator == 0);
         var deviasLahap = devias.MonsterSpawns.Single(s => s.MonsterDefinition == lahap);
         deviasLahap.X1 = deviasLahap.X2 = 193;
         deviasLahap.Y1 = deviasLahap.Y2 = 13;
@@ -2126,7 +2131,14 @@ internal class ClassicDataInitializationTest
             lostTower.MonsterSpawns.Remove(spawn);
         }
 
+        var tarkanIds = ClassicMapNpcs.Spawns.Where(s => s.MapNumber == 8).Select(s => s.GetId()).ToList();
+        foreach (var spawn in tarkan.MonsterSpawns.Where(s => tarkanIds.Contains(s.GetId())).ToList())
+        {
+            tarkan.MonsterSpawns.Remove(spawn);
+        }
+
         var lostTowerSpawnCount = lostTower.MonsterSpawns.Count;
+        var tarkanSpawnCount = tarkan.MonsterSpawns.Count;
 
         var update = new ClassicMapNpcsUpdatePlugIn();
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
@@ -2135,6 +2147,7 @@ internal class ClassicDataInitializationTest
         Assert.That(devias.MonsterSpawns.Single(s => s.MonsterDefinition == lahap), Is.SameAs(deviasLahap));
         Assert.That((deviasLahap.X1, deviasLahap.Y1, deviasLahap.X2, deviasLahap.Y2, deviasLahap.Direction), Is.EqualTo(((byte)221, (byte)63, (byte)221, (byte)63, Direction.South)));
         Assert.That(lostTower.MonsterSpawns.Count, Is.EqualTo(lostTowerSpawnCount + lostTowerIds.Count));
+        Assert.That(tarkan.MonsterSpawns.Count, Is.EqualTo(tarkanSpawnCount + 3));
         foreach (var expected in ClassicMapNpcs.Spawns)
         {
             var map = this._gameConfiguration.Maps.Single(m => m.Number == expected.MapNumber && m.Discriminator == 0);
