@@ -515,28 +515,16 @@ public sealed class MainForm : Form
 
         this.updating = true;
         this.updated = false;
+        var restarting = false;
         try
         {
-            var root = Path.GetDirectoryName(this.settings.ClientFullPath)!;
             this.ShowMessage("Checking for updates...", false);
-            if (this.IsGameRunning())
-            {
-                // The files of a running game can't be replaced, but another window may start when they are current.
-                if (!await Task.Run(() => ClientUpdater.IsCurrentAsync(this.settings.WebsiteUrl, root)))
-                {
-                    this.ShowMessage("An update is ready. Close the game, then press Update.", true);
-                    return;
-                }
-
-                this.updated = true;
-                this.ShowMessage("Your client is up to date.", false);
-                return;
-            }
-
             var progress = new Progress<string>(text => this.ShowMessage(text, false));
-            var count = await Task.Run(() => ClientUpdater.ApplyAsync(this.settings.WebsiteUrl, root, progress));
-            this.updated = true;
-            this.ShowMessage(count == 0 ? "Your client is up to date." : $"Updated {count} files. Ready to play.", false);
+            restarting = await this.UpdateLauncherAsync(progress);
+            if (!restarting)
+            {
+                await this.UpdateClientAsync(progress);
+            }
         }
         catch (Exception ex)
         {
@@ -546,6 +534,49 @@ public sealed class MainForm : Form
         {
             this.updating = false;
         }
+
+        if (restarting)
+        {
+            this.Close();
+        }
+    }
+
+    private async Task<bool> UpdateLauncherAsync(IProgress<string> progress)
+    {
+        _ = Task.Run(LauncherUpdater.CleanUpAsync);
+        try
+        {
+            return await Task.Run(() => LauncherUpdater.TryUpdateAsync(this.settings.WebsiteUrl, progress));
+        }
+        catch (Exception)
+        {
+            // This launcher still works, so a failed launcher update must not keep the player from the game.
+            // It's tried again at the next start.
+            return false;
+        }
+    }
+
+    private async Task UpdateClientAsync(IProgress<string> progress)
+    {
+        var root = Path.GetDirectoryName(this.settings.ClientFullPath)!;
+        if (this.IsGameRunning())
+        {
+            // The files of a running game can't be replaced, but another window may start when they are current.
+            this.ShowMessage("Checking for updates...", false);
+            if (!await Task.Run(() => ClientUpdater.IsCurrentAsync(this.settings.WebsiteUrl, root)))
+            {
+                this.ShowMessage("An update is ready. Close the game, then press Update.", true);
+                return;
+            }
+
+            this.updated = true;
+            this.ShowMessage("Your client is up to date.", false);
+            return;
+        }
+
+        var count = await Task.Run(() => ClientUpdater.ApplyAsync(this.settings.WebsiteUrl, root, progress));
+        this.updated = true;
+        this.ShowMessage(count == 0 ? "Your client is up to date." : $"Updated {count} files. Ready to play.", false);
     }
 
     private bool IsGameRunning()

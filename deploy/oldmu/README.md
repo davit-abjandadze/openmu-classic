@@ -208,7 +208,29 @@ Back up the private signing key separately from the web directory. The matching
 public key is embedded in the launcher. Include the same files in the full
 client ZIP when refreshing the download for new players.
 
-Existing players download `/updates/OldMuLauncher.exe` on the home server and
-replace the launcher beside their `launcher.json` while it is closed. Opening
-the new launcher with the game closed applies client updates automatically.
-The full client ZIP includes the launcher for new installations.
+### Publishing a launcher update
+
+Since version 1.1.0 the launcher updates itself: at every start, before the
+client, it reads the signed `/updates/launcher-release.json`. If that names a
+higher version, it downloads it, checks its hash and version, puts it in place of
+itself and restarts. A failed launcher update never blocks the game; it is
+retried at the next start. Raise `<Version>` in
+`launcher/OldMuLauncher/OldMuLauncher.csproj`, publish the launcher as
+`New-ClientPackage.ps1` does, copy it to the home server and run from
+`~/openmu`:
+
+```sh
+python3 publish-launcher-update.py OldMuLauncher.exe 1.2.0 updates update-signing.pem
+```
+
+The publisher refuses a file whose version resource differs from the given
+version, and any version not higher than the published one. It also replaces
+`/updates/OldMuLauncher.exe` for manual downloads. Put the same launcher into the
+full client ZIP.
+
+Launchers before 1.1.0 don't read the release file. Their players download
+`/updates/OldMuLauncher.exe` once and replace the launcher beside their
+`launcher.json` while it is closed. Cloudflare keeps `.exe` files for up to four
+hours, so share that link with the version as query, e.g.
+`/updates/OldMuLauncher.exe?v=1.1.0`. The full client ZIP includes the launcher
+for new installations.
