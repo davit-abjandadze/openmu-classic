@@ -80,6 +80,7 @@ public class ClassicDataInitialization : DataInitialization
         ClassicArenaSpawnGate.Apply(this.Context, this.GameConfiguration);
         await ClassicMedalMerchant.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicJewelBundles.Apply(this.Context, this.GameConfiguration);
+        ClassicMapNpcs.Apply(this.Context, this.GameConfiguration);
         ClassicCastleSiege.Apply(this.Context, this.GameConfiguration);
         ClassicCastleSiege.ActivateSuppliers(this.GameConfiguration);
         this.AddCharacterStatAttributes(PvpStats.All.Concat(HuntingJewelStats.All).Concat(MedalStats.All).Concat(HuntingPointStats.All).Concat(TeamVsTeamStats.All).Concat(MiniGameEntryStats.All));

@@ -2055,6 +2055,97 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that Lahap stands next to the Safety Guardians of Devias and Noria, that the first floor of the Lost Tower
+    /// and Atlans have a Safety Guardian, Potion Girl Amy and Lahap next to the spawn gate where their warps arrive,
+    /// and that each of them stands on a free, walkable safezone tile.
+    /// </summary>
+    [Test]
+    public void NpcsStandAtTheVaultsAndHuntingMapEntrances()
+    {
+        const short safetyGuardian = 240;
+        const short potionGirlAmy = 253;
+        const short lahap = 256;
+        var expectedSpawns = new (byte Map, short Npc, byte X, byte Y)[]
+        {
+            (2, lahap, 221, 63), // Devias
+            (3, lahap, 175, 96), // Noria
+            (4, safetyGuardian, 201, 76), // Lost Tower
+            (4, lahap, 204, 76),
+            (4, potionGirlAmy, 207, 76),
+            (7, potionGirlAmy, 20, 17), // Atlans
+            (7, safetyGuardian, 23, 17),
+            (7, lahap, 26, 17),
+        };
+
+        static bool IsNear(MonsterSpawnArea spawn, byte x1, byte y1, byte x2, byte y2)
+            => spawn.X1 >= x1 - 3 && spawn.X1 <= x2 + 3 && spawn.Y1 >= y1 - 3 && spawn.Y1 <= y2 + 3;
+
+        foreach (var (mapNumber, npcNumber, x, y) in expectedSpawns)
+        {
+            var map = this._gameConfiguration.Maps.Single(m => m.Number == mapNumber && m.Discriminator == 0);
+            var terrain = new GameMapTerrain(map);
+            var spawn = map.MonsterSpawns.Single(s => s.MonsterDefinition?.Number == npcNumber && s.X1 == x && s.Y1 == y);
+            var place = $"NPC {npcNumber} on map {mapNumber}";
+
+            Assert.That(spawn.MonsterDefinition!.IsActive, Is.True, place);
+            Assert.That((spawn.X2, spawn.Y2, spawn.Quantity, spawn.SpawnTrigger), Is.EqualTo((x, y, (short)1, SpawnTrigger.Automatic)), place);
+            Assert.That(terrain.WalkMap[x, y] && terrain.SafezoneMap[x, y], Is.True, place);
+            Assert.That(map.MonsterSpawns.Where(s => s != spawn && s.MonsterDefinition?.IsActive is true).Any(s => s.X1 == x && s.Y1 == y), Is.False, place);
+            Assert.That(map.MonsterSpawns.Select(s => s.GetId()), Is.Unique, place);
+            if (mapNumber is 2 or 3)
+            {
+                Assert.That(map.MonsterSpawns.Where(s => s.MonsterDefinition?.Number == safetyGuardian).Any(s => IsNear(s, x, y, x, y)), $"{place} stands next to the Safety Guardian");
+            }
+            else
+            {
+                Assert.That(map.ExitGates.Where(g => g.IsSpawnGate).Any(g => IsNear(spawn, g.X1, g.Y1, g.X2, g.Y2)), $"{place} stands next to the spawn gate");
+            }
+        }
+
+        var devias = this._gameConfiguration.Maps.Single(m => m.Number == 2 && m.Discriminator == 0);
+        Assert.That(devias.MonsterSpawns.Count(s => s.MonsterDefinition?.Number == lahap), Is.EqualTo(1), "the Lahap of Devias is moved, not doubled");
+    }
+
+    /// <summary>
+    /// Tests that the map NPCs update moves the Lahap of Devias from where the Season 6 data places him and adds the
+    /// missing NPC spawns to an existing database, also when it's applied twice.
+    /// </summary>
+    [Test]
+    public async Task MapNpcsUpdateIsRepeatableAsync()
+    {
+        var lahap = this._gameConfiguration.Monsters.Single(m => m.Number == 256);
+        var devias = this._gameConfiguration.Maps.Single(m => m.Number == 2 && m.Discriminator == 0);
+        var lostTower = this._gameConfiguration.Maps.Single(m => m.Number == 4 && m.Discriminator == 0);
+        var deviasLahap = devias.MonsterSpawns.Single(s => s.MonsterDefinition == lahap);
+        deviasLahap.X1 = deviasLahap.X2 = 193;
+        deviasLahap.Y1 = deviasLahap.Y2 = 13;
+        deviasLahap.Direction = Direction.SouthEast;
+        var lostTowerIds = ClassicMapNpcs.Spawns.Where(s => s.MapNumber == 4).Select(s => s.GetId()).ToList();
+        foreach (var spawn in lostTower.MonsterSpawns.Where(s => lostTowerIds.Contains(s.GetId())).ToList())
+        {
+            lostTower.MonsterSpawns.Remove(spawn);
+        }
+
+        var lostTowerSpawnCount = lostTower.MonsterSpawns.Count;
+
+        var update = new ClassicMapNpcsUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(devias.MonsterSpawns.Single(s => s.MonsterDefinition == lahap), Is.SameAs(deviasLahap));
+        Assert.That((deviasLahap.X1, deviasLahap.Y1, deviasLahap.X2, deviasLahap.Y2, deviasLahap.Direction), Is.EqualTo(((byte)221, (byte)63, (byte)221, (byte)63, Direction.South)));
+        Assert.That(lostTower.MonsterSpawns.Count, Is.EqualTo(lostTowerSpawnCount + lostTowerIds.Count));
+        foreach (var expected in ClassicMapNpcs.Spawns)
+        {
+            var map = this._gameConfiguration.Maps.Single(m => m.Number == expected.MapNumber && m.Discriminator == 0);
+            var spawn = map.MonsterSpawns.Single(s => s.GetId() == expected.GetId());
+            Assert.That(
+                (spawn.MonsterDefinition?.Number, spawn.X1, spawn.Y1, spawn.X2, spawn.Y2, spawn.Direction, spawn.GameMap),
+                Is.EqualTo(((short?)expected.NpcNumber, expected.X, expected.Y, expected.X, expected.Y, expected.Direction, map)));
+        }
+    }
+
+    /// <summary>
     /// Tests that the Devil Square, the Blood Castle and the Team vs Team give only silver medals: 4 for the 1st place of the
     /// Devil Square, 3 for the winner of the Blood Castle and the best player of the winning Team vs Team team,
     /// and that there is no "/medals" chat command.

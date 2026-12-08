@@ -251,7 +251,11 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 - [x] trade, personal store, warehouse
 - [ ] Lahap Lorencia-ში, შადრევნის აღმოსავლეთით (144, 127) ჩანს და ფანჯარა იხსნება;
       Bless, Soul, Chaos, Creation → 10/20/30 შეკვრა (500k zen ყოველ 10-ზე)
-      და დაშლა (1kk zen) მუშაობს. Lahap Devias-შიც დგას (193, 13)
+      და დაშლა (1kk zen) მუშაობს
+- [ ] Lahap ბანკთან (Safety Guardian) დგას Devias-ში, ქალაქიდან გასასვლელთან (221, 63;
+      ქალაქის ჩრდილოეთში (193, 13) აღარ დგას) და Noria-ში (175, 96)
+- [ ] Lost Tower 1-ში (201-207, 76) და Atlans-ში (20-26, 17) warp-ის ადგილას დგანან ბანკი
+      (Safety Guardian), Potion Girl Amy (მაღაზია) და Lahap; სამივეს ფანჯარა იხსნება
 
 ### 3.9 PvP (👤 + Claude, მთლიანად მუშაობს)
 - [x] HUD-ის PvP ღილაკი: ჩართვა/გამორთვა, party/guild წევრებს არ ურტყამს Ctrl-ის გარეშე
