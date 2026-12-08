@@ -190,7 +190,9 @@ Set `Host` in the launcher's `launcher.json` to `PUBLIC_HOST` and keep
 
 The launcher checks the signed feed every time it opens. **Start** works only
 after that check succeeded, so an unreachable feed keeps players out of the game
-until it is back. If the game is running, close it and press **Update** to retry. The feed is at `/updates/manifest.json` on
+until it is back. While a game window is open, the launcher only compares the
+client with the feed: if nothing changed, **Start** opens another window; if an
+update is waiting, the player has to close the game and press **Update**. The feed is at `/updates/manifest.json` on
 `WebsiteUrl`. On the home server, the website mounts `~/openmu/updates` at
 `/app/wwwroot/updates`. Put changed distribution files in a ZIP with names
 relative to `OldMu/Client/` (for example `OldMu/Client/Data/Interface/example.OZJ`).

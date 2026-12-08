@@ -517,22 +517,24 @@ public sealed class MainForm : Form
         this.updated = false;
         try
         {
-            var running = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(this.settings.ClientFullPath));
-            foreach (var process in running)
+            var root = Path.GetDirectoryName(this.settings.ClientFullPath)!;
+            this.ShowMessage("Checking for updates...", false);
+            if (this.IsGameRunning())
             {
-                process.Dispose();
-            }
+                // The files of a running game can't be replaced, but another window may start when they are current.
+                if (!await Task.Run(() => ClientUpdater.IsCurrentAsync(this.settings.WebsiteUrl, root)))
+                {
+                    this.ShowMessage("An update is ready. Close the game, then press Update.", true);
+                    return;
+                }
 
-            if (running.Length > 0)
-            {
-                this.ShowMessage("Close the game, then press Update.", true);
+                this.updated = true;
+                this.ShowMessage("Your client is up to date.", false);
                 return;
             }
 
-            this.ShowMessage("Checking for updates...", false);
             var progress = new Progress<string>(text => this.ShowMessage(text, false));
-            var count = await Task.Run(() => ClientUpdater.ApplyAsync(this.settings.WebsiteUrl,
-                Path.GetDirectoryName(this.settings.ClientFullPath)!, progress));
+            var count = await Task.Run(() => ClientUpdater.ApplyAsync(this.settings.WebsiteUrl, root, progress));
             this.updated = true;
             this.ShowMessage(count == 0 ? "Your client is up to date." : $"Updated {count} files. Ready to play.", false);
         }
@@ -544,6 +546,17 @@ public sealed class MainForm : Form
         {
             this.updating = false;
         }
+    }
+
+    private bool IsGameRunning()
+    {
+        var running = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(this.settings.ClientFullPath));
+        foreach (var process in running)
+        {
+            process.Dispose();
+        }
+
+        return running.Length > 0;
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
