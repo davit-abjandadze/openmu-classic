@@ -205,6 +205,29 @@ internal class FrustumBasedTargetFilterTest
         Assert.That(filter.IsTargetWithinBounds(attacker, target, rotation, 2), Is.True, "right projectile");
     }
 
+    /// <summary>
+    /// Checks the center arrow near the diagonal end of the volley, where rounding
+    /// the rotated corners to whole tiles used to shorten the reach.
+    /// </summary>
+    /// <param name="x">The target's x coordinate.</param>
+    /// <param name="y">The target's y coordinate.</param>
+    /// <param name="expected">Whether the center arrow covers the target.</param>
+    [TestCase(104, 105, true)]
+    [TestCase(96, 105, true)]
+    [TestCase(104, 95, true)]
+    [TestCase(96, 95, true)]
+    [TestCase(105, 106, false)]
+    public void TripleShot_DiagonalReach_MatchesProjectileLength(byte x, byte y, bool expected)
+    {
+        var filter = new FrustumBasedTargetFilter(1f, 4.5f, 7f, 3);
+        var attacker = CreateLocateable(100, 100);
+        var target = CreateLocateable(x, y);
+        var angle = (float)attacker.Position.GetAngleDegreeTo(target.Position);
+        var rotation = AreaSkillTargetSelector.ConvertAngleToRotation(angle);
+
+        Assert.That(filter.IsTargetWithinBounds(attacker, target, rotation, 1), Is.EqualTo(expected));
+    }
+
     private static double GetAngleDegreeTo(Point start, Point target)
     {
         var diffX = start.X - target.X;
