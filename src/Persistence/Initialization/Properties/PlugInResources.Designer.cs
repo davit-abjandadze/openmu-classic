@@ -1463,6 +1463,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
             }
         }
 
+        /// <summary>Gets the localized ClassicArrowManaCostUpdatePlugIn_Name text.</summary>
+        public static string ClassicArrowManaCostUpdatePlugIn_Name => ResourceManager.GetString("ClassicArrowManaCostUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicArrowManaCostUpdatePlugIn_Description text.</summary>
+        public static string ClassicArrowManaCostUpdatePlugIn_Description => ResourceManager.GetString("ClassicArrowManaCostUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicAtlansAttacksUpdatePlugIn_Name text.</summary>
         public static string ClassicAtlansAttacksUpdatePlugIn_Name => ResourceManager.GetString("ClassicAtlansAttacksUpdatePlugIn_Name", resourceCulture)!;
 

@@ -91,6 +91,10 @@ gets the proxy's address and shares its limits.
 
 ## Updating
 
+On the classic server, Triple Shot costs 5 mana with regular or upgraded arrows.
+Infinity Arrow adds 10 mana per cast while the buff is active. The MU Helper
+can fire with exactly the required mana.
+
 ```bash
 git pull
 docker compose up -d --build

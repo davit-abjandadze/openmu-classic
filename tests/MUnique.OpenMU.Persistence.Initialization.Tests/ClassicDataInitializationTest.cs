@@ -43,6 +43,30 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Checks the fresh classic arrow costs and repeats the repair on legacy ammunition.
+    /// </summary>
+    [Test]
+    public async Task OnlyInfinityArrowAddsManaCostAsync()
+    {
+        var arrows = this._gameConfiguration.Items.Single(i => i.Group == 4 && i.Number == 15);
+        var cost = arrows.BasePowerUpAttributes.Single(p => p.TargetAttribute == Stats.SkillExtraManaCost);
+        var effect = this._gameConfiguration.MagicEffects.Single(e => e.Number == (byte)Skills.MagicEffectNumber.InfiniteArrow);
+        var surcharge = effect.PowerUpDefinitions.Single(p => p.TargetAttribute == Stats.SkillExtraManaCost);
+        Assert.That(cost.BonusPerLevelTable, Is.Null);
+        Assert.That(surcharge.Boost!.ConstantValue.Value, Is.EqualTo(10));
+
+        cost.BonusPerLevelTable = this._gameConfiguration.ItemLevelBonusTables.Single(t => t.Name.ValueInNeutralLanguage == "Mana Loss After Hit (Bolts/Arrows)");
+        effect.PowerUpDefinitions.Remove(surcharge);
+        var update = new ClassicArrowManaCostUpdatePlugIn();
+        for (var run = 0; run < 2; run++)
+        {
+            await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+            Assert.That(cost.BonusPerLevelTable, Is.Null);
+            Assert.That(effect.PowerUpDefinitions.Single(p => p.TargetAttribute == Stats.SkillExtraManaCost).Boost!.ConstantValue.Value, Is.EqualTo(10));
+        }
+    }
+
+    /// <summary>
     /// Checks the fresh monster assignments and repairs an existing classic configuration twice.
     /// </summary>
     [Test]
