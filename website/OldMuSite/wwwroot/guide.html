@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=commands">
+  <link rel="stylesheet" href="/css/site.css?v=status-link">
   <script src="/js/localization.js?v=donate" defer></script>
   <script src="/js/site.js?v=discord" defer></script>
 </head>
@@ -46,7 +46,7 @@
         <a href="/ranking.html">Ranking</a>
         <!-- Donate is hidden from the menu for now: <a href="/donate.html">Donate</a> -->
         <a href="/#start">Download</a>
-        <span class="status-pill" data-status><span class="dot"></span><span data-status-text>Checking…</span></span>
+        <a class="status-pill" href="/ranking.html" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
         <a class="btn btn-red btn-small" href="/register.html">Register</a>
       </nav>
     </div>
@@ -101,6 +101,7 @@
             <tr><td><span class="cmd">/addvit 100</span></td><td>Vitality.</td></tr>
             <tr><td><span class="cmd">/addene 100</span></td><td>Energy.</td></tr>
           </table>
+          <p>Spent your points wrong? <span class="cmd">/resetstats</span> takes back all points you added to your stats, so you can add them again. It works only in a safe zone (town).</p>
         </section>
 
         <section class="guide-section" id="resets">
@@ -231,6 +232,7 @@
             <tr><td><span class="cmd">/list</span></td><td>Lists all commands.</td></tr>
             <tr><td><span class="cmd">/help command</span></td><td>Explains a command, e.g. <span class="cmd">/help /reset</span>.</td></tr>
             <tr><td><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span> <i>points</i></td><td>Adds stat points.</td></tr>
+            <tr><td><span class="cmd">/resetstats</span></td><td>Takes back all points you added to your stats, so you can add them again (only in a safe zone).</td></tr>
             <tr><td><span class="cmd">/reset</span></td><td>Resets your character (from level 350).</td></tr>
             <tr><td><span class="cmd">/resetinfo</span></td><td>Shows what your next reset needs and gives.</td></tr>
             <tr><td><span class="cmd">/joinds</span> <span class="cmd">/joinbc</span> <span class="cmd">/jointvt</span></td><td>Joins Devil Square, Blood Castle or Team vs Team while the entrance is open.</td></tr>

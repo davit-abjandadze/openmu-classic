@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=downloads">
+  <link rel="stylesheet" href="/css/site.css?v=status-link">
   <script src="/js/localization.js?v=donate" defer></script>
   <script src="/js/site.js?v=discord" defer></script>
   <script src="/js/classes.js" defer></script>
@@ -50,7 +50,7 @@
         <a href="#ranking">Рейтинг</a>
         <!-- Donate is hidden from the menu for now: <a href="/ru/donate.html">Донат</a> -->
         <a href="#start">Скачать</a>
-        <span class="status-pill" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></span>
+        <a class="status-pill" href="/ru/ranking.html" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></a>
         <a class="btn btn-red btn-small" href="/ru/register.html">Регистрация</a>
       </nav>
     </div>
@@ -268,7 +268,7 @@
         </div>
         <div class="cmd-grid">
           <div class="cmd-card"><div class="cmds"><span class="cmd">/reset</span> <span class="cmd">/resetinfo</span></div><p>Делает ресет персонажа с 350-го уровня. <b>/resetinfo</b> показывает условия и награду следующего ресета.</p></div>
-          <div class="cmd-card"><div class="cmds"><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span></div><p>Добавляет очки характеристик. Например, <b>/addstr 100</b> добавляет 100 очков в силу.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span> <span class="cmd">/resetstats</span></div><p>Добавляет очки характеристик. Например, <b>/addstr 100</b> добавляет 100 очков в силу. <b>/resetstats</b> возвращает все вложенные очки.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/joinds</span> <span class="cmd">/joinbc</span> <span class="cmd">/jointvt</span></div><p>Вход на Площадь Дьявола, в Кровавый замок или на «Команда против команды», пока вход открыт.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/offlevel</span></div><p>Оставляет персонажа охотиться с MU Helper после выхода из игры.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/move map</span></div><p>Перемещает на другую карту, как в окне перемещения (M). Например, <b>/move devias</b>.</p></div>
