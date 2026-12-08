@@ -465,7 +465,7 @@ public class GameContext : AsyncDisposable, IGameContext
         PlayerCounter.Add(-1);
         if (player.SelectedCharacter != null)
         {
-            this.PlayersByCharacterName.TryRemove(player.SelectedCharacter.Name, out _);
+            this.PlayersByCharacterName.TryRemove(KeyValuePair.Create(player.SelectedCharacter.Name, player));
         }
 
         if (player.CurrentMap is { } currentMap)
@@ -795,7 +795,9 @@ public class GameContext : AsyncDisposable, IGameContext
 
     private ValueTask PlayerLeftWorldAsync(Player player)
     {
-        this.PlayersByCharacterName.TryRemove(player.SelectedCharacter!.Name, out _);
+        // Removes the entry of this player only: another character may be listed under a name which
+        // only differs in the letter case, if it was created before such names were refused.
+        this.PlayersByCharacterName.TryRemove(KeyValuePair.Create(player.SelectedCharacter!.Name, player));
         return ValueTask.CompletedTask;
     }
 

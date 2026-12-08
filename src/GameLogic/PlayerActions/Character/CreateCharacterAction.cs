@@ -70,6 +70,14 @@ public class CreateCharacterAction
             return null;
         }
 
+        // "Hero" next to "HERO" would share one entry of the online players, whispers and commands.
+        // A concurrent creation of the same name is still caught by the unique index, see below.
+        if (await player.PersistenceContext.CharacterNameExistsAsync(name).ConfigureAwait(false))
+        {
+            await player.ShowLocalizedBlueMessageAsync(PlayerMessage.CharacterWithNameAlreadyExists).ConfigureAwait(false);
+            return null;
+        }
+
         var character = player.PersistenceContext.CreateNew<DataModel.Entities.Character>();
         character.Name = name;
         character.CharacterSlot = freeSlot.Value;

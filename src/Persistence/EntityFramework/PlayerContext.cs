@@ -303,6 +303,21 @@ internal class PlayerContext : CachingEntityFrameworkContext, IPlayerContext
     }
 
     /// <inheritdoc />
+    public async ValueTask<bool> CharacterNameExistsAsync(string characterName, CancellationToken cancellationToken = default)
+    {
+        using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
+        using (this.RepositoryProvider.ContextStack.UseContext(this))
+        {
+            // Invariant and translated to lower() for the same reasons as in SearchAccountsAsync.
+            // lower("Name") is also what the unique index IX_Character_Name_Lower is built on.
+            var lowerName = characterName.ToLowerInvariant();
+            return await this.Context.Set<Character>()
+                .AnyAsync(character => character.Name.ToLower() == lowerName, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
     public async ValueTask<IReadOnlyList<DataModel.Entities.CastleSiegePendingReward>> GetPendingCastleSiegeRewardsAsync(
         Guid characterId,
         CancellationToken cancellationToken = default)

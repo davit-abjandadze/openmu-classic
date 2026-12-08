@@ -169,6 +169,18 @@ public interface IPlayerContext : IContext
     ValueTask<Guid?> GetAccountIdByCharacterNameAsync(string characterName, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Determines whether a character with the name exists, ignoring the letter case.
+    /// </summary>
+    /// <param name="characterName">The character name.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><c>true</c>, if a character exists whose name only differs in the letter case, or not at all.</returns>
+    /// <remarks>
+    /// Names which only differ in their letter case are the same name for the game: whispers, the
+    /// online players and the commands look a character up by its name, ignoring the letter case.
+    /// </remarks>
+    ValueTask<bool> CharacterNameExistsAsync(string characterName, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets pending Castle Siege rewards for a character.
     /// </summary>
     /// <param name="characterId">The persistent character identifier.</param>

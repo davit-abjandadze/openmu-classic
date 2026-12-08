@@ -222,8 +222,7 @@ internal sealed class BotNameGenerator
 
             this.IndexName(name);
 
-            var existing = await context.GetAccountByCharacterNameAsync(name, cancellationToken).ConfigureAwait(false);
-            if (existing is null)
+            if (!await context.CharacterNameExistsAsync(name, cancellationToken).ConfigureAwait(false))
             {
                 return name;
             }

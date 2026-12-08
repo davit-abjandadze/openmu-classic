@@ -6,7 +6,6 @@ namespace MUnique.OpenMU.Tests;
 
 using System.Threading;
 using Moq;
-using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.Persistence;
 
@@ -78,8 +77,8 @@ public class BotNameGeneratorTest
     {
         var context = new Mock<IPlayerContext>();
         context
-            .Setup(c => c.GetAccountByCharacterNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult<Account?>(null));
+            .Setup(c => c.CharacterNameExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.FromResult(false));
         var generator = new BotNameGenerator();
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -102,7 +101,7 @@ public class BotNameGeneratorTest
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var context = new Mock<IPlayerContext>();
         context
-            .Setup(c => c.GetAccountByCharacterNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(c => c.CharacterNameExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns<string, CancellationToken>((name, _) =>
             {
                 // Every second candidate is "taken" by a player.
@@ -112,7 +111,7 @@ public class BotNameGeneratorTest
                     taken.Add(name);
                 }
 
-                return ValueTask.FromResult(isTaken ? new Account() : null);
+                return ValueTask.FromResult(isTaken);
             });
         var generator = new BotNameGenerator();
 
@@ -232,8 +231,8 @@ public class BotNameGeneratorTest
     {
         var context = new Mock<IPlayerContext>();
         context
-            .Setup(c => c.GetAccountByCharacterNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult<Account?>(null));
+            .Setup(c => c.CharacterNameExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.FromResult(false));
         return context.Object;
     }
 
