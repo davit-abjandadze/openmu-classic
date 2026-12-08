@@ -135,7 +135,10 @@ exec 9> "${XDG_RUNTIME_DIR:-/tmp}/oldmu-restart-helper.lock"
 flock -n 9 || exit 0
 
 # cron starts this every minute; checking every 5 seconds makes the restart follow the countdown closely.
-for _ in $(seq 1 12); do
+# It has to end before the next start: a run which still holds the lock then makes the next one exit
+# right away, which would leave every second minute without a helper.
+deadline=$(( $(date +%s) + 55 ))
+while [ "$(date +%s)" -lt "$deadline" ]; do
   if [ -f "$REQUEST" ]; then
     handle_request
   fi
