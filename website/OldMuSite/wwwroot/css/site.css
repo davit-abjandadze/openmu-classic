@@ -299,6 +299,23 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 }
 .step h3 { font-size: 18px; margin-bottom: 6px; }
 .step p { color: var(--muted); margin: 0 0 16px; }
+.client-download {
+  min-height: 42px;
+  color: var(--bg);
+  background: linear-gradient(to bottom, var(--gold-2), var(--gold));
+}
+.client-download:hover { color: var(--bg); }
+.sound-download {
+  margin-top: 18px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.sound-download a { color: var(--gold-2); font-size: 14px; font-weight: 700; }
+.sound-download a:hover, .sound-download a:focus-visible { text-decoration: underline; }
+.sound-download a span { margin-inline-start: 3px; }
+.step .sound-download p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
 
 /* banner */
 .banner {
