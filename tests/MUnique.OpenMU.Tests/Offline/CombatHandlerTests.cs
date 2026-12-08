@@ -11,6 +11,7 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameServer.RemoteView.MuHelper;
@@ -34,6 +35,60 @@ public class CombatHandlerTests
     public void SetUp()
     {
         this._gameContext = GameContextTestHelper.CreateGameContext();
+    }
+
+    /// <summary>
+    /// Verifies that the offline player's counterattack setting controls pursuit after a PvP hit.
+    /// </summary>
+    /// <param name="enabled">Whether the offline player enabled self-defense.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask OfflevelPursuesAggressorWhenEnabledAsync(bool enabled)
+    {
+        var defender = await this.CreateOfflinePlayerAsync().ConfigureAwait(false);
+        var aggressor = await PlayerTestHelper.CreatePlayerAsync(this._gameContext).ConfigureAwait(false);
+        defender.Position = this._origin;
+        defender.HuntingOrigin = this._origin;
+        aggressor.Position = new Point(105, 105);
+        var config = new MuHelperSettings { HuntingRange = 10, UseSelfDefense = enabled };
+        defender.MuHelperSettings = config;
+        this._gameContext.SelfDefenseState[(aggressor, defender)] = DateTime.UtcNow.AddMinutes(1);
+
+        var defense = new BotSelfDefensePlugIn();
+        defense.AttackableGotHit(defender, aggressor, new HitInfo(1, 0, 0));
+        var handler = new CombatHandler(defender, config, new MovementHandler(defender, config));
+        await handler.PerformAttackAsync().ConfigureAwait(false);
+
+        Assert.That(defender.IsWalking, Is.EqualTo(enabled));
+        var attack = new System.ComponentModel.CancelEventArgs();
+        defense.CheckAttack(defender, aggressor, attack);
+        Assert.That(attack.Cancel, Is.EqualTo(!enabled));
+
+        var bystander = await PlayerTestHelper.CreatePlayerAsync(this._gameContext).ConfigureAwait(false);
+        var splash = new System.ComponentModel.CancelEventArgs();
+        defense.CheckAttack(defender, bystander, splash);
+        Assert.That(splash.Cancel, Is.True);
+    }
+
+    /// <summary>
+    /// Verifies that starting the online helper prevents PvP damage and stopping it restores manual combat.
+    /// </summary>
+    [Test]
+    public async ValueTask OnlineHelperCannotDamagePlayersAsync()
+    {
+        var attacker = await PlayerTestHelper.CreatePlayerAsync(this._gameContext).ConfigureAwait(false);
+        var defender = await PlayerTestHelper.CreatePlayerAsync(this._gameContext).ConfigureAwait(false);
+        var active = new ConstantElement(1);
+        attacker.Attributes!.AddElement(active, Stats.IsMuHelperActive);
+        var defense = new BotSelfDefensePlugIn();
+        var attack = new System.ComponentModel.CancelEventArgs();
+        defense.CheckAttack(attacker, defender, attack);
+        Assert.That(attack.Cancel, Is.True);
+
+        attacker.Attributes.RemoveElement(active, Stats.IsMuHelperActive);
+        attack = new System.ComponentModel.CancelEventArgs();
+        defense.CheckAttack(attacker, defender, attack);
+        Assert.That(attack.Cancel, Is.False);
     }
 
     /// <summary>

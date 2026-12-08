@@ -6,8 +6,10 @@ namespace MUnique.OpenMU.Tests;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.Interfaces;
@@ -170,6 +172,31 @@ public class BossMapMarkersPlugInTest
         var statuses = await plugIn.GetBossStatusesAsync(killer.GameContext).ConfigureAwait(false);
 
         Assert.That(statuses, Is.Empty);
+    }
+
+    /// <summary>
+    /// Helper damage is blocked for bosses and allowed again when the helper stops.
+    /// </summary>
+    [TestCase(HydraNumber, true)]
+    [TestCase((short)1, false)]
+    public async Task HelperDamageRespectsBossListAsync(short number, bool isBoss)
+    {
+        var (_, monster, player) = await this.CreateSetupAsync(number).ConfigureAwait(false);
+        var active = new ConstantElement(1);
+        player.Attributes!.AddElement(active, Stats.IsMuHelperActive);
+        if (isBoss)
+        {
+            Assert.That(await monster.AttackByAsync(player, null, false).ConfigureAwait(false), Is.Null);
+        }
+
+        await monster.ApplyPoisonDamageAsync(player, 10).ConfigureAwait(false);
+        Assert.That(monster.IsAlive, Is.EqualTo(isBoss));
+        if (isBoss)
+        {
+            player.Attributes.RemoveElement(active, Stats.IsMuHelperActive);
+            await monster.ApplyPoisonDamageAsync(player, 10).ConfigureAwait(false);
+            Assert.That(monster.IsAlive, Is.False);
+        }
     }
 
     private async ValueTask<(BossMapMarkersPlugIn PlugIn, Monster Monster, Player Killer)> CreateSetupAsync(short monsterNumber)

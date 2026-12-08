@@ -18,6 +18,8 @@ using Nito.AsyncEx;
 /// </summary>
 public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISupportWalk, IMovable, ISummonable
 {
+    private static readonly BossMapMarkersConfiguration DefaultBossConfiguration = new();
+
     private readonly AsyncLock _moveLock = new();
     private readonly INpcIntelligence _intelligence;
     private readonly Walker _walker;
@@ -227,19 +229,19 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
     /// <inheritdoc />
     public override ValueTask ReflectDamageAsync(IAttacker reflector, uint damage)
     {
-        return this.HitAsync(new HitInfo(damage, 0, DamageAttributes.Reflected), reflector, null);
+        return this.ApplyIndirectDamageAsync(reflector, damage, DamageAttributes.Reflected);
     }
 
     /// <inheritdoc />
     public override ValueTask ApplyPoisonDamageAsync(IAttacker initialAttacker, uint damage)
     {
-        return this.HitAsync(new HitInfo(damage, 0, DamageAttributes.Poison), initialAttacker, null);
+        return this.ApplyIndirectDamageAsync(initialAttacker, damage, DamageAttributes.Poison);
     }
 
     /// <inheritdoc />
     public override ValueTask ApplyBleedingDamageAsync(IAttacker initialAttacker, uint damage)
     {
-        return this.HitAsync(new HitInfo(damage, 0, DamageAttributes.Undefined), initialAttacker, null);
+        return this.ApplyIndirectDamageAsync(initialAttacker, damage, DamageAttributes.Undefined);
     }
 
     /// <inheritdoc/>
@@ -331,6 +333,19 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
     }
 
     /// <inheritdoc />
+    protected override bool CanBeAttackedBy(IAttacker attacker)
+    {
+        var player = attacker as Player ?? (attacker as IPlayerSurrogate)?.Owner ?? (attacker as Monster)?.SummonedBy;
+        if (player?.Attributes?[Stats.IsMuHelperActive] is not > 0)
+        {
+            return true;
+        }
+
+        var bosses = BossMapMarkersPlugIn.GetActive(player.GameContext)?.Configuration ?? DefaultBossConfiguration;
+        return !bosses.BossMonsterNumbers.Contains(this.Definition.Number);
+    }
+
+    /// <inheritdoc />
     protected override void RegisterHit(IAttacker attacker)
     {
         base.RegisterHit(attacker);
@@ -360,6 +375,9 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
             To = new Point(node.X, node.Y),
         };
     }
+
+    private ValueTask ApplyIndirectDamageAsync(IAttacker attacker, uint damage, DamageAttributes attributes)
+        => this.CanBeAttackedBy(attacker) ? this.HitAsync(new HitInfo(damage, 0, attributes), attacker, null) : ValueTask.CompletedTask;
 
     private TimeSpan GetStepDelay(WalkingStep? step)
     {
