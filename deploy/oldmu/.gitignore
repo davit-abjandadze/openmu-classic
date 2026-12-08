@@ -1,1 +1,4 @@
 backups/
+restart-backups/
+control/
+restart-helper.log

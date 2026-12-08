@@ -2862,4 +2862,46 @@
   <data name="VipOnly" xml:space="preserve">
     <value>VIP only</value>
   </data>
+  <data name="ServerRestart" xml:space="preserve">
+    <value>Server restart</value>
+  </data>
+  <data name="ServerRestartDescription" xml:space="preserve">
+    <value>Announces the restart to all players and restarts the whole server after {0} minutes. The server comes back with the newest installed version.</value>
+  </data>
+  <data name="ServerRestartScheduleButton" xml:space="preserve">
+    <value>Restart in {0} minutes</value>
+  </data>
+  <data name="ServerRestartConfirmation" xml:space="preserve">
+    <value>Restart the server in {0} minutes? All players get announcements and are disconnected at the restart.</value>
+  </data>
+  <data name="ServerRestartCountdown" xml:space="preserve">
+    <value>Restart in {0}, scheduled by {1}.</value>
+  </data>
+  <data name="ServerRestartCancelButton" xml:space="preserve">
+    <value>Cancel the restart</value>
+  </data>
+  <data name="ServerRestartScheduled" xml:space="preserve">
+    <value>The restart is announced.</value>
+  </data>
+  <data name="ServerRestartCanceled" xml:space="preserve">
+    <value>The restart is canceled.</value>
+  </data>
+  <data name="ServerRestartRunning" xml:space="preserve">
+    <value>The server restarts now. This page reconnects when the server is back.</value>
+  </data>
+  <data name="ServerRestartActionFailed" xml:space="preserve">
+    <value>That didn't work: {0}</value>
+  </data>
+  <data name="ServerRestartFailedRequestNotWritten" xml:space="preserve">
+    <value>The last restart didn't happen: the request couldn't be written ({0}).</value>
+  </data>
+  <data name="ServerRestartFailedHostDidNotRespond" xml:space="preserve">
+    <value>The last restart didn't happen: the helper of the server host didn't pick up the request.</value>
+  </data>
+  <data name="ServerRestartFailedHost" xml:space="preserve">
+    <value>The last restart didn't happen. The server host reported: {0}</value>
+  </data>
+  <data name="ServerRestartFailedHostDidNotRestart" xml:space="preserve">
+    <value>The last restart didn't happen: the server host took the request, but the server kept running.</value>
+  </data>
 </root>

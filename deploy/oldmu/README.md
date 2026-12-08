@@ -53,6 +53,36 @@ ssh -L 8080:127.0.0.1:8080 user@your-server
 and then browse to <http://localhost:8080>. Log in with `OPENMU_ADMIN_USER` /
 `OPENMU_ADMIN_PASSWORD`.
 
+### Restart button
+
+*Servers → Server restart* announces a restart to all players (5, 3 and 1
+minutes, 30 and 10 seconds before) and then restarts the whole server. Only
+administrators see it. The server can't swap its own container for a newer
+image, so `restart-helper.sh` on the host does the restart: the panel writes
+`control/restart-request` when the countdown is over, and the helper
+
+1. backs up the database into `restart-backups/` (keeps the newest 20),
+2. tags the image which ran so far as `oldmu-server:previous`, if it changes,
+3. recreates `oldmu-server` from the image of the compose file
+   (`oldmu-server:latest`), which saves the online players first,
+4. sends a Telegram message, if `~/ops/ops.env` has `TELEGRAM_BOT_TOKEN` and
+   `TELEGRAM_CHAT_ID`.
+
+When it can't restart the server, the panel shows the reason and tells the
+players that the restart is postponed. Set it up once, as the user with the id
+1000 (the user of the server container):
+
+```bash
+mkdir -p control
+chmod +x restart-helper.sh
+crontab -e
+# * * * * * /home/<user>/openmu/deploy/oldmu/restart-helper.sh >> /home/<user>/openmu/deploy/oldmu/restart-helper.log 2>&1
+```
+
+To deploy a new version with it: build or tag the new image as
+`oldmu-server:latest`, then press the button. To go back, start the old image
+with `OLDMU_TAG=previous docker compose up -d openmu-startup`.
+
 ## Website and registration
 
 The header language switch opens the same page in English or Russian. The Russian pages live

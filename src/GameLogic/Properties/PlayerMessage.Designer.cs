@@ -3909,5 +3909,59 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("InstancedEventUseCommandFormat", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Server restart in {0} minutes..
+        /// </summary>
+        public static string ServerRestartInMinutesFormat {
+            get {
+                return ResourceManager.GetString("ServerRestartInMinutesFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Server restart in 1 minute..
+        /// </summary>
+        public static string ServerRestartInOneMinute {
+            get {
+                return ResourceManager.GetString("ServerRestartInOneMinute", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Server restart in {0} seconds..
+        /// </summary>
+        public static string ServerRestartInSecondsFormat {
+            get {
+                return ResourceManager.GetString("ServerRestartInSecondsFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The server restarts now. Please log in again in a minute..
+        /// </summary>
+        public static string ServerRestartNow {
+            get {
+                return ResourceManager.GetString("ServerRestartNow", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The server restart is canceled..
+        /// </summary>
+        public static string ServerRestartCanceled {
+            get {
+                return ResourceManager.GetString("ServerRestartCanceled", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The server restart is postponed..
+        /// </summary>
+        public static string ServerRestartPostponed {
+            get {
+                return ResourceManager.GetString("ServerRestartPostponed", resourceCulture);
+            }
+        }
     }
 }

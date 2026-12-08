@@ -1411,4 +1411,22 @@ Inventory Extensions: {18}</value>
   <data name="InstancedEventUseCommandFormat" xml:space="preserve">
     <value>{0} is entered with the command {1}.</value>
   </data>
+  <data name="ServerRestartInMinutesFormat" xml:space="preserve">
+    <value>Server restart in {0} minutes.</value>
+  </data>
+  <data name="ServerRestartInOneMinute" xml:space="preserve">
+    <value>Server restart in 1 minute.</value>
+  </data>
+  <data name="ServerRestartInSecondsFormat" xml:space="preserve">
+    <value>Server restart in {0} seconds.</value>
+  </data>
+  <data name="ServerRestartNow" xml:space="preserve">
+    <value>The server restarts now. Please log in again in a minute.</value>
+  </data>
+  <data name="ServerRestartCanceled" xml:space="preserve">
+    <value>The server restart is canceled.</value>
+  </data>
+  <data name="ServerRestartPostponed" xml:space="preserve">
+    <value>The server restart is postponed.</value>
+  </data>
 </root>

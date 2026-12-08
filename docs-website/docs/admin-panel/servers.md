@@ -1,7 +1,7 @@
 ---
 title: Servers
 sidebar_position: 4
-description: Start and stop the sub-servers, add game and connect servers, send global messages.
+description: Start and stop the sub-servers, add game and connect servers, send global messages, restart the server with an announcement.
 ---
 
 # Servers
@@ -72,6 +72,39 @@ restarting the whole process.
 :::warning[This disconnects the players]
 Restarting the game servers disconnects everyone who is playing on them.
 :::
+
+This restart stays in the running process, so it doesn't load a newer version of
+the server. For that, use the announced restart below.
+
+### Announced restart of the whole server
+
+The *Server restart* card restarts the whole server process after a countdown.
+Only administrators see it, and only when the host of the server has a helper
+which carries the restart out (see below).
+
+1. **Restart in 5 minutes** asks for a confirmation and then announces the
+   restart to all players as a golden message: right away, and again 3 minutes,
+   1 minute, 30 and 10 seconds before.
+2. While it counts down, the card shows the remaining time and who scheduled it.
+   **Cancel the restart** stops the countdown and tells the players that the
+   restart is canceled.
+3. When the countdown is over, the panel asks the host for the restart. The
+   server saves the online players and stops, and the host starts it again with
+   the newest installed version. The page reconnects when the server is back.
+
+When the host can't restart the server, the card shows why, and the players are
+told that the restart is postponed. Scheduling and canceling are recorded in the
+[audit history](mcp.md#operational-safety-and-audit-history).
+
+The panel and the helper share a directory, which is configured with
+`AdminPanel:ServerRestart:RequestDirectory` (environment variable
+`AdminPanel__ServerRestart__RequestDirectory`). When the countdown is over, the
+panel writes the file `restart-request` into it. The helper has to take the file
+away within 30 seconds (`HostResponseTimeout`), and the server has to stop within
+5 minutes after that (`ShutdownTimeout`); otherwise the panel calls the restart
+off. A helper which can't restart the server writes the reason into
+`restart-failed`. The length of the countdown is `Countdown` (default
+`00:05:00`). Without a directory, the card isn't shown.
 
 ## Editing a server
 

@@ -11,6 +11,8 @@ services:
     image: oldmu-server:${OLDMU_TAG:-latest}
     container_name: oldmu-server
     restart: unless-stopped
+    # The server saves the online players when it stops; docker would kill it after 10 seconds.
+    stop_grace_period: 1m
     ports:
       # The admin panel is only reachable from the server itself; use an SSH tunnel to open it.
       - "127.0.0.1:${ADMIN_PANEL_PORT:-8080}:8080"
@@ -32,10 +34,15 @@ services:
       OPENMU_ADMIN_PASSWORD: ${OPENMU_ADMIN_PASSWORD:?Set OPENMU_ADMIN_PASSWORD in .env}
       # The test accounts (testgm, test400, ...) have well-known passwords and game master rights.
       Database__CreateTestAccounts: ${CREATE_TEST_ACCOUNTS:-false}
+      # The restart button of the admin panel asks restart-helper.sh for the restart through this folder.
+      AdminPanel__ServerRestart__RequestDirectory: /app/control
     volumes:
       - adminpanel-keys:/app/data-protection-keys
       # A named volume, because the server runs as a non-root user which can't write to a host folder of root.
       - logs:/app/logs
+      # Shared with restart-helper.sh. Create it as the user with id 1000 before the first start,
+      # otherwise docker creates it for root and the server can't write into it.
+      - ./control:/app/control
     depends_on:
       database:
         condition: service_healthy

@@ -11,3 +11,6 @@
 
 # Generated docs use LF (see GenerateMarkdownDocs.xslt)
 docs/Packets/*.md text eol=lf
+
+# The deployment scripts run with bash on the Linux server.
+deploy/**/*.sh text eol=lf

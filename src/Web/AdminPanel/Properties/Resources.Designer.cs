@@ -8636,5 +8636,131 @@ namespace MUnique.OpenMU.Web.AdminPanel.Properties {
                 return ResourceManager.GetString("VipOnly", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Server restart.
+        /// </summary>
+        public static string ServerRestart {
+            get {
+                return ResourceManager.GetString("ServerRestart", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Announces the restart to all players and restarts the whole server after {0} minutes. The server comes back with the newest installed version..
+        /// </summary>
+        public static string ServerRestartDescription {
+            get {
+                return ResourceManager.GetString("ServerRestartDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Restart in {0} minutes.
+        /// </summary>
+        public static string ServerRestartScheduleButton {
+            get {
+                return ResourceManager.GetString("ServerRestartScheduleButton", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Restart the server in {0} minutes? All players get announcements and are disconnected at the restart..
+        /// </summary>
+        public static string ServerRestartConfirmation {
+            get {
+                return ResourceManager.GetString("ServerRestartConfirmation", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Restart in {0}, scheduled by {1}..
+        /// </summary>
+        public static string ServerRestartCountdown {
+            get {
+                return ResourceManager.GetString("ServerRestartCountdown", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel the restart.
+        /// </summary>
+        public static string ServerRestartCancelButton {
+            get {
+                return ResourceManager.GetString("ServerRestartCancelButton", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The restart is announced..
+        /// </summary>
+        public static string ServerRestartScheduled {
+            get {
+                return ResourceManager.GetString("ServerRestartScheduled", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The restart is canceled..
+        /// </summary>
+        public static string ServerRestartCanceled {
+            get {
+                return ResourceManager.GetString("ServerRestartCanceled", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The server restarts now. This page reconnects when the server is back..
+        /// </summary>
+        public static string ServerRestartRunning {
+            get {
+                return ResourceManager.GetString("ServerRestartRunning", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to That didn&apos;t work: {0}.
+        /// </summary>
+        public static string ServerRestartActionFailed {
+            get {
+                return ResourceManager.GetString("ServerRestartActionFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The last restart didn&apos;t happen: the request couldn&apos;t be written ({0})..
+        /// </summary>
+        public static string ServerRestartFailedRequestNotWritten {
+            get {
+                return ResourceManager.GetString("ServerRestartFailedRequestNotWritten", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The last restart didn&apos;t happen: the helper of the server host didn&apos;t pick up the request..
+        /// </summary>
+        public static string ServerRestartFailedHostDidNotRespond {
+            get {
+                return ResourceManager.GetString("ServerRestartFailedHostDidNotRespond", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The last restart didn&apos;t happen. The server host reported: {0}.
+        /// </summary>
+        public static string ServerRestartFailedHost {
+            get {
+                return ResourceManager.GetString("ServerRestartFailedHost", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The last restart didn&apos;t happen: the server host took the request, but the server kept running..
+        /// </summary>
+        public static string ServerRestartFailedHostDidNotRestart {
+            get {
+                return ResourceManager.GetString("ServerRestartFailedHostDidNotRestart", resourceCulture);
+            }
+        }
     }
 }

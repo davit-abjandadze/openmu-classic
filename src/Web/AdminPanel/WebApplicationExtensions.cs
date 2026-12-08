@@ -88,6 +88,7 @@ public static class WebApplicationExtensions
         services.AddSingleton<IDataSource<Account>, AccountDataSource>();
         services.AddSingleton<ConfigurationSearchIndexCache>();
         services.AddScoped<IAdminReadModel, AdminReadModel>();
+        services.AddSingleton(builder.Configuration.GetSection(ServerRestartSettings.SectionName).Get<ServerRestartSettings>() ?? new ServerRestartSettings());
         services.AddAdminReadOperations();
         services.AddSingleton(new AdminLogAccess { LocalFilesAvailable = includeMapApp });
         services.AddSingleton<SetupService>();

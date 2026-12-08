@@ -1,0 +1,172 @@
+@using System.Globalization
+@using System.Threading
+@using MUnique.OpenMU.Web.AdminPanel.Operations
+@using MUnique.OpenMU.Web.AdminPanel.Properties
+@using MUnique.OpenMU.Web.AdminPanel.Services
+
+@implements IDisposable
+
+@if (this.Restart.IsAvailable)
+{
+    <AuthorizeView Policy="@AdminPolicies.Administrator">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h2 class="h6">@Resources.ServerRestart</h2>
+                @switch (this.Restart.Status.State)
+                {
+                    case ServerRestartState.CountingDown:
+                        <p class="mb-2">
+                            <strong>@string.Format(Resources.ServerRestartCountdown, this.GetRemainingTime(), this.Restart.Status.RequestedBy)</strong>
+                        </p>
+                        <button type="button" class="btn btn-secondary" disabled="@this._isBusy" @onclick="this.CancelAsync">
+                            @Resources.ServerRestartCancelButton
+                        </button>
+                        break;
+                    case ServerRestartState.Restarting:
+                        <p class="mb-0">
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            @Resources.ServerRestartRunning
+                        </p>
+                        break;
+                    default:
+                        <p class="text-muted small mb-2">@string.Format(Resources.ServerRestartDescription, this.GetCountdownMinutes())</p>
+                        @if (this.GetFailureText() is { } failure)
+                        {
+                            <div class="alert alert-danger py-2 small">@failure</div>
+                        }
+
+                        <button type="button" class="btn btn-danger" disabled="@this._isBusy" @onclick="this.ScheduleAsync">
+                            <span class="oi oi-reload"></span>
+                            @string.Format(Resources.ServerRestartScheduleButton, this.GetCountdownMinutes())
+                        </button>
+                        break;
+                }
+            </div>
+        </div>
+    </AuthorizeView>
+}
+
+@code {
+    private Timer? _timer;
+
+    private bool _isBusy;
+
+    /// <summary>
+    /// Gets or sets the countdown of the restart.
+    /// </summary>
+    [Inject]
+    public ScheduledServerRestart Restart { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets the audited restart operations.
+    /// </summary>
+    [Inject]
+    public ServerRestartOperations Operations { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets the time provider.
+    /// </summary>
+    [Inject]
+    public TimeProvider TimeProvider { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets the toast service.
+    /// </summary>
+    [Inject]
+    public IToastService ToastService { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets the JavaScript runtime, which asks for the confirmation.
+    /// </summary>
+    [Inject]
+    public IJSRuntime JsRuntime { get; set; } = null!;
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        this.Restart.StatusChanged -= this.OnStatusChanged;
+        this._timer?.Dispose();
+    }
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        this.Restart.StatusChanged += this.OnStatusChanged;
+
+        // The remaining time is shown to the second, so the card renders again every second.
+        this._timer = new Timer(_ => this.InvokeAsync(this.RefreshCountdown), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private void RefreshCountdown()
+    {
+        if (this.Restart.Status.State == ServerRestartState.CountingDown)
+        {
+            this.StateHasChanged();
+        }
+    }
+
+    private void OnStatusChanged(object? sender, EventArgs e)
+    {
+        this.InvokeAsync(this.StateHasChanged);
+    }
+
+    private string GetCountdownMinutes()
+        => this.Restart.Countdown.TotalMinutes.ToString("0.#", CultureInfo.CurrentCulture);
+
+    private string GetRemainingTime()
+    {
+        var remaining = (this.Restart.Status.RestartAt ?? this.TimeProvider.GetUtcNow()) - this.TimeProvider.GetUtcNow();
+        if (remaining < TimeSpan.Zero)
+        {
+            remaining = TimeSpan.Zero;
+        }
+
+        return remaining.ToString(@"m\:ss", CultureInfo.InvariantCulture);
+    }
+
+    private string? GetFailureText()
+    {
+        var status = this.Restart.Status;
+        return status.Failure switch
+        {
+            ServerRestartFailure.RequestNotWritten => string.Format(Resources.ServerRestartFailedRequestNotWritten, status.FailureDetail),
+            ServerRestartFailure.HostDidNotRespond => Resources.ServerRestartFailedHostDidNotRespond,
+            ServerRestartFailure.HostFailed => string.Format(Resources.ServerRestartFailedHost, status.FailureDetail),
+            ServerRestartFailure.HostDidNotRestart => Resources.ServerRestartFailedHostDidNotRestart,
+            _ => null,
+        };
+    }
+
+    private async Task ScheduleAsync()
+    {
+        var question = string.Format(Resources.ServerRestartConfirmation, this.GetCountdownMinutes());
+        if (!await this.JsRuntime.InvokeAsync<bool>("confirm", question).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        await this.RunAsync(this.Operations.ScheduleRestartAsync, Resources.ServerRestartScheduled).ConfigureAwait(true);
+    }
+
+    private Task CancelAsync()
+        => this.RunAsync(this.Operations.CancelRestartAsync, Resources.ServerRestartCanceled);
+
+    private async Task RunAsync(Func<CancellationToken, ValueTask<System.Text.Json.Nodes.JsonObject>> operation, string successMessage)
+    {
+        this._isBusy = true;
+        try
+        {
+            await operation(default).ConfigureAwait(true);
+            this.ToastService.ShowSuccess(successMessage);
+        }
+        catch (AdminOperationException ex)
+        {
+            this.ToastService.ShowError(string.Format(Resources.ServerRestartActionFailed, ex.Message));
+        }
+        finally
+        {
+            this._isBusy = false;
+        }
+    }
+}

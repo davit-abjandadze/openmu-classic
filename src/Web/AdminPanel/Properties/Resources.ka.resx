@@ -222,4 +222,46 @@
   <data name="VipOnly" xml:space="preserve">
     <value>მხოლოდ VIP</value>
   </data>
+  <data name="ServerRestart" xml:space="preserve">
+    <value>სერვერის რესტარტი</value>
+  </data>
+  <data name="ServerRestartDescription" xml:space="preserve">
+    <value>ყველა მოთამაშეს აცნობებს რესტარტს და {0} წუთის შემდეგ მთელ სერვერს გადატვირთავს. სერვერი უახლესი დაყენებული ვერსიით ჩაირთვება.</value>
+  </data>
+  <data name="ServerRestartScheduleButton" xml:space="preserve">
+    <value>რესტარტი {0} წუთში</value>
+  </data>
+  <data name="ServerRestartConfirmation" xml:space="preserve">
+    <value>გადაიტვირთოს სერვერი {0} წუთში? მოთამაშეები ანონსებს მიიღებენ და რესტარტისას გაითიშებიან.</value>
+  </data>
+  <data name="ServerRestartCountdown" xml:space="preserve">
+    <value>რესტარტი {0}-ში, დაგეგმა {1}.</value>
+  </data>
+  <data name="ServerRestartCancelButton" xml:space="preserve">
+    <value>რესტარტის გაუქმება</value>
+  </data>
+  <data name="ServerRestartScheduled" xml:space="preserve">
+    <value>რესტარტი გამოცხადდა.</value>
+  </data>
+  <data name="ServerRestartCanceled" xml:space="preserve">
+    <value>რესტარტი გაუქმდა.</value>
+  </data>
+  <data name="ServerRestartRunning" xml:space="preserve">
+    <value>სერვერი ახლა გადაიტვირთება. გვერდი თავიდან დაუკავშირდება, როცა სერვერი ჩაირთვება.</value>
+  </data>
+  <data name="ServerRestartActionFailed" xml:space="preserve">
+    <value>ვერ შესრულდა: {0}</value>
+  </data>
+  <data name="ServerRestartFailedRequestNotWritten" xml:space="preserve">
+    <value>ბოლო რესტარტი არ მოხდა: მოთხოვნა ვერ ჩაიწერა ({0}).</value>
+  </data>
+  <data name="ServerRestartFailedHostDidNotRespond" xml:space="preserve">
+    <value>ბოლო რესტარტი არ მოხდა: სერვერის ჰოსტის დამხმარემ მოთხოვნა არ აიღო.</value>
+  </data>
+  <data name="ServerRestartFailedHost" xml:space="preserve">
+    <value>ბოლო რესტარტი არ მოხდა. სერვერის ჰოსტმა დააბრუნა: {0}</value>
+  </data>
+  <data name="ServerRestartFailedHostDidNotRestart" xml:space="preserve">
+    <value>ბოლო რესტარტი არ მოხდა: ჰოსტმა მოთხოვნა აიღო, მაგრამ სერვერი არ გაჩერებულა.</value>
+  </data>
 </root>
