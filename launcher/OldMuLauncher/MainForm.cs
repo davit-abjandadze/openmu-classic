@@ -559,7 +559,7 @@ public sealed class MainForm : Form
     private async Task UpdateClientAsync(IProgress<string> progress)
     {
         var root = Path.GetDirectoryName(this.settings.ClientFullPath)!;
-        if (this.IsGameRunning())
+        if (GameStarter.IsRunning(this.settings.ClientFullPath))
         {
             // The files of a running game can't be replaced, but another window may start when they are current.
             this.ShowMessage("Checking for updates...", false);
@@ -577,17 +577,6 @@ public sealed class MainForm : Form
         var count = await Task.Run(() => ClientUpdater.ApplyAsync(this.settings.WebsiteUrl, root, progress));
         this.updated = true;
         this.ShowMessage(count == 0 ? "Your client is up to date." : $"Updated {count} files. Ready to play.", false);
-    }
-
-    private bool IsGameRunning()
-    {
-        var running = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(this.settings.ClientFullPath));
-        foreach (var process in running)
-        {
-            process.Dispose();
-        }
-
-        return running.Length > 0;
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)

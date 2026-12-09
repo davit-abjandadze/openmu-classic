@@ -3,12 +3,16 @@ namespace OldMu.Launcher;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 /// <summary>
 /// Starts the game client and checks whether a server is reachable.
 /// </summary>
 public static class GameStarter
 {
+    private const int ProcessQueryLimitedInformation = 0x1000;
+
     /// <summary>
     /// Starts the client with <c>connect /u&lt;ip&gt; /p&lt;port&gt;</c>, which the client uses instead of its own config.
     /// </summary>
@@ -48,6 +52,28 @@ public static class GameStarter
     }
 
     /// <summary>
+    /// Checks whether the client <paramref name="exe"/> runs, started from this very file.
+    /// </summary>
+    /// <remarks>
+    /// Other programs may be called Main.exe too, like the client of a second installation,
+    /// and must not keep this installation from updating.
+    /// A process whose path can't be read counts as running, so that the files of a running client are never replaced.
+    /// </remarks>
+    public static bool IsRunning(string exe)
+    {
+        var running = false;
+        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)))
+        {
+            using (process)
+            {
+                running |= GetImagePath(process.Id) is not { } path || string.Equals(path, exe, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        return running;
+    }
+
+    /// <summary>
     /// Checks if the connect server accepts connections.
     /// </summary>
     public static async Task<bool> IsOnlineAsync(ServerEntry server, CancellationToken cancellationToken)
@@ -65,6 +91,26 @@ public static class GameStarter
             return false;
         }
     }
+
+    private static string? GetImagePath(int processId)
+    {
+        // The limited right is granted for elevated processes as well, which Process.MainModule can't read.
+        using var process = OpenProcess(ProcessQueryLimitedInformation, false, processId);
+        if (process.IsInvalid)
+        {
+            return null;
+        }
+
+        var path = new char[32768];
+        var length = path.Length;
+        return QueryFullProcessImageName(process, 0, path, ref length) ? new string(path, 0, length) : null;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern SafeProcessHandle OpenProcess(int desiredAccess, bool inheritHandle, int processId);
+
+    [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool QueryFullProcessImageName(SafeProcessHandle process, int flags, [Out] char[] path, ref int length);
 
     private static string? ResolveHost(string host)
     {

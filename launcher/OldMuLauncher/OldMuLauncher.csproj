@@ -9,7 +9,7 @@
     <RootNamespace>OldMu.Launcher</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Product>Old MU Launcher</Product>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
