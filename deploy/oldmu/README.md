@@ -208,6 +208,33 @@ Back up the private signing key separately from the web directory. The matching
 public key is embedded in the launcher. Include the same files in the full
 client ZIP when refreshing the download for new players.
 
+### Publishing an Android release
+
+The Android app (`android/` of the client) reads the same feed at every start. Client
+patches from `publish-client-update.py` reach it as they reach the launcher: it installs
+the `Data/`, `fonts/` and `shaders/` files of `manifest.json` and skips the rest (for
+example `Main.exe`). It also reads the signed `/updates/android-release.json`: a higher
+`versionCode` is downloaded and offered to Android's installer, which asks the player
+once; the release's game data archive is what a new installation downloads on its first
+start. Only the Android-only files (the touch controls) come with the APK.
+
+Every APK must be signed with the same Android release key (`oldmu.signing` in the
+client's `android/local.properties`); installed apps refuse an update signed with
+another. Back that key up as you back up `update-signing.pem`. Raise `versionCode` and
+`versionName` in `android/app/build.gradle`, build with `gradlew assembleRelease`, copy
+the APK to the home server and run from `~/openmu`:
+
+```sh
+python3 publish-android-update.py app-release.apk updates update-signing.pem
+```
+
+The first release, and any release whose game data changed in a way patches don't
+cover, adds `--data game-data.zip` (made by the client's `android/bundle-data.py` from a
+client folder with `Data`, `fonts`, `shaders` and `config.ini.template`). The publisher
+reads the version from the APK, refuses a `versionCode` not higher than the published
+one, keeps the previous game data archive when none is given, and also replaces
+`/updates/OldMu.apk` for manual downloads.
+
 ### Publishing a launcher update
 
 Since version 1.1.0 the launcher updates itself: at every start, before the
