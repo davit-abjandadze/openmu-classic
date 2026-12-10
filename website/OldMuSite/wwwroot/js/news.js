@@ -40,6 +40,22 @@
     tick();
   }
 
+  // A post's text with its web addresses (http:// or https://) as links; the rest stays plain text.
+  function textWithLinks(text) {
+    const paragraph = element('p');
+    let last = 0;
+    for (const match of text.matchAll(/https?:\/\/[^\s<>"]+[^\s<>".,;:!?)»“”]/g)) {
+      paragraph.append(text.slice(last, match.index));
+      const link = element('a', '', match[0]);
+      link.href = match[0];
+      if (new URL(match[0]).origin !== location.origin) link.rel = 'noopener';
+      paragraph.append(link);
+      last = match.index + match[0].length;
+    }
+    paragraph.append(text.slice(last));
+    return paragraph;
+  }
+
   function showNews(posts) {
     if (!newsSection || !posts.length) return;
     const longDate = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
@@ -52,7 +68,7 @@
         element('time', '', date(new Date(post.dateUtc))),
         element('h3', '', pick({ en: post.titleEn, ru: post.titleRu, ka: post.titleKa }) || post.titleEn),
       );
-      if (text) article.append(element('p', '', text));
+      if (text) article.append(textWithLinks(text));
       return article;
     }));
     newsSection.hidden = false;

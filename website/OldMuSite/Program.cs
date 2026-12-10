@@ -152,6 +152,11 @@ app.UseStaticFiles(new StaticFileOptions
         {
             context.Context.Response.Headers.CacheControl = "public, max-age=86400";
         }
+        else if (path.Equals("/updates/OldMu.apk", StringComparison.OrdinalIgnoreCase))
+        {
+            // The manual download of the Android app keeps its name from release to release: always the latest.
+            context.Context.Response.Headers.CacheControl = "no-cache";
+        }
     },
 });
 app.UseAuthentication();

@@ -819,5 +819,6 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .news-post time { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
 .news-post h3 { font-size: 19px; color: var(--gold-2); margin: 6px 0 8px; }
 .news-post p { margin: 0; color: #d2d0de; white-space: pre-line; }
+.news-post a { color: var(--gold-2); text-decoration: underline; overflow-wrap: anywhere; }
 .news-edit { display: grid; gap: 6px; margin-bottom: 14px; }
 .news-edit textarea { resize: vertical; font: inherit; }
