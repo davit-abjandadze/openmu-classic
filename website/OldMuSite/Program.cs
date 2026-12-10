@@ -18,6 +18,7 @@ builder.Services.AddHttpClient<CryptoBotClient>(client => client.Timeout = TimeS
 builder.Services.AddHttpClient<NowPaymentsClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<DonationStore>();
 builder.Services.AddSingleton<NewsStore>();
+builder.Services.AddSingleton<CrashReportStore>();
 builder.Services.AddSingleton<DonationWorker>();
 builder.Services.AddHttpClient(nameof(TelegramNotifier), client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddSingleton<TelegramNotifier>();
@@ -69,6 +70,11 @@ builder.Services.AddRateLimiter(limiter =>
     limiter.AddPolicy("donate", context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
+
+    // The Android app sends a phone's crash reports at its next start: a handful at once, not a flood.
+    limiter.AddPolicy("crash-report", context => RateLimitPartition.GetFixedWindowLimiter(
+        RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
 
     // Guessing the password of a player through the password change.
     limiter.AddPolicy("password", context => RateLimitPartition.GetFixedWindowLimiter(
@@ -152,6 +158,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapDonationEndpoints();
 app.MapNewsEndpoints();
+app.MapCrashReportEndpoints();
 
 app.MapGet("/api/status", async (GameServerApi api, IOptionsMonitor<SiteOptions> options, CancellationToken cancellationToken) =>
 {

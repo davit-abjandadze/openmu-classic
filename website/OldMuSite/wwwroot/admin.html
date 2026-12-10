@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>დონაციები – Old MU</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/site.css?v=commands">
-  <script src="/js/admin.js?v=news-ka" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=crashes">
+  <script src="/js/admin.js?v=crashes" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -37,6 +37,7 @@
           <button type="button" role="tab" aria-selected="true" data-tab="orders">შეკვეთები</button>
           <button type="button" role="tab" aria-selected="false" data-tab="settings">პარამეტრები</button>
           <button type="button" role="tab" aria-selected="false" data-tab="news">სიახლეები</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="crashes">Android ავარიები</button>
         </div>
       </div>
       <div class="form-message" role="alert" data-message></div>
@@ -132,6 +133,24 @@
 
           <p><button class="btn btn-red" type="submit">შენახვა</button></p>
         </form>
+      </section>
+
+      <section data-panel="crashes" hidden>
+        <div class="admin-tools">
+          <button class="mini-btn" type="button" data-crash-reload>განახლება</button>
+          <button class="mini-btn" type="button" data-crash-clear>ყველას წაშლა</button>
+          <span class="admin-counts" data-crash-counts></span>
+        </div>
+        <p class="hint">Android აპი თამაშის ამოვარდნის შემდეგ, შემდეგ გაშვებაზე აგზავნის: ვერსია, ტელეფონი, სად ამოვარდა და ბოლო ჟურნალი (ანგარიშისა და პერსონაჟის სახელების გარეშე). ერთნაირი ადგილი = ერთი და იგივე შეცდომა.</p>
+        <div class="ranking-card table-scroll">
+          <table class="admin-table">
+            <thead>
+              <tr><th>მიღებულია</th><th>ვერსია</th><th>ტელეფონი</th><th>სახე</th><th>სად</th><th></th></tr>
+            </thead>
+            <tbody data-crashes></tbody>
+          </table>
+        </div>
+        <pre class="crash-text" data-crash-text hidden></pre>
       </section>
     </div>
   </main>

@@ -322,6 +322,84 @@
 
   document.querySelector('[data-add-post]').addEventListener('click', () => postsBox.prepend(postBox({})));
 
+  // ---------- Android crash reports ----------
+
+  const crashesBody = document.querySelector('[data-crashes]');
+  const crashText = document.querySelector('[data-crash-text]');
+  const crashCounts = document.querySelector('[data-crash-counts]');
+  const crashKinds = { native: 'ამოვარდა (C++)', java: 'ამოვარდა (Java)', anr: 'გაიყინა (ANR)' };
+
+  async function showCrash(report) {
+    try {
+      const full = await api(`/api/admin/crash-reports/${encodeURIComponent(report.id)}`);
+      crashText.textContent = `${full.device} · Android ${full.android} · ${full.abi}\nავარია: ${date(full.crashedUtc)} · მიღებულია: ${date(full.receivedUtc)}\n\n${full.text}`;
+      crashText.hidden = false;
+      crashText.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  async function loadCrashes() {
+    try {
+      const reports = await api('/api/admin/crash-reports');
+      showAdmin();
+      const same = {};
+      reports.forEach((r) => { same[r.signature] = (same[r.signature] || 0) + 1; });
+      crashCounts.replaceChildren('სულ ', element('b', '', reports.length), ' · სხვადასხვა შეცდომა: ', element('b', '', Object.keys(same).length));
+      if (!reports.length) {
+        const td = element('td', 'empty', 'ავარიები არ არის.');
+        td.colSpan = 6;
+        crashesBody.replaceChildren(element('tr'));
+        crashesBody.firstChild.append(td);
+        crashText.hidden = true;
+        return;
+      }
+      crashesBody.replaceChildren(...reports.map((report) => {
+        const tr = element('tr');
+        const open = element('button', 'mini-btn', 'ნახვა');
+        open.type = 'button';
+        open.addEventListener('click', () => showCrash(report));
+        const remove = element('button', 'mini-btn bad', 'წაშლა');
+        remove.type = 'button';
+        remove.addEventListener('click', async () => {
+          try {
+            await api(`/api/admin/crash-reports/${encodeURIComponent(report.id)}`, { method: 'DELETE' });
+          } catch (error) {
+            showMessage(error.message);
+          }
+          loadCrashes();
+        });
+        const buttons = element('td');
+        buttons.append(open, ' ', remove);
+        tr.append(
+          cell(date(report.receivedUtc), report.crashedUtc && `ავარია: ${date(report.crashedUtc)}`),
+          cell(report.app),
+          cell(report.device, `Android ${report.android}`),
+          cell(crashKinds[report.kind] || report.kind),
+          cell(report.signature, same[report.signature] > 1 && `ასეთი სულ: ${same[report.signature]}`),
+          buttons,
+        );
+        return tr;
+      }));
+    } catch (error) {
+      if (!loginForm.hidden) return;
+      showMessage(error.message);
+    }
+  }
+
+  document.querySelector('[data-crash-reload]').addEventListener('click', loadCrashes);
+  document.querySelector('[data-crash-clear]').addEventListener('click', async () => {
+    if (!confirm('წავშალო ყველა ავარიის შეტყობინება?')) return;
+    try {
+      await api('/api/admin/crash-reports', { method: 'DELETE' });
+    } catch (error) {
+      showMessage(error.message);
+    }
+    crashText.hidden = true;
+    loadCrashes();
+  });
+
   // ---------- tabs, login ----------
 
   document.querySelectorAll('[data-tab]').forEach((tab) => tab.addEventListener('click', () => {
@@ -330,6 +408,7 @@
     showMessage('');
     if (tab.dataset.tab === 'settings') loadSettings();
     else if (tab.dataset.tab === 'news') loadNews();
+    else if (tab.dataset.tab === 'crashes') loadCrashes();
     else loadOrders();
   }));
 
