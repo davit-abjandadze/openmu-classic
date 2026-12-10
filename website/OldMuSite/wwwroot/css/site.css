@@ -320,6 +320,15 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .sound-download a:hover, .sound-download a:focus-visible { text-decoration: underline; }
 .sound-download a span { margin-inline-start: 3px; }
 .step .sound-download p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
+.android-download {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.android-meta { margin-inline-start: 10px; color: var(--gold-2); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.step .android-download p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; }
 
 /* banner */
 .banner {

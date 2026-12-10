@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Options;
 using OldMu.Site;
 
@@ -126,8 +127,12 @@ app.Use(async (context, next) =>
 
 app.UseRateLimiter();
 app.UseDefaultFiles();
+// The Android app below /updates/ (publish-android-update.py): not a type ASP.NET serves by itself.
+var contentTypes = new FileExtensionContentTypeProvider();
+contentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
 app.UseStaticFiles(new StaticFileOptions
 {
+    ContentTypeProvider = contentTypes,
     // Browsers may keep pictures for a week and styles and scripts for a day (page speed counts for
     // search engines). The pages themselves are checked every time.
     OnPrepareResponse = context =>

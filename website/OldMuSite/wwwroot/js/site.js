@@ -25,6 +25,36 @@
     });
   }
 
+  // The Android app: always the latest from the update feed (publish-android-update.py). On an Android phone the
+  // Download buttons outside the download step give the app instead of the Windows client.
+  const apkUrl = '/updates/OldMu.apk';
+  if (/Android/i.test(navigator.userAgent)) {
+    document.querySelectorAll('[data-download]:not(.client-download)').forEach((link) => {
+      link.removeAttribute('data-download');
+      link.setAttribute('data-android-apk', '');
+      link.href = apkUrl;
+    });
+  }
+
+  // The feed's version and size beside the Android button; the link versioned, so no cache keeps an old app.
+  async function showAndroidRelease() {
+    const meta = document.querySelectorAll('[data-android-meta]');
+    try {
+      const response = await fetch('/updates/android-release.json', { cache: 'no-store' });
+      const release = JSON.parse(atob((await response.json()).Payload));
+      document.querySelectorAll('[data-android-apk]').forEach((link) => {
+        link.href = `${apkUrl}?v=${encodeURIComponent(release.Version)}`;
+      });
+      if (!meta.length) return;
+      const head = await fetch(`/updates/${release.Apk}.bin`, { method: 'HEAD', cache: 'no-store' });
+      const megabytes = Math.round(Number(head.headers.get('Content-Length')) / (1024 * 1024));
+      const size = megabytes > 0 ? ` · ${number(megabytes)} ${pick({ en: 'MB', ru: 'МБ', ka: 'MB' })}` : '';
+      meta.forEach((el) => { el.textContent = `v${release.Version}${size}`; });
+    } catch {
+      // The plain link still gives the latest app.
+    }
+  }
+
   async function loadStatus() {
     try {
       const response = await fetch('/api/status', { cache: 'no-store' });
@@ -108,6 +138,7 @@
   }
 
   loadStatus();
+  showAndroidRelease();
   showNextEvent();
   setInterval(showNextEvent, 30000);
   setInterval(loadStatus, 60000);
