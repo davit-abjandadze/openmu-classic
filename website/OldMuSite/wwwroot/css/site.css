@@ -309,6 +309,30 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   background: linear-gradient(to bottom, var(--gold-2), var(--gold));
 }
 .client-download:hover { color: var(--bg); }
+.platform-link, .platform-link.client-download {
+  display: inline-flex; align-items: center; justify-content: flex-start; gap: 10px;
+  color: var(--gold-2); background: linear-gradient(150deg, var(--panel), var(--bg));
+  border: 1px solid var(--gold); text-align: start;
+}
+.platform-link span { display: grid; line-height: 1.25; }
+.platform-link small { color: var(--muted); font: 12px/1.5 var(--sans, sans-serif); }
+.hero-platforms {
+  width: 100%; padding: clamp(12px, 2vw, 20px);
+  background: rgba(12, 15, 24, .94); border: 1px solid var(--gold);
+  border-radius: var(--radius); box-shadow: 0 6px 24px #0008;
+}
+.hero-platforms h2 { margin: 0 0 12px; color: var(--gold-2); font-size: clamp(19px, 2vw, 26px); }
+.platform-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.step .platform-grid { margin: 14px 0; }
+.platform-grid .platform-link {
+  flex-direction: column; justify-content: center; text-align: center; gap: 5px;
+  min-height: 96px; padding: 10px 4px; font-size: clamp(16px, 2vw, 22px);
+  color: white; background: linear-gradient(145deg, #254966, #142332); border-color: #76afd0;
+}
+.platform-grid .android-apk { background: linear-gradient(145deg, #34583c, #172a20); border-color: #8ac792; }
+.platform-grid img { width: 32px; height: 32px; }
+.platform-grid small { color: #eee; letter-spacing: normal; }
+.platform-link:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; }
 .sound-download {
   margin-top: 18px;
   padding: 12px 14px;

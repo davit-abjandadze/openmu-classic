@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=news-links">
+  <link rel="stylesheet" href="/css/site.css?v=platform-grid">
   <script src="/js/localization.js?v=ka" defer></script>
   <script src="/js/site.js?v=android" defer></script>
   <script src="/js/classes.js" defer></script>
@@ -66,10 +66,14 @@
       <div class="hero-inner">
         <h1 class="hero-title"><img class="hero-logo" src="/img/logo.webp" alt="Old MU — классический сервер MU Online, сезон 1" width="680" height="455"></h1>
         <p class="hero-sub">Классический первый сезон MU Online. Знакомые карты, классы и атмосфера, а ещё MU Helper.</p>
-        <div class="hero-actions">
-          <a class="btn btn-red" href="/ru/register.html">Создать аккаунт</a>
-          <a class="btn" href="#start" data-download>Скачать</a>
-        </div>
+        <section class="hero-platforms" aria-labelledby="platform-title">
+          <h2 id="platform-title">Играйте на Windows и Android</h2>
+          <div class="platform-grid">
+            <a class="btn platform-link client-download" href="#start" data-download data-download-label><img src="/img/platform-windows.svg" width="24" height="24" alt=""><span><small>Скачать</small>Windows</span></a>
+            <a class="btn platform-link android-apk" href="/updates/OldMu.apk" data-android-apk><img src="/img/platform-android.svg" width="24" height="24" alt=""><span><small>Скачать</small>Android</span></a>
+          </div>
+        </section>
+        <a class="btn btn-red" href="/ru/register.html">Создать аккаунт</a>
       </div>
       <div class="hero-side">
         <div class="countdown" data-countdown hidden>
@@ -293,15 +297,17 @@
         <div class="steps">
           <div class="step"><h3>Создайте аккаунт</h3><p>Достаточно логина и пароля. Электронная почта не нужна.</p><a class="btn btn-small" href="/ru/register.html">Регистрация</a></div>
           <div class="step">
-            <h3>Скачайте игру</h3>
-            <p>Скачайте лаунчер Old MU с клиентом игры и распакуйте архив в любую папку.</p>
-            <a class="btn btn-small client-download" href="#start" data-download data-download-label>Скачать клиент</a>
+            <h3>Скачать для Windows или Android</h3>
+            <div class="platform-grid">
+              <a class="btn platform-link client-download btn-small" href="#start" data-download data-download-label><img src="/img/platform-windows.svg" width="24" height="24" alt=""><span><small>Скачать</small>Windows</span></a>
+              <a class="btn platform-link android-apk btn-small" href="/updates/OldMu.apk" data-android-apk><img src="/img/platform-android.svg" width="24" height="24" alt=""><span><small>Скачать</small>Android</span></a>
+            </div>
+            <p><b>Windows</b> · Скачайте лаунчер Old MU с клиентом игры и распакуйте архив в любую папку.</p>
             <div class="sound-download">
               <a href="https://mega.nz/file/bVdE3SSb#tf4AtawFBeiaf_NuJTrCm1I8fyBr4l3IJurP4S-ZtRQ" rel="noopener" target="_blank">Скачать звуковой пакет <span aria-hidden="true">↗</span></a>
               <p>Для музыки и эффектов распакуйте папки <b>Sound</b> и <b>Music</b> в <b>Client\Data</b>.</p>
             </div>
             <div class="android-download">
-              <a class="btn btn-small android-apk" href="/updates/OldMu.apk" data-android-apk>Android (APK)</a>
               <span class="android-meta" data-android-meta></span>
               <p>Android 10 или новее. Разрешите браузеру установку приложений и откройте OldMu.apk. При первом запуске игра скачает 1,1 ГБ файлов (лучше по Wi-Fi), обновления приходят сами.</p>
             </div>

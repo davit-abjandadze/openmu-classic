@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=news-links">
+  <link rel="stylesheet" href="/css/site.css?v=platform-grid">
   <script src="/js/localization.js?v=ka" defer></script>
   <script src="/js/site.js?v=android" defer></script>
   <script src="/js/classes.js" defer></script>
@@ -66,10 +66,14 @@
       <div class="hero-inner">
         <h1 class="hero-title"><img class="hero-logo" src="/img/logo.webp" alt="Old MU – კლასიკური MU Online Season 1 სერვერი" width="680" height="455"></h1>
         <p class="hero-sub">კლასიკური MU Online, Season 1. ძველი რუკები, ძველი კლასები, ძველი განცდა – MU Helper-ით.</p>
-        <div class="hero-actions">
-          <a class="btn btn-red" href="/ka/register.html">ანგარიშის შექმნა</a>
-          <a class="btn" href="#start" data-download>ჩამოტვირთვა</a>
-        </div>
+        <section class="hero-platforms" aria-labelledby="platform-title">
+          <h2 id="platform-title">ითამაშე Windows-ზე და Android-ზე</h2>
+          <div class="platform-grid">
+            <a class="btn platform-link client-download" href="#start" data-download data-download-label><img src="/img/platform-windows.svg" width="24" height="24" alt=""><span><small>ჩამოტვირთვა</small>Windows</span></a>
+            <a class="btn platform-link android-apk" href="/updates/OldMu.apk" data-android-apk><img src="/img/platform-android.svg" width="24" height="24" alt=""><span><small>ჩამოტვირთვა</small>Android</span></a>
+          </div>
+        </section>
+        <a class="btn btn-red" href="/ka/register.html">ანგარიშის შექმნა</a>
       </div>
       <div class="hero-side">
         <div class="countdown" data-countdown hidden>
@@ -293,15 +297,17 @@
         <div class="steps">
           <div class="step"><h3>შექმენით ანგარიში</h3><p>მხოლოდ ლოგინი და პაროლი – ელფოსტა საჭირო არ არის.</p><a class="btn btn-small" href="/ka/register.html">რეგისტრაცია</a></div>
           <div class="step">
-            <h3>ჩამოტვირთეთ თამაში</h3>
-            <p>ჩამოტვირთეთ Old MU-ს ლაუნჩერი კლიენტთან ერთად და ამოაარქივეთ ნებისმიერ ადგილას.</p>
-            <a class="btn btn-small client-download" href="#start" data-download data-download-label>კლიენტის ჩამოტვირთვა</a>
+            <h3>ჩამოტვირთვა Windows-ისთვის ან Android-ისთვის</h3>
+            <div class="platform-grid">
+              <a class="btn platform-link client-download btn-small" href="#start" data-download data-download-label><img src="/img/platform-windows.svg" width="24" height="24" alt=""><span><small>ჩამოტვირთვა</small>Windows</span></a>
+              <a class="btn platform-link android-apk btn-small" href="/updates/OldMu.apk" data-android-apk><img src="/img/platform-android.svg" width="24" height="24" alt=""><span><small>ჩამოტვირთვა</small>Android</span></a>
+            </div>
+            <p><b>Windows</b> · ჩამოტვირთეთ Old MU-ს ლაუნჩერი კლიენტთან ერთად და ამოაარქივეთ ნებისმიერ ადგილას.</p>
             <div class="sound-download">
               <a href="https://mega.nz/file/bVdE3SSb#tf4AtawFBeiaf_NuJTrCm1I8fyBr4l3IJurP4S-ZtRQ" rel="noopener" target="_blank">ხმის პაკეტის ჩამოტვირთვა <span aria-hidden="true">↗</span></a>
               <p>მუსიკისა და ეფექტებისთვის <b>Sound</b> და <b>Music</b> ამოაარქივეთ <b>Client\Data</b> საქაღალდეში.</p>
             </div>
             <div class="android-download">
-              <a class="btn btn-small android-apk" href="/updates/OldMu.apk" data-android-apk>Android (APK)</a>
               <span class="android-meta" data-android-meta></span>
               <p>Android 10 ან უფრო ახალი. ბრაუზერს მიეცით აპების დაყენების უფლება და გახსენით OldMu.apk. პირველ გაშვებაზე თამაში 1.1 GB ფაილებს ჩამოტვირთავს (სჯობს Wi-Fi-ით), განახლებები თავისით მოდის.</p>
             </div>
