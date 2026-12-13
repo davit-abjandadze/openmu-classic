@@ -62,16 +62,21 @@ public sealed class OlympiadConfiguration
     /// <summary>Gets or sets how many <see cref="HeroBox"/> items a hero receives.</summary>
     public int HeroBoxCount { get; set; } = 5;
 
+    // Defaults of the lent weapons: +11, additional damage +16 and the excellent damage chance (option 6).
+    private const byte HeroWeaponLevel = 11;
+    private const byte HeroWeaponOptionLevel = 4;
+    private const byte HeroWeaponExcellentOptions = 1 << 5;
+
     /// <summary>
     /// Gets or sets the weapons lent to a hero for the title week. The first one the character class can equip is given.
     /// The weapon can't leave the inventory, can't be equipped in Olympiad matches and is taken back when the title ends.
     /// </summary>
     public ICollection<OlympiadRewardItem> HeroWeapons { get; set; } =
     [
-        new() { ItemGroup = 5, ItemNumber = 10 }, // Divine Staff of Archangel, also for the Magic Gladiator
-        new() { ItemGroup = 0, ItemNumber = 19 }, // Divine Sword of Archangel
-        new() { ItemGroup = 4, ItemNumber = 18 }, // Divine Crossbow of Archangel
-        new() { ItemGroup = 2, ItemNumber = 13 }, // Divine Scepter of Archangel
+        new() { ItemGroup = 5, ItemNumber = 10, ItemLevel = HeroWeaponLevel, Skill = true, OptionLevel = HeroWeaponOptionLevel, ExcellentOptions = HeroWeaponExcellentOptions }, // Divine Staff of Archangel, also for the Magic Gladiator
+        new() { ItemGroup = 0, ItemNumber = 19, ItemLevel = HeroWeaponLevel, Skill = true, OptionLevel = HeroWeaponOptionLevel, ExcellentOptions = HeroWeaponExcellentOptions }, // Divine Sword of Archangel
+        new() { ItemGroup = 4, ItemNumber = 18, ItemLevel = HeroWeaponLevel, Skill = true, OptionLevel = HeroWeaponOptionLevel, ExcellentOptions = HeroWeaponExcellentOptions }, // Divine Crossbow of Archangel
+        new() { ItemGroup = 2, ItemNumber = 13, ItemLevel = HeroWeaponLevel, Skill = true, OptionLevel = HeroWeaponOptionLevel, ExcellentOptions = HeroWeaponExcellentOptions }, // Divine Scepter of Archangel
     ];
 
     /// <summary>Gets or sets the directory for the server's weekly results.</summary>

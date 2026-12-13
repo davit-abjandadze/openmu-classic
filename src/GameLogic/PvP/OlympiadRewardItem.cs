@@ -17,4 +17,16 @@ public sealed class OlympiadRewardItem
 
     /// <summary>Gets or sets the level of the created item.</summary>
     public byte ItemLevel { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a weapon gets its skill.</summary>
+    public bool Skill { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the item gets the luck option.</summary>
+    public bool Luck { get; set; }
+
+    /// <summary>Gets or sets the level of the additional option, e.g. 4 for +16.</summary>
+    public byte OptionLevel { get; set; }
+
+    /// <summary>Gets or sets the bit mask of the excellent options, e.g. 32 for the excellent damage chance of a weapon.</summary>
+    public byte ExcellentOptions { get; set; }
 }

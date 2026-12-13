@@ -9,6 +9,7 @@ using System.Text.Json;
 using Moq;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlugIns;
@@ -245,9 +246,22 @@ public class OlympiadTest
         var player = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
         player.SelectedCharacter!.Id = this._first.Id;
         await game.AddPlayerAsync(player).ConfigureAwait(false);
+        foreach (var profile in TestItemStatProfiles.Create().ItemStatProfiles)
+        {
+            game.Configuration.ItemStatProfiles.Add(profile);
+        }
+
         var box = new BasicModel.ItemDefinition { Group = 14, Number = 11, Width = 1, Height = 1, Durability = 1 };
         var staff = new BasicModel.ItemDefinition { Group = 5, Number = 10, Width = 1, Height = 4, Durability = 50 };
-        var sword = new BasicModel.ItemDefinition { Group = 0, Number = 19, Width = 1, Height = 4, Durability = 50 };
+        var sword = new BasicModel.ItemDefinition { Group = 0, Number = 19, Width = 1, Height = 4, Durability = 50, MaximumItemLevel = 15, Skill = new BasicModel.Skill() };
+        var excellentDamage = new BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.Excellent, Number = 6 };
+        var additionalDamage = new BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.Option, Number = 1 };
+        additionalDamage.LevelDependentOptions.Add(new BasicModel.ItemOptionOfLevel { Level = 4 });
+        var options = new BasicModel.ItemOptionDefinition();
+        options.PossibleOptions.Add(excellentDamage);
+        options.PossibleOptions.Add(additionalDamage);
+        sword.PossibleItemOptions.Add(options);
+        TestItemStatProfiles.ForItem(sword, game.Configuration);
         staff.QualifiedCharacters.Add(new BasicModel.CharacterClass { Id = Guid.NewGuid(), Number = 4 });
         var knight = new BasicModel.CharacterClass { Id = Guid.NewGuid(), Number = 0 };
         player.SelectedCharacter.CharacterClass = knight;
@@ -270,12 +284,29 @@ public class OlympiadTest
         Assert.That(items.Count(i => i.Definition == box && i.Level == 11), Is.EqualTo(5));
         var weapon = items.Single(i => i.Definition == sword);
         Assert.That(items.Any(i => i.Definition == staff), Is.False);
+        Assert.That(weapon.Level, Is.EqualTo(11));
+        Assert.That(weapon.HasSkill, Is.True);
+        Assert.That(weapon.ItemOptions.Select(o => (o.ItemOption, o.Level)), Is.EquivalentTo(new[] { ((ItemOption?)excellentDamage, 0), (additionalDamage, 4) }));
         Assert.That(league.Rewards.IsWeapon(weapon), Is.True);
 
         // A restart reads the ledger instead of rewarding again.
         league = new OlympiadLeague(game, this._rules, clock.Object);
         await league.SettleAsync(player).ConfigureAwait(false);
         Assert.That(player.Inventory.Items.Count(), Is.EqualTo(6));
+
+        // Changed rules exchange the weapon which was already handed out.
+        foreach (var reward in this._rules.HeroWeapons)
+        {
+            reward.ItemLevel = 13;
+        }
+
+        await league.SettleAsync(player).ConfigureAwait(false);
+        Assert.That(player.Inventory.Items.Contains(weapon), Is.False);
+        Assert.That(league.Rewards.IsWeapon(weapon), Is.False);
+        weapon = player.Inventory.Items.Single(i => i.Definition == sword);
+        Assert.That(weapon.Level, Is.EqualTo(13));
+        Assert.That(league.Rewards.IsWeapon(weapon), Is.True);
+        Assert.That(player.Inventory.Items.Count(i => i.Definition == box), Is.EqualTo(5));
 
         await player.Inventory.RemoveItemAsync(weapon).ConfigureAwait(false);
         await player.Inventory.AddItemAsync(InventoryConstants.LeftHandSlot, weapon).ConfigureAwait(false);

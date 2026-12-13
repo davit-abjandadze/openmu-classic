@@ -7,7 +7,9 @@ namespace MUnique.OpenMU.GameLogic.PvP;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Text.Json;
+using MUnique.OpenMU.GameLogic.Administration;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
+using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using Nito.AsyncEx;
 
@@ -68,8 +70,13 @@ internal sealed class OlympiadRewards
 
         var key = (character.Id, monday);
         this._grants.TryGetValue(key, out var grant);
-        await this.TakeBackAsync(player, hero ? grant?.Weapon : null).ConfigureAwait(false);
-        if (!hero || (grant is not null && grant.Boxes >= rules.HeroBoxCount && grant.Weapon is not null))
+        var keep = hero ? grant?.Weapon : null;
+
+        // A weapon handed out with other rules, e.g. before its options were configured, is exchanged.
+        var outdated = keep is { } kept && player.Inventory.Items.FirstOrDefault(i => i.GetId() == kept) is { } current
+            && (CreateWeapon(player, rules) is not { } template || !Matches(current, template));
+        await this.TakeBackAsync(player, outdated ? null : keep, !outdated).ConfigureAwait(false);
+        if (!hero || (!outdated && grant is not null && grant.Boxes >= rules.HeroBoxCount && grant.Weapon is not null))
         {
             return;
         }
@@ -77,8 +84,13 @@ internal sealed class OlympiadRewards
         bool complete;
         using (await this._lock.LockAsync().ConfigureAwait(false))
         {
-            var before = this._grants.GetValueOrDefault(key) ?? new Grant(character.Id, monday, 0, null);
-            var after = before;
+            var before = this._grants.GetValueOrDefault(key);
+            var after = before ?? new Grant(character.Id, monday, 0, null);
+            if (outdated && after.Weapon == keep)
+            {
+                after = after with { Weapon = null };
+            }
+
             if (RewardItems.FindDefinition(player, rules.HeroBox.ItemGroup, rules.HeroBox.ItemNumber) is { } box)
             {
                 while (after.Boxes < rules.HeroBoxCount && await RewardItems.TryGiveAsync(player, box, rules.HeroBox.ItemLevel).ConfigureAwait(false) is not null)
@@ -94,14 +106,11 @@ internal sealed class OlympiadRewards
 
             if (after.Weapon is null)
             {
-                var weapon = rules.HeroWeapons
-                    .Select(w => (Reward: w, Definition: RewardItems.FindDefinition(player, w.ItemGroup, w.ItemNumber)))
-                    .FirstOrDefault(w => w.Definition?.QualifiedCharacters.Contains(character.CharacterClass!) == true);
-                if (weapon.Definition is null)
+                if (CreateWeapon(player, rules) is not { } weapon)
                 {
                     after = after with { Weapon = Guid.Empty };
                 }
-                else if (await RewardItems.TryGiveAsync(player, weapon.Definition, weapon.Reward.ItemLevel, configure: i => i.HasSkill = weapon.Definition.Skill is not null).ConfigureAwait(false) is { } item)
+                else if (await RewardItems.TryGiveAsync(player, weapon.Definition!, weapon.Level, configure: i => ApplyTemplate(i, weapon)).ConfigureAwait(false) is { } item)
                 {
                     after = after with { Weapon = item.GetId() };
                     this._weapons[item.GetId()] = character.Id;
@@ -125,7 +134,42 @@ internal sealed class OlympiadRewards
         }
     }
 
-    private async ValueTask TakeBackAsync(Player player, Guid? keep)
+    /// <summary>Creates the weapon for the class of the player, with the configured options.</summary>
+    private static TemporaryItem? CreateWeapon(Player player, OlympiadConfiguration rules)
+    {
+        var characterClass = player.SelectedCharacter!.CharacterClass!;
+        foreach (var reward in rules.HeroWeapons)
+        {
+            if (RewardItems.FindDefinition(player, reward.ItemGroup, reward.ItemNumber) is not { } definition
+                || !definition.QualifiedCharacters.Contains(characterClass))
+            {
+                continue;
+            }
+
+            var specification = new ItemSpecification(reward.ItemGroup, reward.ItemNumber, reward.ItemLevel, reward.Skill, reward.Luck, reward.OptionLevel, reward.ExcellentOptions);
+            if (!GameMasterItemFactory.IsValid(definition, specification))
+            {
+                player.Logger.LogWarning("The Olympiad hero weapon {Specification} isn't possible for its item definition, it's given without options.", specification);
+                specification = new ItemSpecification(reward.ItemGroup, reward.ItemNumber, Math.Min(reward.ItemLevel, definition.MaximumItemLevel), reward.Skill && definition.Skill is not null);
+            }
+
+            return GameMasterItemFactory.CreateItem(definition, specification);
+        }
+
+        return null;
+    }
+
+    private static void ApplyTemplate(Item item, Item template)
+    {
+        item.AssignValues(template);
+        item.Durability = item.GetMaximumDurabilityOfOnePiece();
+    }
+
+    private static bool Matches(Item item, Item template)
+        => item.Definition == template.Definition && item.Level == template.Level && item.HasSkill == template.HasSkill
+            && item.ItemOptions.Select(o => (o.ItemOption?.GetId(), o.Level)).ToHashSet().SetEquals(template.ItemOptions.Select(o => (o.ItemOption?.GetId(), o.Level)));
+
+    private async ValueTask TakeBackAsync(Player player, Guid? keep, bool notify)
     {
         if (this._weapons.IsEmpty)
         {
@@ -154,7 +198,10 @@ internal sealed class OlympiadRewards
         }
 
         await player.SaveProgressAsync().ConfigureAwait(false);
-        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyWeaponReturned)).ConfigureAwait(false);
+        if (notify)
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyWeaponReturned)).ConfigureAwait(false);
+        }
     }
 
     private async ValueTask LoadAsync()
