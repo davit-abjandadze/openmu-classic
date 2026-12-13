@@ -29,12 +29,29 @@ public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IO
 
     private const string Command = "/oly";
     private readonly ConditionalWeakTable<IGameContext, OlympiadLeague> _leagues = new();
+    private OlympiadConfiguration? _configuration;
 
     /// <summary>Gets the persistent character balance of Olympiad Coins.</summary>
     public static AttributeDefinition Coins { get; } = new(new Guid("0A852CCD-C59D-40B8-B212-7FA4EA4CCCE5"), "Olympiad Coins", "Coins earned in ranked duels.");
 
     /// <inheritdoc />
-    public OlympiadConfiguration? Configuration { get; set; }
+    public OlympiadConfiguration? Configuration
+    {
+        get => this._configuration;
+        set
+        {
+            this._configuration = value;
+
+            // Leagues which already run take an edited configuration at once, e.g. a changed registration time.
+            if (value is not null)
+            {
+                foreach (var (_, league) in this._leagues)
+                {
+                    league.Rules = value;
+                }
+            }
+        }
+    }
 
     /// <inheritdoc />
     public string Key => Command;
@@ -167,6 +184,8 @@ public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IO
     private bool IsHeroWeapon(Player player, Item item)
         => this._leagues.TryGetValue(player.GameContext, out var league) && league.Rewards.IsWeapon(item);
 
-    private OlympiadLeague GetLeague(IGameContext game)
+    /// <summary>Gets the league of a game server, creating it with the current configuration.</summary>
+    /// <param name="game">The game server.</param>
+    internal OlympiadLeague GetLeague(IGameContext game)
         => this._leagues.GetValue(game, context => new OlympiadLeague(context, this.Configuration ??= new OlympiadConfiguration(), TimeProvider.System));
 }

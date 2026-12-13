@@ -36,15 +36,18 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     private Standing[]? _displayedHeroes;
     private volatile Term? _term;
 
-    /// <summary>Gets the rules applied to this league.</summary>
-    internal OlympiadConfiguration Rules => rules;
+    /// <summary>
+    /// Gets or sets the rules applied to this league.
+    /// An edited configuration replaces them without losing the queue or the titles.
+    /// </summary>
+    internal OlympiadConfiguration Rules { get; set; } = rules;
 
     /// <summary>Gets the rewards of the title holders.</summary>
     internal OlympiadRewards Rewards { get; } = OlympiadRewards.Get(rules);
 
-    private DateTime LocalNow => clock.GetUtcNow().UtcDateTime + rules.UtcOffset;
+    private DateTime LocalNow => clock.GetUtcNow().UtcDateTime + this.Rules.UtcOffset;
 
-    private bool IsHost => game is not IGameServerContext server || server.Id == rules.HostServerId;
+    private bool IsHost => game is not IGameServerContext server || server.Id == this.Rules.HostServerId;
 
     /// <summary>Checks the character identity and the current title period.</summary>
     /// <param name="player">The player.</param>
@@ -79,7 +82,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             await this.EnsureWeekAsync().ConfigureAwait(false);
             if (this._term is { } term && term.Season.Monday == StartOfWeek(this.LocalNow))
             {
-                await this.Rewards.SettleAsync(player, term.Season.Monday, this.IsHero(player), rules).ConfigureAwait(false);
+                await this.Rewards.SettleAsync(player, term.Season.Monday, this.IsHero(player), this.Rules).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
@@ -143,17 +146,17 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             var local = this.LocalNow;
             season = term.Season;
             day = DateOnly.FromDateTime(local);
-            this._queue.RemoveAll(t => t.Day != day || !rules.IsOpen(local) || this.CreateEntrant(t.Player) != t.Entry);
+            this._queue.RemoveAll(t => t.Day != day || !this.Rules.IsOpen(local) || this.CreateEntrant(t.Player) != t.Entry);
 
             // Only registrations which waited the minimum time take part, in random order,
             // so typing the command at the same moment doesn't arrange an opponent.
             var now = clock.GetUtcNow();
-            var ready = this._queue.Where(t => now - t.Since >= rules.QueueDelay).ToArray();
+            var ready = this._queue.Where(t => now - t.Since >= this.Rules.QueueDelay).ToArray();
             Random.Shared.Shuffle(ready);
             foreach (var ticket in ready)
             {
                 second = ready.FirstOrDefault(other => ticket.Player.CurrentMap == other.Player.CurrentMap
-                    && season.CanPair(ticket.Entry, other.Entry, day, rules));
+                    && season.CanPair(ticket.Entry, other.Entry, day, this.Rules));
                 if (second is not null)
                 {
                     first = ticket;
@@ -170,7 +173,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             this._queue.Remove(second);
         }
 
-        if (!await new DuelActions().StartMatchedDuelAsync(first.Player, second.Player, rules.Duration, ReportAsync).ConfigureAwait(false))
+        if (!await new DuelActions().StartMatchedDuelAsync(first.Player, second.Player, this.Rules.Duration, ReportAsync).ConfigureAwait(false))
         {
             await first.Player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyFailed)).ConfigureAwait(false);
             await second.Player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyFailed)).ConfigureAwait(false);
@@ -192,12 +195,12 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             {
                 if (ticket.Player.SelectedCharacter?.Id == ticket.Entry.Id)
                 {
-                    var delta = winner is null ? 0 : winner == ticket.Player ? rules.PointsPerWin : -rules.PointsPerWin;
+                    var delta = winner is null ? 0 : winner == ticket.Player ? this.Rules.PointsPerWin : -this.Rules.PointsPerWin;
                     if (ticket.Player.Attributes is { } attributes && ticket.Player.DuelRoom?.State == DuelState.DuelFinished)
                     {
                         using (await this._shop.LockAsync().ConfigureAwait(false))
                         {
-                            attributes[OlympiadPlugIn.Coins] += winner == ticket.Player ? rules.WinCoins : rules.ParticipationCoins;
+                            attributes[OlympiadPlugIn.Coins] += winner == ticket.Player ? this.Rules.WinCoins : this.Rules.ParticipationCoins;
                         }
 
                         await ticket.Player.SaveProgressAsync().ConfigureAwait(false);
@@ -223,7 +226,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         var action = argument.ToLowerInvariant();
         if (!this.IsHost && action != "heroes" && !action.StartsWith("chat ", StringComparison.Ordinal))
         {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyHost), rules.HostServerId).ConfigureAwait(false);
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyHost), this.Rules.HostServerId).ConfigureAwait(false);
             return;
         }
 
@@ -235,7 +238,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
 
         if (action is "heroes" or "rank")
         {
-            var rows = action == "heroes" ? term.Heroes : term.Season.Heroes(rules);
+            var rows = action == "heroes" ? term.Heroes : term.Season.Heroes(this.Rules);
             if (rows.Length == 0)
             {
                 await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyEmpty)).ConfigureAwait(false);
@@ -280,7 +283,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 {
                     message = nameof(PlayerMessage.OlyLeft);
                 }
-                else if (!rules.IsOpen(local))
+                else if (!this.Rules.IsOpen(local))
                 {
                     message = nameof(PlayerMessage.OlyClosed);
                 }
@@ -288,7 +291,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 {
                     message = nameof(PlayerMessage.OlyHeroWeapon);
                 }
-                else if (this.CreateEntrant(player) is not { } entrant || term.Season.Played(entrant.Id, day) >= rules.DailyLimit)
+                else if (this.CreateEntrant(player) is not { } entrant || term.Season.Played(entrant.Id, day) >= this.Rules.DailyLimit)
                 {
                     message = nameof(PlayerMessage.OlyUnavailable);
                 }
@@ -299,13 +302,13 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 }
             }
 
-            await player.ShowLocalizedBlueMessageAsync(message, rules.Opens, rules.Closes, (int)Math.Ceiling(rules.QueueDelay.TotalMinutes)).ConfigureAwait(false);
+            await player.ShowLocalizedBlueMessageAsync(message, this.Rules.Opens, this.Rules.Closes, (int)Math.Ceiling(this.Rules.QueueDelay.TotalMinutes)).ConfigureAwait(false);
             return;
         }
 
-        var own = term.Season.Ranking(rules).FirstOrDefault(s => s.Player.Id == player.SelectedCharacter?.Id);
+        var own = term.Season.Ranking(this.Rules).FirstOrDefault(s => s.Player.Id == player.SelectedCharacter?.Id);
         await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyHelp)).ConfigureAwait(false);
-        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyScore), own?.Points ?? rules.InitialPoints, own?.Wins ?? 0, own?.Losses ?? 0).ConfigureAwait(false);
+        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyScore), own?.Points ?? this.Rules.InitialPoints, own?.Wins ?? 0, own?.Losses ?? 0).ConfigureAwait(false);
     }
 
     /// <summary>Previews the same eligible class leaders used at the automatic handover.</summary>
@@ -314,7 +317,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         await this.EnsureWeekAsync().ConfigureAwait(false);
         using var guard = await this._gate.LockAsync().ConfigureAwait(false);
         var term = this._term!;
-        return (term.Season.Monday, Project(term.Heroes), Project(term.Season.Heroes(rules)));
+        return (term.Season.Monday, Project(term.Heroes), Project(term.Season.Heroes(this.Rules)));
     }
 
     /// <summary>Commits a confirmed snapshot without closing the season or clearing the queue.</summary>
@@ -333,7 +336,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 return false;
             }
 
-            heroes = term.Season.Heroes(rules);
+            heroes = term.Season.Heroes(this.Rules);
             if (!Project(heroes).SequenceEqual(leaders))
             {
                 return false;
@@ -466,7 +469,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             return;
         }
 
-        if (action != "shop" && rules.Offers.FirstOrDefault(o => o.Key == action[4..] && o.Points > 0) is { } offer
+        if (action != "shop" && this.Rules.Offers.FirstOrDefault(o => o.Key == action[4..] && o.Points > 0) is { } offer
             && RewardItems.FindDefinition(player, offer.ItemGroup, offer.ItemNumber) is { } item)
         {
             using (await this._shop.LockAsync().ConfigureAwait(false))
@@ -490,7 +493,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         }
 
         await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyCoins), (int)attributes[OlympiadPlugIn.Coins]).ConfigureAwait(false);
-        foreach (var entry in rules.Offers.Where(o => o.Points > 0 && RewardItems.FindDefinition(player, o.ItemGroup, o.ItemNumber) is not null))
+        foreach (var entry in this.Rules.Offers.Where(o => o.Points > 0 && RewardItems.FindDefinition(player, o.ItemGroup, o.ItemNumber) is not null))
         {
             var name = RewardItems.GetName(player, entry.Name, entry.ItemGroup, entry.ItemNumber, entry.ItemLevel);
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyOffer), entry.Key, name, entry.Points).ConfigureAwait(false);
@@ -498,7 +501,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     }
 
     private string DeclarationPath(DateOnly monday)
-        => Path.Combine(rules.DirectoryPath, $"declaration-{rules.HostServerId}-{monday:yyyy-MM-dd}.json");
+        => Path.Combine(this.Rules.DirectoryPath, $"declaration-{this.Rules.HostServerId}-{monday:yyyy-MM-dd}.json");
 
     private async ValueTask<Standing[]?> ReadDeclarationAsync(DateOnly monday)
     {
@@ -531,9 +534,9 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 return;
             }
 
-            Directory.CreateDirectory(rules.DirectoryPath);
-            var current = new OlympiadSeason(rules.DirectoryPath, rules.HostServerId, monday);
-            var previous = new OlympiadSeason(rules.DirectoryPath, rules.HostServerId, monday.AddDays(-7));
+            Directory.CreateDirectory(this.Rules.DirectoryPath);
+            var current = new OlympiadSeason(this.Rules.DirectoryPath, this.Rules.HostServerId, monday);
+            var previous = new OlympiadSeason(this.Rules.DirectoryPath, this.Rules.HostServerId, monday.AddDays(-7));
             if (this.IsHost)
             {
                 await current.LoadAsync().ConfigureAwait(false);
@@ -541,7 +544,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
 
             await previous.LoadAsync().ConfigureAwait(false);
             retiring = this._term?.Heroes ?? [];
-            heroes = await this.ReadDeclarationAsync(monday).ConfigureAwait(false) ?? previous.Heroes(rules);
+            heroes = await this.ReadDeclarationAsync(monday).ConfigureAwait(false) ?? previous.Heroes(this.Rules);
             if (this.IsHost)
             {
                 await this.PublishHeroesAsync(monday, heroes).ConfigureAwait(false);
@@ -586,7 +589,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     {
         try
         {
-            await this.PublishBoardAsync("olympiad", season.Monday, season.Ranking(rules)).ConfigureAwait(false);
+            await this.PublishBoardAsync("olympiad", season.Monday, season.Ranking(this.Rules)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -598,8 +601,8 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     private async ValueTask PublishBoardAsync(string board, DateOnly monday, Standing[] standings)
     {
         // Only this projection is intended for the website. Keep account and character ids private.
-        var directory = Directory.CreateDirectory(Path.Combine(rules.DirectoryPath, "public"));
-        var path = Path.Combine(directory.FullName, $"{board}-{rules.HostServerId}.json");
+        var directory = Directory.CreateDirectory(Path.Combine(this.Rules.DirectoryPath, "public"));
+        var path = Path.Combine(directory.FullName, $"{board}-{this.Rules.HostServerId}.json");
         var rows = standings.Select((hero, index) => new
         {
             rank = index + 1,
@@ -609,7 +612,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             wins = hero.Wins,
             losses = hero.Losses,
         });
-        var expires = new DateTimeOffset(monday.AddDays(7).ToDateTime(TimeOnly.MinValue), rules.UtcOffset);
+        var expires = new DateTimeOffset(monday.AddDays(7).ToDateTime(TimeOnly.MinValue), this.Rules.UtcOffset);
         await File.WriteAllTextAsync(path + ".tmp", JsonSerializer.Serialize(new { expires, rows })).ConfigureAwait(false);
         File.Move(path + ".tmp", path, true);
     }

@@ -52,6 +52,21 @@ public class OlympiadTest
         Assert.That(game.PlugInManager.GetActivePlugInsOf<IPeriodicTaskPlugIn>().OfType<OlympiadPlugIn>().Single(), Is.SameAs(command));
     }
 
+    /// <summary>Checks that an edited configuration reaches a league which already runs, e.g. a changed registration time.</summary>
+    [Test]
+    public void ConfigurationChangeReachesRunningLeague()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var plugIn = new OlympiadPlugIn { Configuration = this._rules };
+        var league = plugIn.GetLeague(game);
+        var edited = new OlympiadConfiguration { DirectoryPath = this._rules.DirectoryPath, Opens = TimeSpan.FromHours(1), Closes = TimeSpan.FromHours(2) };
+
+        plugIn.Configuration = edited;
+
+        Assert.That(plugIn.GetLeague(game), Is.SameAs(league));
+        Assert.That(league.Rules, Is.SameAs(edited));
+    }
+
     /// <summary>Checks the inclusive start, exclusive close and New Year boundary.</summary>
     [Test]
     public void Calendar()
