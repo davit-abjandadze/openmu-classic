@@ -146,11 +146,13 @@ internal sealed class OlympiadRewards
                 continue;
             }
 
-            var specification = new ItemSpecification(reward.ItemGroup, reward.ItemNumber, reward.ItemLevel, reward.Skill, reward.Luck, reward.OptionLevel, reward.ExcellentOptions);
+            // Staffs have no weapon skill, so the skill is only requested where it exists.
+            var skill = reward.Skill && definition.Skill is not null;
+            var specification = new ItemSpecification(reward.ItemGroup, reward.ItemNumber, reward.ItemLevel, skill, reward.Luck, reward.OptionLevel, reward.ExcellentOptions);
             if (!GameMasterItemFactory.IsValid(definition, specification))
             {
                 player.Logger.LogWarning("The Olympiad hero weapon {Specification} isn't possible for its item definition, it's given without options.", specification);
-                specification = new ItemSpecification(reward.ItemGroup, reward.ItemNumber, Math.Min(reward.ItemLevel, definition.MaximumItemLevel), reward.Skill && definition.Skill is not null);
+                specification = new ItemSpecification(reward.ItemGroup, reward.ItemNumber, Math.Min(reward.ItemLevel, definition.MaximumItemLevel), skill);
             }
 
             return GameMasterItemFactory.CreateItem(definition, specification);

@@ -294,7 +294,8 @@ public class OlympiadTest
         await league.SettleAsync(player).ConfigureAwait(false);
         Assert.That(player.Inventory.Items.Count(), Is.EqualTo(6));
 
-        // Changed rules exchange the weapon which was already handed out.
+        // Changed rules exchange the weapon which was already handed out. Like a staff, it may have no skill.
+        sword.Skill = null;
         foreach (var reward in this._rules.HeroWeapons)
         {
             reward.ItemLevel = 13;
@@ -305,6 +306,8 @@ public class OlympiadTest
         Assert.That(league.Rewards.IsWeapon(weapon), Is.False);
         weapon = player.Inventory.Items.Single(i => i.Definition == sword);
         Assert.That(weapon.Level, Is.EqualTo(13));
+        Assert.That(weapon.HasSkill, Is.False);
+        Assert.That(weapon.ItemOptions.Select(o => o.ItemOption), Is.EquivalentTo(new ItemOption[] { excellentDamage, additionalDamage }));
         Assert.That(league.Rewards.IsWeapon(weapon), Is.True);
         Assert.That(player.Inventory.Items.Count(i => i.Definition == box), Is.EqualTo(5));
 
