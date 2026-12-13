@@ -1460,7 +1460,7 @@ Inventory Extensions: {18}</value>
     <value>Check duel requirements, leave party and check daily limit.</value>
   </data>
   <data name="OlyQueued" xml:space="preserve">
-    <value>Olympiad: stay solo on this map. /oly leave to cancel.</value>
+    <value>Olympiad: stay solo on this map. A random opponent is drawn after at least {2} min. /oly leave to cancel.</value>
   </data>
   <data name="OlyHelp" xml:space="preserve">
     <value>/oly open | leave | rank | heroes | shop | chat &lt;text&gt;</value>

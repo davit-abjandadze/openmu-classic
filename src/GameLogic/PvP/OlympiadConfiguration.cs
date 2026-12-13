@@ -26,6 +26,12 @@ public sealed class OlympiadConfiguration
     /// <summary>Gets or sets the maximum combat time.</summary>
     public TimeSpan Duration { get; set; } = TimeSpan.FromMinutes(3);
 
+    /// <summary>
+    /// Gets or sets the minimum time a registration waits before it can be paired,
+    /// so that the draw among everyone waiting decides the opponent instead of a synchronized sign-up.
+    /// </summary>
+    public TimeSpan QueueDelay { get; set; } = TimeSpan.FromMinutes(2);
+
     /// <summary>Gets or sets the initial rating.</summary>
     public int InitialPoints { get; set; } = 100;
 

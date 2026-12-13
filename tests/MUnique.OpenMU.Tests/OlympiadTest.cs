@@ -294,7 +294,12 @@ public class OlympiadTest
         Assert.That(first.DuelRoom, Is.Null);
         Assert.That(second.DuelRoom, Is.Null);
         await league.HandleAsync(first, "open").ConfigureAwait(false);
+        clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 7, 16, 1, 0, TimeSpan.Zero));
         await league.HandleAsync(second, "open").ConfigureAwait(false);
+        clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 7, 16, 2, 30, TimeSpan.Zero));
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.DuelRoom, Is.Null, "The second registration hasn't waited the minimum time yet.");
+        clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 7, 16, 3, 0, TimeSpan.Zero));
         await league.TickAsync().ConfigureAwait(false);
         Assert.That(first.DuelRoom, Is.Not.Null);
         Assert.That(first.DuelRoom, Is.SameAs(second.DuelRoom));

@@ -121,9 +121,15 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             season = term.Season;
             day = DateOnly.FromDateTime(local);
             this._queue.RemoveAll(t => t.Day != day || !rules.IsOpen(local) || CreateEntrant(t.Player) != t.Entry);
-            foreach (var ticket in this._queue)
+
+            // Only registrations which waited the minimum time take part, in random order,
+            // so typing the command at the same moment doesn't arrange an opponent.
+            var now = clock.GetUtcNow();
+            var ready = this._queue.Where(t => now - t.Since >= rules.QueueDelay).ToArray();
+            Random.Shared.Shuffle(ready);
+            foreach (var ticket in ready)
             {
-                second = this._queue.FirstOrDefault(other => ticket.Player.CurrentMap == other.Player.CurrentMap
+                second = ready.FirstOrDefault(other => ticket.Player.CurrentMap == other.Player.CurrentMap
                     && season.CanPair(ticket.Entry, other.Entry, day, rules));
                 if (second is not null)
                 {
@@ -261,12 +267,12 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 }
                 else
                 {
-                    this._queue.Add(new Ticket(player, entrant, day));
+                    this._queue.Add(new Ticket(player, entrant, day, clock.GetUtcNow()));
                     message = nameof(PlayerMessage.OlyQueued);
                 }
             }
 
-            await player.ShowLocalizedBlueMessageAsync(message, rules.Opens, rules.Closes).ConfigureAwait(false);
+            await player.ShowLocalizedBlueMessageAsync(message, rules.Opens, rules.Closes, (int)Math.Ceiling(rules.QueueDelay.TotalMinutes)).ConfigureAwait(false);
             return;
         }
 
@@ -581,7 +587,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         File.Move(path + ".tmp", path, true);
     }
 
-    private sealed record Ticket(Player Player, Entrant Entry, DateOnly Day);
+    private sealed record Ticket(Player Player, Entrant Entry, DateOnly Day, DateTimeOffset Since);
 
     // Season 6 renders three orbiting lights for this otherwise unused visual slot.
     private sealed class HeroAuraDefinition : MagicEffectDefinition
