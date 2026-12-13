@@ -295,7 +295,7 @@ public class PlugInController : IDataService<PlugInConfigurationViewItem>, ISupp
             ConfigurationType = plugInType.GetCustomConfigurationType(),
             TypeId = plugInConfiguration.TypeId,
             TypeName = plugInType.FullName,
-            PlugInName = plugInAttribute?.GetName(),
+            PlugInName = GetPlugInName(plugInType, plugInAttribute),
             PlugInDescription = plugInAttribute?.GetDescription(),
         };
 
@@ -334,9 +334,9 @@ public class PlugInController : IDataService<PlugInConfigurationViewItem>, ISupp
         });
     }
 
-    private static string GetPlugInName(Type plugInType)
+    private static string GetPlugInName(Type plugInType, DisplayAttribute? display)
     {
-        return plugInType.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? plugInType.Name;
+        return display?.GetName() ?? plugInType.Name;
     }
 
     private static Type? GetPlugInExtensionPointType(Type plugInType)
@@ -434,9 +434,9 @@ public class PlugInController : IDataService<PlugInConfigurationViewItem>, ISupp
             return true;
         }
 
-        var description = plugInType.GetCustomAttribute<DisplayAttribute>()?.GetDescription();
-        return GetPlugInName(plugInType).Contains(this.NameFilter, StringComparison.InvariantCultureIgnoreCase)
-            || (description?.Contains(this.NameFilter, StringComparison.InvariantCultureIgnoreCase) ?? false);
+        var display = plugInType.GetCustomAttribute<DisplayAttribute>();
+        return GetPlugInName(plugInType, display).Contains(this.NameFilter, StringComparison.InvariantCultureIgnoreCase)
+            || (display?.GetDescription()?.Contains(this.NameFilter, StringComparison.InvariantCultureIgnoreCase) ?? false);
     }
 
     private bool FilterByActiveState(PlugInConfiguration configuration)

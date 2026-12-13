@@ -8762,5 +8762,50 @@ namespace MUnique.OpenMU.Web.AdminPanel.Properties {
                 return ResourceManager.GetString("ServerRestartFailedHostDidNotRestart", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad Heroes announced..
+        /// </summary>
+        public static string OlympiadAnnounced {
+            get {
+                return ResourceManager.GetString("OlympiadAnnounced", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Could not confirm the announcement. Check /oly heroes before retrying..
+        /// </summary>
+        public static string OlympiadCheckHeroes {
+            get {
+                return ResourceManager.GetString("OlympiadCheckHeroes", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Current Heroes (class, points) — {0}. This week&apos;s leaders — {1}. Replace all current Heroes with these leaders until Monday and announce them in game? Classes without a win will have no Hero. Points and coins are unchanged..
+        /// </summary>
+        public static string OlympiadConfirm {
+            get {
+                return ResourceManager.GetString("OlympiadConfirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Declare Heroes.
+        /// </summary>
+        public static string OlympiadDeclareHeroes {
+            get {
+                return ResourceManager.GetString("OlympiadDeclareHeroes", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to None.
+        /// </summary>
+        public static string OlympiadNoHeroes {
+            get {
+                return ResourceManager.GetString("OlympiadNoHeroes", resourceCulture);
+            }
+        }
     }
 }

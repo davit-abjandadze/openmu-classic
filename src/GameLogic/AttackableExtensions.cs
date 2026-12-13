@@ -77,7 +77,8 @@ public static class AttackableExtensions
         Player? attackerPlayer = attacker is AttackerSurrogate surrogate ? surrogate.Owner : (attacker is Player player ? player : null);
         bool isPvp = attackerPlayer is not null && defender is Player;
         bool isClassicPvp = isPvp && defender.Attributes[Stats.MaximumShield] == 0;
-        bool isClassicPvpDuel = isClassicPvp && attackerPlayer!.DuelRoom?.Opponent == defender;
+        bool isClassicPvpDuel = isClassicPvp && attackerPlayer?.DuelRoom is { } duel
+            && defender is Player opponent && attackerPlayer != opponent && duel.IsDuelist(attackerPlayer) && duel.IsDuelist(opponent);
         var duelDmgDec = isClassicPvpDuel ? 0.6 : 1;
 
         DamageAttributes attributes = DamageAttributes.Undefined;
@@ -552,6 +553,12 @@ public static class AttackableExtensions
     /// <returns><c>True</c>, if the target can be attacked; Otherwise, <c>false</c>.</returns>
     public static bool CheckSkillTargetRestrictions(this IAttackable target, Player player, Skill skill)
     {
+        if (target is Player { DuelRoom: { RestrictAssistance: true } room } recipient && recipient != player
+            && room.IsDuelist(recipient) && skill.SkillType is SkillType.Buff or SkillType.Regeneration)
+        {
+            return false;
+        }
+
         var result = true;
         if (skill.TargetRestriction == SkillTargetRestriction.Self && target != player)
         {

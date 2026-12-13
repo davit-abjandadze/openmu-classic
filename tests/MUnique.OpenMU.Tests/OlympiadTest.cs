@@ -1,0 +1,334 @@
+// <copyright file="OlympiadTest.cs" company="MUnique">
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace MUnique.OpenMU.Tests;
+
+using System.IO;
+using System.Text.Json;
+using Moq;
+using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.GameLogic.PvP;
+using MUnique.OpenMU.Persistence;
+using MUnique.OpenMU.PlugIns;
+using static MUnique.OpenMU.GameLogic.PvP.OlympiadSeason;
+using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
+
+/// <summary>
+/// Exercises the Olympiad calendar, match limits and weekly handover.
+/// </summary>
+[TestFixture]
+public class OlympiadTest
+{
+    private readonly DateOnly _monday = new(2026, 12, 7);
+    private readonly Entrant _first = new(Guid.NewGuid(), Guid.NewGuid(), "First", 1);
+    private readonly Entrant _second = new(Guid.NewGuid(), Guid.NewGuid(), "Second", 1);
+    private OlympiadConfiguration _rules = null!;
+
+    /// <summary>Creates isolated server storage.</summary>
+    [SetUp]
+    public void SetUp()
+    {
+        this._rules = new OlympiadConfiguration { DirectoryPath = Directory.CreateTempSubdirectory().FullName };
+    }
+
+    /// <summary>Removes the isolated server storage.</summary>
+    [TearDown]
+    public void TearDown() => Directory.Delete(this._rules.DirectoryPath, true);
+
+    /// <summary>Checks that the command and the timer operate on the same plugin instance.</summary>
+    [Test]
+    public void Registration()
+    {
+        var game = GameContextTestHelper.CreateGameContext([new PlugInConfiguration { TypeId = typeof(OlympiadPlugIn).GUID, IsActive = true }]);
+        var command = game.PlugInManager.GetStrategy<IChatCommandPlugIn>("/oly");
+        Assert.That(command, Is.TypeOf<OlympiadPlugIn>());
+        Assert.That(game.PlugInManager.GetActivePlugInsOf<IPeriodicTaskPlugIn>().OfType<OlympiadPlugIn>().Single(), Is.SameAs(command));
+    }
+
+    /// <summary>Checks the inclusive start, exclusive close and New Year boundary.</summary>
+    [Test]
+    public void Calendar()
+    {
+        Assert.That(this._rules.IsOpen(new DateTime(2026, 12, 13, 20, 0, 0)), Is.True);
+        Assert.That(this._rules.IsOpen(new DateTime(2026, 12, 13, 23, 0, 0)), Is.False);
+        Assert.That(StartOfWeek(new DateTime(2027, 1, 3, 23, 59, 59)), Is.EqualTo(new DateOnly(2026, 12, 28)));
+        Assert.That(StartOfWeek(new DateTime(2027, 1, 4)), Is.EqualTo(new DateOnly(2027, 1, 4)));
+    }
+
+    /// <summary>Checks account limits, draws and independent class titles after reload.</summary>
+    [Test]
+    public async Task LimitsAndClassesAsync()
+    {
+        var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        var other = new Entrant(Guid.NewGuid(), Guid.NewGuid(), "Other", 2);
+        Assert.That(season.CanPair(this._first, this._second with { Account = this._first.Account }, this._monday, this._rules), Is.False);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._first, this._second, null)).ConfigureAwait(false);
+        Assert.That(season.Heroes(this._rules), Is.Empty);
+        Assert.That(season.CanPair(this._second, this._first, this._monday, this._rules), Is.False);
+        Assert.That(season.CanPair(this._second, this._first, this._monday.AddDays(1), this._rules), Is.True);
+        this._rules.DailyLimit = 1;
+        Assert.That(season.CanPair(other, this._first, this._monday, this._rules), Is.False);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday.AddDays(1), this._first, this._second, this._first.Id)).ConfigureAwait(false);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday.AddDays(2), other, this._second, other.Id)).ConfigureAwait(false);
+        var restored = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        await restored.LoadAsync().ConfigureAwait(false);
+        Assert.That(restored.Heroes(this._rules).Select(s => s.Player), Is.EquivalentTo(new[] { this._first, other }));
+        Assert.That(restored.Ranking(this._rules).Select(s => s.Points), Is.EqualTo(new[] { 110, 110, 80 }));
+    }
+
+    /// <summary>Checks confirmation, persistence, continued scoring and the normal Monday rollover.</summary>
+    [Test]
+    public async Task DeclareCurrentLeadersAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var clock = new Mock<TimeProvider>();
+        var now = new DateTimeOffset(2026, 12, 7, 16, 0, 0, TimeSpan.Zero);
+        clock.Setup(c => c.GetUtcNow()).Returns(() => now);
+        var league = new OlympiadLeague(game, this._rules, clock.Object);
+        var empty = await league.PreviewAsync().ConfigureAwait(false);
+        Assert.That(await league.DeclareAsync(empty.Monday, empty.Current, empty.Leaders).ConfigureAwait(false), Is.False);
+
+        var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._first, this._second, this._first.Id)).ConfigureAwait(false);
+        league = new OlympiadLeague(game, this._rules, clock.Object);
+        var preview = await league.PreviewAsync().ConfigureAwait(false);
+        Assert.That(preview.Current, Is.Empty);
+        Assert.That(preview.Leaders.Single().CharacterId, Is.EqualTo(this._first.Id));
+        var stale = new[] { preview.Leaders.Single() with { Points = 100 } };
+        Assert.That(await league.DeclareAsync(preview.Monday, preview.Current, stale).ConfigureAwait(false), Is.False);
+        Assert.That(await league.DeclareAsync(preview.Monday, preview.Current, preview.Leaders).ConfigureAwait(false), Is.True);
+        Assert.That(await league.DeclareAsync(preview.Monday, preview.Current, preview.Leaders).ConfigureAwait(false), Is.False);
+
+        league = new OlympiadLeague(game, this._rules, clock.Object);
+        var restored = await league.PreviewAsync().ConfigureAwait(false);
+        Assert.That(restored.Current, Is.EqualTo(preview.Leaders));
+        Assert.That(restored.Leaders, Is.EqualTo(preview.Leaders));
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday.AddDays(1), this._first, this._second, this._second.Id)).ConfigureAwait(false);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday.AddDays(2), this._first, this._second, this._second.Id)).ConfigureAwait(false);
+        now = now.AddDays(7);
+        var next = await league.PreviewAsync().ConfigureAwait(false);
+        Assert.That(next.Current.Single().CharacterId, Is.EqualTo(this._second.Id));
+        Assert.That(next.Leaders, Is.Empty);
+    }
+
+    /// <summary>Tests stage placement, promotion grouping and duplicate prevention.</summary>
+    [Test]
+    public async Task LorenciaStatuesAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var map = (await game.GetMapAsync(0).ConfigureAwait(false))!;
+        game.Configuration.Monsters.Add(new BasicModel.MonsterDefinition { Number = 380, ObjectKind = NpcObjectKind.Statue });
+        var promoted = new BasicModel.CharacterClass { Number = 2 };
+        game.Configuration.CharacterClasses.Add(new BasicModel.CharacterClass { Number = 0, NextGenerationClass = promoted });
+        game.Configuration.CharacterClasses.Add(promoted);
+        game.Configuration.CharacterClasses.Add(new BasicModel.CharacterClass { Number = 4 });
+        game.Configuration.CharacterClasses.Add(new BasicModel.CharacterClass { Number = 8, IsActive = false });
+        foreach (var (x, y) in new (byte X, byte Y)[] { (139, 126), (142, 126), (139, 129) })
+        {
+            map.Terrain.ApplyTerrainAttribute(x, y, TerrainAttributeType.Blocked, true);
+            map.Terrain.ApplyTerrainAttribute(x, y, TerrainAttributeType.Safezone, true);
+        }
+
+        var outfits = new Dictionary<byte, OlympiadOutfit>
+        {
+            [2] = new(new Character { Id = this._first.Id, Name = this._first.Name, CharacterClass = promoted }),
+            [4] = new(new Character { Id = this._second.Id, Name = this._second.Name, CharacterClass = new CharacterClass { Number = 4 } }),
+        };
+        await OlympiadStatue.PlaceAsync(map, game.Configuration, outfits).ConfigureAwait(false);
+        await OlympiadStatue.PlaceAsync(map, game.Configuration, outfits).ConfigureAwait(false);
+        var statues = map.GetNpcsInRange(new(141, 128), 10).OfType<OlympiadStatue>().ToArray();
+        Assert.That(statues.Select(s => s.Family.Number), Is.EquivalentTo(new byte[] { 2, 4 }));
+        Assert.That(statues.All(s => s.Definition.Number == 380), Is.True);
+        Assert.That(statues.All(s => !map.Terrain.WalkMap[s.Position.X, s.Position.Y]), Is.True);
+        outfits.Remove(2);
+        await OlympiadStatue.PlaceAsync(map, game.Configuration, outfits).ConfigureAwait(false);
+        Assert.That(map.GetNpcsInRange(new(141, 128), 10).OfType<OlympiadStatue>().Single().HeroName, Is.EqualTo(this._second.Name));
+    }
+
+    /// <summary>Loads a saved outfit by identity and removes the display at the end of the title.</summary>
+    [Test]
+    public async Task OfflineHeroDisplayAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var map = (await game.GetMapAsync(0).ConfigureAwait(false))!;
+        map.Terrain.SafezoneMap[139, 126] = true;
+        foreach (short number in new short[] { 2, 8 })
+        {
+            game.Configuration.Maps.Add(new BasicModel.GameMapDefinition { Number = number, TerrainData = new byte[ushort.MaxValue + 3] });
+        }
+
+        var devias = (await game.GetMapAsync(2).ConfigureAwait(false))!;
+        devias.Terrain.SafezoneMap[206, 43] = true;
+        game.Configuration.Monsters.Add(new BasicModel.MonsterDefinition { Number = 380, ObjectKind = NpcObjectKind.Statue });
+        var family = new BasicModel.CharacterClass { Number = 1 };
+        game.Configuration.CharacterClasses.Add(family);
+        using var context = game.PersistenceContextProvider.CreateNewContext();
+        var account = context.CreateNew<Account>();
+        var character = context.CreateNew<Character>();
+        character.Name = "Offline";
+        character.CharacterClass = family;
+        account.Characters.Add(character);
+        var winner = this._first with { Account = account.GetId(), Id = character.Id, Name = character.Name };
+        var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday, winner, this._second, winner.Id)).ConfigureAwait(false);
+        var clock = new Mock<TimeProvider>();
+        var now = new DateTimeOffset(2026, 12, 14, 10, 0, 0, TimeSpan.Zero);
+        clock.Setup(c => c.GetUtcNow()).Returns(() => now);
+        var league = new OlympiadLeague(game, this._rules, clock.Object);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(map.GetNpcsInRange(new(139, 126), 2).OfType<OlympiadStatue>().Single().HeroName, Is.EqualTo(character.Name));
+        Assert.That(devias.GetNpcsInRange(new(206, 43), 2).OfType<OlympiadStatue>().Single().HeroName, Is.EqualTo(character.Name));
+        var tarkan = (await game.GetMapAsync(8).ConfigureAwait(false))!;
+        tarkan.Terrain.SafezoneMap[194, 58] = true;
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(tarkan.GetNpcsInRange(new(194, 58), 2).OfType<OlympiadStatue>().Single().HeroName, Is.EqualTo(character.Name));
+        now = now.AddDays(7);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(map.GetNpcsInRange(new(139, 126), 2).OfType<OlympiadStatue>(), Is.Empty);
+        Assert.That(devias.GetNpcsInRange(new(206, 43), 2).OfType<OlympiadStatue>(), Is.Empty);
+        Assert.That(tarkan.GetNpcsInRange(new(194, 58), 2).OfType<OlympiadStatue>(), Is.Empty);
+    }
+
+    /// <summary>Verifies the title changes at Tbilisi midnight, survives restarts and expires after an empty week.</summary>
+    [Test]
+    public async Task WeeklyTitleAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var player = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        player.SelectedCharacter!.Id = this._first.Id;
+        await game.AddPlayerAsync(player).ConfigureAwait(false);
+        var clock = new Mock<TimeProvider>();
+        var midnight = new DateTimeOffset(2026, 12, 13, 20, 0, 0, TimeSpan.Zero);
+        clock.Setup(c => c.GetUtcNow()).Returns(midnight.AddSeconds(-1));
+        var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._first, this._second, this._first.Id)).ConfigureAwait(false);
+        var league = new OlympiadLeague(game, this._rules, clock.Object);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(league.IsHero(player), Is.False);
+        clock.Setup(c => c.GetUtcNow()).Returns(midnight);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(league.IsHero(player), Is.True);
+        var aura = player.MagicEffectList.VisibleEffects.Single(e => e.Id == 43);
+        Assert.That(aura.PowerUpElements, Is.Empty);
+        Assert.That(aura.Definition.InformObservers, Is.True);
+        await player.MagicEffectList.ClearEffectsAfterDeathAsync().ConfigureAwait(false);
+        Assert.That(player.MagicEffectList.ContainsEffect(43), Is.True);
+        league = new OlympiadLeague(game, this._rules, clock.Object);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(league.IsHero(player), Is.True);
+        var next = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday.AddDays(7));
+        await next.RecordAsync(new OlympiadSeason.Match(next.Monday, this._first, this._second, this._second.Id)).ConfigureAwait(false);
+        clock.Setup(c => c.GetUtcNow()).Returns(midnight.AddDays(7));
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(league.IsHero(player), Is.False);
+        Assert.That(player.MagicEffectList.ContainsEffect(43), Is.False);
+        player.SelectedCharacter.Id = this._second.Id;
+        await league.UpdateAuraAsync(player).ConfigureAwait(false);
+        Assert.That(player.MagicEffectList.ContainsEffect(43), Is.True);
+        Assert.That(league.IsHero(player), Is.True);
+        clock.Setup(c => c.GetUtcNow()).Returns(midnight.AddDays(14));
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(league.IsHero(player), Is.False);
+    }
+
+    /// <summary>Tests that buying a reward charges the character only once when the balance runs out.</summary>
+    [Test]
+    public async Task ShopAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var player = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        await player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+        var offer = this._rules.Offers.First();
+        var reward = new Persistence.BasicModel.ItemDefinition
+        {
+            Group = offer.ItemGroup,
+            Number = offer.ItemNumber,
+            Width = 1,
+            Height = 1,
+            Durability = 1,
+        };
+        game.Configuration.Items.Add(reward);
+        player.Attributes!.TryAddStatAttribute(new MUnique.OpenMU.AttributeSystem.StatAttribute(OlympiadPlugIn.Coins, offer.Points));
+        var league = new OlympiadLeague(game, this._rules, TimeProvider.System);
+        await league.HandleAsync(player, $"buy {offer.Key}").ConfigureAwait(false);
+        await league.HandleAsync(player, $"buy {offer.Key}").ConfigureAwait(false);
+        Assert.That(player.Attributes[OlympiadPlugIn.Coins], Is.Zero);
+        Assert.That(player.Inventory!.Items.Count(i => i.Definition == reward), Is.EqualTo(1));
+    }
+
+    /// <summary>Checks automatic pairing, forfeit and timed draw outcomes.</summary>
+    /// <param name="forfeit">Whether the first player leaves.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task MatchmakingAsync(bool forfeit)
+    {
+        var game = (GameContext)GameContextTestHelper.CreateGameContext();
+        var first = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        var second = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        this._rules.Duration = TimeSpan.FromSeconds(2);
+        var map = first.CurrentMap!.Definition;
+        var area = new DuelArea { FirstPlayerGate = new ExitGate { Map = map }, SecondPlayerGate = new ExitGate { Map = map } };
+        var config = new Mock<DuelConfiguration>();
+        config.Setup(c => c.DuelAreas).Returns(new List<DuelArea> { area });
+        game.Configuration.DuelConfiguration = config.Object;
+        game.DuelRoomManager = new DuelRoomManager(config.Object);
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 7, 16, 0, 0, TimeSpan.Zero));
+        var league = new OlympiadLeague(game, this._rules, clock.Object);
+        foreach (var (player, entry) in new[] { (first, this._first), (second, this._second) })
+        {
+            player.SelectedCharacter!.Id = entry.Id;
+            player.Attributes!.TryAddStatAttribute(new MUnique.OpenMU.AttributeSystem.StatAttribute(OlympiadPlugIn.Coins, 0));
+            player.Account = new Persistence.BasicModel.Account { Id = entry.Account, LoginName = entry.Name };
+            player.IsAlive = true;
+            await player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+            await league.HandleAsync(player, "class").ConfigureAwait(false);
+        }
+
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.DuelRoom, Is.Null);
+        Assert.That(second.DuelRoom, Is.Null);
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        await league.HandleAsync(second, "open").ConfigureAwait(false);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.DuelRoom, Is.Not.Null);
+        Assert.That(first.DuelRoom, Is.SameAs(second.DuelRoom));
+        await first.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        await second.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        Assert.That(() => first.DuelRoom?.State, Is.EqualTo(DuelState.DuelStarted).After(9000, 100));
+        if (forfeit)
+        {
+            await first.DuelRoom!.CancelDuelAsync(first).ConfigureAwait(false);
+        }
+
+        Assert.That(() => first.DuelRoom, Is.Null.After(5000, 50));
+        var saved = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        await saved.LoadAsync().ConfigureAwait(false);
+        Assert.That(saved.Played(this._first.Id, this._monday), Is.EqualTo(1));
+        var publication = await File.ReadAllTextAsync(Path.Combine(this._rules.DirectoryPath, "public", "olympiad-0.json")).ConfigureAwait(false);
+        using var board = JsonDocument.Parse(publication);
+        var rows = board.RootElement.GetProperty("rows").EnumerateArray().ToArray();
+        Assert.That(rows.Select(r => r.GetProperty("totalScore").GetInt32()), Is.EqualTo(saved.Ranking(this._rules).Select(s => s.Points)));
+        Assert.That(rows.Select(r => r.GetProperty("rank").GetInt32()), Is.EqualTo(new[] { 1, 2 }));
+        Assert.That(publication, Does.Not.Contain(this._first.Account.ToString()).And.Not.Contain(this._second.Id.ToString()));
+        clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 14, 16, 0, 0, TimeSpan.Zero));
+        await league.TickAsync().ConfigureAwait(false);
+        using var reset = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(this._rules.DirectoryPath, "public", "olympiad-0.json")).ConfigureAwait(false));
+        Assert.That(reset.RootElement.GetProperty("rows").GetArrayLength(), Is.Zero);
+        if (forfeit)
+        {
+            Assert.That(saved.Heroes(this._rules).Single().Player.Id, Is.EqualTo(this._second.Id));
+        }
+        else
+        {
+            Assert.That(saved.Heroes(this._rules), Is.Empty);
+            Assert.That(first.Attributes![OlympiadPlugIn.Coins], Is.EqualTo(this._rules.ParticipationCoins));
+            Assert.That(second.Attributes![OlympiadPlugIn.Coins], Is.EqualTo(this._rules.ParticipationCoins));
+        }
+    }
+}

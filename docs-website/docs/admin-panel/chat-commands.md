@@ -55,3 +55,79 @@ are spared. While the online MU Helper is running, its attacks cannot damage pla
 Some commands have their own configuration behind the ⚙ button, for example to
 change limits or messages. It is the same mechanism as for the other
 [plugins](plugins.md).
+
+## Weekly Olympiad
+
+On Classic servers, type `/oly` to see your points, wins and losses. Register solo on
+server 0 between 20:00 and 23:00 Tbilisi time (UTC+4). Both players must be on
+the same map and meet the normal duel requirements, including the entrance fee.
+
+| Command | What it does |
+|---|---|
+| `/oly open` | Join the queue for fights against any class. |
+| `/oly leave` | Cancel registration before pairing. |
+| `/oly rank` | Show this week's leaders by class. |
+| `/oly heroes` | Show the Heroes who hold the titles this week. |
+| `/oly chat message` | Send a Hero announcement on the current server. |
+| `/oly shop` | Check your Olympiad Coins and available rewards. |
+| `/oly buy chaos` | Buy the reward with key `chaos`. See the shop for other keys. |
+
+The weekly score starts at 100. A win adds 10 points and a
+loss subtracts 10. The first player to reach the arena score limit wins.
+After three minutes the higher score wins, and a tie changes neither rating.
+Leaving a match counts as a loss. A character can play ten matches per day,
+including draws. Two accounts can meet once per day. Ordinary duels and PvP
+kills never award Olympiad points or coins. Olympiad fights leave weekly and
+all-time PvP prestige, kills, deaths, assists and the same-opponent limit unchanged.
+
+The countdown clears effects that normally end on death. During the match,
+outside targeted buffs and healing skills are blocked, as are health, complex
+and elite healing potions. Finish the match to earn three coins for a win
+or one for a loss or draw. Forfeits award no coins. Coins carry over each week.
+
+At **00:00 every Monday in Tbilisi**, the previous week's highest-ranked
+player with at least one victory in each class family becomes its Hero for
+seven days. Promotions count toward the same family. Ties favor more wins,
+then fewer losses, then the lower character ID for a reproducible result.
+An empty class has no Hero. A player can win again. The title grants Hero
+chat, a 5% experience bonus and the client's Hero name color at normal
+reputation. It leaves PK penalties intact. Three orbiting lights mark the
+active Hero, with no additional combat bonus.
+
+In Classic Lorencia, a stone and gold stage replaces the fountain at **(141, 128)**.
+The extended client adds a golden glow to each Hero and displays the winners
+at **(139, 126)**, **(142, 126)**, **(139, 129)** and **(142, 129)**. Each
+display shows the character's name and equipment at 125% scale. Select a
+Hero to see their points. Vacant positions stay empty. The server checks
+local online outfits every ten seconds and saved outfits every two minutes.
+The displays follow `/oly heroes` after a manual declaration or Monday handover.
+Older standard clients use the stone model for occupied positions.
+
+### Declare Heroes during the week
+
+On the all-in-one server, start the host and enable the plugin. As an
+administrator, open **Control Center → Features → PvP → Weekly Olympiad
+(/oly) → Declare Heroes**. Compare the current Heroes with the eligible
+leaders from `/oly rank`. Confirm to replace the entire list and announce
+the new Heroes on the running local channels. Classes without a win lose
+their title. If nobody has won, the current titles stay in place.
+
+The selection survives a restart. Matches continue to count, coins stay
+unchanged and Monday's automatic selection uses the full week's results.
+Use `/oly heroes` to check the active titles.
+
+### Server setup
+
+Fresh Classic installations enable **Weekly Olympiad (/oly)**. Apply the
+optional configuration update of the same name to existing Classic databases.
+Use the plugin settings to adjust the schedule, host server, points, limits,
+experience bonus and shop. Keep scoring rules fixed through the season because
+standings are calculated from recorded results.
+
+Keep the `Olympiad` directory on persistent storage shared across game channels.
+Only the host accepts entries and writes results. Back up the weekly JSON
+files separately from the database. The OldMu Compose deployment mounts
+the public subdirectory read-only on the website. For other deployments,
+point `Site__OlympiadHeroesFile` at `Olympiad/public/heroes-0.json`, replacing
+0 with the host server ID. Keep the private match files outside the web root.
+The Weekly Heroes tab is available at `/ranking.html#heroes`.

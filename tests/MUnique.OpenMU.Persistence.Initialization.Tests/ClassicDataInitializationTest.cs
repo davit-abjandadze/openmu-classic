@@ -903,6 +903,56 @@ internal class ClassicDataInitializationTest
         this.AssertDuelsEnabled();
     }
 
+    /// <summary>Checks the identifiers used by persisted demo matches and the four stage positions.</summary>
+    [Test]
+    public async Task WeeklyOlympiadDemoDataAsync()
+    {
+        var account = (await this._context.GetAsync<Account>().ConfigureAwait(false)).Single(a => a.LoginName == "test400");
+        Assert.That(account.GetId(), Is.EqualTo(new Guid("be436c11-1958-ea6f-2fa5-117bc477b0ff")));
+        Assert.That(account.Characters.Single(c => c.Name == "test400Mg").Id, Is.EqualTo(new Guid("b328e369-b3ec-0f2a-8f86-6ebda3e3143b")));
+        var map = new GameMap(this._gameConfiguration.Maps.Single(m => m.Number == 0), TimeSpan.FromMinutes(1), 8);
+        var outfits = account.Characters.ToDictionary(c => GameLogic.PvP.OlympiadSeason.GetFamily(c.CharacterClass!).Number, c => new GameLogic.PvP.OlympiadOutfit(c));
+        await GameLogic.PvP.OlympiadStatue.PlaceAsync(map, this._gameConfiguration, outfits).ConfigureAwait(false);
+        var statues = map.GetNpcsInRange(new(141, 128), 10).OfType<GameLogic.PvP.OlympiadStatue>().ToArray();
+        Assert.That(statues.All(s => !map.Terrain.WalkMap[s.Position.X, s.Position.Y]), Is.True);
+        Assert.That(statues.Select(s => s.Family.Number), Is.EquivalentTo(new byte[] { 3, 7, 11, 13 }));
+        Assert.That(statues.Select(s => ((int)s.Position.X, (int)s.Position.Y)), Is.EquivalentTo(new[] { (139, 126), (142, 126), (139, 129), (142, 129) }));
+    }
+
+    /// <summary>
+    /// Tests Classic initialization, upgrade and repeated application of the weekly Olympiad.
+    /// </summary>
+    [Test]
+    public async Task WeeklyOlympiadAsync()
+    {
+        var key = typeof(MUnique.OpenMU.GameLogic.PvP.OlympiadPlugIn).GUID;
+        var configs = this._gameConfiguration.PlugInConfigurations;
+        var initial = configs.Single(c => c.TypeId == key);
+        Assert.That(initial.IsActive, Is.True);
+        Assert.That(this._gameConfiguration.Monsters.Any(m => m.Number == 380), Is.True);
+        Assert.That(this._gameConfiguration.MagicEffects.Any(e => e.Number == 43), Is.False);
+        var coinId = MUnique.OpenMU.GameLogic.PvP.OlympiadPlugIn.Coins.Id;
+        var coins = this._gameConfiguration.Attributes.Single(a => a.Id == coinId);
+        foreach (var characterClass in this._gameConfiguration.CharacterClasses)
+        {
+            characterClass.StatAttributes.Remove(characterClass.StatAttributes.Single(a => a.Attribute == coins));
+        }
+
+        this._gameConfiguration.Attributes.Remove(coins);
+        configs.Remove(initial);
+        var update = new ClassicOlympiadUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        var repaired = configs.Single(c => c.TypeId == key);
+        Assert.That(repaired.IsActive, Is.True);
+        Assert.That(repaired.CustomConfiguration, Is.EqualTo(initial.CustomConfiguration));
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        Assert.That(configs.Single(c => c.TypeId == key), Is.SameAs(repaired));
+        foreach (var characterClass in this._gameConfiguration.CharacterClasses)
+        {
+            Assert.That(characterClass.StatAttributes.Count(a => a.Attribute?.Id == coinId), Is.EqualTo(1));
+        }
+    }
+
     /// <summary>
     /// Tests that area skills hit (enemy) players.
     /// </summary>

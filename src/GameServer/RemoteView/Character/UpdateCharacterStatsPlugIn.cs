@@ -58,7 +58,7 @@ public class UpdateCharacterStatsPlugIn : IUpdateCharacterStatsPlugIn
             this._player.Attributes[Stats.CurrentAbility].ToUInt16Clamped(),
             this._player.Attributes[Stats.MaximumAbility].ToUInt16Clamped(),
             (uint)this._player.Money,
-            this._player.SelectedCharacter.State.Convert(),
+            this._player.SelectedCharacter.State.GetDisplayedState(this._player),
             this._player.SelectedCharacter.CharacterStatus.Convert(),
             (ushort)this._player.SelectedCharacter.UsedFruitPoints,
             this._player.SelectedCharacter.GetMaximumFruitPoints(),

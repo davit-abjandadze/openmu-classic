@@ -7,8 +7,11 @@ namespace MUnique.OpenMU.GameServer.RemoteView.World;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.NPC;
+using MUnique.OpenMU.GameLogic.PvP;
+using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.Network;
+using MUnique.OpenMU.Network.Packets;
 using MUnique.OpenMU.Network.Packets.ServerToClient;
 using MUnique.OpenMU.Network.PlugIns;
 using MUnique.OpenMU.PlugIns;
@@ -42,6 +45,16 @@ public class NewNpcsInScopePlugIn : INewNpcsInScopePlugIn
         var summons = newObjects.OfType<ISummonable>().Where(m => m.SummonedBy is { }).ToList();
         var npcs = newObjects.Except(summons.OfType<NonPlayerCharacter>()).ToList();
 
+        if (this._player.AppearanceSerializer is AppearanceSerializerExtended serializer)
+        {
+            foreach (var exhibit in npcs.OfType<OlympiadStatue>())
+            {
+                await connection.SendAsync(() => WriteExhibit(connection, serializer, exhibit)).ConfigureAwait(false);
+            }
+
+            npcs.RemoveAll(npc => npc is OlympiadStatue);
+        }
+
         if (npcs.Any())
         {
             await connection.SendAsync(
@@ -52,6 +65,33 @@ public class NewNpcsInScopePlugIn : INewNpcsInScopePlugIn
         {
             await SummonedMonstersInScopeAsync(isSpawned, connection, summons).ConfigureAwait(false);
         }
+    }
+
+    private static int WriteExhibit(IConnection connection, AppearanceSerializerExtended serializer, OlympiadStatue exhibit)
+    {
+        // The extended client uses the appearance flags to distinguish an NPC from a playable character.
+        const byte exhibitFlag = 0x40;
+        const int flagsOffset = 1;
+        var size = AddCharacterToScopeExtendedRef.GetRequiredSize(serializer.NeededSpace + 2);
+        var span = connection.Output.GetSpan(size)[..size];
+        span.Clear();
+        var packet = new AddCharacterToScopeExtendedRef(span)
+        {
+            Id = exhibit.Id,
+            Name = exhibit.HeroName,
+            CurrentPositionX = exhibit.Position.X,
+            CurrentPositionY = exhibit.Position.Y,
+            TargetPositionX = exhibit.Position.X,
+            TargetPositionY = exhibit.Position.Y,
+            Rotation = exhibit.Rotation.ToPacketByte(),
+            HeroState = CharacterHeroState.Hero,
+        };
+        var data = packet.AppearanceAndEffects;
+        serializer.WriteAppearanceData(data, exhibit.Appearance, false);
+        data[flagsOffset] |= exhibitFlag;
+        data[serializer.NeededSpace] = 1;
+        data[serializer.NeededSpace + 1] = OlympiadPlugIn.HeroAuraNumber;
+        return size;
     }
 
     private static int WriteNpcsInScope(

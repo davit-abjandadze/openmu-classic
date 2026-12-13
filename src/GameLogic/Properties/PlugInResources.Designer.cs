@@ -9096,5 +9096,23 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("InstancedMiniGameStartConfiguration_IsSharedPerTier_Caption", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Matches solo players in timed duels and awards each class a Hero title for the following week..
+        /// </summary>
+        public static string Olympiad_Description {
+            get {
+                return ResourceManager.GetString("Olympiad_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Weekly Olympiad (/oly).
+        /// </summary>
+        public static string Olympiad_Name {
+            get {
+                return ResourceManager.GetString("Olympiad_Name", resourceCulture);
+            }
+        }
     }
 }

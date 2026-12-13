@@ -12,6 +12,7 @@ using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.GameServer.RemoteView;
@@ -21,6 +22,7 @@ using MUnique.OpenMU.Network.PlugIns;
 using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
+using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
 
 /// <summary>
 /// Tests the packets which are sent when players come into the scope of a player.
@@ -147,6 +149,35 @@ public class NewPlayersInScopeRemoteViewTests
             Assert.That(packet.CharacterCount, Is.EqualTo(1));
             Assert.That(BinaryPrimitives.ReadUInt16BigEndian(packets[0].AsSpan(SkinOffsetOfFirstCharacter)), Is.EqualTo(EliteSkeletonSkin));
         });
+    }
+
+    /// <summary>Displays a named, non-playable replica using the normal equipment format and Hero aura.</summary>
+    [Test]
+    public async Task HeroExhibitAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var map = (await game.GetMapAsync(0).ConfigureAwait(false))!;
+        var family = new BasicModel.CharacterClass { Number = 4 };
+        game.Configuration.Monsters.Add(new BasicModel.MonsterDefinition { Number = 380, ObjectKind = NpcObjectKind.Statue });
+        game.Configuration.CharacterClasses.Add(family);
+        map.Terrain.SafezoneMap[139, 126] = true;
+        var character = new BasicModel.Character { Name = "Champion", CharacterClass = family, Inventory = new BasicModel.ItemStorage() };
+        character.Inventory.Items.Add(new BasicModel.Item { ItemSlot = 2, Level = 9, Definition = new BasicModel.ItemDefinition { Group = 7, Number = 5 } });
+        var outfit = new OlympiadOutfit(character);
+        await OlympiadStatue.PlaceAsync(map, game.Configuration, new Dictionary<byte, OlympiadOutfit> { [4] = outfit }).ConfigureAwait(false);
+        var exhibit = map.GetNpcsInRange(new(139, 126), 2).OfType<OlympiadStatue>().Single();
+        var (observer, output) = CreateObserver(ExtendedClient);
+        await new NewNpcsInScopePlugIn(observer).NewNpcsInScopeAsync([exhibit]).ConfigureAwait(false);
+        AddCharacterToScopeExtended packet = SplitPackets(output.ToArray()).Single().AsMemory();
+        var expected = new byte[observer.AppearanceSerializer.NeededSpace + 2];
+        observer.AppearanceSerializer.WriteAppearanceData(expected, outfit, false);
+        expected[1] |= 0x40;
+        expected[^2] = 1;
+        expected[^1] = OlympiadPlugIn.HeroAuraNumber;
+        Assert.That(packet.Name, Is.EqualTo(character.Name));
+        Assert.That(packet.Id, Is.EqualTo(exhibit.Id));
+        Assert.That(packet.AppearanceAndEffects.ToArray(), Is.EqualTo(expected));
+        Assert.That(outfit.EquippedItems.Single().Level, Is.EqualTo(9));
     }
 
     private static async ValueTask<Player> CreateTransformedPlayerAsync()

@@ -2295,4 +2295,10 @@
   <data name="InstancedMiniGameStartConfiguration_IsSharedPerTier_Caption" xml:space="preserve">
     <value>Shared Instance Per Tier</value>
   </data>
+  <data name="Olympiad_Name" xml:space="preserve">
+    <value>Weekly Olympiad (/oly)</value>
+  </data>
+  <data name="Olympiad_Description" xml:space="preserve">
+    <value>Matches solo players in timed duels and awards each class a Hero title for the following week.</value>
+  </data>
 </root>

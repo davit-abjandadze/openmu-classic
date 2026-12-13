@@ -767,9 +767,10 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
 
             this.ReleaseSkillList();
 
-            if (this.DuelRoom is { State: DuelState.DuelStarted } duelRoom)
+            if (this.DuelRoom is { } duelRoom && duelRoom.IsDuelist(this)
+                && (duelRoom.State == DuelState.DuelStarted || (duelRoom.TimeLimit.HasValue && duelRoom.State == DuelState.DuelAccepted)))
             {
-                await duelRoom.CancelDuelAsync().ConfigureAwait(false);
+                await duelRoom.CancelDuelAsync(this).ConfigureAwait(false);
                 if (this.GameContext.Configuration.DuelConfiguration?.Exit is { } exit)
                 {
                     await this._mapTransitions.PlaceAtGateAsync(exit).ConfigureAwait(false);

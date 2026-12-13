@@ -10,6 +10,8 @@ using System.Threading;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Administration;
+using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
@@ -142,6 +144,88 @@ public sealed class LiveGameOperations(IServerProvider servers, IPersistenceCont
             ["after"] = JsonSerializer.SerializeToNode(new { serverId, eventType, restart, removesExistingParticipants = restart }),
         };
         return await AdminChangeExecution.RunAsync(executor, confirmations, actor, AdminRoles.Operator, "events_start", arguments, change, apply, confirmationToken, () => ExecuteLiveAsync(() => server.StartEventAsync(eventType, restart, expected, cancellationToken)), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Previews or declares this week's Olympiad leaders until the next Monday.</summary>
+    /// <param name="apply">Whether to apply the confirmed preview.</param>
+    /// <param name="confirmationToken">Single-use preview token.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The current and proposed title holders.</returns>
+    [AdminOperation(AdminRole.Administrator, ReadOnly = false)]
+    public async ValueTask<JsonObject> DeclareOlympiadHeroesAsync(bool apply, string? confirmationToken, CancellationToken cancellationToken)
+    {
+        var actor = await AdminChangeExecution.RequireAsync(executor, settings, AdminRoles.Administrator, cancellationToken).ConfigureAwait(false);
+        using var guard = await confirmations.Gate.LockAsync(cancellationToken).ConfigureAwait(false);
+        var channels = servers.Servers.OfType<IGameServer>().Where(s => s.ServerState == ServerState.Started)
+            .OfType<IGameServerContextProvider>().Select(s => s.Context).ToArray();
+        var hosts = from channel in channels
+                    from plugin in channel.PlugInManager.GetActivePlugInsOf<IPeriodicTaskPlugIn>().OfType<OlympiadPlugIn>()
+                    where channel.Id == (plugin.Configuration ?? new OlympiadConfiguration()).HostServerId
+                    select (channel, plugin);
+        var (host, olympiad) = hosts.SingleOrDefault();
+        if (host is null || olympiad is null)
+        {
+            throw new AdminOperationException("Start the Olympiad host with the plugin enabled in the all-in-one server.", AdminOperationErrorKind.Unavailable);
+        }
+
+        var preview = await olympiad.PreviewHeroesAsync(host).ConfigureAwait(false);
+        if (preview.Leaders.Length == 0)
+        {
+            throw new AdminOperationException("No class has a winner this week.", AdminOperationErrorKind.InvalidInput);
+        }
+
+        var change = new JsonObject
+        {
+            ["week"] = preview.Monday.ToString("O"),
+            ["before"] = Describe(preview.Current),
+            ["after"] = Describe(preview.Leaders),
+        };
+        var result = await AdminChangeExecution.RunAsync(
+            executor,
+            confirmations,
+            actor,
+            AdminRoles.Administrator,
+            "olympiad_declare_heroes",
+            new { serverId = host.Id },
+            change,
+            apply,
+            confirmationToken,
+            ApplyAsync,
+            cancellationToken).ConfigureAwait(false);
+        if (!apply)
+        {
+            result["restartRequired"] = false;
+            result["restartGuidance"] = null;
+            result["affectedObjects"] = preview.Leaders.Length;
+        }
+
+        return result;
+
+        JsonNode? Describe(OlympiadHero[] heroes) => JsonSerializer.SerializeToNode(heroes.Select(h => new
+        {
+            id = h.CharacterId,
+            name = h.Name,
+            classNumber = h.ClassNumber,
+            className = host.Configuration.CharacterClasses.FirstOrDefault(c => c.Number == h.ClassNumber)?.Name.ToString(),
+            points = h.Points,
+            wins = h.Wins,
+            losses = h.Losses,
+        }));
+
+        async ValueTask ApplyAsync()
+        {
+            try
+            {
+                if (!await olympiad.DeclareHeroesAsync(host, channels, preview).ConfigureAwait(false))
+                {
+                    throw new AdminOperationException("The Olympiad standings changed. Preview the leaders again.");
+                }
+            }
+            catch (Exception ex) when (ex is not AdminOperationException)
+            {
+                throw new AdminOperationException("Check /oly heroes and the website before retrying the declaration.", AdminOperationErrorKind.Uncertain, ex);
+            }
+        }
     }
 
     private static async ValueTask ExecuteLiveAsync(Func<ValueTask<GameServerAdminResult>> action)

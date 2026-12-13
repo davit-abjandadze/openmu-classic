@@ -65,6 +65,7 @@ public sealed class DuelRoom : AsyncDisposable
     private byte _scoreRequester;
     private byte _scoreOpponent;
     private int _maximumScore;
+    private Player? _forfeit;
     private int _maximumSpectators;
 
     /// <summary>
@@ -191,6 +192,15 @@ public sealed class DuelRoom : AsyncDisposable
     /// </summary>
     public bool IsOpen => this.Spectators.Count < this._maximumSpectators;
 
+    /// <summary>Gets or sets the combat time limit for a timed match.</summary>
+    internal TimeSpan? TimeLimit { get; set; }
+
+    /// <summary>Gets or sets the match callback receiving the winner or null on a draw.</summary>
+    internal Func<Player?, ValueTask>? ReportResultAsync { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether outside buffs and healing potions are blocked.</summary>
+    internal bool RestrictAssistance { get; set; }
+
     /// <summary>
     /// Gets a value indicating whether the player is participating in the duel as a duelist.
     /// </summary>
@@ -236,8 +246,17 @@ public sealed class DuelRoom : AsyncDisposable
             var cancellationToken = this._cts?.Token ?? default;
 
             // We first wait until both players are on the map
-            while (this.Requester.Id == default || this.Opponent.Id == default)
+            var loading = TimeProvider.System.GetTimestamp();
+            while (this.Requester.Id == default || this.Opponent.Id == default
+                || (this.TimeLimit.HasValue && (this.Requester.CurrentMap is null || this.Opponent.CurrentMap is null)))
             {
+                if (this.TimeLimit is { } timeout && TimeProvider.System.GetElapsedTime(loading) >= timeout)
+                {
+                    var firstMissing = this.Requester.Id == default || this.Requester.CurrentMap is null;
+                    var secondMissing = this.Opponent.Id == default || this.Opponent.CurrentMap is null;
+                    await this.CancelDuelAsync(firstMissing == secondMissing ? null : firstMissing ? this.Requester : this.Opponent).ConfigureAwait(false);
+                }
+
                 await Task.Delay(500, cancellationToken).ConfigureAwait(false);
             }
 
@@ -248,6 +267,12 @@ public sealed class DuelRoom : AsyncDisposable
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+            if (this.RestrictAssistance)
+            {
+                await this.Requester.MagicEffectList.ClearEffectsAfterDeathAsync().ConfigureAwait(false);
+                await this.Opponent.MagicEffectList.ClearEffectsAfterDeathAsync().ConfigureAwait(false);
+            }
+
             this.State = DuelState.DuelAccepted;
 
             for (int i = 5; i > 0; i--)
@@ -266,25 +291,56 @@ public sealed class DuelRoom : AsyncDisposable
             await this.Requester.InvokeViewPlugInAsync<IInitializeDuelPlugIn>(p => p.InitializeDuelAsync(this)).ConfigureAwait(false);
             await this.Opponent.InvokeViewPlugInAsync<IInitializeDuelPlugIn>(p => p.InitializeDuelAsync(this)).ConfigureAwait(false);
 
+            cancellationToken.ThrowIfCancellationRequested();
             this.State = DuelState.DuelStarted;
+            var started = TimeProvider.System.GetTimestamp();
 
             while (this.State is not (DuelState.DuelFinished or DuelState.DuelCancelled))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+                if (this.TimeLimit is { } limit && TimeProvider.System.GetElapsedTime(started) >= limit)
+                {
+                    using var guard = await this.Lock.LockAsync(cancellationToken).ConfigureAwait(false);
+                    this.State = DuelState.DuelFinished;
+                    break;
+                }
+
                 await this.SendCurrentStateToAllPlayersAsync().ConfigureAwait(false);
             }
 
             if (this.State is DuelState.DuelFinished)
             {
+                if (this.ReportResultAsync is { } report)
+                {
+                    var winner = this.ScoreRequester == this.ScoreOpponent ? null : this.ScoreRequester > this.ScoreOpponent ? this.Requester : this.Opponent;
+                    await report(winner).ConfigureAwait(false);
+                    if (winner is null)
+                    {
+                        await this.StopDuelAsync().ConfigureAwait(false);
+                        return;
+                    }
+                }
+
                 await this.FinishDuelAsync().ConfigureAwait(false);
             }
         }
-        catch
+        catch (Exception ex)
         {
+            if (ex is not OperationCanceledException)
+            {
+                this.Requester.Logger.LogError(ex, "Duel failed in room {Index}.", this.Index);
+            }
+
             if (this.State is not DuelState.DuelFinished)
             {
+                var forfeited = this._forfeit;
                 this.State = DuelState.DuelCancelled;
+                if (forfeited is not null && this.ReportResultAsync is { } report)
+                {
+                    await report(forfeited == this.Requester ? this.Opponent : this.Requester).ConfigureAwait(false);
+                }
+
                 await this.StopDuelAsync().ConfigureAwait(false);
             }
         }
@@ -298,8 +354,15 @@ public sealed class DuelRoom : AsyncDisposable
     /// Cancels and stops the duel.
     /// </summary>
     /// <returns>A <see cref="ValueTask"/>.</returns>
-    public async ValueTask CancelDuelAsync()
+    /// <param name="leavingPlayer">The player forfeiting a rated duel, if applicable.</param>
+    public async ValueTask CancelDuelAsync(Player? leavingPlayer = null)
     {
+        if (this.ReportResultAsync is not null && leavingPlayer is not null && this.IsDuelist(leavingPlayer)
+            && this.State is DuelState.DuelStarted or DuelState.DuelAccepted)
+        {
+            Interlocked.CompareExchange(ref this._forfeit, leavingPlayer, null);
+        }
+
         if (this._cts is { } cts)
         {
             await cts.CancelAsync().ConfigureAwait(false);
@@ -422,7 +485,7 @@ public sealed class DuelRoom : AsyncDisposable
             await this.Requester.GameContext.DuelRoomManager.GiveBackDuelRoomAsync(this).ConfigureAwait(false);
         }
 
-        this.AllPlayers.ForEach(p => p.DuelRoom = null);
+        this.AllPlayers.Where(p => p.DuelRoom == this).ForEach(p => p.DuelRoom = null);
         cts.Dispose();
 
         await base.DisposeAsyncCore().ConfigureAwait(false);

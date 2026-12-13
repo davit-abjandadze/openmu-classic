@@ -122,7 +122,7 @@ public class NewPlayersInScopePlugIn : INewPlayersInScopePlugIn
             }
 
             playerBlock.Rotation = newPlayer.Rotation.ToPacketByte();
-            playerBlock.HeroState = selectedCharacter.State.Convert();
+            playerBlock.HeroState = selectedCharacter.State.GetDisplayedState(newPlayer);
 
             playerBlock.EffectCount = (byte)activeEffects.Count;
             for (int e = playerBlock.EffectCount - 1; e >= 0; e--)
@@ -198,7 +198,7 @@ public class NewPlayersInScopePlugIn : INewPlayersInScopePlugIn
             }
 
             playerBlock.Rotation = newPlayer.Rotation.ToPacketByte();
-            playerBlock.HeroState = selectedCharacter.State.Convert();
+            playerBlock.HeroState = selectedCharacter.State.GetDisplayedState(newPlayer);
 
             playerBlock.EffectCount = (byte)activeEffects.Count;
             playerBlock.Skin = (ushort)newPlayer.Attributes![Stats.TransformationSkin];

@@ -5,6 +5,8 @@
 namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.TestAccounts;
 
 using System;
+using System.Security.Cryptography;
+using System.Text;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
@@ -15,6 +17,7 @@ using MUnique.OpenMU.GameServer.MessageHandler.Quests;
 using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 using MUnique.OpenMU.Persistence.Initialization.Items;
 using MUnique.OpenMU.Persistence.Initialization.Skills;
+using MUnique.OpenMU.Persistence.InMemory;
 
 /// <summary>
 /// Abstract base class for a test account initializer.
@@ -87,7 +90,7 @@ internal abstract class AccountInitializerBase : InitializerBase
     /// <returns>The created account.</returns>
     protected virtual Account CreateAccount()
     {
-        var account = this.Context.CreateNew<Account>();
+        var account = this.CreateTestEntity<Account>(this.AccountName);
         account.LoginName = this.AccountName;
         account.PasswordHash = BCrypt.Net.BCrypt.HashPassword(this.AccountName);
         account.Vault = this.Context.CreateNew<ItemStorage>();
@@ -244,7 +247,7 @@ internal abstract class AccountInitializerBase : InitializerBase
     /// <returns>The created character.</returns>
     protected virtual Character CreateCharacter(string name, CharacterClassNumber characterClass, int level, byte slot)
     {
-        var character = this.Context.CreateNew<Character>();
+        var character = this.CreateTestEntity<Character>(name);
         character.CharacterClass = this.GetAvailableClass(characterClass);
         character.Name = name;
         character.CharacterSlot = slot;
@@ -846,5 +849,19 @@ internal abstract class AccountInitializerBase : InitializerBase
         vault.Items.Add(this.CreateDevilSquareTicket(37, 5));
         vault.Items.Add(this.CreateDevilSquareTicket(38, 4));
         vault.Items.Add(this.CreateDevilSquareTicket(39, 4));
+    }
+
+    private T CreateTestEntity<T>(string name)
+        where T : class
+    {
+        if (this.Context is not InMemoryContext)
+        {
+            return this.Context.CreateNew<T>();
+        }
+
+        // Demo accounts are recreated on each launch. Keep their Olympiad history tied
+        // to the same identities without resolving player names at runtime.
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"OpenMU/demo/{typeof(T).Name}/{name}"));
+        return (T)this.Context.CreateNewWithId(typeof(T), new Guid(hash.AsSpan(0, 16)));
     }
 }

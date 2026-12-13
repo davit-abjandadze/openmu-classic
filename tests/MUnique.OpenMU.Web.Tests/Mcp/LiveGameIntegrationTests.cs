@@ -4,19 +4,25 @@
 
 namespace MUnique.OpenMU.Web.Tests.Mcp;
 
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Moq;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
+using MUnique.OpenMU.PlugIns;
 using MUnique.OpenMU.Web.AdminPanel.Auth;
 using MUnique.OpenMU.Web.AdminPanel.Mcp;
 using MUnique.OpenMU.Web.AdminPanel.Operations;
@@ -78,6 +84,51 @@ public sealed class LiveGameIntegrationTests
     /// <summary>Stops the host.</summary>
     [TearDown]
     public async Task TearDownAsync() => await this._host.TearDownAsync().ConfigureAwait(false);
+
+    /// <summary>Verifies that only the confirmed leaders are announced and that the admin action is audited once.</summary>
+    [Test]
+    public async Task DeclareOlympiadHeroesAsync()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var manager = new PlugInManager([new PlugInConfiguration { TypeId = typeof(OlympiadPlugIn).GUID, IsActive = true }], NullLoggerFactory.Instance, null, null);
+            var plugin = manager.GetActivePlugInsOf<IPeriodicTaskPlugIn>().OfType<OlympiadPlugIn>().Single();
+            plugin.Configuration = new OlympiadConfiguration { DirectoryPath = directory.FullName, UtcOffset = TimeSpan.Zero };
+            var game = new Mock<IGameServerContext>();
+            game.SetupGet(g => g.PlugInManager).Returns(manager);
+            game.SetupGet(g => g.Configuration).Returns(await this._host.App.Services.GetRequiredService<IDataSource<GameConfiguration>>().GetOwnerAsync().ConfigureAwait(false));
+            game.Setup(g => g.GetPlayersAsync()).ReturnsAsync(new List<Player>());
+            var server = new Mock<IGameServer>();
+            server.SetupGet(s => s.ServerState).Returns(ServerState.Started);
+            server.As<IGameServerContextProvider>().SetupGet(s => s.Context).Returns(game.Object);
+            Mock.Get(this._host.App.Services.GetRequiredService<IServerProvider>()).SetupGet(s => s.Servers).Returns([server.Object]);
+
+            var day = DateOnly.FromDateTime(DateTime.UtcNow);
+            var monday = day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+            var first = new { Id = Guid.NewGuid(), Account = Guid.NewGuid(), Name = "First", ClassNumber = 1 };
+            var second = new { Id = Guid.NewGuid(), Account = Guid.NewGuid(), Name = "Second", ClassNumber = 1 };
+            var matches = new[] { new { Day = day, First = first, Second = second, Winner = first.Id } };
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, $"server-0-{monday:yyyy-MM-dd}.json"), JsonSerializer.Serialize(matches)).ConfigureAwait(false);
+
+            await using var client = await this.AdminAsync().ConfigureAwait(false);
+            var arguments = new Dictionary<string, object?>();
+            const string tool = "olympiad_declare_heroes";
+            var preview = await client.CallToolAsync(tool, arguments).ConfigureAwait(false);
+            Assert.That(preview.IsError, Is.Not.True, JsonSerializer.Serialize(preview));
+            Assert.That(JsonSerializer.SerializeToNode(preview.StructuredContent)!["change"]!["after"]![0]!["name"]!.GetValue<string>(), Is.EqualTo(first.Name));
+            Assert.That((await plugin.PreviewHeroesAsync(game.Object).ConfigureAwait(false)).Current, Is.Empty);
+            Confirm(arguments, preview);
+            Assert.That((await client.CallToolAsync(tool, arguments).ConfigureAwait(false)).IsError, Is.Not.True);
+            Assert.That((await plugin.PreviewHeroesAsync(game.Object).ConfigureAwait(false)).Current.Single().CharacterId, Is.EqualTo(first.Id));
+            Assert.That((await client.CallToolAsync(tool, arguments).ConfigureAwait(false)).IsError, Is.True);
+            Assert.That((await this._audit.ReadAsync(0, 100).ConfigureAwait(false)).Items.Single().Outcome, Is.EqualTo("Succeeded"));
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
 
     /// <summary>Preview has no side effects; apply runs on the owner under a durable pending audit record.</summary>
     [Test]

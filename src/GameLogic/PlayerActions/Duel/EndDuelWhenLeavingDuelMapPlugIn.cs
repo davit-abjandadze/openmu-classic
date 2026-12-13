@@ -43,7 +43,7 @@ public class EndDuelWhenLeavingDuelMapPlugIn : IObjectRemovedFromMapPlugIn
             && duelRoom.State is (DuelState.DuelStarted or DuelState.DuelAccepted)
             && player.IsAlive)
         {
-            await duelRoom.CancelDuelAsync().ConfigureAwait(false);
+            await duelRoom.CancelDuelAsync(player).ConfigureAwait(false);
 
             return;
         }

@@ -5,6 +5,8 @@
 namespace MUnique.OpenMU.GameServer.RemoteView.Character;
 
 using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.Network.Packets;
 using CharacterStatus = MUnique.OpenMU.Network.Packets.ServerToClient.CharacterStatus;
 
@@ -48,4 +50,10 @@ internal static class CharacterStatusExtensions
             _ => throw new ArgumentException($"Unhandled case of {heroState}."),
         };
     }
+
+    /// <summary>Shows the weekly Hero color without changing character reputation or hiding PK warnings.</summary>
+    /// <param name="state">Actual reputation.</param>
+    /// <param name="player">The character being displayed.</param>
+    internal static CharacterHeroState GetDisplayedState(this HeroState state, Player player)
+        => state == HeroState.Normal && OlympiadPlugIn.IsHero(player) ? CharacterHeroState.Hero : state.Convert();
 }

@@ -1429,4 +1429,52 @@ Inventory Extensions: {18}</value>
   <data name="ServerRestartPostponed" xml:space="preserve">
     <value>The server restart is postponed.</value>
   </data>
+  <data name="OlyFailed" xml:space="preserve">
+    <value>Olympiad match could not start. Please rejoin the queue.</value>
+  </data>
+  <data name="OlyResult" xml:space="preserve">
+    <value>Olympiad result: {0:+0;-0;0} points.</value>
+  </data>
+  <data name="OlyEmpty" xml:space="preserve">
+    <value>No Olympiad results yet.</value>
+  </data>
+  <data name="OlyHero" xml:space="preserve">
+    <value>Weekly Hero of {0}: {1} ({2} pts)</value>
+  </data>
+  <data name="OlyLeader" xml:space="preserve">
+    <value>Olympiad leader of {0}: {1} ({2} pts)</value>
+  </data>
+  <data name="OlyChat" xml:space="preserve">
+    <value>[Hero] {0}: {1}</value>
+  </data>
+  <data name="OlyLeft" xml:space="preserve">
+    <value>You left the Olympiad queue.</value>
+  </data>
+  <data name="OlyClosed" xml:space="preserve">
+    <value>Olympiad registration: {0:hh\:mm} - {1:hh\:mm} (server time).</value>
+  </data>
+  <data name="OlyUnavailable" xml:space="preserve">
+    <value>Check duel requirements, leave party and check daily limit.</value>
+  </data>
+  <data name="OlyQueued" xml:space="preserve">
+    <value>Olympiad: stay solo on this map. /oly leave to cancel.</value>
+  </data>
+  <data name="OlyHelp" xml:space="preserve">
+    <value>/oly open | leave | rank | heroes | shop | chat &lt;text&gt;</value>
+  </data>
+  <data name="OlyScore" xml:space="preserve">
+    <value>Olympiad: {0} points, {1} wins, {2} losses.</value>
+  </data>
+  <data name="OlyCoins" xml:space="preserve">
+    <value>Olympiad Coins: {0}</value>
+  </data>
+  <data name="OlyOffer" xml:space="preserve">
+    <value>/oly buy {0} - {1} ({2} coins)</value>
+  </data>
+  <data name="OlyHost" xml:space="preserve">
+    <value>Join game server {0} for the Olympiad. /oly heroes shows the current Heroes.</value>
+  </data>
+  <data name="OlyVacant" xml:space="preserve">
+    <value>{0} has no Olympiad Hero this week.</value>
+  </data>
 </root>

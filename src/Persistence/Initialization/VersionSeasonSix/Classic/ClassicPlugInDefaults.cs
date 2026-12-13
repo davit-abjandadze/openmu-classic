@@ -149,6 +149,12 @@ public static class ClassicPlugInDefaults
             itemExchange.SetConfiguration(new ItemExchangeConfiguration(), referenceHandler);
         }
 
+        if (Find<OlympiadPlugIn>(gameConfiguration) is { } olympiad)
+        {
+            olympiad.IsActive = true;
+            olympiad.SetConfiguration(new OlympiadConfiguration(), referenceHandler);
+        }
+
         if (Find<PvpSpotsPlugIn>(gameConfiguration) is { } pvp)
         {
             var configuration = new PvpSpotsConfiguration();

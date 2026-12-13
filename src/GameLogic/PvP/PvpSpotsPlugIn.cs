@@ -17,7 +17,8 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// PvP spots: areas in which killing another player never makes the killer a player killer and earns prestige.
-/// Killing a player killer earns (more) prestige everywhere, and so does winning a duel.
+/// Killing a player killer earns (more) prestige everywhere, and so does winning an ordinary duel.
+/// Matches with their own scoring, such as the Olympiad, are excluded from PvP statistics.
 /// Kills, deaths and assists are counted per week and in total, see <see cref="PvpStats"/>.
 /// </summary>
 [PlugIn]
@@ -146,7 +147,8 @@ public class PvpSpotsPlugIn : IPlayerKillPenaltyExemptionPlugIn, IAttackableGotH
     {
         if (attackable is not Player victim
             || (attacker as Player ?? (attacker as Monster)?.SummonedBy) is not { } attackerPlayer
-            || attackerPlayer == victim)
+            || attackerPlayer == victim
+            || HasSeparateScoring(attackerPlayer) || HasSeparateScoring(victim))
         {
             return;
         }
@@ -180,6 +182,7 @@ public class PvpSpotsPlugIn : IPlayerKillPenaltyExemptionPlugIn, IAttackableGotH
         if ((killer as Player ?? (killer as Monster)?.SummonedBy) is not { } killerPlayer
             || killerPlayer == victim
             || killerPlayer.DuelRoom is not null
+            || HasSeparateScoring(victim)
             || this.Configuration is not { } configuration
             || killerPlayer.SelectedCharacter is not { } killerCharacter
             || victim.SelectedCharacter is not { } victimCharacter
@@ -238,7 +241,9 @@ public class PvpSpotsPlugIn : IPlayerKillPenaltyExemptionPlugIn, IAttackableGotH
     /// <inheritdoc />
     public async ValueTask DuelWonAsync(Player winner, Player loser)
     {
-        if (this.Configuration is not { PrestigePerDuelVictory: > 0 } configuration
+        // Skip the match before checking the shared same-opponent limit.
+        if (HasSeparateScoring(winner) || HasSeparateScoring(loser)
+            || this.Configuration is not { PrestigePerDuelVictory: > 0 } configuration
             || winner.SelectedCharacter is not { } winnerCharacter
             || loser.SelectedCharacter is not { } loserCharacter
             || winner.Attributes is not { } attributes
@@ -308,6 +313,9 @@ public class PvpSpotsPlugIn : IPlayerKillPenaltyExemptionPlugIn, IAttackableGotH
         return victim.Attributes is { } attributes
                && (attributes[Stats.Level] >= configuration.MinimumVictimLevel || attributes[Stats.Resets] > 0);
     }
+
+    private static bool HasSeparateScoring(Player player)
+        => player.DuelRoom is { ReportResultAsync: not null } room && room.IsDuelist(player);
 
     private static float GetStrength(Player player)
     {

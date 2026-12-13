@@ -54,6 +54,7 @@ COPY --from=publish /app/publish .
 RUN mkdir -p /app/logs /app/data-protection-keys && chmod 777 /app/logs /app/data-protection-keys
 
 ARG APP_UID=1000
+RUN mkdir -p /app/Olympiad/public && chown -R ${APP_UID} /app/Olympiad
 USER ${APP_UID}
 
 ENTRYPOINT ["dotnet", "MUnique.OpenMU.Startup.dll", "-autostart"]

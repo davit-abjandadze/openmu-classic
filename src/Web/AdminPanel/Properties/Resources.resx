@@ -2904,4 +2904,19 @@
   <data name="ServerRestartFailedHostDidNotRestart" xml:space="preserve">
     <value>The last restart didn't happen: the server host took the request, but the server kept running.</value>
   </data>
+  <data name="OlympiadDeclareHeroes" xml:space="preserve">
+    <value>Declare Heroes</value>
+  </data>
+  <data name="OlympiadConfirm" xml:space="preserve">
+    <value>Current Heroes (class, points) — {0}. This week's leaders — {1}. Replace all current Heroes with these leaders until Monday and announce them in game? Classes without a win will have no Hero. Points and coins are unchanged.</value>
+  </data>
+  <data name="OlympiadNoHeroes" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="OlympiadAnnounced" xml:space="preserve">
+    <value>Olympiad Heroes announced.</value>
+  </data>
+  <data name="OlympiadCheckHeroes" xml:space="preserve">
+    <value>Could not confirm the announcement. Check /oly heroes before retrying.</value>
+  </data>
 </root>

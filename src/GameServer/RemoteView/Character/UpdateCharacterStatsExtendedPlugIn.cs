@@ -74,7 +74,7 @@ public class UpdateCharacterStatsExtendedPlugIn : IUpdateCharacterStatsPlugIn
                 CurrentAbility = (uint)attributes[Stats.CurrentAbility],
                 MaximumAbility = (uint)attributes[Stats.MaximumAbility],
                 Money = (uint)this._player.Money,
-                HeroState = character.State.Convert(),
+                HeroState = character.State.GetDisplayedState(this._player),
                 Status = character.CharacterStatus.Convert(),
                 UsedFruitPoints = (ushort)character.UsedFruitPoints,
                 MaxFruitPoints = character.GetMaximumFruitPoints(),

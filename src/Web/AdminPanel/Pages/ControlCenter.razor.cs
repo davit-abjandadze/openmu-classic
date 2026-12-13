@@ -56,7 +56,7 @@ public partial class ControlCenter : ComponentBase, IDisposable
     [
         new(() => Resources.ControlCenterResets, [typeof(ResetFeaturePlugIn), typeof(ResetExperienceRatePlugIn), typeof(StatResetFeaturePlugIn)]),
         new(() => Resources.ControlCenterRewards, [typeof(HuntingJewelPlugIn), typeof(HuntingPointsPlugIn), typeof(ItemExchangeChatCommandPlugIn), typeof(MiniGameMedalsPlugIn), typeof(TeamVsTeamPlugIn)]),
-        new(() => Resources.ControlCenterPvp, [typeof(PvpSpotsPlugIn), typeof(TeamVsTeamPlugIn)]),
+        new(() => Resources.ControlCenterPvp, [typeof(OlympiadPlugIn), typeof(PvpSpotsPlugIn), typeof(TeamVsTeamPlugIn)]),
         new(() => Resources.ControlCenterEvents, [typeof(DevilSquareStartPlugIn), typeof(BloodCastleStartPlugIn), typeof(GoldenInvasionPlugIn), typeof(RedDragonInvasionPlugIn), typeof(WhiteWizardInvasionPlugIn), typeof(EventAccountsPerIpPlugIn), typeof(GameLogic.CastleSiege.CastleSiegePlugIn)]),
         new(() => Resources.ControlCenterOther, [typeof(PartySoloExperiencePlugIn), typeof(ItemLevelLimitPlugIn), typeof(MapExcellentDropLevelsPlugIn), typeof(UnlockedCharacterClassesPlugIn), typeof(BossMapMarkersPlugIn), typeof(PeriodicSaveProgressPlugIn), typeof(MaximumConnectionsPerIpPlugIn)]),
     ];
@@ -70,6 +70,10 @@ public partial class ControlCenter : ComponentBase, IDisposable
     private List<ServerRate> _serverRates = [];
     private List<(FeatureGroup Group, List<PlugInConfigurationViewItem> Items)> _features = [];
     private bool _isSaving;
+    private bool _declaringHeroes;
+
+    [Inject]
+    private LiveGameOperations LiveOperations { get; set; } = null!;
 
     [Inject]
     private IServerProvider ServerProvider { get; set; } = null!;
@@ -241,6 +245,44 @@ public partial class ControlCenter : ComponentBase, IDisposable
             this.Logger.LogError(ex, "Couldn't load the features: {Message}", ex.Message);
             this.ToastService.ShowError(string.Format(CultureInfo.CurrentCulture, Resources.UnexpectedErrorOccurred, ex.Message));
         }
+    }
+
+    private async Task DeclareHeroesAsync()
+    {
+        if (this._declaringHeroes)
+        {
+            return;
+        }
+
+        this._declaringHeroes = true;
+        try
+        {
+            var preview = await this.LiveOperations.DeclareOlympiadHeroesAsync(false, null, default).ConfigureAwait(true);
+            var change = preview["change"]!;
+            var question = string.Format(CultureInfo.CurrentCulture, Resources.OlympiadConfirm, Describe(change["before"]!.AsArray()), Describe(change["after"]!.AsArray()));
+            if (await this.ModalService.ShowQuestionAsync(Resources.OlympiadDeclareHeroes, question).ConfigureAwait(true))
+            {
+                await this.LiveOperations.DeclareOlympiadHeroesAsync(true, preview["confirmationToken"]!.GetValue<string>(), default).ConfigureAwait(true);
+                this.ToastService.ShowSuccess(Resources.OlympiadAnnounced);
+            }
+        }
+        catch (AdminOperationException ex)
+        {
+            this.ToastService.ShowError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            this.Logger.LogError(ex, "Failed to declare Olympiad Heroes.");
+            this.ToastService.ShowError(Resources.OlympiadCheckHeroes);
+        }
+        finally
+        {
+            this._declaringHeroes = false;
+        }
+
+        static string Describe(JsonArray rows) => rows.Count == 0
+            ? Resources.OlympiadNoHeroes
+            : string.Join(", ", rows.Select(row => $"{row!["name"]} ({row["className"] ?? row["classNumber"]}, {row["points"]})"));
     }
 
     private async Task OnToggleFeatureClickAsync(PlugInConfigurationViewItem item)

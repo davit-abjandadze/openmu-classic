@@ -169,6 +169,10 @@
                                             {
                                                 <div class="small text-muted">@item.PlugInDescription</div>
                                             }
+                                            @if (item.IsActive && item.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.OlympiadPlugIn).GUID)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-primary mt-2" disabled="@this._declaringHeroes" @onclick="this.DeclareHeroesAsync">@Resources.OlympiadDeclareHeroes</button>
+                                            }
                                         </div>
                                         <div class="text-nowrap">
                                             <button type="button" class="btn btn-sm @(item.IsActive ? "btn-warning" : "btn-success")" @onclick="() => this.OnToggleFeatureClickAsync(item)">@(item.IsActive ? Resources.Deactivate : Resources.Activate)</button>

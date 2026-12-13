@@ -84,7 +84,7 @@ public class NewPlayersInScopeExtendedPlugIn : NewPlayersInScopePlugIn, INewPlay
             }
 
             packet.Rotation = newPlayer.Rotation.ToPacketByte();
-            packet.HeroState = selectedCharacter.State.Convert();
+            packet.HeroState = selectedCharacter.State.GetDisplayedState(newPlayer);
             packet.AttackSpeed = (ushort)(newPlayer.Attributes?[Stats.AttackSpeed] ?? 0);
             packet.MagicSpeed = (ushort)(newPlayer.Attributes?[Stats.MagicSpeed] ?? 0);
 
@@ -149,7 +149,7 @@ public class NewPlayersInScopeExtendedPlugIn : NewPlayersInScopePlugIn, INewPlay
             }
 
             packet.Rotation = newPlayer.Rotation.ToPacketByte();
-            packet.HeroState = selectedCharacter.State.Convert();
+            packet.HeroState = selectedCharacter.State.GetDisplayedState(newPlayer);
 
             appearanceSerializer.WriteAppearanceData(packet.AppearanceAndEffects, newPlayer.AppearanceData, true);
 

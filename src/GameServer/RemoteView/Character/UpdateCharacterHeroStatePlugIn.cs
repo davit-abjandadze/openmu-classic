@@ -32,7 +32,7 @@ public class UpdateCharacterHeroStatePlugIn : IUpdateCharacterHeroStatePlugIn
     {
         if (affectedPlayer.SelectedCharacter is { } character)
         {
-            await this._player.Connection.SendHeroStateChangedAsync(affectedPlayer.GetId(this._player), character.State.Convert()).ConfigureAwait(false);
+            await this._player.Connection.SendHeroStateChangedAsync(affectedPlayer.GetId(this._player), character.State.GetDisplayedState(affectedPlayer)).ConfigureAwait(false);
         }
     }
 }

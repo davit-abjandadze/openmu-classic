@@ -1558,6 +1558,34 @@
     }
   },
   {
+    "Name": "olympiad_declare_heroes",
+    "InputSchema": {
+      "type": "object",
+      "properties": {
+        "apply": {
+          "description": "Apply only after approving the preview.",
+          "type": "boolean",
+          "default": false
+        },
+        "confirmationToken": {
+          "description": "Single-use token from the identical preview.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "Annotations": {
+      "title": null,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
     "Name": "players_ban",
     "InputSchema": {
       "type": "object",

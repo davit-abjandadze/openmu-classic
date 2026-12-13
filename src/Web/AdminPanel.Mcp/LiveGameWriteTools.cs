@@ -21,6 +21,23 @@ public sealed class LiveGameWriteTools
     {
     }
 
+    /// <summary>Previews or declares current class leaders for the remainder of this week.</summary>
+    /// <param name="operations">The live operations.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="apply">Apply only after approving the preview.</param>
+    /// <param name="confirmationToken">Single-use token from the identical preview.</param>
+    /// <returns>The current and proposed title holders.</returns>
+    [McpServerTool(Name = "olympiad_declare_heroes", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Preview or replace the current Olympiad Heroes with this week's eligible class leaders until Monday and announce them on all local channels. Rankings and coins are preserved.")]
+    [Authorize(Roles = "Administrator")]
+    [ExposesOperation(typeof(LiveGameOperations), nameof(LiveGameOperations.DeclareOlympiadHeroesAsync))]
+    public static ValueTask<JsonObject> OlympiadDeclareHeroesAsync(
+        [FromServices] LiveGameOperations operations,
+        CancellationToken cancellationToken,
+        [Description("Apply only after approving the preview.")] bool apply = false,
+        [Description("Single-use token from the identical preview.")] string? confirmationToken = null)
+        => AdminToolExecution.ExecuteAsync(() => operations.DeclareOlympiadHeroesAsync(apply, confirmationToken, cancellationToken));
+
     /// <summary>Preview or apply a live teleport to a walkable hosted map. Mini game participants and unstable sessions are refused.</summary>
     /// <param name="operations">The shared live operations.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

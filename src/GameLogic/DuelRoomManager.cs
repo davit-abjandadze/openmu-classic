@@ -42,6 +42,12 @@ public class DuelRoomManager
     public async ValueTask<DuelRoom?> GetFreeDuelRoomAsync(Player player1, Player player2, CancellationToken cancellationToken = default)
     {
         using var l = await this._lock.LockAsync(cancellationToken).ConfigureAwait(false);
+        if (player1.DuelRoom is not null || player2.DuelRoom is not null
+            || this._duelRooms.Any(room => room is not null && (room.IsDuelist(player1) || room.IsDuelist(player2))))
+        {
+            return null;
+        }
+
         for (int i = 0; i < this._duelRooms.Length; i++)
         {
             if (this._duelRooms[i] is null)
@@ -63,7 +69,10 @@ public class DuelRoomManager
     public async ValueTask GiveBackDuelRoomAsync(DuelRoom duelRoom)
     {
         using var l = await this._lock.LockAsync().ConfigureAwait(false);
-        this._duelRooms[duelRoom.Index] = null;
+        if (this._duelRooms[duelRoom.Index] == duelRoom)
+        {
+            this._duelRooms[duelRoom.Index] = null;
+        }
     }
 
     /// <summary>

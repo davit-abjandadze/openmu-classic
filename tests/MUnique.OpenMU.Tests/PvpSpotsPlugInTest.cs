@@ -57,6 +57,58 @@ public class PvpSpotsPlugInTest
     }
 
     /// <summary>
+    /// Verifies that an Olympiad win leaves both prestige balances and the ordinary duel allowance unchanged.
+    /// </summary>
+    [Test]
+    public async Task OlympiadDoesNotSpendDuelAllowanceAsync()
+    {
+        var rules = this._plugIn.Configuration!;
+        rules.MaximumKillsOfSameVictim = 1;
+        var attributes = this._killer.Attributes!;
+        PvpSpotsPlugIn.EnsureCurrentWeek(this._killer, rules, DateTime.UtcNow);
+        attributes[PvpStats.WeeklyPrestige] = 12;
+        attributes[PvpStats.TotalPrestige] = 42;
+        await using var room = new DuelRoom(new DuelArea(), this._victim, this._killer)
+        {
+            ReportResultAsync = _ => ValueTask.CompletedTask,
+        };
+        this._killer.DuelRoom = room;
+        this._victim.DuelRoom = room;
+        await this._plugIn.AttackableGotKilledAsync(this._victim, this._killer).ConfigureAwait(false);
+        await this._plugIn.DuelWonAsync(this._killer, this._victim).ConfigureAwait(false);
+        Assert.That(attributes[PvpStats.WeeklyPrestige], Is.EqualTo(12));
+        Assert.That(attributes[PvpStats.TotalPrestige], Is.EqualTo(42));
+        Assert.That(attributes[PvpStats.TotalKills], Is.Zero);
+        Assert.That(this._victim.Attributes![PvpStats.TotalDeaths], Is.Zero);
+
+        room.ReportResultAsync = null;
+        await this._plugIn.DuelWonAsync(this._killer, this._victim).ConfigureAwait(false);
+        Assert.That(attributes[PvpStats.WeeklyPrestige], Is.EqualTo(12 + rules.PrestigePerDuelVictory));
+        Assert.That(attributes[PvpStats.TotalPrestige], Is.EqualTo(42 + rules.PrestigePerDuelVictory));
+    }
+
+    /// <summary>
+    /// Verifies that a hit in the arena cannot become an assist after returning to a PvP spot.
+    /// </summary>
+    [Test]
+    public async Task OlympiadHitDoesNotGiveAssistAsync()
+    {
+        await using var room = new DuelRoom(new DuelArea(), this._helper, this._victim)
+        {
+            ReportResultAsync = _ => ValueTask.CompletedTask,
+        };
+        this._helper.DuelRoom = room;
+        this._victim.DuelRoom = room;
+        this._plugIn.AttackableGotHit(this._victim, this._helper, new HitInfo(1, 0, DamageAttributes.Undefined));
+        this._helper.DuelRoom = null;
+        this._victim.DuelRoom = null;
+        await this._plugIn.AttackableGotKilledAsync(this._victim, this._killer).ConfigureAwait(false);
+        Assert.That(this._killer.Attributes![PvpStats.TotalKills], Is.EqualTo(1));
+        Assert.That(this._helper.Attributes![PvpStats.WeeklyAssists], Is.Zero);
+        Assert.That(this._helper.Attributes[PvpStats.TotalAssists], Is.Zero);
+    }
+
+    /// <summary>
     /// Tests the week numbers: a week starts every 7 days from the start.
     /// </summary>
     [Test]
