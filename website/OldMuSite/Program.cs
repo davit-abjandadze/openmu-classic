@@ -171,10 +171,31 @@ app.MapGet("/api/status", async (GameServerApi api, IOptionsMonitor<SiteOptions>
     return Results.Ok(new { online = status.Online, players = status.Players, downloadUrl = options.CurrentValue.DownloadUrl, discordUrl = options.CurrentValue.DiscordUrl });
 });
 
+static async Task<JsonArray?> ReadOlympiadBoardAsync(string path, CancellationToken cancellationToken)
+{
+    try
+    {
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        var publication = await JsonNode.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (publication?["expires"]?.GetValue<DateTimeOffset>() is not { } expires)
+        {
+            return null;
+        }
+
+        return expires > DateTimeOffset.UtcNow ? publication["rows"] as JsonArray : [];
+    }
+    catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or FormatException or InvalidOperationException)
+    {
+        return null;
+    }
+}
+
 // The boards of the ranking page and the server API path of each.
 var rankingBoards = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 {
     ["characters"] = "characters?limit=100",
+    ["heroes"] = "heroes",
+    ["olympiad"] = "olympiad",
     ["pvp-week"] = "pvp?allTime=false&limit=50",
     ["pvp-all"] = "pvp?allTime=true&limit=50",
     ["devil-square"] = "minigames/DevilSquare",
@@ -189,7 +210,13 @@ app.MapGet("/api/rankings/{board}", async (string board, GameServerApi api, Canc
     }
 
     var status = await api.GetStatusAsync(cancellationToken).ConfigureAwait(false);
-    if (await api.GetRankingAsync(path, cancellationToken).ConfigureAwait(false) is not { } entries)
+    var entries = path switch
+    {
+        "heroes" => await ReadOlympiadBoardAsync(builder.Configuration["Site:OlympiadHeroesFile"] ?? "Olympiad/public/heroes-0.json", cancellationToken).ConfigureAwait(false),
+        "olympiad" => await ReadOlympiadBoardAsync(builder.Configuration["Site:OlympiadRankingFile"] ?? "Olympiad/public/olympiad-0.json", cancellationToken).ConfigureAwait(false),
+        _ => await api.GetRankingAsync(path, cancellationToken).ConfigureAwait(false),
+    };
+    if (entries is null)
     {
         return Results.Json(new { error = "The ranking is not available right now." }, statusCode: StatusCodes.Status503ServiceUnavailable);
     }
@@ -206,6 +233,8 @@ app.MapGet("/api/rankings/{board}", async (string board, GameServerApi api, Canc
             characterClass = (string?)(entry["characterClass"] ?? entry["className"]) ?? string.Empty,
             level = (int?)entry["level"],
             resets = (int?)entry["resets"],
+            wins = (int?)entry["wins"],
+            losses = (int?)entry["losses"],
             prestige = (int?)entry["prestige"],
             kills = (int?)entry["kills"],
             deaths = (int?)entry["deaths"],

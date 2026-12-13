@@ -21,7 +21,10 @@
       toggle.setAttribute('aria-expanded', String(open));
     });
     nav.addEventListener('click', (e) => {
-      if (e.target.closest('a')) nav.classList.remove('open');
+      if (e.target.closest('a')) {
+        nav.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
     });
   }
 

@@ -40,19 +40,28 @@
     tick();
   }
 
-  // A post's text with its web addresses (http:// or https://) as links; the rest stays plain text.
+  // Keep user-supplied text out of HTML, including the optional emphasis.
+  function appendText(parent, text) {
+    let last = 0;
+    for (const match of text.matchAll(/\*\*([^*\r\n]+)\*\*/g)) {
+      parent.append(text.slice(last, match.index), element('strong', '', match[1]));
+      last = match.index + match[0].length;
+    }
+    parent.append(text.slice(last));
+  }
+
   function textWithLinks(text) {
     const paragraph = element('p');
     let last = 0;
     for (const match of text.matchAll(/https?:\/\/[^\s<>"]+[^\s<>".,;:!?)»“”]/g)) {
-      paragraph.append(text.slice(last, match.index));
+      appendText(paragraph, text.slice(last, match.index));
       const link = element('a', '', match[0]);
       link.href = match[0];
       if (new URL(match[0]).origin !== location.origin) link.rel = 'noopener';
       paragraph.append(link);
       last = match.index + match[0].length;
     }
-    paragraph.append(text.slice(last));
+    appendText(paragraph, text.slice(last));
     return paragraph;
   }
 
@@ -68,10 +77,29 @@
         element('time', '', date(new Date(post.dateUtc))),
         element('h3', '', pick({ en: post.titleEn, ru: post.titleRu, ka: post.titleKa }) || post.titleEn),
       );
-      if (text) article.append(textWithLinks(text));
+      const banner = text?.match(/^!\[([^\]\r\n]*)\]\((\/img\/news\/[\w-]+\.(?:png|jpe?g|webp))\)\s*/i);
+      if (banner) {
+        const image = element('img', 'news-banner');
+        image.alt = banner[1];
+        image.src = banner[2];
+        image.loading = 'lazy';
+        // Reserve the banner space before the lazy image enters the viewport.
+        image.style.aspectRatio = 'auto 16 / 9';
+        article.append(image);
+      }
+      const body = banner ? text.slice(banner[0].length) : text;
+      if (body) article.append(textWithLinks(body));
       return article;
     }));
     newsSection.hidden = false;
+
+    // News arrives after the browser may already have followed a section link.
+    const target = document.querySelector('section:target');
+    if (target && (newsSection.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+      requestAnimationFrame(() => {
+        if (target.matches(':target')) target.scrollIntoView({ behavior: 'instant' });
+      });
+    }
   }
 
   fetch('/api/news', { cache: 'no-store' })

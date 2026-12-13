@@ -29,12 +29,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=platform-grid">
+  <link rel="stylesheet" href="/css/site.css?v=oly-week">
   <script src="/js/localization.js?v=ka" defer></script>
-  <script src="/js/site.js?v=android" defer></script>
+  <script src="/js/site.js?v=oly-week" defer></script>
   <script src="/js/classes.js" defer></script>
-  <script src="/js/home-ranking.js?v=ka" defer></script>
-  <script src="/js/news.js?v=links" defer></script>
+  <script src="/js/home-ranking.js?v=oly-week" defer></script>
+  <script src="/js/news.js?v=oly-scroll" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -50,6 +50,7 @@
         <a href="#info">Сервер</a>
         <a href="/ru/guide.html">Гайд</a>
         <a href="#events">События</a>
+        <a href="#olympiad">Олимпиада</a>
         <a href="#ranking">Рейтинг</a>
         <!-- Donate is hidden from the menu for now: <a href="/ru/donate.html">Донат</a> -->
         <a href="#start">Скачать</a>
@@ -166,6 +167,44 @@
       </div>
     </section>
 
+    <section class="section" id="olympiad">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Олимпиада</h2>
+          <span class="ornament"></span>
+          <p>Ежедневно · 20:00–23:00 · Тбилиси (UTC+4)</p>
+        </div>
+        <div class="oly-layout">
+          <article class="oly-rules">
+            <p>Зайди на сервер 0 без группы. Введи <code>/oly open</code> для боя с любым классом. Оба игрока должны находиться на одной карте и выполнить обычные условия дуэли, включая оплату входа.</p>
+            <h3>Правила арены</h3><p>Дуэль длится до 3 минут. Побеждает тот, кто первым достигнет лимита очков или будет вести в счёте по истечении времени. Выход считается поражением. Помощь других игроков в виде усилений и лечения, зелья HP, Complex и Elite Healing заблокированы.</p>
+            <h3>Очки и лимиты</h3><p>В начале недели у тебя 100 очков. Победа +10, поражение −10, ничья 0. Очки Олимпиады и престиж PvP считаются отдельно. До 10 боёв в день на персонажа. Два аккаунта могут встретиться только раз в день.</p>
+            <h3>Монеты Олимпиады</h3><p>За завершённый бой получаешь 3 монеты при победе или 1 при ничьей или поражении. При досрочном выходе монеты не начисляются. Баланс сохраняется на следующую неделю.</p>
+            <h3>Как стать Героем</h3><p>Каждый понедельник в 00:00 по Тбилиси лидер каждого класса хотя бы с одной победой становится Героем на неделю. Все ступени класса учитываются вместе. При равенстве очков решают сначала больше побед, затем меньше поражений. Герой получает +5% опыта, золотую ауру и чат Героев.</p>
+            <h3>Подиумы Героев</h3>
+            <p>Lorencia (141, 128) · Devias (208, 45) · Tarkan (196, 60)</p>
+          </article>
+          <div class="oly-commands">
+            <h3>Олимпиада · /oly</h3>
+            <dl>
+              <div><dt><code>/oly</code></dt><dd>Посмотреть свои очки, победы и поражения.</dd></div>
+              <div><dt><code>/oly open</code></dt><dd>Встать в очередь на бой с любым классом.</dd></div>
+              <div><dt><code>/oly leave</code></dt><dd>Выйти из очереди до подбора соперника.</dd></div>
+              <div><dt><code>/oly rank</code></dt><dd>Посмотреть лидеров недели по классам.</dd></div>
+              <div><dt><code>/oly heroes</code></dt><dd>Посмотреть действующих Героев.</dd></div>
+              <div><dt><code>/oly shop</code></dt><dd>Проверить баланс монет и список наград.</dd></div>
+              <div><dt><code>/oly buy chaos</code></dt><dd>Купить Chaos. Коды других наград есть в /oly shop.</dd></div>
+              <div><dt><code>/oly chat текст</code></dt><dd>Отправить сообщение всему серверу от имени Героя.</dd></div>
+            </dl>
+            <div class="oly-links">
+              <a class="btn btn-red btn-small" href="/ru/ranking.html#olympiad">Рейтинг Олимпиады</a>
+              <a class="btn btn-small" href="/ru/ranking.html#heroes">Герои недели</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="ranking">
       <div class="wrap">
         <div class="section-head">
@@ -173,6 +212,20 @@
           <span class="ornament"></span>
         </div>
         <div class="class-tabs" data-class-tabs></div>
+        <div class="top-boards oly-boards">
+          <article class="top-board" data-top-board="olympiad">
+            <h3>Рейтинг Олимпиады</h3>
+            <p>Результаты Олимпиады за эту неделю.</p>
+            <table class="top-table"><thead><tr><th>#</th><th>Персонаж</th><th>Очки</th><th>Победы</th><th>Поражения</th></tr></thead><tbody></tbody></table>
+            <a class="see-all" href="/ru/ranking.html#olympiad"></a>
+          </article>
+          <article class="top-board" data-top-board="heroes">
+            <h3>Герои недели</h3>
+            <p>Действующие Герои каждого класса.</p>
+            <table class="top-table"><thead><tr><th>#</th><th>Персонаж</th><th>Очки</th><th>Победы</th><th>Поражения</th></tr></thead><tbody></tbody></table>
+            <a class="see-all" href="/ru/ranking.html#heroes"></a>
+          </article>
+        </div>
         <div class="top-boards">
           <article class="top-board" data-top-board="characters">
             <h3>Ресеты</h3>
@@ -274,6 +327,7 @@
           <p>Нажмите Enter в игре и введите команду в чат.</p>
         </div>
         <div class="cmd-grid">
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/oly</span></div><p><a href="#olympiad">Правила и команды Олимпиады</a></p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/reset</span> <span class="cmd">/resetinfo</span></div><p>Делает ресет персонажа с 350-го уровня. <b>/resetinfo</b> показывает условия и награду следующего ресета.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span> <span class="cmd">/resetstats</span></div><p>Добавляет очки характеристик. Например, <b>/addstr 100</b> добавляет 100 очков в силу. <b>/resetstats</b> возвращает все вложенные очки.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/joinds</span> <span class="cmd">/joinbc</span> <span class="cmd">/jointvt</span></div><p>Вход на Площадь Дьявола, в Кровавый замок или на «Команда против команды», пока вход открыт.</p></div>

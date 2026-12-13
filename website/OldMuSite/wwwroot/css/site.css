@@ -592,7 +592,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .register-art::after { background: linear-gradient(to bottom, rgba(7, 8, 15, 0.1), var(--bg)); }
   .register-side { padding: 24px 16px 48px; }
 }
-@media (max-width: 960px) {
+@media (max-width: 1100px) {
   .site-header .wrap { gap: 12px; }
   .language-switch { margin-left: auto; }
   .menu-toggle { display: block; margin-left: 0; }
@@ -602,7 +602,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .nav .status-pill { border: 0; }
 }
 /* The Georgian menu is wider, so it goes into the menu button earlier. */
-@media (min-width: 961px) and (max-width: 1200px) {
+@media (min-width: 1101px) and (max-width: 1200px) {
   html:lang(ka) .site-header .wrap { gap: 12px; }
   html:lang(ka) .language-switch { margin-left: auto; }
   html:lang(ka) .menu-toggle { display: block; margin-left: 0; }
@@ -843,6 +843,35 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .news-post time { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
 .news-post h3 { font-size: 19px; color: var(--gold-2); margin: 6px 0 8px; }
 .news-post p { margin: 0; color: #d2d0de; white-space: pre-line; }
+.news-post { min-width: 0; }
+.news-post .news-banner { width: 100%; height: auto; margin: 16px 0 20px; border-radius: 8px; }
+.news-post strong { color: var(--gold-2); }
 .news-post a { color: var(--gold-2); text-decoration: underline; overflow-wrap: anywhere; }
 .news-edit { display: grid; gap: 6px; margin-bottom: 14px; }
 .news-edit textarea { resize: vertical; font: inherit; }
+
+/* Weekly Olympiad */
+.nav { max-height: calc(100dvh - 64px); overflow-y: auto; }
+@media (min-width: 1101px) {
+  .site-header .wrap { gap: 16px; }
+  .nav { gap: 14px; }
+  .nav a:not(.btn) { letter-spacing: .025em; }
+}
+.oly-layout, .top-boards.oly-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.oly-boards { margin-bottom: 18px; }
+.oly-boards .top-board { overflow-x: auto; }
+.oly-rules, .oly-commands { min-width: 0; padding: clamp(16px, 3vw, 30px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.oly-layout h3 { color: var(--gold-2); font-size: 19px; }
+.oly-rules h3 { margin: 18px 0 5px; }
+.oly-layout p, .oly-layout dd { margin: 0; font-size: 15px; color: #d2d0de; }
+.oly-layout code { color: var(--gold-2); font-size: 14px; }
+.oly-commands dl { margin: 10px 0 20px; }
+.oly-commands dl div { display: grid; grid-template-columns: 9em 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.oly-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.oly-links a:last-child { border: 1px solid var(--line-strong); color: var(--gold-2); }
+@media (max-width: 1000px) {
+  .oly-layout, .top-boards.oly-boards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .oly-commands dl div { grid-template-columns: 1fr; gap: 3px; }
+}

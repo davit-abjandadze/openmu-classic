@@ -28,9 +28,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=news-links">
+  <link rel="stylesheet" href="/css/site.css?v=oly-week">
   <script src="/js/localization.js?v=ka" defer></script>
-  <script src="/js/site.js?v=android" defer></script>
+  <script src="/js/site.js?v=oly-week" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -46,6 +46,7 @@
         <a href="/ru/#info">Сервер</a>
         <a href="/ru/guide.html" aria-current="page">Гайд</a>
         <a href="/ru/#events">События</a>
+        <a href="/ru/#olympiad">Олимпиада</a>
         <a href="/ru/ranking.html">Рейтинг</a>
         <!-- Donate is hidden from the menu for now: <a href="/ru/donate.html">Донат</a> -->
         <a href="/ru/#start">Скачать</a>
@@ -232,6 +233,14 @@
           <h2>Все команды</h2>
           <table class="cmd-table">
             <tr><th>Команда</th><th>Описание</th></tr>
+            <tr><td><span class="cmd">/oly</span></td><td>Посмотреть свои очки, победы и поражения.</td></tr>
+            <tr><td><span class="cmd">/oly open</span></td><td>Встать в очередь на бой с любым классом.</td></tr>
+            <tr><td><span class="cmd">/oly leave</span></td><td>Выйти из очереди до подбора соперника.</td></tr>
+            <tr><td><span class="cmd">/oly rank</span></td><td>Посмотреть лидеров недели по классам.</td></tr>
+            <tr><td><span class="cmd">/oly heroes</span></td><td>Посмотреть действующих Героев.</td></tr>
+            <tr><td><span class="cmd">/oly shop</span></td><td>Проверить баланс монет и список наград.</td></tr>
+            <tr><td><span class="cmd">/oly buy chaos</span></td><td>Купить Chaos. Коды других наград есть в /oly shop.</td></tr>
+            <tr><td><span class="cmd">/oly chat текст</span></td><td>Отправить сообщение всему серверу от имени Героя.</td></tr>
             <tr><td><span class="cmd">/list</span></td><td>Показывает все команды.</td></tr>
             <tr><td><span class="cmd">/help command</span></td><td>Описывает команду. Например, <span class="cmd">/help /reset</span>.</td></tr>
             <tr><td><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span> <i>очки</i></td><td>Добавляет очки характеристик.</td></tr>

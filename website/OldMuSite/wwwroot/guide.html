@@ -28,9 +28,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=news-links">
+  <link rel="stylesheet" href="/css/site.css?v=oly-week">
   <script src="/js/localization.js?v=ka" defer></script>
-  <script src="/js/site.js?v=android" defer></script>
+  <script src="/js/site.js?v=oly-week" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -46,6 +46,7 @@
         <a href="/#info">Server</a>
         <a href="/guide.html" aria-current="page">Guide</a>
         <a href="/#events">Events</a>
+        <a href="/#olympiad">Olympiad</a>
         <a href="/ranking.html">Ranking</a>
         <!-- Donate is hidden from the menu for now: <a href="/donate.html">Donate</a> -->
         <a href="/#start">Download</a>
@@ -232,6 +233,14 @@
           <h2>All commands</h2>
           <table class="cmd-table">
             <tr><th>Command</th><th>What it does</th></tr>
+            <tr><td><span class="cmd">/oly</span></td><td>Check your points, wins and losses.</td></tr>
+            <tr><td><span class="cmd">/oly open</span></td><td>Queue against any class.</td></tr>
+            <tr><td><span class="cmd">/oly leave</span></td><td>Leave the queue before pairing.</td></tr>
+            <tr><td><span class="cmd">/oly rank</span></td><td>See this week’s class leaders.</td></tr>
+            <tr><td><span class="cmd">/oly heroes</span></td><td>See the current Heroes.</td></tr>
+            <tr><td><span class="cmd">/oly shop</span></td><td>Check your coins and rewards.</td></tr>
+            <tr><td><span class="cmd">/oly buy chaos</span></td><td>Buy Chaos. Use another key from /oly shop for other rewards.</td></tr>
+            <tr><td><span class="cmd">/oly chat message</span></td><td>Send a server-wide message as a Hero.</td></tr>
             <tr><td><span class="cmd">/list</span></td><td>Lists all commands.</td></tr>
             <tr><td><span class="cmd">/help command</span></td><td>Explains a command, e.g. <span class="cmd">/help /reset</span>.</td></tr>
             <tr><td><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span> <i>points</i></td><td>Adds stat points.</td></tr>

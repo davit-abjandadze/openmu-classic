@@ -1,6 +1,6 @@
 'use strict';
 
-// The "Top Players" block of the home page: the top 10 of three boards, filtered by class family.
+// The "Top Players" block of the home page: the top 10 of each board, filtered by class family.
 (() => {
   const tabs = document.querySelector('[data-class-tabs]');
   const cards = [...document.querySelectorAll('[data-top-board]')];
@@ -9,6 +9,8 @@
   const Classes = window.OldMuClasses;
   const { t, pick, number, page } = window.OldMuLocale;
   const columns = {
+    olympiad: [(e) => e.score, (e) => e.wins, (e) => e.losses],
+    heroes: [(e) => e.score, (e) => e.wins, (e) => e.losses],
     characters: [(e) => e.resets, (e) => e.level],
     'pvp-week': [(e) => e.prestige, (e) => e.kills, (e) => e.deaths, (e) => e.assists],
     'pvp-all': [(e) => e.prestige, (e) => e.kills, (e) => e.deaths, (e) => e.assists],

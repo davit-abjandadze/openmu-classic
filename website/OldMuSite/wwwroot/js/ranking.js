@@ -10,12 +10,24 @@
   const onlineCount = document.querySelector('[data-online-now] [data-online-count]');
   const onlineLabel = document.querySelector('[data-online-now] [data-online-label]');
 
-  const { t, number, playerLabel } = window.OldMuLocale;
+  const { t, pick, number, playerLabel } = window.OldMuLocale;
 
   const boards = {
     characters: {
       note: 'The best characters by resets, then level.',
       columns: [['Resets', (e) => number(e.resets)], ['Level', (e) => number(e.level)]],
+    },
+    olympiad: {
+      note: pick({
+        en: 'All participants this week. Resets Monday at 00:00 in Tbilisi.',
+        ka: 'ამ კვირის ყველა მონაწილე. ახალი კვირა იწყება ორშაბათს 00:00-ზე, თბილისის დროით.',
+        ru: 'Все участники недели. Новая неделя начинается в понедельник в 00:00 по Тбилиси.',
+      }),
+      columns: [['Score', (e) => number(e.score)], ['Wins', (e) => number(e.wins)], ['Losses', (e) => number(e.losses)]],
+    },
+    heroes: {
+      note: 'Olympiad Hall of Fame. Class Heroes hold the title until Monday at midnight in Tbilisi.',
+      columns: [['Score', (e) => number(e.score)], ['Wins', (e) => number(e.wins)], ['Losses', (e) => number(e.losses)]],
     },
     'pvp-week': {
       note: 'PvP prestige of this week – kill players on the PvP spots and win duels. Resets every week.',
@@ -63,9 +75,8 @@
   function renderBody() {
     const columns = boards[current].columns;
     const filter = search.value.trim().toLowerCase();
-    const shown = entries
-      .filter((e) => Classes.matches(e.characterClass, family))
-      .filter((e) => !filter || e.name.toLowerCase().includes(filter));
+    const matching = entries.filter((e) => Classes.matches(e.characterClass, family));
+    const shown = matching.filter((e) => !filter || e.name.toLowerCase().includes(filter));
     if (shown.length === 0) {
       const row = document.createElement('tr');
       const td = cell(row, t(filter || family !== 'all' ? 'No character found.' : 'Nobody is ranked here yet.'), 'empty');
@@ -75,8 +86,8 @@
     }
 
     // With a class filter, the places are counted within the class.
-    body.replaceChildren(...shown.map((entry, index) => {
-      const place = family === 'all' ? entry.rank : index + 1;
+    body.replaceChildren(...shown.map((entry) => {
+      const place = family === 'all' ? entry.rank : matching.indexOf(entry) + 1;
       const row = document.createElement('tr');
       if (place <= 3) row.className = `top top-${place}`;
       cell(row, place, 'rank');

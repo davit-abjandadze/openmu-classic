@@ -29,6 +29,10 @@ window.OldMuLocale = (() => {
     'Deaths': 'Смерти',
     'Score': 'Очки',
     'Games': 'Игры',
+    'Wins': 'Победы',
+    'Losses': 'Поражения',
+    'Olympiad Hall of Fame. Class Heroes hold the title until Monday at midnight in Tbilisi.':
+      'Зал славы Олимпиады. Герои классов сохраняют титул до 00:00 понедельника по времени Тбилиси.',
     'The best characters by resets, then level.': 'Лучшие персонажи по числу ресетов, затем по уровню.',
     'PvP prestige of this week – kill players on the PvP spots and win duels. Resets every week.':
       'Престиж PvP за неделю. Сражайтесь в PvP-зонах и побеждайте в дуэлях. Рейтинг обнуляется каждую неделю.',
@@ -203,6 +207,10 @@ window.OldMuLocale = (() => {
     'Deaths': 'მოკვდა',
     'Score': 'ქულა',
     'Games': 'თამაში',
+    'Wins': 'მოგება',
+    'Losses': 'წაგება',
+    'Olympiad Hall of Fame. Class Heroes hold the title until Monday at midnight in Tbilisi.':
+      'ოლიმპიადის დიდების დარბაზი. თითოეული კლასის გმირი ტიტულს ორშაბათის 00:00-მდე ინარჩუნებს თბილისის დროით.',
     'The best characters by resets, then level.': 'საუკეთესო პერსონაჟები რესეტების, შემდეგ კი დონის მიხედვით.',
     'PvP prestige of this week – kill players on the PvP spots and win duels. Resets every week.':
       'ამ კვირის PvP პრესტიჟი – მოკალით მოთამაშეები PvP ზონებში და მოიგეთ დუელები. ყოველ კვირას თავიდან იწყება.',
