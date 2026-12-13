@@ -484,6 +484,8 @@
   <data name="ClassicItemLevelLimitUpdatePlugIn_Description" xml:space="preserve"><value>Activates the plugin which limits the item level reached by chaos machine upgrades to +11. The limit can be changed in the plugin configuration. Only applies to the classic (Season 1 content) data.</value></data>
   <data name="ClassicPkClearCostUpdatePlugIn_Name" xml:space="preserve"><value>Classic: /pkclear cost</value></data>
   <data name="ClassicPkClearCostUpdatePlugIn_Description" xml:space="preserve"><value>Sets the cost of clearing the killer status with /pkclear to 2,000,000,000 zen, regardless of the number of kills. Only applies to the classic (Season 1 content) data.</value></data>
+  <data name="ClassicArenaWarpLevelUpdatePlugIn_Name" xml:space="preserve"><value>Classic: Arena warp level</value></data>
+  <data name="ClassicArenaWarpLevelUpdatePlugIn_Description" xml:space="preserve"><value>Raises the level which is required to warp into the Arena from 50 to 250. Only applies to the classic (Season 1 content) data.</value></data>
   <data name="ClassicDuelUpdatePlugIn_Name" xml:space="preserve"><value>Classic: duels</value></data>
   <data name="ClassicDuelUpdatePlugIn_Description" xml:space="preserve"><value>Activates the Duel Arena, so that duels can start, and lets the duel exit lead to the Lorencia safezone instead of the inactive Vulcanus. Only applies to the classic (Season 1 content) data.</value></data>
   <data name="ClassicAreaSkillPvpUpdatePlugIn_Name" xml:space="preserve"><value>Classic: area skills hit players</value></data>

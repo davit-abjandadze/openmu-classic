@@ -79,6 +79,7 @@ public class ClassicDataInitialization : DataInitialization
         ClassicFarmSpots.Apply(this.Context, this.GameConfiguration);
         ClassicArenaPens.Apply(this.GameConfiguration);
         ClassicArenaSpawnGate.Apply(this.Context, this.GameConfiguration);
+        ClassicArenaWarp.Apply(this.GameConfiguration);
         await ClassicMedalMerchant.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicJewelBundles.Apply(this.Context, this.GameConfiguration);
         ClassicMapNpcs.Apply(this.Context, this.GameConfiguration);

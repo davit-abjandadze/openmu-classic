@@ -877,6 +877,30 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the warp into the Arena requires level 250.
+    /// </summary>
+    [Test]
+    public void ArenaWarpRequiresLevel250()
+    {
+        this.AssertArenaWarpLevel();
+    }
+
+    /// <summary>
+    /// Tests that the update raises the level requirement of the Arena warp on an existing classic database,
+    /// which still has the original level 50.
+    /// </summary>
+    [Test]
+    public async Task UpdateRaisesArenaWarpLevelAsync()
+    {
+        this._gameConfiguration.WarpList.Single(w => w.Gate?.Map?.Number == 6).LevelRequirement = 50;
+
+        var update = new ClassicArenaWarpLevelUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertArenaWarpLevel();
+    }
+
+    /// <summary>
     /// Tests that duels can start: the Duel Arena is active and the duel exit leads to an active map.
     /// </summary>
     [Test]
@@ -2608,6 +2632,14 @@ internal class ClassicDataInitializationTest
         var configuration = plugInConfigurations[0].GetConfiguration<MUnique.OpenMU.GameLogic.CastleSiege.CastleSiegePlugInConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         Assert.That(plugInConfigurations[0].IsActive, Is.True);
         Assert.That(configuration?.GameServerIds, Is.EqualTo(new byte[] { ClassicPlugInDefaults.CastleSiegeGameServerId }));
+    }
+
+    private void AssertArenaWarpLevel()
+    {
+        var arenaWarps = this._gameConfiguration.WarpList.Where(w => w.Gate?.Map?.Number == 6).ToList();
+        Assert.That(arenaWarps, Is.Not.Empty);
+        Assert.That(arenaWarps.Select(w => w.LevelRequirement), Is.All.EqualTo(ClassicArenaWarp.LevelRequirement));
+        Assert.That(ClassicArenaWarp.LevelRequirement, Is.EqualTo(250));
     }
 
     private void AssertPkClearCost()
