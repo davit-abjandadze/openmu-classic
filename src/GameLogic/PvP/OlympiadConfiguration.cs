@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.PvP;
 
+using MUnique.OpenMU.DataModel.Composition;
 using MUnique.OpenMU.GameLogic.HuntingRewards;
 
 /// <summary>
@@ -54,9 +55,12 @@ public sealed class OlympiadConfiguration
     public int ParticipationCoins { get; set; } = 1;
 
     /// <summary>Gets or sets the item offers with their prices in Olympiad Coins.</summary>
+    [MemberOfAggregate]
+    [ScaffoldColumn(true)]
     public ICollection<HuntingPointsConfiguration.HuntingPointOffer> Offers { get; set; } = HuntingPointsConfiguration.CreateDefault().Offers;
 
     /// <summary>Gets or sets the item which a hero receives once per title week, e.g. a Box of Kundun +4.</summary>
+    [MemberOfAggregate]
     public OlympiadRewardItem HeroBox { get; set; } = new() { ItemGroup = 14, ItemNumber = 11, ItemLevel = 11 };
 
     /// <summary>Gets or sets how many <see cref="HeroBox"/> items a hero receives.</summary>
@@ -72,6 +76,8 @@ public sealed class OlympiadConfiguration
     /// Gets or sets the weapons lent to a hero for the title week. The first one the character class can equip is given.
     /// The weapon can't leave the inventory, can't be equipped in Olympiad matches and is taken back when the title ends.
     /// </summary>
+    [MemberOfAggregate]
+    [ScaffoldColumn(true)]
     public ICollection<OlympiadRewardItem> HeroWeapons { get; set; } =
     [
         new() { ItemGroup = 5, ItemNumber = 10, ItemLevel = HeroWeaponLevel, Skill = true, OptionLevel = HeroWeaponOptionLevel, ExcellentOptions = HeroWeaponExcellentOptions }, // Divine Staff of Archangel, also for the Magic Gladiator
