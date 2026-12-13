@@ -62,10 +62,11 @@ public sealed class OlympiadConfiguration
     /// <summary>Gets or sets how many <see cref="HeroBox"/> items a hero receives.</summary>
     public int HeroBoxCount { get; set; } = 5;
 
-    // Defaults of the lent weapons: +11, additional damage +16 and the excellent damage chance (option 6).
-    private const byte HeroWeaponLevel = 11;
+    // Defaults of the lent weapons: +9 with additional damage +16, without excellent options.
+    // Excellent would make them far stronger than the best weapons of the Box of Kundun +4.
+    private const byte HeroWeaponLevel = 9;
     private const byte HeroWeaponOptionLevel = 4;
-    private const byte HeroWeaponExcellentOptions = 1 << 5;
+    private const byte HeroWeaponExcellentOptions = 0;
 
     /// <summary>
     /// Gets or sets the weapons lent to a hero for the title week. The first one the character class can equip is given.

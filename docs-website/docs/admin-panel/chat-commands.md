@@ -94,9 +94,8 @@ chat, a 5% experience bonus and the client's Hero name color at normal
 reputation. It leaves PK penalties intact. Three orbiting lights mark the
 active Hero, with no additional combat bonus.
 
-Each Hero also receives five Boxes of Kundun +4 and a +11 excellent Divine
-Archangel weapon for their class with the excellent damage option and +16
-additional damage: a staff for Dark Wizards and Magic Gladiators, a sword for
+Each Hero also receives five Boxes of Kundun +4 and a +9 Divine Archangel
+weapon for their class with +16 additional damage: a staff for Dark Wizards and Magic Gladiators, a sword for
 Dark Knights and a crossbow for Elves. The items arrive
 when the Hero next enters a map. If the inventory is full, free some space and
 change the map to receive the rest. The boxes are kept, but the weapon is lent

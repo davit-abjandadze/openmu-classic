@@ -284,9 +284,9 @@ public class OlympiadTest
         Assert.That(items.Count(i => i.Definition == box && i.Level == 11), Is.EqualTo(5));
         var weapon = items.Single(i => i.Definition == sword);
         Assert.That(items.Any(i => i.Definition == staff), Is.False);
-        Assert.That(weapon.Level, Is.EqualTo(11));
+        Assert.That(weapon.Level, Is.EqualTo(9));
         Assert.That(weapon.HasSkill, Is.True);
-        Assert.That(weapon.ItemOptions.Select(o => (o.ItemOption, o.Level)), Is.EquivalentTo(new[] { ((ItemOption?)excellentDamage, 0), (additionalDamage, 4) }));
+        Assert.That(weapon.ItemOptions.Select(o => (o.ItemOption, o.Level)), Is.EquivalentTo(new[] { ((ItemOption?)additionalDamage, 4) }));
         Assert.That(league.Rewards.IsWeapon(weapon), Is.True);
 
         // A restart reads the ledger instead of rewarding again.
@@ -299,6 +299,7 @@ public class OlympiadTest
         foreach (var reward in this._rules.HeroWeapons)
         {
             reward.ItemLevel = 13;
+            reward.ExcellentOptions = 32;
         }
 
         await league.SettleAsync(player).ConfigureAwait(false);
