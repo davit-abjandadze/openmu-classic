@@ -1459,6 +1459,18 @@ Inventory Extensions: {18}</value>
   <data name="OlyUnavailable" xml:space="preserve">
     <value>Check duel requirements, leave party and check daily limit.</value>
   </data>
+  <data name="OlyReward" xml:space="preserve">
+    <value>Olympiad: your hero rewards were placed into your inventory.</value>
+  </data>
+  <data name="OlyRewardPending" xml:space="preserve">
+    <value>Olympiad: free some inventory space to receive the rest of your hero rewards.</value>
+  </data>
+  <data name="OlyWeaponReturned" xml:space="preserve">
+    <value>Olympiad: your title ended, the hero weapon was taken back.</value>
+  </data>
+  <data name="OlyHeroWeapon" xml:space="preserve">
+    <value>Olympiad: take off the hero weapon before entering.</value>
+  </data>
   <data name="OlyQueued" xml:space="preserve">
     <value>Olympiad: stay solo on this map. A random opponent is drawn after at least {2} min. /oly leave to cancel.</value>
   </data>

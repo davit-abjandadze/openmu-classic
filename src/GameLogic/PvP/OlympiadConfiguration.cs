@@ -56,6 +56,24 @@ public sealed class OlympiadConfiguration
     /// <summary>Gets or sets the item offers with their prices in Olympiad Coins.</summary>
     public ICollection<HuntingPointsConfiguration.HuntingPointOffer> Offers { get; set; } = HuntingPointsConfiguration.CreateDefault().Offers;
 
+    /// <summary>Gets or sets the item which a hero receives once per title week, e.g. a Box of Kundun +4.</summary>
+    public OlympiadRewardItem HeroBox { get; set; } = new() { ItemGroup = 14, ItemNumber = 11, ItemLevel = 11 };
+
+    /// <summary>Gets or sets how many <see cref="HeroBox"/> items a hero receives.</summary>
+    public int HeroBoxCount { get; set; } = 5;
+
+    /// <summary>
+    /// Gets or sets the weapons lent to a hero for the title week. The first one the character class can equip is given.
+    /// The weapon can't leave the inventory, can't be equipped in Olympiad matches and is taken back when the title ends.
+    /// </summary>
+    public ICollection<OlympiadRewardItem> HeroWeapons { get; set; } =
+    [
+        new() { ItemGroup = 5, ItemNumber = 10 }, // Divine Staff of Archangel, also for the Magic Gladiator
+        new() { ItemGroup = 0, ItemNumber = 19 }, // Divine Sword of Archangel
+        new() { ItemGroup = 4, ItemNumber = 18 }, // Divine Crossbow of Archangel
+        new() { ItemGroup = 2, ItemNumber = 13 }, // Divine Scepter of Archangel
+    ];
+
     /// <summary>Gets or sets the directory for the server's weekly results.</summary>
     public string DirectoryPath { get; set; } = "Olympiad";
 

@@ -39,6 +39,9 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     /// <summary>Gets the rules applied to this league.</summary>
     internal OlympiadConfiguration Rules => rules;
 
+    /// <summary>Gets the rewards of the title holders.</summary>
+    internal OlympiadRewards Rewards { get; } = OlympiadRewards.Get(rules);
+
     private DateTime LocalNow => clock.GetUtcNow().UtcDateTime + rules.UtcOffset;
 
     private bool IsHost => game is not IGameServerContext server || server.Id == rules.HostServerId;
@@ -63,6 +66,26 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         else
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyVacant), name).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Synchronizes the aura and the rewards of the title on entry and title changes.</summary>
+    /// <param name="player">The character being displayed.</param>
+    internal async ValueTask SettleAsync(Player player)
+    {
+        await this.UpdateAuraAsync(player).ConfigureAwait(false);
+        try
+        {
+            await this.EnsureWeekAsync().ConfigureAwait(false);
+            if (this._term is { } term && term.Season.Monday == StartOfWeek(this.LocalNow))
+            {
+                await this.Rewards.SettleAsync(player, term.Season.Monday, this.IsHero(player), rules).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            // A failed reward must not break entering the map. It's retried on the next map change.
+            game.LoggerFactory.CreateLogger<OlympiadLeague>().LogError(ex, "Unable to settle the Olympiad rewards of {Player}.", player);
         }
     }
 
@@ -120,7 +143,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             var local = this.LocalNow;
             season = term.Season;
             day = DateOnly.FromDateTime(local);
-            this._queue.RemoveAll(t => t.Day != day || !rules.IsOpen(local) || CreateEntrant(t.Player) != t.Entry);
+            this._queue.RemoveAll(t => t.Day != day || !rules.IsOpen(local) || this.CreateEntrant(t.Player) != t.Entry);
 
             // Only registrations which waited the minimum time take part, in random order,
             // so typing the command at the same moment doesn't arrange an opponent.
@@ -261,7 +284,11 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 {
                     message = nameof(PlayerMessage.OlyClosed);
                 }
-                else if (CreateEntrant(player) is not { } entrant || term.Season.Played(entrant.Id, day) >= rules.DailyLimit)
+                else if (this.Rewards.WearsWeapon(player))
+                {
+                    message = nameof(PlayerMessage.OlyHeroWeapon);
+                }
+                else if (this.CreateEntrant(player) is not { } entrant || term.Season.Played(entrant.Id, day) >= rules.DailyLimit)
                 {
                     message = nameof(PlayerMessage.OlyUnavailable);
                 }
@@ -348,9 +375,9 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     private static OlympiadHero[] Project(Standing[] rows)
         => rows.Select(s => new OlympiadHero(s.Player.Id, s.Player.Name, s.Player.ClassNumber, s.Points, s.Wins, s.Losses)).ToArray();
 
-    private static Entrant? CreateEntrant(Player player)
+    private Entrant? CreateEntrant(Player player)
     {
-        if (player.SelectedCharacter is not { CharacterClass: { } characterClass } character || player.Account is not { } account
+        if (this.Rewards.WearsWeapon(player) || player.SelectedCharacter is not { CharacterClass: { } characterClass } character || player.Account is not { } account
             || player.CurrentMap is null || player.PlayerState.CurrentState != PlayerState.EnteredWorld || !player.IsAlive
             || player.DuelRoom is not null || player.Party is not null || player.CurrentMiniGame is not null
             || player.GameContext.Configuration.DuelConfiguration is not { } duel || player.Level < duel.MinimumCharacterLevel
@@ -540,7 +567,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
 
             if (retiring.Any(s => s.Player.Id == character.Id) || this.IsHero(player))
             {
-                await this.UpdateAuraAsync(player).ConfigureAwait(false);
+                await this.SettleAsync(player).ConfigureAwait(false);
                 await player.ForEachWorldObserverAsync<IUpdateCharacterHeroStatePlugIn>(p => p.UpdateCharacterHeroStateAsync(player), true).ConfigureAwait(false);
             }
 

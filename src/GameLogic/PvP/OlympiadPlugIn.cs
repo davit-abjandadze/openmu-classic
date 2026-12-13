@@ -12,6 +12,7 @@ using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
@@ -21,7 +22,7 @@ using MUnique.OpenMU.PlugIns;
 [PlugIn]
 [Display(Name = nameof(PlugInResources.Olympiad_Name), Description = nameof(PlugInResources.Olympiad_Description), ResourceType = typeof(PlugInResources))]
 [ChatCommandHelp(Command)]
-public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, IPlayerTalkToNpcPlugIn, IItemConsumingPlugIn, IExperienceCalculationPlugIn, ISupportCustomConfiguration<OlympiadConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
+public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, IPlayerTalkToNpcPlugIn, IItemConsumingPlugIn, IItemMovingPlugIn, IItemDropPlugIn, IItemSellingToMerchantPlugIn, IExperienceCalculationPlugIn, ISupportCustomConfiguration<OlympiadConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
 {
     /// <summary>The Season 6 orbit effect shared by the title holder and their display.</summary>
     public const byte HeroAuraNumber = 43;
@@ -62,7 +63,7 @@ public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IO
 
     /// <inheritdoc />
     public ValueTask ObjectAddedToMapAsync(GameMap map, ILocateable addedObject)
-        => addedObject is Player player ? this.GetLeague(player.GameContext).UpdateAuraAsync(player) : ValueTask.CompletedTask;
+        => addedObject is Player player ? this.GetLeague(player.GameContext).SettleAsync(player) : ValueTask.CompletedTask;
 
     /// <inheritdoc />
     public ValueTask PlayerTalksToNpcAsync(Player player, NonPlayerCharacter npc, NpcTalkEventArgs eventArgs)
@@ -103,6 +104,38 @@ public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IO
         }
     }
 
+    /// <inheritdoc />
+    public void ItemMoving(Player player, Item item, Storages targetStorage, int slot, CancelEventArgs eventArgs)
+    {
+        // The lent weapon stays in the inventory and can't be used in Olympiad matches.
+        if (this.IsHeroWeapon(player, item)
+            && (targetStorage != Storages.Inventory
+                || (slot <= InventoryConstants.LastEquippableItemSlotIndex && player.DuelRoom is { RestrictAssistance: true })))
+        {
+            eventArgs.Cancel = true;
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask HandleItemDropAsync(Player player, Item item, Point target, IItemDropPlugIn.ItemDropArguments dropArgs)
+    {
+        if (this.IsHeroWeapon(player, item))
+        {
+            dropArgs.WasHandled = true;
+            dropArgs.Success = false;
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemCannotBeDropped)).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public void ItemSelling(Player player, Item item, CancelEventArgs eventArgs)
+    {
+        if (this.IsHeroWeapon(player, item))
+        {
+            eventArgs.Cancel = true;
+        }
+    }
+
     /// <summary>Gets the current titles and eligible leaders for an administrator preview.</summary>
     /// <param name="host">The active event host.</param>
     public ValueTask<(DateOnly Monday, OlympiadHero[] Current, OlympiadHero[] Leaders)> PreviewHeroesAsync(IGameContext host)
@@ -130,6 +163,9 @@ public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IO
 
         return true;
     }
+
+    private bool IsHeroWeapon(Player player, Item item)
+        => this._leagues.TryGetValue(player.GameContext, out var league) && league.Rewards.IsWeapon(item);
 
     private OlympiadLeague GetLeague(IGameContext game)
         => this._leagues.GetValue(game, context => new OlympiadLeague(context, this.Configuration ??= new OlympiadConfiguration(), TimeProvider.System));

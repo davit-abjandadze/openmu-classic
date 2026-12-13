@@ -64,7 +64,7 @@ the same map and meet the normal duel requirements, including the entrance fee.
 
 | Command | What it does |
 |---|---|
-| `/oly open` | Join the queue for fights against any class. |
+| `/oly open` | Join the queue for fights against any class. After at least two minutes, a random opponent is drawn from everyone waiting. |
 | `/oly leave` | Cancel registration before pairing. |
 | `/oly rank` | Show this week's leaders by class. |
 | `/oly heroes` | Show the Heroes who hold the titles this week. |
@@ -93,6 +93,14 @@ An empty class has no Hero. A player can win again. The title grants Hero
 chat, a 5% experience bonus and the client's Hero name color at normal
 reputation. It leaves PK penalties intact. Three orbiting lights mark the
 active Hero, with no additional combat bonus.
+
+Each Hero also receives five Boxes of Kundun +4 and a Divine Archangel
+weapon for their class (sword, staff, crossbow or scepter). The items arrive
+when the Hero next enters a map. If the inventory is full, free some space and
+change the map to receive the rest. The boxes are kept, but the weapon is lent
+for the title week. It can't be traded, stored, sold or dropped, and the server
+removes it when the title ends. Take it off before `/oly open`. It can't be
+equipped during an Olympiad match.
 
 In Classic Lorencia, a stone and gold stage replaces the fountain at **(141, 128)**.
 The extended client adds a golden glow to each Hero and displays the winners

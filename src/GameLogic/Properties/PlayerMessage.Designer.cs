@@ -4046,6 +4046,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Olympiad: your hero rewards were placed into your inventory..
+        /// </summary>
+        public static string OlyReward {
+            get {
+                return ResourceManager.GetString("OlyReward", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: free some inventory space to receive the rest of your hero rewards..
+        /// </summary>
+        public static string OlyRewardPending {
+            get {
+                return ResourceManager.GetString("OlyRewardPending", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: your title ended, the hero weapon was taken back..
+        /// </summary>
+        public static string OlyWeaponReturned {
+            get {
+                return ResourceManager.GetString("OlyWeaponReturned", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: take off the hero weapon before entering..
+        /// </summary>
+        public static string OlyHeroWeapon {
+            get {
+                return ResourceManager.GetString("OlyHeroWeapon", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Olympiad: stay solo on this map. /oly leave to cancel..
         /// </summary>
         public static string OlyQueued {

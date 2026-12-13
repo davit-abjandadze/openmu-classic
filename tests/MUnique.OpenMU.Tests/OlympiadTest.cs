@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Tests;
 using System.IO;
 using System.Text.Json;
 using Moq;
+using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
@@ -234,6 +235,59 @@ public class OlympiadTest
         clock.Setup(c => c.GetUtcNow()).Returns(midnight.AddDays(14));
         await league.TickAsync().ConfigureAwait(false);
         Assert.That(league.IsHero(player), Is.False);
+    }
+
+    /// <summary>Gives the hero boxes and a class weapon once, keeps the weapon out of matches and takes it back with the title.</summary>
+    [Test]
+    public async Task HeroRewardsAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var player = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        player.SelectedCharacter!.Id = this._first.Id;
+        await game.AddPlayerAsync(player).ConfigureAwait(false);
+        var box = new BasicModel.ItemDefinition { Group = 14, Number = 11, Width = 1, Height = 1, Durability = 1 };
+        var staff = new BasicModel.ItemDefinition { Group = 5, Number = 10, Width = 1, Height = 4, Durability = 50 };
+        var sword = new BasicModel.ItemDefinition { Group = 0, Number = 19, Width = 1, Height = 4, Durability = 50 };
+        staff.QualifiedCharacters.Add(new BasicModel.CharacterClass { Id = Guid.NewGuid(), Number = 4 });
+        var knight = new BasicModel.CharacterClass { Id = Guid.NewGuid(), Number = 0 };
+        player.SelectedCharacter.CharacterClass = knight;
+        sword.QualifiedCharacters.Add(knight);
+        foreach (var definition in new[] { box, staff, sword })
+        {
+            game.Configuration.Items.Add(definition);
+        }
+
+        var clock = new Mock<TimeProvider>();
+        var now = new DateTimeOffset(2026, 12, 13, 20, 0, 0, TimeSpan.Zero);
+        clock.Setup(c => c.GetUtcNow()).Returns(() => now);
+        var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._first, this._second, this._first.Id)).ConfigureAwait(false);
+        var league = new OlympiadLeague(game, this._rules, clock.Object);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(league.IsHero(player), Is.True);
+        await league.SettleAsync(player).ConfigureAwait(false);
+        var items = player.Inventory!.Items.ToList();
+        Assert.That(items.Count(i => i.Definition == box && i.Level == 11), Is.EqualTo(5));
+        var weapon = items.Single(i => i.Definition == sword);
+        Assert.That(items.Any(i => i.Definition == staff), Is.False);
+        Assert.That(league.Rewards.IsWeapon(weapon), Is.True);
+
+        // A restart reads the ledger instead of rewarding again.
+        league = new OlympiadLeague(game, this._rules, clock.Object);
+        await league.SettleAsync(player).ConfigureAwait(false);
+        Assert.That(player.Inventory.Items.Count(), Is.EqualTo(6));
+
+        await player.Inventory.RemoveItemAsync(weapon).ConfigureAwait(false);
+        await player.Inventory.AddItemAsync(InventoryConstants.LeftHandSlot, weapon).ConfigureAwait(false);
+        Assert.That(league.Rewards.WearsWeapon(player), Is.True);
+
+        var next = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday.AddDays(7));
+        await next.RecordAsync(new OlympiadSeason.Match(next.Monday, this._first, this._second, this._second.Id)).ConfigureAwait(false);
+        now = now.AddDays(7);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(league.IsHero(player), Is.False);
+        Assert.That(player.Inventory.Items.Contains(weapon), Is.False);
+        Assert.That(player.Inventory.Items.Count(i => i.Definition == box), Is.EqualTo(5));
     }
 
     /// <summary>Tests that buying a reward charges the character only once when the balance runs out.</summary>
