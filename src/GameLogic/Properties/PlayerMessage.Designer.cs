@@ -2885,6 +2885,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to You already entered {0} today. It can be entered once per day, until midnight..
+        /// </summary>
+        public static string MiniGameAlreadyEnteredTodayFormat {
+            get {
+                return ResourceManager.GetString("MiniGameAlreadyEnteredTodayFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to You need {0} zen to enter this event..
         /// </summary>
         public static string MiniGameEntranceFeeRequiredFormat {

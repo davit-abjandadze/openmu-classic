@@ -1475,6 +1475,24 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
             }
         }
 
+        /// <summary>
+        ///   Looks up a localized string similar to Classic: Chaos Castle three times a day.
+        /// </summary>
+        public static string ClassicChaosCastleUpdatePlugIn_Name {
+            get {
+                return ResourceManager.GetString("ClassicChaosCastleUpdatePlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Activates the Chaos Castle: six free tiers by level (10-60, 61-120, 121-180, 181-240, 241-300, 301-400; the seventh is deactivated), three times a day (14:00, 17:00, 21:00), entered by /joincc once per day. The ticket, the entrance fee and the Jewel of Creation reward are removed. Overwrites the configuration of the Chaos Castle start plugin and its mini game definitions. Only applies to the classic (Season 1 content) data..
+        /// </summary>
+        public static string ClassicChaosCastleUpdatePlugIn_Description {
+            get {
+                return ResourceManager.GetString("ClassicChaosCastleUpdatePlugIn_Description", resourceCulture);
+            }
+        }
+
         /// <summary>Gets the localized ClassicArrowManaCostUpdatePlugIn_Name text.</summary>
         public static string ClassicArrowManaCostUpdatePlugIn_Name => ResourceManager.GetString("ClassicArrowManaCostUpdatePlugIn_Name", resourceCulture)!;
 

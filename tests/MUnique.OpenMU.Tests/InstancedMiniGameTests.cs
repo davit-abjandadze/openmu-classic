@@ -63,7 +63,7 @@ public class InstancedMiniGameTests
     }
 
     /// <summary>
-    /// Tests that the devil square and the blood castle are limited independently.
+    /// Tests that the devil square, the blood castle and the chaos castle are limited independently, and other events not at all.
     /// </summary>
     [Test]
     public void DevilSquareAndBloodCastleHaveSeparateEntryDays()
@@ -71,7 +71,9 @@ public class InstancedMiniGameTests
         Assert.That(MiniGameEntryStats.GetEntryDayAttribute(MiniGameType.DevilSquare), Is.Not.Null);
         Assert.That(MiniGameEntryStats.GetEntryDayAttribute(MiniGameType.BloodCastle), Is.Not.Null);
         Assert.That(MiniGameEntryStats.GetEntryDayAttribute(MiniGameType.DevilSquare), Is.Not.EqualTo(MiniGameEntryStats.GetEntryDayAttribute(MiniGameType.BloodCastle)));
-        Assert.That(MiniGameEntryStats.GetEntryDayAttribute(MiniGameType.ChaosCastle), Is.Null);
+        Assert.That(MiniGameEntryStats.GetEntryDayAttribute(MiniGameType.ChaosCastle), Is.Not.Null);
+        Assert.That(MiniGameEntryStats.All.Distinct().Count(), Is.EqualTo(3));
+        Assert.That(MiniGameEntryStats.GetEntryDayAttribute(MiniGameType.IllusionTemple), Is.Null);
     }
 
     /// <summary>

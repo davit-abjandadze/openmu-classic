@@ -143,7 +143,7 @@ public abstract class MiniGameStartBasePlugIn<TConfiguration, TGameState> : Peri
     /// <param name="utcNow">The current point in time, in UTC.</param>
     internal async ValueTask AnnounceUpcomingStartAsync(IGameContext gameContext, DateTime utcNow)
     {
-        if (this.Configuration is not InstancedMiniGameStartConfiguration configuration
+        if (this.Configuration is not { } configuration
             || configuration.UpcomingMessage.Value is null
             || configuration.AnnouncementLeadTimes is not { Count: > 0 } leadTimes
             || !this.IsEnabledOnContext(gameContext)

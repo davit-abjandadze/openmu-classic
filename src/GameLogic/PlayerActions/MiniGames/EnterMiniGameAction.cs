@@ -43,7 +43,7 @@ public class EnterMiniGameAction
             || player.CurrentMiniGame is not null)
         {
             await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameEnterFailed)).ConfigureAwait(false);
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.Failed)).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.Failed).ConfigureAwait(false);
             return;
         }
 
@@ -53,7 +53,7 @@ public class EnterMiniGameAction
         {
             // Instanced mini games are entered by their chat command, which checks the party and the daily limit.
             await ShowRefusalAsync(player, nameof(PlayerMessage.InstancedEventUseCommandFormat), miniGameDefinition.Name, JoinMiniGameChatCommandPlugInBase.GetCommand(miniGameType)).ConfigureAwait(false);
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.Failed)).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.Failed).ConfigureAwait(false);
             return;
         }
 
@@ -65,14 +65,14 @@ public class EnterMiniGameAction
         if (characterLevel < minLevel || (requiresMasterLevel && player.SelectedCharacter?.CharacterClass?.IsMasterClass is not true))
         {
             await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameCharacterLevelTooLowFormat), minLevel).ConfigureAwait(false);
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.CharacterLevelTooLow)).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.CharacterLevelTooLow).ConfigureAwait(false);
             return;
         }
 
         if (characterLevel > maxLevel)
         {
             await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameCharacterLevelTooHighFormat), maxLevel).ConfigureAwait(false);
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.CharacterLevelTooHigh)).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.CharacterLevelTooHigh).ConfigureAwait(false);
             return;
         }
 
@@ -85,35 +85,35 @@ public class EnterMiniGameAction
             && entranceMap.TryGetRequirementError(player, out var requirementError))
         {
             await player.ShowBlueMessageAsync(requirementError).ConfigureAwait(false);
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.Failed)).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.Failed).ConfigureAwait(false);
             return;
         }
 
         if (!this.CheckTicketItem(miniGameDefinition, player, gameTicketInventoryIndex, out var ticketItem))
         {
             await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameTicketRequired)).ConfigureAwait(false);
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.Failed)).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.Failed).ConfigureAwait(false);
             return;
         }
 
         if (!this.CheckEntranceFee(miniGameDefinition, player, out var entranceFee))
         {
             await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameEntranceFeeRequiredFormat), miniGameDefinition.EntranceFee).ConfigureAwait(false);
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.NotEnoughMoney)).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.NotEnoughMoney).ConfigureAwait(false);
             return;
         }
 
         if (!this.CheckPlayerKillState(miniGameDefinition, player))
         {
             await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGamePlayerKillersCantEnter)).ConfigureAwait(false);
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.PlayerKillerCantEnter)).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.PlayerKillerCantEnter).ConfigureAwait(false);
             return;
         }
 
         if (player.GuildWarContext is { State: GuildWarState.Started or GuildWarState.Requested })
         {
             await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameNotDuringGuildWar)).ConfigureAwait(false);
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.Failed)).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.Failed).ConfigureAwait(false);
             return;
         }
 
@@ -126,9 +126,19 @@ public class EnterMiniGameAction
                 && !IsJoinableRunningGame(player, miniGameDefinition))
             {
                 await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameNotOpenFormat), miniGameDefinition.Name).ConfigureAwait(false);
-                await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, EnterResult.NotOpen)).ConfigureAwait(false);
+                await ShowFailedResultAsync(player, miniGameType, EnterResult.NotOpen).ConfigureAwait(false);
                 return;
             }
+        }
+
+        // Mini games whose entry day is persisted with the character (see MiniGameEntryStats) can be entered once per day.
+        var utcNow = DateTime.UtcNow;
+        var isLimitedPerDay = MiniGameDailyEntry.IsTracked(player, miniGameType);
+        if (isLimitedPerDay && MiniGameDailyEntry.HasEnteredToday(player, miniGameType, utcNow))
+        {
+            await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameAlreadyEnteredTodayFormat), miniGameDefinition.Name).ConfigureAwait(false);
+            await ShowFailedResultAsync(player, miniGameType, EnterResult.Failed).ConfigureAwait(false);
+            return;
         }
 
         var entrance = miniGameDefinition.Entrance ?? throw new InvalidOperationException("mini game entrance not defined");
@@ -148,6 +158,11 @@ public class EnterMiniGameAction
 
             await this.ConsumeTicketItemAsync(ticketItem, player).ConfigureAwait(false);
 
+            if (isLimitedPerDay)
+            {
+                MiniGameDailyEntry.MarkEntered(player, miniGameType, utcNow);
+            }
+
             if (!miniGameDefinition.AllowParty && player.Party is { } party)
             {
                 await party.KickMySelfAsync(player).ConfigureAwait(false);
@@ -161,7 +176,8 @@ public class EnterMiniGameAction
         }
         else
         {
-            await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, enterResult)).ConfigureAwait(false);
+            // A failed entry is explained by the check which refused it, e.g. the equipped items.
+            await ShowFailedResultAsync(player, miniGameType, enterResult, enterResult == EnterResult.Failed).ConfigureAwait(false);
         }
     }
 
@@ -206,6 +222,26 @@ public class EnterMiniGameAction
         {
             await player.ShowBlueMessageAsync(reason).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Shows the result of a failed entry in the event window of the client. When the player didn't use an npc,
+    /// e.g. it joined by a chat command, and the reason was already told in plain words (see <see cref="ShowRefusalAsync"/>),
+    /// the result isn't sent: the client only knows a generic code for most reasons and shows an unrelated text for it,
+    /// e.g. the Chaos Castle failure as "The level of the Cloak of Invisibility is incorrect".
+    /// </summary>
+    /// <param name="player">The player which tried to enter.</param>
+    /// <param name="miniGameType">The type of the mini game.</param>
+    /// <param name="enterResult">The result.</param>
+    /// <param name="isReasonShown">If set to <c>true</c>, the reason was already told in plain words.</param>
+    private static async ValueTask ShowFailedResultAsync(Player player, MiniGameType miniGameType, EnterResult enterResult, bool isReasonShown = true)
+    {
+        if (isReasonShown && player.OpenedNpc is null)
+        {
+            return;
+        }
+
+        await player.InvokeViewPlugInAsync<IShowMiniGameEnterResultPlugIn>(p => p.ShowResultAsync(miniGameType, enterResult)).ConfigureAwait(false);
     }
 
     /// <summary>

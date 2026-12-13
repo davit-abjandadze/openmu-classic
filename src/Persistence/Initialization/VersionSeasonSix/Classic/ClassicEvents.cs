@@ -5,7 +5,9 @@
 namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 
 using System.Text.Json.Serialization;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.MiniGames.Medals;
 using MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents;
 using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
@@ -15,6 +17,7 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// The events of the classic server: free Devil Square and Blood Castle three times a day, in which all solo players
 /// and parties of a tier share its room, entered by /joinds and /joinbc, once per day and event;
+/// the free Chaos Castle three times a day, entered by /joincc, once per day;
 /// the Golden Invasion and the Team vs Team in the night.
 /// </summary>
 public static class ClassicEvents
@@ -76,6 +79,28 @@ public static class ClassicEvents
     ];
 
     /// <summary>
+    /// The level windows of the Chaos Castle tiers 1 to 6, i.e. of the game levels of their definitions.
+    /// </summary>
+    /// <remarks>
+    /// The seventh Chaos Castle came after Season 1 and requires a master class, so it's deactivated.
+    /// Like for the other events, the special characters (e.g. the Magic Gladiator) use the same windows.
+    /// </remarks>
+    public static readonly IReadOnlyList<(int Minimum, int Maximum)> ChaosCastleTierLevels =
+    [
+        (10, 60),
+        (61, 120),
+        (121, 180),
+        (181, 240),
+        (241, 300),
+        (301, 400),
+    ];
+
+    /// <summary>
+    /// The start times of the Chaos Castle, in the time zone of the server. They don't overlap with the other events.
+    /// </summary>
+    public static readonly IReadOnlyList<TimeOnly> ChaosCastleTimes = [new(14, 0), new(17, 0), new(21, 0)];
+
+    /// <summary>
     /// The start times of the Devil Square, in the time zone of the server.
     /// </summary>
     public static readonly IReadOnlyList<TimeOnly> DevilSquareTimes = [new(13, 0), new(19, 0), new(22, 0)];
@@ -117,6 +142,67 @@ public static class ClassicEvents
     }
 
     /// <summary>
+    /// Adapts the Chaos Castle definitions: six free tiers by level (see <see cref="ChaosCastleTierLevels"/>) without the
+    /// Jewel of Creation as reward. Unlike the other events, all players of a tier still share one map, without parties.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void ApplyToChaosCastle(GameConfiguration gameConfiguration)
+    {
+        foreach (var definition in gameConfiguration.MiniGameDefinitions.Where(d => d.Type == MiniGameType.ChaosCastle))
+        {
+            if (definition.GameLevel < 1 || definition.GameLevel > ChaosCastleTierLevels.Count)
+            {
+                definition.IsActive = false;
+                continue;
+            }
+
+            var (minimumLevel, maximumLevel) = ChaosCastleTierLevels[definition.GameLevel - 1];
+            definition.IsActive = true;
+            definition.TicketItem = null;
+            definition.FreeTicketItem = null;
+            definition.EntranceFee = 0;
+            definition.RequiresMasterClass = false;
+            definition.MinimumCharacterLevel = minimumLevel;
+            definition.MaximumCharacterLevel = maximumLevel;
+            definition.MinimumSpecialCharacterLevel = minimumLevel;
+            definition.MaximumSpecialCharacterLevel = maximumLevel;
+            definition.EnterDuration = EntranceDuration;
+
+            foreach (var rewardGroup in definition.Rewards.Select(r => r.ItemReward).OfType<DropItemGroup>())
+            {
+                foreach (var item in rewardGroup.PossibleItems.Where(i => ClassicRates.ItemsNotInJewelDrop.Contains((i.Group, i.Number))).ToList())
+                {
+                    rewardGroup.PossibleItems.Remove(item);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds the attributes of the daily entries (see <see cref="MiniGameEntryStats"/>) to every character class,
+    /// so they're persisted with the characters. It can be applied multiple times with the same result.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void AddEntryDayAttributes(IContext context, GameConfiguration gameConfiguration)
+    {
+        foreach (var attribute in MiniGameEntryStats.All)
+        {
+            var persistent = gameConfiguration.Attributes.FirstOrDefault(a => a.Id == attribute.Id);
+            if (persistent is null)
+            {
+                persistent = context.CreateNew<AttributeDefinition>(attribute.Id, attribute.Designation, attribute.Description);
+                gameConfiguration.Attributes.Add(persistent);
+            }
+
+            foreach (var characterClass in gameConfiguration.CharacterClasses.Where(c => c.StatAttributes.All(a => a.Attribute != persistent)))
+            {
+                characterClass.StatAttributes.Add(context.CreateNew<StatAttributeDefinition>(persistent, 0, false));
+            }
+        }
+    }
+
+    /// <summary>
     /// Removes the drop groups of the <see cref="TicketPartsWithoutDrop"/> from the maps and monsters. It can be applied multiple times with the same result.
     /// </summary>
     /// <param name="context">The context.</param>
@@ -152,6 +238,7 @@ public static class ClassicEvents
     public static void ApplyToPlugIns(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler)
     {
         ApplyToEventStartPlugIns(gameConfiguration, referenceHandler);
+        ApplyToChaosCastleStartPlugIn(gameConfiguration, referenceHandler);
 
         if (Find<MiniGameMedalsPlugIn>(gameConfiguration) is { } medals)
         {
@@ -199,6 +286,31 @@ public static class ClassicEvents
             bloodCastle.IsActive = true;
             bloodCastle.SetConfiguration(configuration, referenceHandler);
         }
+    }
+
+    /// <summary>
+    /// Configures and activates the start plugin of the Chaos Castle: three starts a day, announced 5 and 2 minutes before, entered by its chat command.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ApplyToChaosCastleStartPlugIn(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler)
+    {
+        if (Find<ChaosCastleStartPlugIn>(gameConfiguration) is not { } chaosCastle)
+        {
+            return;
+        }
+
+        var command = GameLogic.MiniGames.JoinMiniGameChatCommandPlugInBase.GetCommand(MiniGameType.ChaosCastle);
+        var configuration = ChaosCastleStartConfiguration.Default;
+        configuration.Timetable = ChaosCastleTimes.ToList();
+        configuration.TaskDuration = SlotDuration;
+        configuration.PreStartMessageDelay = TimeSpan.Zero;
+        configuration.AnnouncementLeadTimes = AnnouncementLeadTimes.ToList();
+        configuration.UpcomingMessage = $"Chaos Castle opens in {{0}} minute(s)! Join with {command} (once per day).";
+        configuration.EntranceOpenedMessage = $"Chaos Castle is open for {{0}} minute(s)! Join with {command} (once per day).";
+        configuration.EntranceClosedMessage = "Chaos Castle entrance closed.";
+        chaosCastle.IsActive = true;
+        chaosCastle.SetConfiguration(configuration, referenceHandler);
     }
 
     private static void Configure(InstancedMiniGameStartConfiguration configuration, IEnumerable<TimeOnly> times, string name, string command)

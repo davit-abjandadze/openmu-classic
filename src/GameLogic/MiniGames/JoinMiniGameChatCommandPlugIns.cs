@@ -40,6 +40,7 @@ public abstract class JoinMiniGameChatCommandPlugInBase : IChatCommandPlugIn
     {
         MiniGameType.DevilSquare => JoinDevilSquareChatCommandPlugIn.Command,
         MiniGameType.BloodCastle => JoinBloodCastleChatCommandPlugIn.Command,
+        MiniGameType.ChaosCastle => JoinChaosCastleChatCommandPlugIn.Command,
         _ => string.Empty,
     };
 

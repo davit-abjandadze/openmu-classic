@@ -34,6 +34,12 @@ public class MiniGameMedalsConfiguration
     public int BloodCastlePartySilverMedals { get; set; } = 1;
 
     /// <summary>
+    /// Gets or sets the number of silver medals for the winner of the Chaos Castle.
+    /// </summary>
+    [Display(Name = "Chaos Castle silver medals (winner)", Description = "The silver medals for the winner of the Chaos Castle.")]
+    public int ChaosCastleWinnerSilverMedals { get; set; } = 3;
+
+    /// <summary>
     /// Gets or sets the number of monster kills in a game, from which a player gets an additional silver medal.
     /// </summary>
     [Display(Name = "Kills for a silver medal", Description = "A player who killed at least this number of monsters in the game gets an additional silver medal. 0 disables it.")]

@@ -4,7 +4,6 @@
 
 namespace MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
 
-using MUnique.OpenMU.Interfaces;
 
 /// <summary>
 /// The start configuration of a mini game which can run in instances: when its definitions use
@@ -33,18 +32,6 @@ public abstract class InstancedMiniGameStartConfiguration : MiniGameStartConfigu
     /// The default duration of the game of an instance, after its entrance closed.
     /// </summary>
     internal static readonly TimeSpan DefaultGameDuration = TimeSpan.FromMinutes(15);
-
-    /// <summary>
-    /// Gets or sets the times before a start, at which the <see cref="UpcomingMessage"/> is announced.
-    /// </summary>
-    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.InstancedMiniGameStartConfiguration_AnnouncementLeadTimes_Caption), Order = 110)]
-    public IList<TimeSpan> AnnouncementLeadTimes { get; set; } = new List<TimeSpan>();
-
-    /// <summary>
-    /// Gets or sets the message which is announced before a start. The placeholder {0} is the number of minutes until the start.
-    /// </summary>
-    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.InstancedMiniGameStartConfiguration_UpcomingMessage_Caption), Order = 111)]
-    public LocalizedString UpcomingMessage { get; set; }
 
     /// <summary>
     /// Gets or sets the duration in which the instances can be entered after the start of a slot.

@@ -5,9 +5,7 @@
 namespace MUnique.OpenMU.Persistence.Initialization.Updates;
 
 using System.Runtime.InteropServices;
-using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
-using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using MUnique.OpenMU.PlugIns;
 
@@ -68,30 +66,7 @@ public class ClassicInstancedEventsUpdatePlugIn : UpdatePlugInBase
 
         ClassicEvents.ApplyToMiniGames(gameConfiguration);
         ClassicEvents.ApplyToEventStartPlugIns(gameConfiguration, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
-        AddEntryDayAttributes(context, gameConfiguration);
+        ClassicEvents.AddEntryDayAttributes(context, gameConfiguration);
         return ValueTask.CompletedTask;
-    }
-
-    /// <summary>
-    /// Adds the attributes of the daily entries to every character class, so they're persisted with the characters.
-    /// </summary>
-    /// <param name="context">The context.</param>
-    /// <param name="gameConfiguration">The game configuration.</param>
-    private static void AddEntryDayAttributes(IContext context, GameConfiguration gameConfiguration)
-    {
-        foreach (var attribute in MiniGameEntryStats.All)
-        {
-            var persistent = gameConfiguration.Attributes.FirstOrDefault(a => a.Id == attribute.Id);
-            if (persistent is null)
-            {
-                persistent = context.CreateNew<AttributeDefinition>(attribute.Id, attribute.Designation, attribute.Description);
-                gameConfiguration.Attributes.Add(persistent);
-            }
-
-            foreach (var characterClass in gameConfiguration.CharacterClasses.Where(c => c.StatAttributes.All(a => a.Attribute != persistent)))
-            {
-                characterClass.StatAttributes.Add(context.CreateNew<StatAttributeDefinition>(persistent, 0, false));
-            }
-        }
     }
 }

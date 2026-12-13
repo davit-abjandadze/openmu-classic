@@ -1195,13 +1195,14 @@ internal class ClassicDataInitializationTest
     public void EventsAreConfigured()
     {
         AssertInstancedEvents(this._gameConfiguration);
+        AssertChaosCastle(this._gameConfiguration);
 
-        foreach (var plugInType in new[] { typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.DevilSquareStartPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.BloodCastleStartPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.GoldenInvasionPlugIn), typeof(MUnique.OpenMU.GameLogic.MiniGames.Medals.MiniGameMedalsPlugIn), typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn), typeof(MUnique.OpenMU.GameLogic.TeamVsTeam.TeamVsTeamPlugIn) })
+        foreach (var plugInType in new[] { typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.DevilSquareStartPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.BloodCastleStartPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.GoldenInvasionPlugIn), typeof(MUnique.OpenMU.GameLogic.MiniGames.Medals.MiniGameMedalsPlugIn), typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn), typeof(MUnique.OpenMU.GameLogic.TeamVsTeam.TeamVsTeamPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.ChaosCastleStartPlugIn), typeof(MUnique.OpenMU.GameLogic.MiniGames.JoinChaosCastleChatCommandPlugIn) })
         {
             Assert.That(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == plugInType.GUID).IsActive, Is.True, plugInType.Name);
         }
 
-        foreach (var plugInType in new[] { typeof(MUnique.OpenMU.GameLogic.HuntingRewards.HuntingJewelPlugIn), typeof(MUnique.OpenMU.GameLogic.HuntingRewards.HuntingPointsPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.ChaosCastleStartPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.RedDragonInvasionPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.WhiteWizardInvasionPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.HappyHourPlugIn) })
+        foreach (var plugInType in new[] { typeof(MUnique.OpenMU.GameLogic.HuntingRewards.HuntingJewelPlugIn), typeof(MUnique.OpenMU.GameLogic.HuntingRewards.HuntingPointsPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.RedDragonInvasionPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.WhiteWizardInvasionPlugIn), typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.HappyHourPlugIn) })
         {
             Assert.That(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == plugInType.GUID).IsActive, Is.False, plugInType.Name);
         }
@@ -1209,16 +1210,16 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the active tiers of the Devil Square and the Blood Castle have active monsters to fight.
+    /// Tests that the active tiers of the Devil Square, the Blood Castle and the Chaos Castle have active monsters to fight.
     /// </summary>
     [Test]
     public void EveryEventTierHasActiveMonsters()
     {
-        foreach (var definition in this._gameConfiguration.MiniGameDefinitions.Where(d => d.Type is MiniGameType.DevilSquare or MiniGameType.BloodCastle && d.IsActive))
+        foreach (var definition in this._gameConfiguration.MiniGameDefinitions.Where(d => d.Type is MiniGameType.DevilSquare or MiniGameType.BloodCastle or MiniGameType.ChaosCastle && d.IsActive))
         {
             var map = definition.Entrance!.Map!;
             var monsters = map.MonsterSpawns
-                .Where(s => s.SpawnTrigger is SpawnTrigger.OnceAtEventStart or SpawnTrigger.AutomaticDuringEvent or SpawnTrigger.AutomaticDuringWave or SpawnTrigger.OnceAtWaveStart)
+                .Where(s => s.SpawnTrigger is SpawnTrigger.OnceAtEventStart or SpawnTrigger.AutomaticDuringEvent or SpawnTrigger.AutomaticDuringWave or SpawnTrigger.OnceAtWaveStart or SpawnTrigger.ManuallyForEvent)
                 .Where(s => s.MonsterDefinition is { IsActive: true, ObjectKind: NpcObjectKind.Monster })
                 .ToList();
             Assert.That(map.IsActive, Is.True, definition.Name.ToString());
@@ -1262,6 +1263,89 @@ internal class ClassicDataInitializationTest
         foreach (var attribute in MUnique.OpenMU.GameLogic.MiniGames.MiniGameEntryStats.All)
         {
             Assert.That(this._gameConfiguration.Attributes.Count(a => a == attribute), Is.EqualTo(1), attribute.Designation);
+        }
+    }
+
+    /// <summary>
+    /// Tests that the update activates the Chaos Castle on an existing classic database,
+    /// and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateActivatesChaosCastleAsync()
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var jewelOfCreation = this._gameConfiguration.Items.Single(i => i is { Group: 14, Number: 22 });
+        foreach (var definition in this._gameConfiguration.MiniGameDefinitions.Where(d => d.Type == MiniGameType.ChaosCastle))
+        {
+            // The state of the Season 6 data: a ticket, an entrance fee and other level ranges.
+            definition.TicketItem = this._gameConfiguration.Items.Single(i => i is { Group: 13, Number: 29 });
+            definition.EntranceFee = 25000;
+            definition.MinimumCharacterLevel = 15;
+            definition.MaximumCharacterLevel = 49;
+            definition.MinimumSpecialCharacterLevel = 15;
+            definition.MaximumSpecialCharacterLevel = 29;
+            if (definition.Rewards.Select(r => r.ItemReward).OfType<DropItemGroup>().FirstOrDefault() is { } rewardGroup
+                && !rewardGroup.PossibleItems.Contains(jewelOfCreation))
+            {
+                rewardGroup.PossibleItems.Add(jewelOfCreation);
+            }
+        }
+
+        var chaosCastle = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.ChaosCastleStartPlugIn).GUID);
+        chaosCastle.IsActive = false;
+        chaosCastle.SetConfiguration(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.ChaosCastleStartConfiguration.Default, referenceHandler);
+        var entryDay = MUnique.OpenMU.GameLogic.MiniGames.MiniGameEntryStats.ChaosCastleEntryDay;
+        foreach (var characterClass in this._gameConfiguration.CharacterClasses)
+        {
+            foreach (var statAttribute in characterClass.StatAttributes.Where(a => a.Attribute == entryDay).ToList())
+            {
+                characterClass.StatAttributes.Remove(statAttribute);
+            }
+        }
+
+        var update = new ClassicChaosCastleUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        AssertChaosCastle(this._gameConfiguration);
+        Assert.That(this._gameConfiguration.Attributes.Count(a => a == entryDay), Is.EqualTo(1));
+    }
+
+    private static void AssertChaosCastle(GameConfiguration gameConfiguration)
+    {
+        var definitions = gameConfiguration.MiniGameDefinitions.Where(d => d.Type == MiniGameType.ChaosCastle).ToList();
+        var active = definitions.Where(d => d.IsActive).OrderBy(d => d.GameLevel).ToList();
+        Assert.That(active.Select(d => (int)d.GameLevel), Is.EqualTo(Enumerable.Range(1, 6)));
+        Assert.That(definitions.Single(d => d.GameLevel == 7).IsActive, Is.False);
+        foreach (var definition in active)
+        {
+            var (minimumLevel, maximumLevel) = ClassicEvents.ChaosCastleTierLevels[definition.GameLevel - 1];
+            Assert.That(definition.TicketItem, Is.Null);
+            Assert.That(definition.EntranceFee, Is.Zero);
+            Assert.That(definition.MinimumCharacterLevel, Is.EqualTo(minimumLevel));
+            Assert.That(definition.MaximumCharacterLevel, Is.EqualTo(maximumLevel));
+            Assert.That(definition.MinimumSpecialCharacterLevel, Is.EqualTo(minimumLevel));
+            Assert.That(definition.MaximumSpecialCharacterLevel, Is.EqualTo(maximumLevel));
+            Assert.That(definition.MapCreationPolicy, Is.EqualTo(MiniGameMapCreationPolicy.Shared));
+            Assert.That(definition.AllowParty, Is.False);
+            Assert.That(definition.EnterDuration, Is.EqualTo(TimeSpan.FromMinutes(5)));
+            Assert.That(definition.Rewards.Select(r => r.ItemReward).OfType<DropItemGroup>().SelectMany(g => g.PossibleItems).Any(i => i is { Group: 14, Number: 22 }), Is.False, definition.Name.ToString());
+        }
+
+        Assert.That(ClassicEvents.ChaosCastleTierLevels[0], Is.EqualTo((10, 60)));
+        Assert.That(ClassicEvents.ChaosCastleTierLevels[^1].Maximum, Is.EqualTo(400));
+
+        var plugIn = gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.ChaosCastleStartPlugIn).GUID);
+        Assert.That(plugIn.IsActive, Is.True);
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.ChaosCastleStartConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+        Assert.That(configuration.Timetable, Is.EqualTo(new[] { new TimeOnly(14, 0), new TimeOnly(17, 0), new TimeOnly(21, 0) }));
+        Assert.That(plugIn.CustomConfiguration, Does.Contain("Chaos Castle is open for {0} minute(s)! Join with /joincc"));
+        Assert.That(plugIn.CustomConfiguration, Does.Contain("Chaos Castle opens in {0} minute(s)! Join with /joincc"));
+        Assert.That(configuration.AnnouncementLeadTimes, Is.EqualTo(new[] { TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(2) }));
+
+        foreach (var characterClass in gameConfiguration.CharacterClasses)
+        {
+            Assert.That(characterClass.StatAttributes.Count(a => a.Attribute == MUnique.OpenMU.GameLogic.MiniGames.MiniGameEntryStats.ChaosCastleEntryDay), Is.EqualTo(1), characterClass.Name.ToString());
         }
     }
 

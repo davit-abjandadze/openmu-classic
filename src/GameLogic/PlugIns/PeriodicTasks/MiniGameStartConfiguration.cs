@@ -22,4 +22,16 @@ public abstract class MiniGameStartConfiguration : PeriodicTaskConfiguration
     /// </summary>
     [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.MiniGameStartConfiguration_EntranceClosedMessage_Name), Order = 101)]
     public LocalizedString EntranceClosedMessage { get; set; }
+
+    /// <summary>
+    /// Gets or sets the times before a start, at which the <see cref="UpcomingMessage"/> is announced.
+    /// </summary>
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.InstancedMiniGameStartConfiguration_AnnouncementLeadTimes_Caption), Order = 102)]
+    public IList<TimeSpan> AnnouncementLeadTimes { get; set; } = new List<TimeSpan>();
+
+    /// <summary>
+    /// Gets or sets the message which is announced before a start. The placeholder {0} is the number of minutes until the start.
+    /// </summary>
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.InstancedMiniGameStartConfiguration_UpcomingMessage_Caption), Order = 103)]
+    public LocalizedString UpcomingMessage { get; set; }
 }

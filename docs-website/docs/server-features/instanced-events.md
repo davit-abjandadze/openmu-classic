@@ -84,3 +84,15 @@ The daily entries are stored as stat attributes of the characters
 (*Devil Square Entry Day*, *Blood Castle Entry Day*). A character class without
 them can't enter, because the limit couldn't be applied.
 :::
+
+## Chaos Castle
+
+The Chaos Castle isn't instanced: all players of a tier still share one map
+(up to 70, without parties). The classic data makes it free (no Armor of
+Guardsman, no entrance fee) and starts it at 14:00, 17:00 and 21:00, announced
+5 and 2 minutes before, with an entrance of 5 minutes. It has 6 tiers with the same level windows as the Devil
+Square; the seventh Chaos Castle requires a master class and is deactivated.
+Players join with `/joincc` or at the entrance NPC, **once per day** (stored as
+*Chaos Castle Entry Day*; without this attribute, a character isn't limited).
+The winner gets 3 silver medals in addition to the usual jewel and ancient
+item rewards, of which the Jewel of Creation is removed.

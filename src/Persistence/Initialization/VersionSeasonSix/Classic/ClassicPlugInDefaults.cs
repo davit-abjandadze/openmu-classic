@@ -27,7 +27,7 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// Activates and configures the plugins of the classic server:
 /// resets with a rising required level, the experience rate by resets,
-/// and the PvP spots with prestige. The cash shop, the hunting rewards (/jewels, /hunt), Chaos Castle,
+/// and the PvP spots with prestige. The cash shop, the hunting rewards (/jewels, /hunt),
 /// the White Wizard and Red Dragon invasions, the Happy Hour and the Crywolf event are deactivated.
 /// </summary>
 public static class ClassicPlugInDefaults
@@ -79,12 +79,11 @@ public static class ClassicPlugInDefaults
     public const byte CastleSiegeGameServerId = 0;
 
     /// <summary>
-    /// The plugins which the classic server doesn't use: Chaos Castle, the White Wizard and Red Dragon invasions, the Happy Hour,
+    /// The plugins which the classic server doesn't use: the White Wizard and Red Dragon invasions, the Happy Hour,
     /// the Raklion event, whose maps are removed, and the Crywolf event (see <see cref="DeactivateCrywolf"/>).
     /// </summary>
     private static readonly Type[] InactivePlugIns =
     [
-        typeof(ChaosCastleStartPlugIn),
         typeof(WhiteWizardInvasionPlugIn),
         typeof(RedDragonInvasionPlugIn),
         typeof(HappyHourPlugIn),

@@ -100,6 +100,50 @@ public class MiniGameMedalsPlugInTest
     }
 
     /// <summary>
+    /// Tests that in the Chaos Castle only the winner gets three silver medals.
+    /// </summary>
+    [Test]
+    public void ChaosCastleMedals()
+    {
+        this._players[3].IsAlive = true;
+
+        var medals = MiniGameMedalsPlugIn.CalculateMedals(MiniGameType.ChaosCastle, this._players, this._players[3], this._players, new Dictionary<string, int>(), this._configuration);
+
+        Assert.That(medals[this._players[3]], Is.EqualTo(3));
+        Assert.That(medals, Has.Count.EqualTo(1));
+        Assert.That(MiniGameMedalsPlugIn.CalculateMedals(MiniGameType.ChaosCastle, this._players, null, this._players, new Dictionary<string, int>(), this._configuration), Is.Empty);
+    }
+
+    /// <summary>
+    /// Tests that the winner of the Chaos Castle gets no silver medals when it's dead, e.g. when the last player fell off.
+    /// </summary>
+    [Test]
+    public void DeadChaosCastleWinnerGetsNoMedals()
+    {
+        this._players[3].IsAlive = false;
+
+        var medals = MiniGameMedalsPlugIn.CalculateMedals(MiniGameType.ChaosCastle, this._players, this._players[3], this._players, new Dictionary<string, int>(), this._configuration);
+
+        Assert.That(medals, Is.Empty);
+        Assert.That(MiniGameMedalsPlugIn.GetWinner(MiniGameType.ChaosCastle, this._players, this._players[3]), Is.Null);
+    }
+
+    /// <summary>
+    /// Tests that the winner of the Chaos Castle gets its silver medals, but no win of the Devil Square or the Blood Castle.
+    /// </summary>
+    [Test]
+    public async Task ChaosCastleWinCountsNoOtherWinAsync()
+    {
+        var player = await CreateMedalPlayerAsync().ConfigureAwait(false);
+
+        await MiniGameMedalsPlugIn.AwardAsync(player, MiniGameType.ChaosCastle, 3, true).ConfigureAwait(false);
+
+        Assert.That(player.Inventory!.Items.Count(MedalItems.IsSilverMedal), Is.EqualTo(3));
+        Assert.That(player.Attributes![MedalStats.DevilSquareWins], Is.EqualTo(0));
+        Assert.That(player.Attributes[MedalStats.BloodCastleWins], Is.EqualTo(0));
+    }
+
+    /// <summary>
     /// Tests that the silver medals are put into the inventory as items, and that the winner gets a win.
     /// </summary>
     [Test]
@@ -147,6 +191,8 @@ public class MiniGameMedalsPlugInTest
         Assert.That(MiniGameMedalsPlugIn.GetWinner(MiniGameType.DevilSquare, [], null), Is.Null);
         Assert.That(MiniGameMedalsPlugIn.GetWinner(MiniGameType.BloodCastle, this._players, this._players[2]), Is.SameAs(this._players[2]));
         Assert.That(MiniGameMedalsPlugIn.GetWinner(MiniGameType.BloodCastle, this._players, null), Is.Null);
+        this._players[4].IsAlive = true;
+        Assert.That(MiniGameMedalsPlugIn.GetWinner(MiniGameType.ChaosCastle, this._players, this._players[4]), Is.SameAs(this._players[4]));
     }
 
     private static async ValueTask<Player> CreateMedalPlayerAsync()

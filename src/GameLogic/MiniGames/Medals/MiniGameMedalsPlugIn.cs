@@ -11,17 +11,19 @@ using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Gives silver medals for the results of the Devil Square and the Blood Castle:
+/// Gives silver medals for the results of the Devil Square, the Blood Castle and the Chaos Castle:
 /// <list type="bullet">
 ///   <item>Devil Square: for the 1st, 2nd and 3rd place.</item>
 ///   <item>Blood Castle: for the winner and the other members of its party.</item>
-///   <item>Both: one for each player who killed at least a number of monsters.</item>
+///   <item>Chaos Castle: for the winner, if it's still alive. When all players died, e.g. the last one fell off, nobody gets them.</item>
+///   <item>Devil Square and Blood Castle: one for each player who killed at least a number of monsters.</item>
 /// </list>
 /// The silver medals are put into the inventory as items (see <see cref="MedalItems"/>) and pay at the <see cref="MedalMerchantPlugIn"/>.
 /// The 1st place of the Devil Square and the winner of the Blood Castle also count as a win, see <see cref="MedalStats"/>.
+/// There is no such statistic for the Chaos Castle.
 /// </summary>
 [PlugIn]
-[Display(Name = "Medals for Devil Square and Blood Castle", Description = "Gives silver medals for the results of the Devil Square and the Blood Castle. They're put into the inventory, or added to the character when it's full, and pay at the medal merchant.")]
+[Display(Name = "Medals for Devil Square, Blood Castle and Chaos Castle", Description = "Gives silver medals for the results of the Devil Square, the Blood Castle and the Chaos Castle. They're put into the inventory, or added to the character when it's full, and pay at the medal merchant.")]
 [Guid("3E9D4B27-6C1A-4D85-B0F3-8A2E5C7D1B10")]
 public class MiniGameMedalsPlugIn : IMiniGameEndedPlugIn, IAttackableGotKilledPlugIn, ISupportCustomConfiguration<MiniGameMedalsConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
 {
@@ -70,7 +72,7 @@ public class MiniGameMedalsPlugIn : IMiniGameEndedPlugIn, IAttackableGotKilledPl
     public object CreateDefaultConfig() => new MiniGameMedalsConfiguration();
 
     /// <summary>
-    /// Gets the winner of the mini game, which is the 1st place of the Devil Square or the winner of the Blood Castle.
+    /// Gets the winner of the mini game, which is the 1st place of the Devil Square or the winner of the Blood Castle or Chaos Castle.
     /// </summary>
     /// <param name="type">The type of the mini game.</param>
     /// <param name="rankedFinishers">The finishers, ordered by their rank.</param>
@@ -80,6 +82,7 @@ public class MiniGameMedalsPlugIn : IMiniGameEndedPlugIn, IAttackableGotKilledPl
     {
         MiniGameType.DevilSquare => rankedFinishers.FirstOrDefault(),
         MiniGameType.BloodCastle => winner,
+        MiniGameType.ChaosCastle => winner is { IsAlive: true } ? winner : null,
         _ => null,
     };
 
@@ -128,6 +131,10 @@ public class MiniGameMedalsPlugIn : IMiniGameEndedPlugIn, IAttackableGotKilledPl
                 }
             }
         }
+        else if (type == MiniGameType.ChaosCastle && winner is { IsAlive: true })
+        {
+            Add(winner, configuration.ChaosCastleWinnerSilverMedals);
+        }
 
         if (configuration.KillsForSilverMedal > 0)
         {
@@ -156,9 +163,14 @@ public class MiniGameMedalsPlugIn : IMiniGameEndedPlugIn, IAttackableGotKilledPl
         }
 
         await MedalItems.AwardSilverAsync(player, silver).ConfigureAwait(false);
-        if (isWinner)
+        var wins = type switch
         {
-            var wins = type == MiniGameType.DevilSquare ? MedalStats.DevilSquareWins : MedalStats.BloodCastleWins;
+            MiniGameType.DevilSquare => MedalStats.DevilSquareWins,
+            MiniGameType.BloodCastle => MedalStats.BloodCastleWins,
+            _ => null,
+        };
+        if (isWinner && wins is not null)
+        {
             attributes[wins] += 1;
         }
 

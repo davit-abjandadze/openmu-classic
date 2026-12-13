@@ -1171,6 +1171,9 @@ Extensões de inventário: {18}</value>
   <data name="MiniGamePlayerKillersCantEnter" xml:space="preserve">
     <value>Jogadores PK não podem entrar!</value>
   </data>
+  <data name="MiniGameAlreadyEnteredTodayFormat" xml:space="preserve">
+    <value>Você já entrou em {0} hoje. Só é possível entrar uma vez por dia, até a meia-noite.</value>
+  </data>
   <data name="MiniGameTicketRequired" xml:space="preserve">
     <value>Você precisa de um ingresso para entrar neste evento.</value>
   </data>
