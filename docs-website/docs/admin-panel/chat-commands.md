@@ -86,7 +86,8 @@ and elite healing potions. Finish the match to earn three coins for a win
 or one for a loss or draw. Forfeits award no coins. Coins carry over each week.
 
 At **00:00 every Monday in Tbilisi**, the previous week's highest-ranked
-player with at least one victory in each class family becomes its Hero for
+player with at least five victories that week in each class family
+(`MinimumHeroWins` in the plugin configuration) becomes its Hero for
 seven days. Promotions count toward the same family. Ties favor more wins,
 then fewer losses, then the lower character ID for a reproducible result.
 An empty class has no Hero. A player can win again. The title grants Hero
@@ -118,8 +119,8 @@ On the all-in-one server, start the host and enable the plugin. As an
 administrator, open **Control Center → Features → PvP → Weekly Olympiad
 (/oly) → Declare Heroes**. Compare the current Heroes with the eligible
 leaders from `/oly rank`. Confirm to replace the entire list and announce
-the new Heroes on the running local channels. Classes without a win lose
-their title. If nobody has won, the current titles stay in place.
+the new Heroes on the running local channels. Classes without a leader with five
+victories lose their title. If no class has one, the current titles stay in place.
 
 The selection survives a restart. Matches continue to count, coins stay
 unchanged and Monday's automatic selection uses the full week's results.

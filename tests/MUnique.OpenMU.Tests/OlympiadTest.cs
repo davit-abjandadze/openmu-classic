@@ -35,7 +35,7 @@ public class OlympiadTest
     [SetUp]
     public void SetUp()
     {
-        this._rules = new OlympiadConfiguration { DirectoryPath = Directory.CreateTempSubdirectory().FullName };
+        this._rules = new OlympiadConfiguration { DirectoryPath = Directory.CreateTempSubdirectory().FullName, MinimumHeroWins = 1 };
     }
 
     /// <summary>Removes the isolated server storage.</summary>
@@ -65,6 +65,24 @@ public class OlympiadTest
 
         Assert.That(plugIn.GetLeague(game), Is.SameAs(league));
         Assert.That(league.Rules, Is.SameAs(edited));
+    }
+
+    /// <summary>Checks that only a class leader with the minimum victories becomes Hero.</summary>
+    [Test]
+    public async Task MinimumHeroWinsAsync()
+    {
+        this._rules.MinimumHeroWins = 5;
+        var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        for (var day = 0; day < 4; day++)
+        {
+            await season.RecordAsync(new OlympiadSeason.Match(this._monday.AddDays(day), this._first, this._second, this._first.Id)).ConfigureAwait(false);
+        }
+
+        Assert.That(season.Heroes(this._rules), Is.Empty);
+
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday.AddDays(4), this._first, this._second, this._first.Id)).ConfigureAwait(false);
+        Assert.That(season.Heroes(this._rules).Single().Player, Is.EqualTo(this._first));
+        Assert.That(new OlympiadConfiguration().MinimumHeroWins, Is.EqualTo(5));
     }
 
     /// <summary>Checks the inclusive start, exclusive close and New Year boundary.</summary>

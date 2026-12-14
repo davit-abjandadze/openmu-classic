@@ -45,6 +45,9 @@ public sealed class OlympiadConfiguration
     /// <summary>Gets or sets the daily match limit per pair of accounts.</summary>
     public int PairLimit { get; set; } = 1;
 
+    /// <summary>Gets or sets the victories of the week a class leader needs to become its Hero.</summary>
+    public int MinimumHeroWins { get; set; } = 5;
+
     /// <summary>Gets or sets the fractional experience bonus during the Hero's term.</summary>
     public double HeroExperienceBonus { get; set; } = 0.05;
 

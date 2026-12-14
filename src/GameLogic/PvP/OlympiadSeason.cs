@@ -130,10 +130,10 @@ internal sealed class OlympiadSeason
         }
     }
 
-    /// <summary>Selects the highest ranked winner in each class family.</summary>
+    /// <summary>Selects the highest ranked player with the minimum victories in each class family.</summary>
     /// <param name="rules">Season rules.</param>
     internal Standing[] Heroes(OlympiadConfiguration rules)
-        => this.Ranking(rules).Where(s => s.Wins > 0).DistinctBy(s => s.Player.ClassNumber).ToArray();
+        => this.Ranking(rules).Where(s => s.Wins >= Math.Max(1, rules.MinimumHeroWins)).DistinctBy(s => s.Player.ClassNumber).ToArray();
 
     private static (DateOnly Day, Guid First, Guid Second) Pair(DateOnly day, Entrant first, Entrant second)
         => first.Account.CompareTo(second.Account) < 0 ? (day, first.Account, second.Account) : (day, second.Account, first.Account);
