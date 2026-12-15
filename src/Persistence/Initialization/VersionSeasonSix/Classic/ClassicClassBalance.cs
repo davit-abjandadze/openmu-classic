@@ -1,0 +1,130 @@
+// <copyright file="ClassicClassBalance.cs" company="MUnique">
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
+
+using MUnique.OpenMU.AttributeSystem;
+using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
+
+/// <summary>
+/// Balances the classes of the classic server against each other. The values were found with a
+/// simulation of duels between optimized characters of all classes (level 400, 0 to 55 resets)
+/// with the damage calculation of the server:
+/// <list type="bullet">
+///   <item>The Soul Master's Soul Barrier reached its maximum of 70 % damage decrease from about
+///         10 resets on, which made him nearly unbeatable in PvP. It's limited to 40 % now.</item>
+///   <item>The Magic Gladiator's skill damage multiplier of 2 also applied to his spells, so they
+///         hit twice as hard as the spells of a wizard with the same energy. His wizardry base damage
+///         is lowered instead. Because all classes got the same points per reset, he fell behind
+///         at many resets; he gets more points per reset now, like he gets more points per level.</item>
+///   <item>The Elf lost every duel matchup. Her damage and her PvP attack rate are raised.</item>
+///   <item>The Knight's skill damage grew with energy so steeply that he was the weakest class
+///         at about 10 resets and the strongest at 55. His multiplier starts higher and grows slower.</item>
+/// </list>
+/// </summary>
+public static class ClassicClassBalance
+{
+    /// <summary>
+    /// The maximum damage decrease by the Soul Barrier. The Season 6 data allows 70 %.
+    /// </summary>
+    internal const float SoulBarrierMaximumDecrement = 0.4f;
+
+    /// <summary>
+    /// The factor of the Magic Gladiator's wizardry base damage. It applies before the defense
+    /// and the skill damage multiplier of 2, which stays for his physical skills.
+    /// </summary>
+    internal const float MagicGladiatorWizardryBaseDamageFactor = 0.7f;
+
+    /// <summary>
+    /// The points the Magic Gladiator gets per reset count. The other classes get
+    /// <see cref="ClassicPlugInDefaults.ClassicPointsPerReset"/>.
+    /// </summary>
+    internal const int MagicGladiatorPointsPerReset = 600;
+
+    /// <summary>
+    /// The factor of all damage of the Elf. The Season 6 data has no factor (1).
+    /// </summary>
+    internal const float ElfAttackDamageFactor = 1.3f;
+
+    /// <summary>
+    /// The PvP attack rate the Elf gets per agility point. The Season 6 data gives 0.6.
+    /// </summary>
+    internal const float ElfPvpAttackRatePerAgility = 1.0f;
+
+    /// <summary>
+    /// The Knight's skill damage multiplier without energy. The Season 6 data starts with 2.
+    /// </summary>
+    internal const float KnightSkillMultiplier = 2.5f;
+
+    /// <summary>
+    /// The Knight's skill damage multiplier per energy point. The Season 6 data gives 0.001 (+100 % per 1000 energy).
+    /// </summary>
+    internal const float KnightSkillMultiplierPerEnergy = 0.0006f;
+
+    private static readonly CharacterClassNumber[] KnightClasses = [CharacterClassNumber.DarkKnight, CharacterClassNumber.BladeKnight, CharacterClassNumber.BladeMaster];
+
+    private static readonly CharacterClassNumber[] ElfClasses = [CharacterClassNumber.FairyElf, CharacterClassNumber.MuseElf, CharacterClassNumber.HighElf];
+
+    private static readonly CharacterClassNumber[] MagicGladiatorClasses = [CharacterClassNumber.MagicGladiator, CharacterClassNumber.DuelMaster];
+
+    /// <summary>
+    /// Applies the class balance to the configuration. Applying it again changes nothing.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void Apply(IContext context, GameConfiguration gameConfiguration)
+    {
+        Stats.SoulBarrierReceiveDecrement.GetPersistent(gameConfiguration).MaximumValue = SoulBarrierMaximumDecrement;
+
+        foreach (var characterClass in GetClasses(gameConfiguration, MagicGladiatorClasses))
+        {
+            SetBaseValue(context, gameConfiguration, characterClass, Stats.WizardryBaseDmgIncrease, MagicGladiatorWizardryBaseDamageFactor);
+            SetBaseValue(context, gameConfiguration, characterClass, Stats.PointsPerReset, MagicGladiatorPointsPerReset);
+        }
+
+        foreach (var characterClass in GetClasses(gameConfiguration, ElfClasses))
+        {
+            SetBaseValue(context, gameConfiguration, characterClass, Stats.AttackDamageIncrease, ElfAttackDamageFactor);
+            SetOperand(characterClass, Stats.AttackRatePvp, Stats.TotalAgility, ElfPvpAttackRatePerAgility);
+        }
+
+        foreach (var characterClass in GetClasses(gameConfiguration, KnightClasses))
+        {
+            SetBaseValue(context, gameConfiguration, characterClass, Stats.SkillMultiplier, KnightSkillMultiplier);
+            SetOperand(characterClass, Stats.SkillMultiplier, Stats.TotalEnergy, KnightSkillMultiplierPerEnergy);
+        }
+    }
+
+    private static IEnumerable<CharacterClass> GetClasses(GameConfiguration gameConfiguration, CharacterClassNumber[] numbers)
+    {
+        return gameConfiguration.CharacterClasses.Where(c => numbers.Contains((CharacterClassNumber)c.Number));
+    }
+
+    private static void SetBaseValue(IContext context, GameConfiguration gameConfiguration, CharacterClass characterClass, AttributeDefinition attribute, float value)
+    {
+        var existing = characterClass.BaseAttributeValues.Where(v => v.Definition?.Id == attribute.Id).ToList();
+        if (existing.Count == 1 && Math.Abs(existing[0].Value - value) < 0.00001f)
+        {
+            return;
+        }
+
+        var aggregateType = existing.FirstOrDefault()?.AggregateType ?? AggregateType.AddRaw;
+        foreach (var old in existing)
+        {
+            characterClass.BaseAttributeValues.Remove(old);
+        }
+
+        characterClass.BaseAttributeValues.Add(context.CreateNew<ConstValueAttribute>(value, attribute.GetPersistent(gameConfiguration), aggregateType));
+    }
+
+    private static void SetOperand(CharacterClass characterClass, AttributeDefinition target, AttributeDefinition input, float operand)
+    {
+        foreach (var relationship in characterClass.AttributeCombinations.Where(r => r.TargetAttribute?.Id == target.Id && r.InputAttribute?.Id == input.Id))
+        {
+            relationship.InputOperand = operand;
+        }
+    }
+}

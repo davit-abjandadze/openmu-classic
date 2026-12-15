@@ -967,6 +967,54 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the classic data contains the class balance, see <see cref="ClassicClassBalance"/>.
+    /// </summary>
+    [Test]
+    public void ClassesAreBalanced()
+    {
+        this.AssertClassBalance();
+    }
+
+    /// <summary>
+    /// Tests that the update balances the classes of an existing classic database, which still has
+    /// the values of the Season 6 data, and that applying it a second time changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateBalancesClassesAsync()
+    {
+        this._gameConfiguration.Attributes.Single(a => a == Stats.SoulBarrierReceiveDecrement).MaximumValue = 0.7f;
+        foreach (var characterClass in this.GetClasses(12, 13))
+        {
+            this.SetBaseValue(characterClass, Stats.WizardryBaseDmgIncrease, 1);
+            foreach (var points in characterClass.BaseAttributeValues.Where(v => v.Definition == Stats.PointsPerReset).ToList())
+            {
+                characterClass.BaseAttributeValues.Remove(points);
+            }
+        }
+
+        foreach (var characterClass in this.GetClasses(8, 10, 11))
+        {
+            this.SetBaseValue(characterClass, Stats.AttackDamageIncrease, 1);
+            GetRelationship(characterClass, Stats.AttackRatePvp, Stats.TotalAgility).InputOperand = 0.6f;
+        }
+
+        foreach (var characterClass in this.GetClasses(4, 6, 7))
+        {
+            this.SetBaseValue(characterClass, Stats.SkillMultiplier, 2);
+            GetRelationship(characterClass, Stats.SkillMultiplier, Stats.TotalEnergy).InputOperand = 0.001f;
+        }
+
+        var update = new ClassicClassBalanceUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertClassBalance();
+        var counts = this._gameConfiguration.CharacterClasses.Select(c => c.BaseAttributeValues.Count).ToList();
+
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertClassBalance();
+        Assert.That(this._gameConfiguration.CharacterClasses.Select(c => c.BaseAttributeValues.Count), Is.EqualTo(counts));
+    }
+
+    /// <summary>
     /// Tests that the warp into the Arena requires level 250.
     /// </summary>
     [Test]
@@ -2807,6 +2855,52 @@ internal class ClassicDataInitializationTest
         var configuration = plugInConfigurations[0].GetConfiguration<MUnique.OpenMU.GameLogic.CastleSiege.CastleSiegePlugInConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         Assert.That(plugInConfigurations[0].IsActive, Is.True);
         Assert.That(configuration?.GameServerIds, Is.EqualTo(new byte[] { ClassicPlugInDefaults.CastleSiegeGameServerId }));
+    }
+
+    private static MUnique.OpenMU.AttributeSystem.AttributeRelationship GetRelationship(CharacterClass characterClass, MUnique.OpenMU.AttributeSystem.AttributeDefinition target, MUnique.OpenMU.AttributeSystem.AttributeDefinition input)
+    {
+        return characterClass.AttributeCombinations.Single(r => r.TargetAttribute == target && r.InputAttribute == input);
+    }
+
+    private IEnumerable<CharacterClass> GetClasses(params byte[] numbers)
+    {
+        var classes = this._gameConfiguration.CharacterClasses.Where(c => numbers.Contains(c.Number)).ToList();
+        Assert.That(classes, Has.Count.EqualTo(numbers.Length));
+        return classes;
+    }
+
+    private void SetBaseValue(CharacterClass characterClass, MUnique.OpenMU.AttributeSystem.AttributeDefinition attribute, float value)
+    {
+        var old = characterClass.BaseAttributeValues.Single(v => v.Definition == attribute);
+        characterClass.BaseAttributeValues.Remove(old);
+        characterClass.BaseAttributeValues.Add(this._context.CreateNew<MUnique.OpenMU.AttributeSystem.ConstValueAttribute>(value, old.Definition!, old.AggregateType));
+    }
+
+    private void AssertClassBalance()
+    {
+        Assert.That(this._gameConfiguration.Attributes.Single(a => a == Stats.SoulBarrierReceiveDecrement).MaximumValue, Is.EqualTo(0.4f));
+        foreach (var characterClass in this.GetClasses(12, 13))
+        {
+            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.WizardryBaseDmgIncrease).Value, Is.EqualTo(0.7f), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.PointsPerReset).Value, Is.EqualTo(600), characterClass.Name.ValueInNeutralLanguage);
+        }
+
+        foreach (var characterClass in this.GetClasses(8, 10, 11))
+        {
+            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.AttackDamageIncrease).Value, Is.EqualTo(1.3f), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(GetRelationship(characterClass, Stats.AttackRatePvp, Stats.TotalAgility).InputOperand, Is.EqualTo(1.0f), characterClass.Name.ValueInNeutralLanguage);
+        }
+
+        foreach (var characterClass in this.GetClasses(4, 6, 7))
+        {
+            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.SkillMultiplier).Value, Is.EqualTo(2.5f), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(GetRelationship(characterClass, Stats.SkillMultiplier, Stats.TotalEnergy).InputOperand, Is.EqualTo(0.0006f), characterClass.Name.ValueInNeutralLanguage);
+        }
+
+        foreach (var characterClass in this.GetClasses(0, 2, 3))
+        {
+            Assert.That(characterClass.BaseAttributeValues.Any(v => v.Definition == Stats.PointsPerReset), Is.False, "wizards keep the default points per reset");
+        }
     }
 
     private void AssertArenaWarpLevel()

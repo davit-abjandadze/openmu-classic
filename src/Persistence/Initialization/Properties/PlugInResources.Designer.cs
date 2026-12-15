@@ -1307,6 +1307,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicDarkLordLeftoversUpdatePlugIn_Description text.</summary>
         public static string ClassicDarkLordLeftoversUpdatePlugIn_Description => ResourceManager.GetString("ClassicDarkLordLeftoversUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicClassBalanceUpdatePlugIn_Name text.</summary>
+        public static string ClassicClassBalanceUpdatePlugIn_Name => ResourceManager.GetString("ClassicClassBalanceUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicClassBalanceUpdatePlugIn_Description text.</summary>
+        public static string ClassicClassBalanceUpdatePlugIn_Description => ResourceManager.GetString("ClassicClassBalanceUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicBossStrengthUpdatePlugIn_Name text.</summary>
         public static string ClassicBossStrengthUpdatePlugIn_Name => ResourceManager.GetString("ClassicBossStrengthUpdatePlugIn_Name", resourceCulture)!;
 
