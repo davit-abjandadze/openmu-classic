@@ -12,6 +12,8 @@ using MUnique.OpenMU.DataModel.Configuration;
 ///   <item>Lahap stands next to the Safety Guardian of Devias, at the exit of the town, and next to the one of Noria.</item>
 ///   <item>The first floor of the Lost Tower, Atlans and Tarkan get a Safety Guardian, Potion Girl Amy and Lahap,
 ///     where their warps arrive.</item>
+///   <item>Marlon stands in Devias. He gives the quests of the second classes: Gain Hero Status, and for the Blade Knight
+///     the Secret of the Dark Stone, which unlocks the combo.</item>
 /// </list>
 /// </summary>
 /// <remarks>
@@ -19,6 +21,9 @@ using MUnique.OpenMU.DataModel.Configuration;
 /// so this spawn is moved. The Season 6 data has no NPCs in the Lost Tower, Atlans and Tarkan; version 0.75 had the
 /// Safety Guardian and Potion Girl Amy in the Lost Tower and the Safety Guardian in Atlans, on the same coordinates.
 /// The game client loads the models of these NPCs on any map.
+/// The Season 6 data lets Marlon wander between Devias and Noria, and the classic data didn't place him at all.
+/// Here he stands on the place of his Season 6 spawn in Devias, without wandering, so players find him;
+/// his other spawns, e.g. the wandering spawn in Noria of a database which was created with the Season 6 spawns, are removed.
 /// </remarks>
 public static class ClassicMapNpcs
 {
@@ -27,6 +32,8 @@ public static class ClassicMapNpcs
     private const short PotionGirlAmyNumber = 253;
 
     private const short LahapNumber = 256;
+
+    private const short MarlonNumber = 229;
 
     /// <summary>
     /// Gets the spawns of the NPCs.
@@ -38,6 +45,9 @@ public static class ClassicMapNpcs
 
         // Next to the Safety Guardian (172, 96).
         new(Version075.Maps.Noria.Number, 17, LahapNumber, 175, 96, Direction.South),
+
+        // The spawn of the Season 6 data, which the classic data left out.
+        new(Version075.Maps.Devias.Number, 39, MarlonNumber, 197, 48, Direction.SouthEast),
 
         new(Version075.Maps.LostTower.Number, 1, PotionGirlAmyNumber, 207, 76, Direction.SouthWest),
         new(Version075.Maps.LostTower.Number, 2, SafetyGuardianNumber, 201, 76, Direction.SouthEast),
@@ -63,6 +73,25 @@ public static class ClassicMapNpcs
         foreach (var npcSpawn in Spawns)
         {
             ApplySpawn(context, gameConfiguration, npcSpawn);
+        }
+
+        RemoveOtherSpawns(gameConfiguration, MarlonNumber);
+    }
+
+    /// <summary>
+    /// Removes the spawns of an NPC which aren't part of the <see cref="Spawns"/>.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="npcNumber">The number of the NPC.</param>
+    private static void RemoveOtherSpawns(GameConfiguration gameConfiguration, short npcNumber)
+    {
+        var ids = Spawns.Where(s => s.NpcNumber == npcNumber).Select(s => s.GetId()).ToHashSet();
+        foreach (var map in gameConfiguration.Maps)
+        {
+            foreach (var obsolete in map.MonsterSpawns.Where(s => s.MonsterDefinition?.Number == npcNumber && !ids.Contains(s.GetId())).ToList())
+            {
+                map.MonsterSpawns.Remove(obsolete);
+            }
         }
     }
 

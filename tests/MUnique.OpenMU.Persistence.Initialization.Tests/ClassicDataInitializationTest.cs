@@ -343,7 +343,8 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that every active skill scroll and orb is sold by the store of its class, and only there:
-    /// Dark Wizard at Pasi the Mage, Dark Knight at Hanzo the Blacksmith and Fairy Elf at Elf Lala.
+    /// Dark Wizard at Pasi the Mage, Dark Knight and Magic Gladiator at Hanzo the Blacksmith and Fairy Elf at Elf Lala.
+    /// A scroll of the Dark Wizard and the Magic Gladiator is only sold by Pasi the Mage.
     /// </summary>
     /// <param name="merchantNumber">The number of the merchant.</param>
     /// <param name="firstClassNumber">The number of the first class of the class family.</param>
@@ -353,8 +354,14 @@ internal class ClassicDataInitializationTest
     public void SkillStoreSellsAllSkillItemsOfItsClass(short merchantNumber, byte firstClassNumber)
     {
         var classes = Enumerable.Range(firstClassNumber, 4).Select(n => (byte)n).ToHashSet();
+        if (merchantNumber == 251)
+        {
+            classes.Add(12); // Magic Gladiator
+        }
+
         bool IsSkillItem(ItemDefinition? definition) => definition?.Skill is not null && definition.Group is 12 or 15;
-        bool IsForClass(ItemDefinition definition) => definition.QualifiedCharacters.Any(c => classes.Contains(c.Number));
+        bool IsForClass(ItemDefinition definition) => definition.QualifiedCharacters.Any(c => classes.Contains(c.Number))
+            && (merchantNumber == 254 || !definition.QualifiedCharacters.Any(c => c.Number is >= 0 and <= 3));
 
         var store = this._gameConfiguration.Monsters.Single(m => m.Number == merchantNumber).MerchantStore!;
         var expected = this._gameConfiguration.Items
@@ -376,22 +383,67 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the scrolls of Decay, Ice Storm and Nova are inactive, so they don't drop, and that Pasi the Mage doesn't sell them.
+    /// Tests that all skills of the second classes are offered: the scrolls of Decay, Ice Storm and Nova of the Soul Master
+    /// are active and sold by Pasi the Mage, the orbs of Rageful Blow and Death Stab of the Blade Knight and the Orb of Fire Slash
+    /// of the Magic Gladiator by Hanzo the Blacksmith, and the Orb of Ice Arrow of the Muse Elf by Elf Lala.
     /// </summary>
     [Test]
-    public void DecayIceStormAndNovaScrollsAreRemoved()
+    public void SecondClassSkillsAreSold()
     {
-        var scrolls = this._gameConfiguration.Items.Where(i => i.Group == 15 && i.Number is 16 or 17 or 18).ToList();
-        var pasi = this._gameConfiguration.Monsters.Single(m => m.Number == 254).MerchantStore!;
-
-        Assert.That(scrolls, Has.Count.EqualTo(3));
-        Assert.That(scrolls.Select(i => i.IsActive), Is.All.False);
-        Assert.That(pasi.Items.Where(i => scrolls.Contains(i.Definition!)), Is.Empty);
+        this.AssertSecondClassSkillsAreSold();
     }
 
     /// <summary>
-    /// Tests that the update deactivates the scrolls of Decay, Ice Storm and Nova of an existing classic database
-    /// and removes them from the store of Pasi the Mage.
+    /// Tests that the second class skills update repairs a classic database from which the earlier update removed the
+    /// scrolls of Decay, Ice Storm and Nova, which lacks the Orb of Fire Slash at Hanzo the Blacksmith and in which the
+    /// quest item of the combo has the default drop chance, also when it's applied twice.
+    /// </summary>
+    [Test]
+    public async Task SecondClassSkillsUpdateIsRepeatableAsync()
+    {
+        await new ClassicRemovedSkillScrollsUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        var hanzo = this._gameConfiguration.Monsters.Single(m => m.Number == 251).MerchantStore!;
+        foreach (var fireSlash in hanzo.Items.Where(i => i.Definition is { Group: 12, Number: 16 }).ToList())
+        {
+            hanzo.Items.Remove(fireSlash);
+        }
+
+        var comboQuestItem = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == GuidHelper.CreateGuid<DropItemGroup>(3, 24, 6));
+        comboQuestItem.Chance = 10.0 / 10000.0;
+        Assume.That(this._gameConfiguration.Items.Single(i => i is { Group: 15, Number: 16 }).IsActive, Is.False);
+
+        var update = new ClassicSecondClassSkillsUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertSecondClassSkillsAreSold();
+        Assert.That(comboQuestItem.Chance, Is.EqualTo(ClassicRates.QuestItemDropChance));
+        Assert.That(update.DependsOn.Select(d => d.Key), Does.Contain(typeof(ClassicRemovedSkillScrollsUpdatePlugIn).GUID));
+    }
+
+    /// <summary>
+    /// Tests that Marlon, who gives the quests of the second classes and the combo of the Blade Knight,
+    /// stands in Devias on a free, walkable safezone tile and doesn't wander.
+    /// </summary>
+    [Test]
+    public void MarlonStandsInDevias()
+    {
+        var marlon = this._gameConfiguration.Monsters.Single(m => m.Number == 229);
+        var devias = this._gameConfiguration.Maps.Single(m => m.Number == 2 && m.Discriminator == 0);
+        var spawn = devias.MonsterSpawns.Single(s => s.MonsterDefinition == marlon);
+        var terrain = new GameMapTerrain(devias);
+
+        Assert.That(marlon.IsActive, Is.True);
+        Assert.That(marlon.Quests.Select(q => q.Number), Is.SupersetOf(new short[] { 2, 3 }));
+        Assert.That((spawn.X1, spawn.Y1, spawn.X2, spawn.Y2, spawn.Quantity, spawn.SpawnTrigger), Is.EqualTo(((byte)197, (byte)48, (byte)197, (byte)48, (short)1, SpawnTrigger.Automatic)));
+        Assert.That(terrain.WalkMap[197, 48] && terrain.SafezoneMap[197, 48], Is.True);
+        Assert.That(devias.MonsterSpawns.Where(s => s != spawn && s.MonsterDefinition?.IsActive is true).Any(s => s.X1 == 197 && s.Y1 == 48), Is.False);
+        Assert.That(this._gameConfiguration.Maps.Where(m => m != devias).SelectMany(m => m.MonsterSpawns).Any(s => s.MonsterDefinition == marlon), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the earlier update deactivates the scrolls of Decay, Ice Storm and Nova of an existing classic database
+    /// and removes them from the store of Pasi the Mage. The second class skills update brings them back afterwards.
     /// </summary>
     [Test]
     public async Task UpdateRemovesDecayIceStormAndNovaScrollsAsync()
@@ -408,6 +460,9 @@ internal class ClassicDataInitializationTest
 
         Assert.That(scrolls.Select(i => i.IsActive), Is.All.False);
         Assert.That(pasi.Items.Where(i => scrolls.Contains(i.Definition!)), Is.Empty);
+
+        await new ClassicSecondClassSkillsUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertSecondClassSkillsAreSold();
     }
 
     /// <summary>
@@ -1506,6 +1561,7 @@ internal class ClassicDataInitializationTest
         Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(10, 1)), Is.EqualTo(0.05), "Loch's Feather");
         Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(0, 23, 4)), Is.EqualTo(0.5), "Scroll of Emperor (Dark Knight)");
         Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(1, 26, 0)), Is.EqualTo(0.5), "Soul Shard of Wizard");
+        Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(3, 24, 6)), Is.EqualTo(0.5), "Broken Sword (Blade Knight)");
         Assert.That(ChanceOf(GuidHelper.CreateGuid<DropItemGroup>(14, 11, 7)), Is.EqualTo(0.02), "Box of Heaven");
 
         var jewels = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == GuidHelper.CreateGuid<DropItemGroup>(4));
@@ -2359,8 +2415,25 @@ internal class ClassicDataInitializationTest
             tarkan.MonsterSpawns.Remove(spawn);
         }
 
+        var marlonId = ClassicMapNpcs.Spawns.Single(s => s.NpcNumber == 229).GetId();
+        var marlon = this._gameConfiguration.Monsters.Single(m => m.Number == 229);
+        var deviasMarlon = devias.MonsterSpawns.Single(s => s.GetId() == marlonId);
+        deviasMarlon.SpawnTrigger = SpawnTrigger.Wandering;
+
+        // A database which was created with the Season 6 spawns lets Marlon wander between Devias and Noria.
+        var noria = this._gameConfiguration.Maps.Single(m => m.Number == 3 && m.Discriminator == 0);
+        var noriaMarlon = this._context.CreateNew<MonsterSpawnArea>();
+        noriaMarlon.SetGuid(3, 14);
+        noriaMarlon.GameMap = noria;
+        noriaMarlon.MonsterDefinition = marlon;
+        noriaMarlon.SpawnTrigger = SpawnTrigger.Wandering;
+        noriaMarlon.X1 = noriaMarlon.X2 = 169;
+        noriaMarlon.Y1 = noriaMarlon.Y2 = 88;
+        noria.MonsterSpawns.Add(noriaMarlon);
+
         var lostTowerSpawnCount = lostTower.MonsterSpawns.Count;
         var tarkanSpawnCount = tarkan.MonsterSpawns.Count;
+        var deviasSpawnCount = devias.MonsterSpawns.Count;
 
         var update = new ClassicMapNpcsUpdatePlugIn();
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
@@ -2370,6 +2443,9 @@ internal class ClassicDataInitializationTest
         Assert.That((deviasLahap.X1, deviasLahap.Y1, deviasLahap.X2, deviasLahap.Y2, deviasLahap.Direction), Is.EqualTo(((byte)221, (byte)63, (byte)221, (byte)63, Direction.South)));
         Assert.That(lostTower.MonsterSpawns.Count, Is.EqualTo(lostTowerSpawnCount + lostTowerIds.Count));
         Assert.That(tarkan.MonsterSpawns.Count, Is.EqualTo(tarkanSpawnCount + 3));
+        Assert.That(devias.MonsterSpawns.Count, Is.EqualTo(deviasSpawnCount), "Marlon isn't doubled");
+        Assert.That(deviasMarlon.SpawnTrigger, Is.EqualTo(SpawnTrigger.Automatic), "Marlon doesn't wander");
+        Assert.That(this._gameConfiguration.Maps.SelectMany(m => m.MonsterSpawns).Where(s => s.MonsterDefinition == marlon), Is.EquivalentTo(new[] { deviasMarlon }));
         foreach (var expected in ClassicMapNpcs.Spawns)
         {
             var map = this._gameConfiguration.Maps.Single(m => m.Number == expected.MapNumber && m.Discriminator == 0);
@@ -2821,5 +2897,30 @@ internal class ClassicDataInitializationTest
         var entry = updates.FirstOrDefault(u => u.Key == update.Key) ?? this._context.CreateNew<ConfigurationUpdate>();
         entry.Key = update.Key;
         entry.Version = version;
+    }
+
+    private void AssertSecondClassSkillsAreSold()
+    {
+        ItemStorage StoreOf(short merchantNumber) => this._gameConfiguration.Monsters.Single(m => m.Number == merchantNumber).MerchantStore!;
+        var expected = new (short Merchant, byte Group, short Number)[]
+        {
+            (254, 15, 16), // Scroll of Decay
+            (254, 15, 17), // Scroll of Ice Storm
+            (254, 15, 18), // Scroll of Nova
+            (251, 12, 12), // Orb of Rageful Blow
+            (251, 12, 19), // Orb of Death Stab
+            (251, 12, 16), // Orb of Fire Slash
+            (242, 12, 18), // Orb of Ice Arrow
+        };
+
+        foreach (var (merchant, group, number) in expected)
+        {
+            var definition = this._gameConfiguration.Items.Single(i => i.Group == group && i.Number == number);
+            Assert.That(definition.IsActive, Is.True, $"{group}/{number} is active");
+            foreach (var other in new short[] { 254, 251, 242 })
+            {
+                Assert.That(StoreOf(other).Items.Count(i => i.Definition == definition), Is.EqualTo(other == merchant ? 1 : 0), $"{group}/{number} at {other}");
+            }
+        }
     }
 }

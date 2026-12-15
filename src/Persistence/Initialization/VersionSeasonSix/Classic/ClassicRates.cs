@@ -71,8 +71,14 @@ public static class ClassicRates
     private const short LochsFeatherDropGroupNumber = 1;
 
     /// <summary>
-    /// The drop groups of the quest items of the second class quests, as (quest number, item number, character class number),
-    /// see the ids of the quest item drop groups in <see cref="Quests"/>.
+    /// The drop group of the Broken Sword +1 of the Secret of the Dark Stone (quest 3 of the Blade Knight), which unlocks the combo,
+    /// as (quest number, item number, character class number).
+    /// </summary>
+    private static readonly (short Quest, short Item, byte CharacterClass) ComboQuestItemDropGroup = (3, 24, 6);
+
+    /// <summary>
+    /// The drop groups of the quest items of the second class quests and of the quests of Marlon,
+    /// as (quest number, item number, character class number), see the ids of the quest item drop groups in <see cref="Quests"/>.
     /// </summary>
     private static readonly (short Quest, short Item, byte CharacterClass)[] QuestItemDropGroups =
     [
@@ -85,6 +91,7 @@ public static class ClassicRates
         (2, 23, 2), // Scroll of Emperor (Soul Master)
         (2, 23, 6), // Scroll of Emperor (Blade Knight)
         (2, 23, 10), // Scroll of Emperor (Muse Elf)
+        ComboQuestItemDropGroup, // Broken Sword (Blade Knight)
     ];
 
     /// <summary>
@@ -123,6 +130,17 @@ public static class ClassicRates
         {
             SetChance(gameConfiguration, GuidHelper.CreateGuid<DropItemGroup>(quest, item, characterClass), QuestItemDropChance);
         }
+    }
+
+    /// <summary>
+    /// Sets the <see cref="QuestItemDropChance"/> for the quest item of the Secret of the Dark Stone, the quest of Marlon which
+    /// unlocks the combo of the Blade Knight.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    internal static void ApplyComboQuestItemDropChance(GameConfiguration gameConfiguration)
+    {
+        var (quest, item, characterClass) = ComboQuestItemDropGroup;
+        SetChance(gameConfiguration, GuidHelper.CreateGuid<DropItemGroup>(quest, item, characterClass), QuestItemDropChance);
     }
 
     private static void SetChance(GameConfiguration gameConfiguration, Guid dropGroupId, double chance)

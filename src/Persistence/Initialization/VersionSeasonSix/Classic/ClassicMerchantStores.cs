@@ -19,6 +19,9 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 ///     except the medal merchant, see <see cref="ClassicMedalMerchant"/>.</item>
 ///   <item>Every active skill scroll and orb is sold by the store of its class:
 ///     Dark Wizard at Pasi the Mage (Lorencia), Dark Knight at Hanzo the Blacksmith (Lorencia), Fairy Elf at Elf Lala (Noria).
+///     The Magic Gladiator learns the scrolls of the Dark Wizard and the orbs of the Dark Knight, so only his own orb
+///     (Fire Slash) needs a store: Hanzo the Blacksmith sells it. Each scroll and orb is sold by one store only, the first
+///     of <see cref="SkillStores"/> whose classes can learn it.
 ///     Scrolls and orbs of other classes, and inactive ones, are removed from these stores.
 ///     Pasi the Mage doesn't sell the Pad set anymore, because the scrolls wouldn't fit into the store otherwise.</item>
 /// </list>
@@ -71,29 +74,32 @@ public static class ClassicMerchantStores
     private static readonly int StoreSlots = InventoryConstants.RowSize * InventoryConstants.WarehouseRows;
 
     /// <summary>
-    /// The class families whose skill scrolls and orbs are sold by a merchant, by the number of the merchant.
+    /// The merchants which sell skill scrolls and orbs, with the classes whose scrolls and orbs they sell.
+    /// A scroll or orb which several of them could sell is only sold by the first one, e.g. the Scroll of Meteorite
+    /// of the Dark Wizard and the Magic Gladiator only by Pasi the Mage.
     /// </summary>
-    private static readonly IReadOnlyDictionary<short, IReadOnlySet<byte>> SkillStores = new Dictionary<short, IReadOnlySet<byte>>
-    {
-        [PasiTheMageNumber] = new HashSet<byte>
+    private static readonly IReadOnlyList<(short MerchantNumber, IReadOnlySet<byte> Classes)> SkillStores =
+    [
+        (PasiTheMageNumber, new HashSet<byte>
         {
             (byte)CharacterClassNumber.DarkWizard,
             (byte)CharacterClassNumber.SoulMaster,
             (byte)CharacterClassNumber.GrandMaster,
-        },
-        [HanzoTheBlacksmithNumber] = new HashSet<byte>
+        }),
+        (HanzoTheBlacksmithNumber, new HashSet<byte>
         {
             (byte)CharacterClassNumber.DarkKnight,
             (byte)CharacterClassNumber.BladeKnight,
             (byte)CharacterClassNumber.BladeMaster,
-        },
-        [ElfLalaNumber] = new HashSet<byte>
+            (byte)CharacterClassNumber.MagicGladiator,
+        }),
+        (ElfLalaNumber, new HashSet<byte>
         {
             (byte)CharacterClassNumber.FairyElf,
             (byte)CharacterClassNumber.MuseElf,
             (byte)CharacterClassNumber.HighElf,
-        },
-    };
+        }),
+    ];
 
     /// <summary>
     /// Applies the store changes to all merchant stores of the game configuration.
@@ -121,19 +127,37 @@ public static class ClassicMerchantStores
             }
         }
 
-        foreach (var (merchantNumber, classes) in SkillStores)
+        foreach (var (merchantNumber, _) in SkillStores)
         {
             if (gameConfiguration.Monsters.FirstOrDefault(m => m.Number == merchantNumber)?.MerchantStore is { } store)
             {
-                await ApplySkillStoreAsync(context, gameConfiguration, store, merchantNumber, classes).ConfigureAwait(false);
+                await ApplySkillStoreAsync(context, gameConfiguration, store, merchantNumber).ConfigureAwait(false);
             }
         }
     }
 
-    private static async ValueTask ApplySkillStoreAsync(IContext context, GameConfiguration gameConfiguration, ItemStorage store, short merchantNumber, IReadOnlySet<byte> classes)
+    /// <summary>
+    /// Gets the number of the merchant which sells the skill scroll or orb, see <see cref="SkillStores"/>.
+    /// </summary>
+    /// <param name="definition">The definition of the scroll or orb.</param>
+    /// <returns>The number of the merchant, or <c>null</c> if no merchant sells it.</returns>
+    internal static short? GetSkillMerchantNumber(ItemDefinition definition)
+    {
+        foreach (var (merchantNumber, classes) in SkillStores)
+        {
+            if (definition.QualifiedCharacters.Any(c => classes.Contains(c.Number)))
+            {
+                return merchantNumber;
+            }
+        }
+
+        return null;
+    }
+
+    private static async ValueTask ApplySkillStoreAsync(IContext context, GameConfiguration gameConfiguration, ItemStorage store, short merchantNumber)
     {
         bool IsForClasses(ItemDefinition? definition)
-            => definition is not null && definition.QualifiedCharacters.Any(c => classes.Contains(c.Number));
+            => definition is not null && GetSkillMerchantNumber(definition) == merchantNumber;
 
         var removedItems = store.Items
             .Where(i => (IsSkillLearningItem(i.Definition) && (!IsForClasses(i.Definition) || !i.Definition!.IsActive))

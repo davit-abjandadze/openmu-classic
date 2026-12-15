@@ -15,6 +15,8 @@ using MUnique.OpenMU.PlugIns;
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
+/// The scrolls are offered again since the <see cref="ClassicSecondClassSkillsUpdatePlugIn"/>, which depends on this update,
+/// so a database which installs both ends up with the scrolls.
 /// </remarks>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicRemovedSkillScrollsUpdatePlugIn_Name), Description = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicRemovedSkillScrollsUpdatePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources))]
@@ -25,6 +27,26 @@ public class ClassicRemovedSkillScrollsUpdatePlugIn : UpdatePlugInBase
     /// The plug in name.
     /// </summary>
     internal const string PlugInName = "Classic: remove Decay, Ice Storm and Nova";
+
+    /// <summary>
+    /// The item group of the skill scrolls.
+    /// </summary>
+    internal const byte ScrollsGroup = 15;
+
+    /// <summary>
+    /// The item number of the Scroll of Decay.
+    /// </summary>
+    internal const short DecayNumber = 16;
+
+    /// <summary>
+    /// The item number of the Scroll of Ice Storm.
+    /// </summary>
+    internal const short IceStormNumber = 17;
+
+    /// <summary>
+    /// The item number of the Scroll of Nova.
+    /// </summary>
+    internal const short NovaNumber = 18;
 
     /// <summary>
     /// The plug in description.
@@ -51,7 +73,11 @@ public class ClassicRemovedSkillScrollsUpdatePlugIn : UpdatePlugInBase
     {
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
         {
-            ClassicContentRestriction.DeactivateRemovedSkillItems(gameConfiguration);
+            foreach (var item in gameConfiguration.Items.Where(i => i.Group == ScrollsGroup && i.Number is DecayNumber or IceStormNumber or NovaNumber))
+            {
+                item.IsActive = false;
+            }
+
             await ClassicMerchantStores.ApplyAsync(context, gameConfiguration).ConfigureAwait(false);
         }
     }

@@ -1295,6 +1295,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicRemovedSkillScrollsUpdatePlugIn_Description text.</summary>
         public static string ClassicRemovedSkillScrollsUpdatePlugIn_Description => ResourceManager.GetString("ClassicRemovedSkillScrollsUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicSecondClassSkillsUpdatePlugIn_Name text.</summary>
+        public static string ClassicSecondClassSkillsUpdatePlugIn_Name => ResourceManager.GetString("ClassicSecondClassSkillsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicSecondClassSkillsUpdatePlugIn_Description text.</summary>
+        public static string ClassicSecondClassSkillsUpdatePlugIn_Description => ResourceManager.GetString("ClassicSecondClassSkillsUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicBossStrengthUpdatePlugIn_Name text.</summary>
         public static string ClassicBossStrengthUpdatePlugIn_Name => ResourceManager.GetString("ClassicBossStrengthUpdatePlugIn_Name", resourceCulture)!;
 

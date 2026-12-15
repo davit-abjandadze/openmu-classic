@@ -19,7 +19,6 @@ using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Maps;
 ///   <item>Maps, monsters, items and mini games which were introduced after <see cref="TargetVersion"/> are deactivated.</item>
 ///   <item>Items can't be upgraded above <see cref="MaximumItemLevel"/>.</item>
 ///   <item>Skills, and the scrolls and orbs which teach them, have no character level requirement.</item>
-///   <item>The scrolls of Decay, Ice Storm and Nova are deactivated, see <see cref="RemovedSkillItems"/>.</item>
 /// </list>
 /// </summary>
 /// <remarks>
@@ -111,17 +110,6 @@ public class ClassicContentRestriction
     };
 
     /// <summary>
-    /// The skill scrolls which the classic server doesn't offer. They neither drop nor are sold.
-    /// Characters which already learned the skill keep it.
-    /// </summary>
-    private static readonly IReadOnlySet<(byte Group, short Number)> RemovedSkillItems = new HashSet<(byte Group, short Number)>
-    {
-        (ScrollsGroup, 16), // Scroll of Decay
-        (ScrollsGroup, 17), // Scroll of Ice Storm
-        (ScrollsGroup, 18), // Scroll of Nova
-    };
-
-    /// <summary>
     /// Applies the restriction to the specified game configuration.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
@@ -162,7 +150,6 @@ public class ClassicContentRestriction
             }
         }
 
-        DeactivateRemovedSkillItems(gameConfiguration);
         RemoveUpgradeCraftingsAboveMaximumLevel(gameConfiguration);
         RemoveSkillLevelRequirements(gameConfiguration);
     }
@@ -306,19 +293,6 @@ public class ClassicContentRestriction
     }
 
     /// <summary>
-    /// Deactivates the <see cref="RemovedSkillItems"/> (Scroll of Decay, Ice Storm and Nova), so they don't drop.
-    /// The <see cref="ClassicMerchantStores"/> remove inactive scrolls and orbs from the stores.
-    /// </summary>
-    /// <param name="gameConfiguration">The game configuration.</param>
-    internal static void DeactivateRemovedSkillItems(GameConfiguration gameConfiguration)
-    {
-        foreach (var item in gameConfiguration.Items.Where(i => RemovedSkillItems.Contains((i.Group, i.Number))))
-        {
-            item.IsActive = false;
-        }
-    }
-
-    /// <summary>
     /// Activates the classes which the classic server offers (e.g. the Magic Gladiator, which was added later)
     /// and the items which were only deactivated because their classes were inactive, in an existing database.
     /// </summary>
@@ -328,8 +302,7 @@ public class ClassicContentRestriction
         ApplyClassRestrictions(gameConfiguration);
         foreach (var item in gameConfiguration.Items.Where(i => !i.IsActive
                      && i.QualifiedCharacters.Any(c => c.IsActive)
-                     && !IsExcluded(i)
-                     && !RemovedSkillItems.Contains((i.Group, i.Number))))
+                     && !IsExcluded(i)))
         {
             item.IsActive = true;
         }
