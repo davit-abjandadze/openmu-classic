@@ -977,18 +977,36 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that the update balances the classes of an existing classic database, which still has
-    /// the values of the Season 6 data, and that applying it a second time changes nothing.
+    /// the values of the Season 6 data or of the first version of the balance, and that applying it
+    /// a second time changes nothing.
     /// </summary>
-    [Test]
-    public async Task UpdateBalancesClassesAsync()
+    /// <param name="fromFirstVersion">If set to <c>true</c>, the database has the values of the first version of the balance.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UpdateBalancesClassesAsync(bool fromFirstVersion)
     {
-        this._gameConfiguration.Attributes.Single(a => a == Stats.SoulBarrierReceiveDecrement).MaximumValue = 0.7f;
+        this._gameConfiguration.Attributes.Single(a => a == Stats.SoulBarrierReceiveDecrement).MaximumValue = fromFirstVersion ? 0.4f : 0.7f;
+        this._gameConfiguration.Attributes.Single(a => a == Stats.SkillMultiplier).MaximumValue = null;
+        foreach (var swellLife in this.GetSwellLifeHealthIncreases())
+        {
+            swellLife.Boost!.MaximumValue = 2;
+        }
+
+        foreach (var characterClass in this.GetClasses(0, 2, 3))
+        {
+            GetRelationship(characterClass, Stats.MagicSpeed, Stats.TotalAgility).InputOperand = 0.1f;
+        }
+
         foreach (var characterClass in this.GetClasses(12, 13))
         {
-            this.SetBaseValue(characterClass, Stats.WizardryBaseDmgIncrease, 1);
-            foreach (var points in characterClass.BaseAttributeValues.Where(v => v.Definition == Stats.PointsPerReset).ToList())
+            this.SetBaseValue(characterClass, Stats.WizardryBaseDmgIncrease, fromFirstVersion ? 0.7f : 1);
+            GetRelationship(characterClass, Stats.MagicSpeed, Stats.TotalAgility).InputOperand = 0.05f;
+            if (!fromFirstVersion)
             {
-                characterClass.BaseAttributeValues.Remove(points);
+                foreach (var points in characterClass.BaseAttributeValues.Where(v => v.Definition == Stats.PointsPerReset).ToList())
+                {
+                    characterClass.BaseAttributeValues.Remove(points);
+                }
             }
         }
 
@@ -1000,8 +1018,8 @@ internal class ClassicDataInitializationTest
 
         foreach (var characterClass in this.GetClasses(4, 6, 7))
         {
-            this.SetBaseValue(characterClass, Stats.SkillMultiplier, 2);
-            GetRelationship(characterClass, Stats.SkillMultiplier, Stats.TotalEnergy).InputOperand = 0.001f;
+            this.SetBaseValue(characterClass, Stats.SkillMultiplier, fromFirstVersion ? 2.5f : 2);
+            GetRelationship(characterClass, Stats.SkillMultiplier, Stats.TotalEnergy).InputOperand = fromFirstVersion ? 0.0006f : 0.001f;
         }
 
         var update = new ClassicClassBalanceUpdatePlugIn();
@@ -2876,13 +2894,32 @@ internal class ClassicDataInitializationTest
         characterClass.BaseAttributeValues.Add(this._context.CreateNew<MUnique.OpenMU.AttributeSystem.ConstValueAttribute>(value, old.Definition!, old.AggregateType));
     }
 
+    private List<MUnique.OpenMU.DataModel.Attributes.PowerUpDefinition> GetSwellLifeHealthIncreases()
+    {
+        var powerUps = this._gameConfiguration.MagicEffects
+            .SelectMany(e => e.PowerUpDefinitions)
+            .Where(p => p.TargetAttribute == Stats.SwellLifeHealthIncrease && p.Boost is not null)
+            .ToList();
+        Assert.That(powerUps, Is.Not.Empty);
+        return powerUps;
+    }
+
     private void AssertClassBalance()
     {
-        Assert.That(this._gameConfiguration.Attributes.Single(a => a == Stats.SoulBarrierReceiveDecrement).MaximumValue, Is.EqualTo(0.4f));
+        Assert.That(this._gameConfiguration.Attributes.Single(a => a == Stats.SoulBarrierReceiveDecrement).MaximumValue, Is.EqualTo(0.45f));
+        Assert.That(this._gameConfiguration.Attributes.Single(a => a == Stats.SkillMultiplier).MaximumValue, Is.EqualTo(3.8f));
+        Assert.That(this.GetSwellLifeHealthIncreases().Select(p => p.Boost!.MaximumValue), Is.All.EqualTo(1f));
+        foreach (var characterClass in this.GetClasses(0, 2, 3))
+        {
+            Assert.That(GetRelationship(characterClass, Stats.MagicSpeed, Stats.TotalAgility).InputOperand, Is.EqualTo(0.2f), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(characterClass.BaseAttributeValues.Any(v => v.Definition == Stats.PointsPerReset), Is.False, "wizards keep the default points per reset");
+        }
+
         foreach (var characterClass in this.GetClasses(12, 13))
         {
-            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.WizardryBaseDmgIncrease).Value, Is.EqualTo(0.7f), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.WizardryBaseDmgIncrease).Value, Is.EqualTo(0.75f), characterClass.Name.ValueInNeutralLanguage);
             Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.PointsPerReset).Value, Is.EqualTo(600), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(GetRelationship(characterClass, Stats.MagicSpeed, Stats.TotalAgility).InputOperand, Is.EqualTo(0.1f), characterClass.Name.ValueInNeutralLanguage);
         }
 
         foreach (var characterClass in this.GetClasses(8, 10, 11))
@@ -2893,13 +2930,8 @@ internal class ClassicDataInitializationTest
 
         foreach (var characterClass in this.GetClasses(4, 6, 7))
         {
-            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.SkillMultiplier).Value, Is.EqualTo(2.5f), characterClass.Name.ValueInNeutralLanguage);
-            Assert.That(GetRelationship(characterClass, Stats.SkillMultiplier, Stats.TotalEnergy).InputOperand, Is.EqualTo(0.0006f), characterClass.Name.ValueInNeutralLanguage);
-        }
-
-        foreach (var characterClass in this.GetClasses(0, 2, 3))
-        {
-            Assert.That(characterClass.BaseAttributeValues.Any(v => v.Definition == Stats.PointsPerReset), Is.False, "wizards keep the default points per reset");
+            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.SkillMultiplier).Value, Is.EqualTo(2f), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(GetRelationship(characterClass, Stats.SkillMultiplier, Stats.TotalEnergy).InputOperand, Is.EqualTo(0.0018f), characterClass.Name.ValueInNeutralLanguage);
         }
     }
 

@@ -12,17 +12,23 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 /// <summary>
 /// Balances the classes of the classic server against each other. The values were found with a
 /// simulation of duels between optimized characters of all classes (level 400, 0 to 55 resets)
-/// with the damage calculation of the server:
+/// with the damage calculation of the server, counting the time to kill: the time of one attack
+/// is the animation time of the client, which depends on the attack or magic speed.
 /// <list type="bullet">
 ///   <item>The Soul Master's Soul Barrier reached its maximum of 70 % damage decrease from about
-///         10 resets on, which made him nearly unbeatable in PvP. It's limited to 40 % now.</item>
+///         10 resets on, which made him nearly unbeatable in PvP. It's limited to 45 % now.</item>
 ///   <item>The Magic Gladiator's skill damage multiplier of 2 also applied to his spells, so they
 ///         hit twice as hard as the spells of a wizard with the same energy. His wizardry base damage
 ///         is lowered instead. Because all classes got the same points per reset, he fell behind
 ///         at many resets; he gets more points per reset now, like he gets more points per level.</item>
+///   <item>The spells of the wizards and the Magic Gladiator take longer than the attacks of the
+///         Knight and the Elf. Without resets they didn't reach the maximum magic speed and were
+///         far behind; they get twice the magic speed per agility now.</item>
 ///   <item>The Elf lost every duel matchup. Her damage and her PvP attack rate are raised.</item>
-///   <item>The Knight's skill damage grew with energy so steeply that he was the weakest class
-///         at about 10 resets and the strongest at 55. His multiplier starts higher and grows slower.</item>
+///   <item>The Knight's skill damage multiplier grew with energy without a limit, and Swell Life
+///         tripled his health at many resets, so he was the strongest class at 55 resets. His
+///         multiplier stops at <see cref="KnightSkillMultiplierMaximum"/> and Swell Life doubles
+///         the health at most.</item>
 /// </list>
 /// </summary>
 public static class ClassicClassBalance
@@ -30,19 +36,29 @@ public static class ClassicClassBalance
     /// <summary>
     /// The maximum damage decrease by the Soul Barrier. The Season 6 data allows 70 %.
     /// </summary>
-    internal const float SoulBarrierMaximumDecrement = 0.4f;
+    internal const float SoulBarrierMaximumDecrement = 0.45f;
 
     /// <summary>
     /// The factor of the Magic Gladiator's wizardry base damage. It applies before the defense
     /// and the skill damage multiplier of 2, which stays for his physical skills.
     /// </summary>
-    internal const float MagicGladiatorWizardryBaseDamageFactor = 0.7f;
+    internal const float MagicGladiatorWizardryBaseDamageFactor = 0.75f;
 
     /// <summary>
     /// The points the Magic Gladiator gets per reset count. The other classes get
     /// <see cref="ClassicPlugInDefaults.ClassicPointsPerReset"/>.
     /// </summary>
     internal const int MagicGladiatorPointsPerReset = 600;
+
+    /// <summary>
+    /// The magic speed the Magic Gladiator gets per agility point. The Season 6 data gives 0.05 (1 per 20 agility).
+    /// </summary>
+    internal const float MagicGladiatorMagicSpeedPerAgility = 0.1f;
+
+    /// <summary>
+    /// The magic speed the wizards get per agility point. The Season 6 data gives 0.1 (1 per 10 agility).
+    /// </summary>
+    internal const float WizardMagicSpeedPerAgility = 0.2f;
 
     /// <summary>
     /// The factor of all damage of the Elf. The Season 6 data has no factor (1).
@@ -55,16 +71,29 @@ public static class ClassicClassBalance
     internal const float ElfPvpAttackRatePerAgility = 1.0f;
 
     /// <summary>
-    /// The Knight's skill damage multiplier without energy. The Season 6 data starts with 2.
+    /// The Knight's skill damage multiplier without energy, as in the Season 6 data.
     /// </summary>
-    internal const float KnightSkillMultiplier = 2.5f;
+    internal const float KnightSkillMultiplier = 2f;
 
     /// <summary>
     /// The Knight's skill damage multiplier per energy point. The Season 6 data gives 0.001 (+100 % per 1000 energy).
     /// </summary>
-    internal const float KnightSkillMultiplierPerEnergy = 0.0006f;
+    internal const float KnightSkillMultiplierPerEnergy = 0.0018f;
+
+    /// <summary>
+    /// The highest skill damage multiplier. Only the Knight's multiplier grows above 2, so it only limits him.
+    /// The Season 6 data has no limit.
+    /// </summary>
+    internal const float KnightSkillMultiplierMaximum = 3.8f;
+
+    /// <summary>
+    /// The highest health increase by Swell Life (1 = +100 %). The Season 6 data allows +200 %.
+    /// </summary>
+    internal const float SwellLifeMaximumHealthIncrease = 1f;
 
     private static readonly CharacterClassNumber[] KnightClasses = [CharacterClassNumber.DarkKnight, CharacterClassNumber.BladeKnight, CharacterClassNumber.BladeMaster];
+
+    private static readonly CharacterClassNumber[] WizardClasses = [CharacterClassNumber.DarkWizard, CharacterClassNumber.SoulMaster, CharacterClassNumber.GrandMaster];
 
     private static readonly CharacterClassNumber[] ElfClasses = [CharacterClassNumber.FairyElf, CharacterClassNumber.MuseElf, CharacterClassNumber.HighElf];
 
@@ -78,11 +107,24 @@ public static class ClassicClassBalance
     public static void Apply(IContext context, GameConfiguration gameConfiguration)
     {
         Stats.SoulBarrierReceiveDecrement.GetPersistent(gameConfiguration).MaximumValue = SoulBarrierMaximumDecrement;
+        Stats.SkillMultiplier.GetPersistent(gameConfiguration).MaximumValue = KnightSkillMultiplierMaximum;
+        foreach (var swellLife in gameConfiguration.MagicEffects
+                     .SelectMany(effect => effect.PowerUpDefinitions)
+                     .Where(powerUp => powerUp.TargetAttribute?.Id == Stats.SwellLifeHealthIncrease.Id && powerUp.Boost is not null))
+        {
+            swellLife.Boost!.MaximumValue = SwellLifeMaximumHealthIncrease;
+        }
+
+        foreach (var characterClass in GetClasses(gameConfiguration, WizardClasses))
+        {
+            SetOperand(characterClass, Stats.MagicSpeed, Stats.TotalAgility, WizardMagicSpeedPerAgility);
+        }
 
         foreach (var characterClass in GetClasses(gameConfiguration, MagicGladiatorClasses))
         {
             SetBaseValue(context, gameConfiguration, characterClass, Stats.WizardryBaseDmgIncrease, MagicGladiatorWizardryBaseDamageFactor);
             SetBaseValue(context, gameConfiguration, characterClass, Stats.PointsPerReset, MagicGladiatorPointsPerReset);
+            SetOperand(characterClass, Stats.MagicSpeed, Stats.TotalAgility, MagicGladiatorMagicSpeedPerAgility);
         }
 
         foreach (var characterClass in GetClasses(gameConfiguration, ElfClasses))

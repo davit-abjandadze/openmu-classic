@@ -36,6 +36,18 @@ public class ClassicClassBalanceUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 15, 20, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Version 2 counts the attack speed: Soul Barrier 45 %, Magic Gladiator wizardry x0.75, faster spells
+    /// of the wizards and the Magic Gladiator, Knight
+    /// skill multiplier 200 % + 0.18 % per energy up to 380 %, Swell Life at most +100 % health.
+    /// The balance sets absolute values, so it's just applied again.
+    /// </remarks>
+    public override int Version => 2;
+
+    /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
     {
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
