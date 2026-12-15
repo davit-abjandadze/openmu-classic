@@ -1492,4 +1492,19 @@ Inventory Extensions: {18}</value>
   <data name="OlyVacant" xml:space="preserve">
     <value>{0} has no Olympiad Hero this week.</value>
   </data>
+  <data name="YouAreNotInParty" xml:space="preserve">
+    <value>You are not in a party.</value>
+  </data>
+  <data name="PlayerIsNotInYourParty" xml:space="preserve">
+    <value>{0} is not a member of your party.</value>
+  </data>
+  <data name="YouAreAlreadyPartyMaster" xml:space="preserve">
+    <value>You are already the Party Master.</value>
+  </data>
+  <data name="PartyMemberIsOffline" xml:space="preserve">
+    <value>{0} is offline and cannot become the Party Master.</value>
+  </data>
+  <data name="NewPartyMaster" xml:space="preserve">
+    <value>{0} is the new Party Master.</value>
+  </data>
 </root>

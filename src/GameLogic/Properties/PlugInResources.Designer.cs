@@ -9114,5 +9114,95 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("Olympiad_Name", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Party leader chat command.
+        /// </summary>
+        public static string PartyLeaderChatCommandPlugIn_Name {
+            get {
+                return ResourceManager.GetString("PartyLeaderChatCommandPlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Handles the chat command '/partyleader charname'. The party master hands the role over to another connected member of the party..
+        /// </summary>
+        public static string PartyLeaderChatCommandPlugIn_Description {
+            get {
+                return ResourceManager.GetString("PartyLeaderChatCommandPlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Party persistence.
+        /// </summary>
+        public static string PartyPersistencePlugIn_Name {
+            get {
+                return ResourceManager.GetString("PartyPersistencePlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Saves the parties of the game server periodically to a file and restores them after a restart. The members rejoin their party when they enter the world again, which requires the Party Auto Rejoin plugin..
+        /// </summary>
+        public static string PartyPersistencePlugIn_Description {
+            get {
+                return ResourceManager.GetString("PartyPersistencePlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Directory.
+        /// </summary>
+        public static string PartyPersistencePlugInConfiguration_DirectoryPath_Name {
+            get {
+                return ResourceManager.GetString("PartyPersistencePlugInConfiguration_DirectoryPath_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The directory of the saved parties, one file per game server. A relative path is relative to the working directory of the server..
+        /// </summary>
+        public static string PartyPersistencePlugInConfiguration_DirectoryPath_Description {
+            get {
+                return ResourceManager.GetString("PartyPersistencePlugInConfiguration_DirectoryPath_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Save Interval.
+        /// </summary>
+        public static string PartyPersistencePlugInConfiguration_Interval_Name {
+            get {
+                return ResourceManager.GetString("PartyPersistencePlugInConfiguration_Interval_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The interval in which the parties are saved..
+        /// </summary>
+        public static string PartyPersistencePlugInConfiguration_Interval_Description {
+            get {
+                return ResourceManager.GetString("PartyPersistencePlugInConfiguration_Interval_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum Downtime.
+        /// </summary>
+        public static string PartyPersistencePlugInConfiguration_MaximumDowntime_Name {
+            get {
+                return ResourceManager.GetString("PartyPersistencePlugInConfiguration_MaximumDowntime_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Parties which were saved longer ago than this when the game server starts are not restored..
+        /// </summary>
+        public static string PartyPersistencePlugInConfiguration_MaximumDowntime_Description {
+            get {
+                return ResourceManager.GetString("PartyPersistencePlugInConfiguration_MaximumDowntime_Description", resourceCulture);
+            }
+        }
     }
 }

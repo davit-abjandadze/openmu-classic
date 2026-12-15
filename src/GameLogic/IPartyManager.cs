@@ -16,6 +16,13 @@ public interface IPartyManager
     Party CreateParty();
 
     /// <summary>
+    /// Gets the parties which currently have at least one tracked member, including the parties
+    /// of which all members are offline.
+    /// </summary>
+    /// <returns>The parties.</returns>
+    IReadOnlyCollection<Party> GetParties();
+
+    /// <summary>
     /// Called when a party member reconnects. Restores the live player into their previous party,
     /// replacing the <see cref="OfflinePartyMember"/> snapshot that was created on disconnect.
     /// </summary>

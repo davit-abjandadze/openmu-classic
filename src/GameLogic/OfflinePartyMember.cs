@@ -38,6 +38,20 @@ public sealed class OfflinePartyMember : IPartyMember
     }
 
     /// <summary>
+    /// Initializes a new instance of the <see cref="OfflinePartyMember"/> class for a member of which
+    /// only the character is known, e.g. when a party is restored after a restart of the game server.
+    /// </summary>
+    /// <param name="characterId">The id of the character.</param>
+    /// <param name="name">The name of the character.</param>
+    public OfflinePartyMember(Guid characterId, string name)
+    {
+        this.Name = name;
+        this.CharacterId = characterId;
+        this.Logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        this.DisconnectedAtUtc = DateTime.UtcNow;
+    }
+
+    /// <summary>
     /// Gets the member disconnected time.
     /// </summary>
     public DateTime DisconnectedAtUtc { get; }

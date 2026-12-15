@@ -10,6 +10,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.PlayerActions.Party;
+using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Party;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.Interfaces;
@@ -238,6 +239,76 @@ public class PartyTest
         await this._kickAction.KickPlayerAsync(newMaster, GetPartyMemberIndex(party, victim)).ConfigureAwait(false);
         Assert.That(party.PartyList, Does.Not.Contain(victim));
         Assert.That(party.PartyMaster, Is.SameAs(newMaster));
+    }
+
+    /// <summary>
+    /// Tests if the party master can hand the role over to a member by its character name, ignoring the case,
+    /// and if every member is told about the new master.
+    /// </summary>
+    [Test]
+    public async ValueTask PartyChangeMasterActionByNameAsync()
+    {
+        var party = await this.CreateNamedPartyAsync(3).ConfigureAwait(false);
+        var oldMaster = (Player)party.PartyList[0];
+        var newMaster = party.PartyList[2];
+
+        var result = await new PartyChangeMasterAction().ChangeMasterAsync(oldMaster, "MEMBER2").ConfigureAwait(false);
+
+        Assert.That(result, Is.True);
+        Assert.That(party.PartyMaster, Is.SameAs(newMaster));
+        Assert.That(party.PartyList[0], Is.SameAs(newMaster));
+        foreach (var member in party.PartyList)
+        {
+            Mock.Get(member.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(v => v!.ShowMessageAsync("Member2 is the new Party Master.", MessageType.BlueNormal), Times.Once);
+        }
+    }
+
+    /// <summary>
+    /// Tests if a member who isn't the party master can't hand the role over.
+    /// </summary>
+    [Test]
+    public async ValueTask PartyChangeMasterActionFailByNonMasterAsync()
+    {
+        var party = await this.CreateNamedPartyAsync(3).ConfigureAwait(false);
+        var before = party.PartyList.ToList();
+        var member = (Player)before[1];
+
+        var result = await new PartyChangeMasterAction().ChangeMasterAsync(member, "Member1").ConfigureAwait(false);
+
+        Assert.That(result, Is.False);
+        Assert.That(party.PartyList, Is.EqualTo(before));
+        Mock.Get(member.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(v => v!.ShowMessageAsync("You are not the Party Master.", MessageType.BlueNormal), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests if handing the role over to a character which is not in the party fails with a message.
+    /// </summary>
+    [Test]
+    public async ValueTask PartyChangeMasterActionFailForUnknownNameAsync()
+    {
+        var party = await this.CreateNamedPartyAsync(3).ConfigureAwait(false);
+        var before = party.PartyList.ToList();
+        var master = (Player)before[0];
+
+        var result = await new PartyChangeMasterAction().ChangeMasterAsync(master, "Stranger").ConfigureAwait(false);
+
+        Assert.That(result, Is.False);
+        Assert.That(party.PartyList, Is.EqualTo(before));
+        Mock.Get(master.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(v => v!.ShowMessageAsync("Stranger is not a member of your party.", MessageType.BlueNormal), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests if a player without a party gets a message instead of an error.
+    /// </summary>
+    [Test]
+    public async ValueTask PartyChangeMasterActionFailWithoutPartyAsync()
+    {
+        var player = await this.CreatePartyMemberAsync().ConfigureAwait(false);
+
+        var result = await new PartyChangeMasterAction().ChangeMasterAsync(player, "Member1").ConfigureAwait(false);
+
+        Assert.That(result, Is.False);
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(v => v!.ShowMessageAsync("You are not in a party.", MessageType.BlueNormal), Times.Once);
     }
 
     /// <summary>
@@ -577,6 +648,17 @@ public class PartyTest
         {
             var partyMember = await this.CreatePartyMemberAsync().ConfigureAwait(false);
             await party.AddAsync(partyMember).ConfigureAwait(false);
+        }
+
+        return party;
+    }
+
+    private async ValueTask<Party> CreateNamedPartyAsync(int numberOfMembers)
+    {
+        var party = await this.CreatePartyWithMembersAsync(numberOfMembers).ConfigureAwait(false);
+        for (var i = 0; i < party.PartyList.Count; i++)
+        {
+            ((Player)party.PartyList[i]).SelectedCharacter!.Name = $"Member{i}";
         }
 
         return party;

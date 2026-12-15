@@ -4152,5 +4152,50 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("OlyVacant", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You are not in a party..
+        /// </summary>
+        public static string YouAreNotInParty {
+            get {
+                return ResourceManager.GetString("YouAreNotInParty", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is not a member of your party..
+        /// </summary>
+        public static string PlayerIsNotInYourParty {
+            get {
+                return ResourceManager.GetString("PlayerIsNotInYourParty", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You are already the Party Master..
+        /// </summary>
+        public static string YouAreAlreadyPartyMaster {
+            get {
+                return ResourceManager.GetString("YouAreAlreadyPartyMaster", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is offline and cannot become the Party Master..
+        /// </summary>
+        public static string PartyMemberIsOffline {
+            get {
+                return ResourceManager.GetString("PartyMemberIsOffline", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is the new Party Master..
+        /// </summary>
+        public static string NewPartyMaster {
+            get {
+                return ResourceManager.GetString("NewPartyMaster", resourceCulture);
+            }
+        }
     }
 }

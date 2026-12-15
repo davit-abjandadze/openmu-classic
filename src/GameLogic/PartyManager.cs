@@ -30,6 +30,9 @@ public sealed class PartyManager : IPartyManager
     public Party CreateParty() => new(this, this._maxPartySize, this._partyLogger);
 
     /// <inheritdoc />
+    public IReadOnlyCollection<Party> GetParties() => this._partyByCharacterName.Values.Distinct().ToList();
+
+    /// <inheritdoc />
     public async ValueTask OnMemberReconnectedAsync(IPartyMember member)
     {
         if (member.Party is not null)

@@ -68,4 +68,20 @@ connection reserves your place in the party, even if every member goes
 offline. Log in with the same character on the same game server to rejoin
 automatically. Use the in-game party controls to leave permanently.
 
-Reserved places last for the lifetime of the game server process.
+Reserved places last for the lifetime of the game server process. With the
+Party Persistence plugin, which is active by default, they also survive a
+restart: the server saves the parties of each game server every 10 seconds to
+`Parties/parties-<server id>.json` (relative to the working directory of the
+server) and restores them at the next start, with the party master staying the
+master. Parties saved more than a day before the start are discarded. The
+directory, the interval and this limit can be changed in the plugin
+configuration. Parties are only restored after a restart of the whole server
+process, not when a game server is stopped and started again in the admin
+panel.
+
+## Changing the party master
+
+The party master can hand the role over to another member with
+`/partyleader <character name>`. The new master has to be online; every member
+is told who leads the party now. The client always shows the first entry of the
+party list as the master, so the list is reordered accordingly.

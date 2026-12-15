@@ -2301,4 +2301,34 @@
   <data name="Olympiad_Description" xml:space="preserve">
     <value>Matches solo players in timed duels and awards each class a Hero title for the following week.</value>
   </data>
+  <data name="PartyLeaderChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Party leader chat command</value>
+  </data>
+  <data name="PartyLeaderChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/partyleader charname'. The party master hands the role over to another connected member of the party.</value>
+  </data>
+  <data name="PartyPersistencePlugIn_Name" xml:space="preserve">
+    <value>Party persistence</value>
+  </data>
+  <data name="PartyPersistencePlugIn_Description" xml:space="preserve">
+    <value>Saves the parties of the game server periodically to a file and restores them after a restart. The members rejoin their party when they enter the world again, which requires the Party Auto Rejoin plugin.</value>
+  </data>
+  <data name="PartyPersistencePlugInConfiguration_DirectoryPath_Name" xml:space="preserve">
+    <value>Directory</value>
+  </data>
+  <data name="PartyPersistencePlugInConfiguration_DirectoryPath_Description" xml:space="preserve">
+    <value>The directory of the saved parties, one file per game server. A relative path is relative to the working directory of the server.</value>
+  </data>
+  <data name="PartyPersistencePlugInConfiguration_Interval_Name" xml:space="preserve">
+    <value>Save Interval</value>
+  </data>
+  <data name="PartyPersistencePlugInConfiguration_Interval_Description" xml:space="preserve">
+    <value>The interval in which the parties are saved.</value>
+  </data>
+  <data name="PartyPersistencePlugInConfiguration_MaximumDowntime_Name" xml:space="preserve">
+    <value>Maximum Downtime</value>
+  </data>
+  <data name="PartyPersistencePlugInConfiguration_MaximumDowntime_Description" xml:space="preserve">
+    <value>Parties which were saved longer ago than this when the game server starts are not restored.</value>
+  </data>
 </root>
