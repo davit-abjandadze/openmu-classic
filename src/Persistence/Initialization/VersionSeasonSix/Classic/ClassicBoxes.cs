@@ -22,7 +22,8 @@ using MUnique.OpenMU.Persistence.Initialization.Properties;
 ///   <item>Caren the Barmaid sells the Box of Kundun +1 to +4 (Box of Luck +8 to +11).</item>
 ///   <item>The excellent Archangel weapons don't drop from any Box of Kundun. They are the strongest weapons
 ///     of the classic server. The Season 6 data has them in the +4.</item>
-///   <item>The Box of Kundun +5 is held back: nothing sells or drops it, see <see cref="HighestBoxOfKundunLevel"/>.</item>
+///   <item>The Box of Kundun +5 is only dropped by the Dark Phoenix and Hell Maine (see <see cref="ClassicBosses"/>) and sold by
+///     Thompson the Merchant for silver medals (see <see cref="ClassicMedalMerchant"/>), see <see cref="HighestBoxOfKundunLevel"/>.</item>
 /// </list>
 /// </summary>
 /// <remarks>
@@ -61,12 +62,12 @@ public static class ClassicBoxes
     public const byte BoxOfKundunPlus4Level = 11;
 
     /// <summary>
-    /// The level of the Box of Luck which is the highest Box of Kundun in the game, the +4.
+    /// The level of the Box of Luck which is the highest Box of Kundun which Caren the Barmaid sells and normal monsters drop, the +4.
     /// </summary>
     /// <remarks>
-    /// The Box of Kundun +5 is held back in the first time of the server, so that the
-    /// characters develop with the lower boxes first. Caren the Barmaid doesn't sell it, and the monsters which drop it
-    /// in the original data (the Golden Tantalos of the Golden Invasion) drop the +4 instead. It's added later.
+    /// The Box of Kundun +5 is a reward of the strongest bosses only: the Dark Phoenix and Hell Maine drop it, and Thompson the
+    /// Merchant sells it for silver medals. Caren the Barmaid doesn't sell it, and the monsters which drop it
+    /// in the original data (the Golden Tantalos of the Golden Invasion) drop the +4 instead.
     /// </remarks>
     public const byte HighestBoxOfKundunLevel = BoxOfKundunPlus4Level;
 
@@ -279,13 +280,14 @@ public static class ClassicBoxes
 
     /// <summary>
     /// Lets the monsters which drop a Box of Kundun above the <see cref="HighestBoxOfKundunLevel"/> drop the highest one instead.
+    /// The bosses keep their Box of Kundun +5, see <see cref="ClassicBosses"/>.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
     /// <param name="boxOfLuck">The Box of Luck.</param>
     private static void LimitBoxOfKundunDrops(GameConfiguration gameConfiguration, ItemDefinition boxOfLuck)
     {
         // The levels above the Box of Kundun +5 are other items, e.g. the Heart of Dark Lord (+13).
-        foreach (var dropGroup in gameConfiguration.DropItemGroups.Where(g => g.ItemLevel is > HighestBoxOfKundunLevel and <= LastBoxOfKundunLevel && g.PossibleItems.Contains(boxOfLuck)))
+        foreach (var dropGroup in gameConfiguration.DropItemGroups.Where(g => g.ItemLevel is > HighestBoxOfKundunLevel and <= LastBoxOfKundunLevel && g.PossibleItems.Contains(boxOfLuck) && !ClassicBosses.IsBoxOfKundunDropGroup(g)))
         {
             dropGroup.ItemLevel = HighestBoxOfKundunLevel;
             dropGroup.Description = LocalizedString.FromResource(() => DropGroupDescriptions.BoxOfKundunPlus4);

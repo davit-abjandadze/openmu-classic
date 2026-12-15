@@ -1757,15 +1757,15 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the Box of Kundun +5 is held back: no merchant sells it and no monster drops it.
+    /// Tests that only the Dark Phoenix and Hell Maine drop the Box of Kundun +5, and that only Thompson the Merchant sells it.
     /// </summary>
     [Test]
-    public void BoxOfKundunPlus5IsHeldBack()
+    public void BoxOfKundunPlus5IsDroppedByStrongestBossesOnly()
     {
         var box = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
 
-        Assert.That(this._gameConfiguration.DropItemGroups.Where(g => g.ItemLevel == ClassicBoxes.LastBoxOfKundunLevel && g.PossibleItems.Contains(box)), Is.Empty);
-        Assert.That(this._gameConfiguration.Monsters.Where(m => m.MerchantStore is not null).SelectMany(m => m.MerchantStore!.Items).Where(i => i.Definition == box && i.Level == ClassicBoxes.LastBoxOfKundunLevel), Is.Empty);
+        Assert.That(this._gameConfiguration.DropItemGroups.Where(g => g.ItemLevel == ClassicBoxes.LastBoxOfKundunLevel && g.PossibleItems.Contains(box)).Select(g => (int)g.Monster!.Number), Is.EquivalentTo(new[] { 77, 309 }));
+        Assert.That(this._gameConfiguration.Monsters.Where(m => m.MerchantStore is not null).Where(m => m.MerchantStore!.Items.Any(i => i.Definition == box && i.Level == ClassicBoxes.LastBoxOfKundunLevel)).Select(m => (int)m.Number), Is.EqualTo(new[] { (int)MedalMerchantConfiguration.DefaultMerchantNumber }));
         Assert.That(this._gameConfiguration.Monsters.Single(m => m.Number == 82).DropItemGroups.Select(g => (int)g.ItemLevel!.Value), Is.EqualTo(new[] { (int)ClassicBoxes.HighestBoxOfKundunLevel }), "Golden Tantalos");
     }
 
@@ -1796,6 +1796,8 @@ internal class ClassicDataInitializationTest
         Assert.That(store.Items.Where(i => i.Definition == box).Select(i => (int)i.Level), Is.EquivalentTo(new[] { 8, 9, 10, 11 }));
         Assert.That(tantalosDrop.ItemLevel, Is.EqualTo(ClassicBoxes.HighestBoxOfKundunLevel));
         Assert.That(this._gameConfiguration.DropItemGroups, Has.Count.EqualTo(dropGroupCount));
+        var phoenixBox = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == ClassicBosses.GetDropGroupId(ClassicBosses.Bosses.Single(b => b.MonsterNumber == 77), 0));
+        Assert.That(phoenixBox.ItemLevel, Is.EqualTo(ClassicBoxes.LastBoxOfKundunLevel), "the Dark Phoenix keeps its Box of Kundun +5");
     }
 
     /// <summary>
@@ -1994,8 +1996,8 @@ internal class ClassicDataInitializationTest
             (38, 4, 10, 1, 70), // Balrog, Lost Tower, Box of Kundun +3
             (59, 8, 11, 2, 120), // Zaikan, Tarkan, Box of Kundun +4
             (63, 8, 11, 2, 120), // Death Beam Knight, Tarkan, Box of Kundun +4
-            (77, 10, 11, 6, 240), // Dark Phoenix, Icarus, Box of Kundun +4
-            (309, 6, 11, 6, 240), // Hell Maine, Arena, Box of Kundun +4
+            (77, 10, 12, 6, 240), // Dark Phoenix, Icarus, Box of Kundun +5
+            (309, 6, 12, 6, 240), // Hell Maine, Arena, Box of Kundun +5
         };
 
         foreach (var (monsterNumber, mapNumber, boxLevel, medals, minutes) in expected)
@@ -2152,7 +2154,7 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that Thompson the Merchant stands on a walkable safezone tile next to the fountain of Lorencia,
-    /// sells only the Box of Kundun +3 and +4 and the active Magic Backpack, and that the medal merchant plugin is active with their prices.
+    /// sells only the Box of Kundun +3, +4 and +5 and the active Magic Backpack, and that the medal merchant plugin is active with their prices.
     /// </summary>
     [Test]
     public void MedalMerchantSellsBoxesOfKundun()
@@ -2172,14 +2174,14 @@ internal class ClassicDataInitializationTest
         var box = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
         var backpack = this._gameConfiguration.Items.Single(i => i.Group == 14 && i.Number == 162);
         Assert.That(backpack.IsActive, Is.True);
-        Assert.That(merchant.MerchantStore!.Items.Where(i => i.Definition == box).Select(i => (int)i.Level).Order(), Is.EqualTo(new[] { 10, 11 }));
+        Assert.That(merchant.MerchantStore!.Items.Where(i => i.Definition == box).Select(i => (int)i.Level).Order(), Is.EqualTo(new[] { 10, 11, 12 }));
         Assert.That(merchant.MerchantStore.Items.Where(i => i.Definition != box).Select(i => i.Definition), Is.EqualTo(new[] { backpack }));
 
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MedalMerchantPlugIn).GUID);
         var configuration = plugIn.GetConfiguration<MedalMerchantConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         Assert.That(plugIn.IsActive, Is.True);
         Assert.That(configuration!.MerchantNumber, Is.EqualTo(merchant.Number));
-        Assert.That(merchant.MerchantStore.Items.Select(i => configuration.GetPrice(i)?.SilverMedals).Order(), Is.EqualTo(new int?[] { 5, 10, 50 }));
+        Assert.That(merchant.MerchantStore.Items.Select(i => configuration.GetPrice(i)?.SilverMedals).Order(), Is.EqualTo(new int?[] { 5, 10, 15, 50 }));
     }
 
     /// <summary>
@@ -2207,7 +2209,7 @@ internal class ClassicDataInitializationTest
 
         Assert.That(merchant.IsActive, Is.True);
         Assert.That(lorencia.MonsterSpawns.Count(s => s.MonsterDefinition == merchant), Is.EqualTo(1));
-        Assert.That(merchant.MerchantStore.Items.Where(i => i.Definition != backpack).Select(i => (int)i.Level).Order(), Is.EqualTo(new[] { 10, 11 }));
+        Assert.That(merchant.MerchantStore.Items.Where(i => i.Definition != backpack).Select(i => (int)i.Level).Order(), Is.EqualTo(new[] { 10, 11, 12 }));
         Assert.That(merchant.MerchantStore.Items.Count(i => i.Definition == backpack), Is.EqualTo(1));
         Assert.That(backpack.IsActive, Is.True);
         Assert.That(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MedalMerchantPlugIn).GUID).IsActive, Is.True);

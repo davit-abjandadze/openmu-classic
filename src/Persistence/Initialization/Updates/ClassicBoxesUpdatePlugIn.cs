@@ -12,7 +12,7 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// Changes the boxes of an existing classic (Season 1 content) database: monsters drop the Box of Heaven,
 /// which drops a normal +7 to +11 weapon or armor piece, Caren the Barmaid sells the Box of Kundun +1 to +4,
-/// the Boxes of Kundun don't give the excellent Archangel weapons, and the +5 is held back.
+/// the Boxes of Kundun don't give the excellent Archangel weapons, and only the strongest bosses drop the +5.
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
@@ -30,7 +30,7 @@ public class ClassicBoxesUpdatePlugIn : UpdatePlugInBase
     /// <summary>
     /// The plug in description.
     /// </summary>
-    internal const string PlugInDescription = "Monsters of level 30 and above drop the Box of Heaven (0.1% chance), which always drops normal +7 to +11 equipment up to drop level 59 (Dragon Armor), Caren the Barmaid sells the Box of Kundun +1 to +4, the Boxes of Kundun don't give the excellent Archangel weapons, and the Box of Kundun +5 is held back: nothing sells or drops it, the Golden Tantalos drops the +4 instead. Only applies to the classic (Season 1 content) data.";
+    internal const string PlugInDescription = "Monsters of level 30 and above drop the Box of Heaven (0.1% chance), which always drops normal +7 to +11 equipment up to drop level 59 (Dragon Armor), Caren the Barmaid sells the Box of Kundun +1 to +4, the Boxes of Kundun don't give the excellent Archangel weapons, and only the Dark Phoenix and Hell Maine drop the Box of Kundun +5: Caren doesn't sell it, the Golden Tantalos drops the +4 instead. Only applies to the classic (Season 1 content) data.";
 
     /// <inheritdoc />
     public override string Name => PlugInName;

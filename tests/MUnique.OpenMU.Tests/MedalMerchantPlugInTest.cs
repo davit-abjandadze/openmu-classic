@@ -24,9 +24,9 @@ using MUnique.OpenMU.GameLogic.Views.Inventory;
 public class MedalMerchantPlugInTest
 {
     /// <summary>
-    /// The slot of the Box of Kundun +4, which is the first item of the default configuration.
+    /// The slot of the Box of Kundun +4, which is the second item of the default configuration, after the +5.
     /// </summary>
-    private const byte StoreSlot = 0;
+    private const byte StoreSlot = 1;
 
     private const byte BoxOfKundun4Level = 11;
 
@@ -42,7 +42,7 @@ public class MedalMerchantPlugInTest
     private MedalMerchantPlugIn _plugIn = null!;
 
     /// <summary>
-    /// Tests that the merchant sells only the Box of Kundun +4 for 10 and the +3 for 5 silver medals, and not the held back +5,
+    /// Tests that the merchant sells only the Box of Kundun +5 for 15, the +4 for 10 and the +3 for 5 silver medals,
     /// and the Magic Backpack for 50 silver medals.
     /// </summary>
     [Test]
@@ -53,8 +53,8 @@ public class MedalMerchantPlugInTest
         Assert.That(backpack.SilverMedals, Is.EqualTo(50));
         var prices = allPrices.Where(p => p != backpack).ToList();
 
-        Assert.That(prices.Select(p => (int)p.ItemLevel), Is.EqualTo(new[] { 11, 10 }));
-        Assert.That(prices.Select(p => p.SilverMedals), Is.EqualTo(new[] { 10, 5 }));
+        Assert.That(prices.Select(p => (int)p.ItemLevel), Is.EqualTo(new[] { 12, 11, 10 }));
+        Assert.That(prices.Select(p => p.SilverMedals), Is.EqualTo(new[] { 15, 10, 5 }));
         Assert.That(prices.All(p => p.ItemGroup == MedalItems.Group && p.ItemNumber == MedalItems.Number), Is.True);
     }
 
@@ -136,7 +136,7 @@ public class MedalMerchantPlugInTest
 
         var items = player.GetOfferedItems(player.OpenedNpc!)!;
 
-        Assert.That(items.Select(i => ((int)i.ItemSlot, (int)i.Level)), Is.EqualTo(new[] { (0, 11), (1, 10) }));
+        Assert.That(items.Select(i => ((int)i.ItemSlot, (int)i.Level)), Is.EqualTo(new[] { (0, 12), (1, 11), (2, 10) }));
     }
 
     /// <summary>
@@ -156,9 +156,9 @@ public class MedalMerchantPlugInTest
 
         plugIn.Configuration = configuration;
         var items = player.GetOfferedItems(player.OpenedNpc!)!;
-        await new BuyNpcItemAction().BuyItemAsync(player, 2).ConfigureAwait(false);
+        await new BuyNpcItemAction().BuyItemAsync(player, 3).ConfigureAwait(false);
 
-        Assert.That(items.Select(i => (int)i.ItemSlot), Is.EqualTo(new[] { 0, 1, 2 }));
+        Assert.That(items.Select(i => (int)i.ItemSlot), Is.EqualTo(new[] { 0, 1, 2, 3 }));
         Assert.That(player.Inventory!.Items.Single().Definition, Is.SameAs(sword));
         Assert.That(player.Inventory.Items.Single().Level, Is.EqualTo(9));
         Assert.That(player.Attributes![MedalStats.SilverMedals], Is.EqualTo(5));
@@ -179,7 +179,7 @@ public class MedalMerchantPlugInTest
 
         var items = player.GetOfferedItems(player.OpenedNpc!)!;
 
-        Assert.That(items, Has.Count.EqualTo(2));
+        Assert.That(items, Has.Count.EqualTo(3));
     }
 
     /// <summary>
