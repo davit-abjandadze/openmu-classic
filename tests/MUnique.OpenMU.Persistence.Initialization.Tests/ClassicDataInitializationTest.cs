@@ -442,6 +442,41 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that nothing of the Dark Lord drops or can be created: no Crest of Monarch in Icarus, no Spirit, no Pet Trainer.
+    /// </summary>
+    [Test]
+    public void DarkLordLeftoversAreRemoved()
+    {
+        this.AssertDarkLordLeftoversAreRemoved();
+    }
+
+    /// <summary>
+    /// Tests that the update removes the leftovers of the Dark Lord from an existing classic database, in which the
+    /// Season 6 update added the drop group of the Crest of Monarch to Icarus, also when it's applied twice.
+    /// </summary>
+    [Test]
+    public async Task UpdateRemovesDarkLordLeftoversAsync()
+    {
+        await new AddCrestOfMonarchDropGroupUpdateSeason6().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        var spirit = this._gameConfiguration.Items.Single(i => i is { Group: 13, Number: 31 });
+        spirit.IsActive = true;
+        this._gameConfiguration.Monsters.Single(m => m.Number == 226).IsActive = true;
+        var spiritDrop = this._context.CreateNew<DropItemGroup>();
+        spiritDrop.Chance = 0.001;
+        spiritDrop.PossibleItems.Add(spirit);
+        this._gameConfiguration.DropItemGroups.Add(spiritDrop);
+        this._gameConfiguration.Maps.First(m => m.Number == 0).DropItemGroups.Add(spiritDrop);
+        Assume.That(this._gameConfiguration.Maps.Single(m => m.Number == 10 && m.Discriminator == 0).DropItemGroups.Select(g => g.GetId()), Does.Contain(ClassicDarkLordLeftovers.CrestOfMonarchDropGroupId));
+
+        var update = new ClassicDarkLordLeftoversUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertDarkLordLeftoversAreRemoved();
+        Assert.That(update.DependsOn.Select(d => d.Key), Does.Contain(typeof(AddCrestOfMonarchDropGroupUpdateSeason6).GUID));
+    }
+
+    /// <summary>
     /// Tests that the earlier update deactivates the scrolls of Decay, Ice Storm and Nova of an existing classic database
     /// and removes them from the store of Pasi the Mage. The second class skills update brings them back afterwards.
     /// </summary>
@@ -2897,6 +2932,23 @@ internal class ClassicDataInitializationTest
         var entry = updates.FirstOrDefault(u => u.Key == update.Key) ?? this._context.CreateNew<ConfigurationUpdate>();
         entry.Key = update.Key;
         entry.Version = version;
+    }
+
+    private void AssertDarkLordLeftoversAreRemoved()
+    {
+        static bool DropsDarkLordItem(DropItemGroup group)
+            => group.GetId() == ClassicDarkLordLeftovers.CrestOfMonarchDropGroupId
+               || group.PossibleItems.Any(i => i is { Group: 13, Number: 31 });
+
+        Assert.That(this._gameConfiguration.Items.Single(i => i is { Group: 13, Number: 31 }).IsActive, Is.False);
+        Assert.That(this._gameConfiguration.Monsters.Single(m => m.Number == 226).IsActive, Is.False);
+        Assert.That(this._gameConfiguration.DropItemGroups.Where(DropsDarkLordItem), Is.Empty);
+        Assert.That(this._gameConfiguration.Maps.SelectMany(m => m.DropItemGroups).Where(DropsDarkLordItem), Is.Empty);
+        Assert.That(this._gameConfiguration.Monsters.SelectMany(m => m.DropItemGroups).Where(DropsDarkLordItem), Is.Empty);
+        Assert.That(
+            this._gameConfiguration.Maps.Single(m => m.Number == 10 && m.Discriminator == 0).DropItemGroups.SelectMany(g => g.PossibleItems).Any(i => i is { Group: 13, Number: 14 }),
+            Is.True,
+            "The Loch's Feather still drops in Icarus.");
     }
 
     private void AssertSecondClassSkillsAreSold()
