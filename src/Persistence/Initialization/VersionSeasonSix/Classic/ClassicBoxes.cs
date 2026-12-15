@@ -20,8 +20,8 @@ using MUnique.OpenMU.Persistence.Initialization.Properties;
 ///     <see cref="BoxOfHeavenDropChance"/>, on all maps which have the common jewel drop.</item>
 ///   <item>A Box of Kundun gives an excellent item with a chance of <see cref="BoxOfKundunItemChance"/>.</item>
 ///   <item>Caren the Barmaid sells the Box of Kundun +1 to +4 (Box of Luck +8 to +11).</item>
-///   <item>The excellent Archangel weapons drop from the Box of Kundun +5 instead of the +4. They are the strongest weapons
-///     of the classic server, but the other weapons of the +5 are either weaker or not part of it.</item>
+///   <item>The excellent Archangel weapons don't drop from any Box of Kundun. They are the strongest weapons
+///     of the classic server. The Season 6 data has them in the +4.</item>
 ///   <item>The Box of Kundun +5 is held back: nothing sells or drops it, see <see cref="HighestBoxOfKundunLevel"/>.</item>
 /// </list>
 /// </summary>
@@ -56,7 +56,7 @@ public static class ClassicBoxes
     public const byte LastBoxOfKundunLevel = 12;
 
     /// <summary>
-    /// The level of the Box of Luck which is the Box of Kundun +4, from which the Archangel weapons are moved away.
+    /// The level of the Box of Luck which is the Box of Kundun +4.
     /// </summary>
     public const byte BoxOfKundunPlus4Level = 11;
 
@@ -64,7 +64,7 @@ public static class ClassicBoxes
     /// The level of the Box of Luck which is the highest Box of Kundun in the game, the +4.
     /// </summary>
     /// <remarks>
-    /// The Box of Kundun +5 with the Archangel weapons is held back in the first time of the server, so that the
+    /// The Box of Kundun +5 is held back in the first time of the server, so that the
     /// characters develop with the lower boxes first. Caren the Barmaid doesn't sell it, and the monsters which drop it
     /// in the original data (the Golden Tantalos of the Golden Invasion) drop the +4 instead. It's added later.
     /// </remarks>
@@ -90,7 +90,7 @@ public static class ClassicBoxes
     public const byte BoxOfHeavenMinimumMonsterLevel = 30;
 
     /// <summary>
-    /// The Archangel weapons (group, number) which drop from the Box of Kundun +5 instead of the +4.
+    /// The Archangel weapons (group, number) which don't drop from the Boxes of Kundun.
     /// </summary>
     public static readonly IReadOnlyList<(byte Group, short Number)> ArchangelWeapons =
     [
@@ -142,14 +142,32 @@ public static class ClassicBoxes
             await ApplyBoxesOfKundunAsync(context, store, boxOfLuck).ConfigureAwait(false);
         }
 
-        MoveArchangelWeaponsToBoxOfKundunPlus5(gameConfiguration, boxOfLuck);
         LimitBoxOfKundunDrops(gameConfiguration, boxOfLuck);
         for (var level = FirstBoxOfKundunLevel; level <= LastBoxOfKundunLevel; level++)
         {
+            RemoveArchangelWeapons(boxOfLuck, level);
             if (GetBoxOfKundunItemGroup(boxOfLuck, level) is { } itemGroup)
             {
                 itemGroup.Chance = BoxOfKundunItemChance;
             }
+        }
+    }
+
+    /// <summary>
+    /// Removes the <see cref="ArchangelWeapons"/> from the items of a Box of Kundun.
+    /// </summary>
+    /// <param name="boxOfLuck">The Box of Luck.</param>
+    /// <param name="level">The level of the Box of Luck, which is the Box of Kundun.</param>
+    internal static void RemoveArchangelWeapons(ItemDefinition boxOfLuck, byte level)
+    {
+        if (GetBoxOfKundunItemGroup(boxOfLuck, level) is not { } itemGroup)
+        {
+            return;
+        }
+
+        foreach (var weapon in itemGroup.PossibleItems.Where(i => ArchangelWeapons.Contains((i.Group, i.Number))).ToList())
+        {
+            itemGroup.PossibleItems.Remove(weapon);
         }
     }
 
@@ -256,25 +274,6 @@ public static class ClassicBoxes
         foreach (var item in items.Where(i => !itemGroup.PossibleItems.Contains(i)).OrderBy(i => i.Group).ThenBy(i => i.Number))
         {
             itemGroup.PossibleItems.Add(item);
-        }
-    }
-
-    private static void MoveArchangelWeaponsToBoxOfKundunPlus5(GameConfiguration gameConfiguration, ItemDefinition boxOfLuck)
-    {
-        if (GetBoxOfKundunItemGroup(boxOfLuck, LastBoxOfKundunLevel) is not { } plus5)
-        {
-            return;
-        }
-
-        var plus4 = GetBoxOfKundunItemGroup(boxOfLuck, BoxOfKundunPlus4Level);
-        var weapons = gameConfiguration.Items.Where(i => ArchangelWeapons.Contains((i.Group, i.Number)));
-        foreach (var weapon in weapons)
-        {
-            plus4?.PossibleItems.Remove(weapon);
-            if (!plus5.PossibleItems.Contains(weapon))
-            {
-                plus5.PossibleItems.Add(weapon);
-            }
         }
     }
 

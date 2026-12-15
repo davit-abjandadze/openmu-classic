@@ -1799,51 +1799,52 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the excellent Archangel weapons drop from the Box of Kundun +5 and not from the +4.
+    /// Tests that no Box of Kundun gives the excellent Archangel weapons, and that the +5 still has active weapons and armor.
     /// </summary>
     [Test]
-    public void ArchangelWeaponsDropFromBoxOfKundunPlus5()
+    public void BoxesOfKundunHaveNoArchangelWeapons()
     {
         var box = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
-        var plus4 = ClassicBoxes.GetBoxOfKundunItemGroup(box, ClassicBoxes.BoxOfKundunPlus4Level)!;
-        var plus5 = ClassicBoxes.GetBoxOfKundunItemGroup(box, ClassicBoxes.LastBoxOfKundunLevel)!;
-        var weapons = this._gameConfiguration.Items.Where(i => ClassicBoxes.ArchangelWeapons.Contains((i.Group, i.Number))).ToList();
+        var weapons = this.GetArchangelWeapons();
 
         Assert.That(weapons, Has.Count.EqualTo(ClassicBoxes.ArchangelWeapons.Count));
-        Assert.That(plus5.PossibleItems, Is.SupersetOf(weapons));
-        Assert.That(plus4.PossibleItems.Intersect(weapons), Is.Empty);
+        for (var level = ClassicBoxes.FirstBoxOfKundunLevel; level <= ClassicBoxes.LastBoxOfKundunLevel; level++)
+        {
+            Assert.That(ClassicBoxes.GetBoxOfKundunItemGroup(box, level)!.PossibleItems.Intersect(weapons), Is.Empty, $"Box of Luck +{level}");
+        }
+
+        var plus4 = ClassicBoxes.GetBoxOfKundunItemGroup(box, ClassicBoxes.BoxOfKundunPlus4Level)!;
         Assert.That(plus4.PossibleItems.Select(i => (i.Group, i.Number)), Does.Contain(((byte)0, (short)16)), "Sword of Destruction stays in the +4");
+        var activePlus5 = ClassicBoxes.GetBoxOfKundunItemGroup(box, ClassicBoxes.LastBoxOfKundunLevel)!.PossibleItems.Where(i => i.IsActive).ToList();
+        Assert.That(activePlus5, Is.Not.Empty);
     }
 
     /// <summary>
-    /// Tests that the update moves the Archangel weapons of an existing classic database from the Box of Kundun +4
-    /// to the +5, and that applying it again changes nothing.
+    /// Tests that the update removes the Archangel weapons from the boxes of an existing classic database, in which they are
+    /// in the Box of Kundun +4 (version 1) or +5 (versions 2 to 4), and that applying it again changes nothing.
     /// </summary>
-    [Test]
-    public async Task UpdateMovesArchangelWeaponsToBoxOfKundunPlus5Async()
+    /// <param name="installedVersion">The installed version of the update.</param>
+    /// <param name="boxLevel">The level of the Box of Luck which has the weapons.</param>
+    [TestCase(1, ClassicBoxes.BoxOfKundunPlus4Level)]
+    [TestCase(2, ClassicBoxes.LastBoxOfKundunLevel)]
+    [TestCase(3, ClassicBoxes.LastBoxOfKundunLevel)]
+    [TestCase(4, ClassicBoxes.LastBoxOfKundunLevel)]
+    public async Task UpdateRemovesArchangelWeaponsFromBoxesOfKundunAsync(int installedVersion, byte boxLevel)
     {
         var box = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
-        var plus4 = ClassicBoxes.GetBoxOfKundunItemGroup(box, ClassicBoxes.BoxOfKundunPlus4Level)!;
-        var plus5 = ClassicBoxes.GetBoxOfKundunItemGroup(box, ClassicBoxes.LastBoxOfKundunLevel)!;
-        var weapons = this._gameConfiguration.Items.Where(i => ClassicBoxes.ArchangelWeapons.Contains((i.Group, i.Number))).ToList();
-        foreach (var weapon in weapons)
+        var itemGroup = ClassicBoxes.GetBoxOfKundunItemGroup(box, boxLevel)!;
+        var expectedItems = itemGroup.PossibleItems.ToList();
+        foreach (var weapon in this.GetArchangelWeapons())
         {
-            plus5.PossibleItems.Remove(weapon);
-            plus4.PossibleItems.Add(weapon);
+            itemGroup.PossibleItems.Add(weapon);
         }
 
-        var plus4Count = plus4.PossibleItems.Count;
-        var plus5Count = plus5.PossibleItems.Count;
-
         var update = new ClassicBoxesUpdatePlugIn();
-        await this.SetBoxUpdateVersionAsync(update, 1).ConfigureAwait(false);
+        await this.SetBoxUpdateVersionAsync(update, installedVersion).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
-        Assert.That(plus4.PossibleItems.Intersect(weapons), Is.Empty);
-        Assert.That(plus5.PossibleItems, Is.SupersetOf(weapons));
-        Assert.That(plus4.PossibleItems, Has.Count.EqualTo(plus4Count - weapons.Count));
-        Assert.That(plus5.PossibleItems, Has.Count.EqualTo(plus5Count + weapons.Count));
+        Assert.That(itemGroup.PossibleItems, Is.EquivalentTo(expectedItems));
     }
 
     /// <summary>
@@ -2808,6 +2809,9 @@ internal class ClassicDataInitializationTest
 
         Assert.That(pens, Has.All.Matches<(int X, int Y)>(reached.Contains));
     }
+
+    private List<ItemDefinition> GetArchangelWeapons()
+        => this._gameConfiguration.Items.Where(i => ClassicBoxes.ArchangelWeapons.Contains((i.Group, i.Number))).ToList();
 
     private async Task SetBoxUpdateVersionAsync(ClassicBoxesUpdatePlugIn update, int version)
     {

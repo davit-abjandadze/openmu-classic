@@ -12,7 +12,7 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// Changes the boxes of an existing classic (Season 1 content) database: monsters drop the Box of Heaven,
 /// which drops a normal +7 to +11 weapon or armor piece, Caren the Barmaid sells the Box of Kundun +1 to +4,
-/// the excellent Archangel weapons drop from the Box of Kundun +5 instead of the +4, and the +5 is held back.
+/// the Boxes of Kundun don't give the excellent Archangel weapons, and the +5 is held back.
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
@@ -30,7 +30,7 @@ public class ClassicBoxesUpdatePlugIn : UpdatePlugInBase
     /// <summary>
     /// The plug in description.
     /// </summary>
-    internal const string PlugInDescription = "Monsters of level 30 and above drop the Box of Heaven (0.1% chance), which always drops normal +7 to +11 equipment up to drop level 59 (Dragon Armor), Caren the Barmaid sells the Box of Kundun +1 to +4, and the excellent Archangel weapons are moved from the Box of Kundun +4 to the +5, which is held back: nothing sells or drops it, the Golden Tantalos drops the +4 instead. Only applies to the classic (Season 1 content) data.";
+    internal const string PlugInDescription = "Monsters of level 30 and above drop the Box of Heaven (0.1% chance), which always drops normal +7 to +11 equipment up to drop level 59 (Dragon Armor), Caren the Barmaid sells the Box of Kundun +1 to +4, the Boxes of Kundun don't give the excellent Archangel weapons, and the Box of Kundun +5 is held back: nothing sells or drops it, the Golden Tantalos drops the +4 instead. Only applies to the classic (Season 1 content) data.";
 
     /// <inheritdoc />
     public override string Name => PlugInName;
@@ -52,16 +52,16 @@ public class ClassicBoxesUpdatePlugIn : UpdatePlugInBase
     /// Version 2 moves the Archangel weapons from the Box of Kundun +4 to the +5.
     /// Version 3 holds the Box of Kundun +5 back: Caren the Barmaid doesn't sell it anymore, and the Golden Tantalos drops the +4 instead.
     /// Version 4 caps Box of Heaven rewards at the drop level of Dragon Armor.
+    /// Version 5 removes the Archangel weapons from the Box of Kundun +5.
     /// </remarks>
-    public override int Version => 4;
+    public override int Version => 5;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 11, 27, 12, 00, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 15, 12, 00, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     /// <remarks>
     /// The Box of Heaven drops only active items, so the Magic Gladiator items have to be activated first.
-    /// Both updates have the same <see cref="UpdatedAt"/>, so without the dependency their order would depend on their keys.
     /// </remarks>
     public override IEnumerable<UpdateDependency> DependsOn => [typeof(ClassicMagicGladiatorUpdatePlugIn).GUID];
 
@@ -73,7 +73,7 @@ public class ClassicBoxesUpdatePlugIn : UpdatePlugInBase
             return this.ApplyAsync(context, gameConfiguration);
         }
 
-        // Keep the owner's reward selection and merchant stores when upgrading from version 3.
+        // Keep the owner's other reward selection and the merchant stores when upgrading from version 3 or 4.
         if (ClassicContentRestriction.IsClassic(gameConfiguration) && ClassicBoxes.GetBoxOfLuck(gameConfiguration) is { } box)
         {
             foreach (var group in box.DropItems.Where(g => g.SourceItemLevel == ClassicBoxes.BoxOfHeavenLevel))
@@ -83,6 +83,8 @@ public class ClassicBoxesUpdatePlugIn : UpdatePlugInBase
                     group.PossibleItems.Remove(item);
                 }
             }
+
+            ClassicBoxes.RemoveArchangelWeapons(box, ClassicBoxes.LastBoxOfKundunLevel);
         }
 
         return ValueTask.CompletedTask;
