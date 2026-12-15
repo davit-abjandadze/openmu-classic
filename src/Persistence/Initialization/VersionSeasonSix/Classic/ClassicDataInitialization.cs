@@ -68,6 +68,7 @@ public class ClassicDataInitialization : DataInitialization
         await ClassicRates.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicEvents.ApplyToMiniGames(this.GameConfiguration);
         ClassicEvents.ApplyToChaosCastle(this.GameConfiguration);
+        await ClassicEvents.RemoveChaosCastleAncientRewardsAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicEvents.RemoveTicketPartDropsAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicAmmunition.Apply(this.GameConfiguration);
         ClassicAmmunition.ApplyManaCost(this.Context, this.GameConfiguration);

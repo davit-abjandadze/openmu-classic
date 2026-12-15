@@ -37,19 +37,42 @@ public class ClassicChaosCastleUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 13, 0, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Version 2 removes the ancient items from the rewards.
+    /// </remarks>
+    public override int Version => 2;
+
+    /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 12, 15, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <inheritdoc />
     public override IEnumerable<UpdateDependency> DependsOn => [new UpdateDependency(typeof(ClassicInstancedEventsUpdatePlugIn).GUID)];
 
     /// <inheritdoc />
-    protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
+    protected override async ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration, int? installedVersion)
+    {
+        if (installedVersion is null)
+        {
+            await this.ApplyAsync(context, gameConfiguration).ConfigureAwait(false);
+        }
+        else if (ClassicContentRestriction.IsClassic(gameConfiguration))
+        {
+            // Keep the owner's timetable and level ranges when upgrading from version 1.
+            await ClassicEvents.RemoveChaosCastleAncientRewardsAsync(context, gameConfiguration).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
     {
         if (!ClassicContentRestriction.IsClassic(gameConfiguration))
         {
-            return ValueTask.CompletedTask;
+            return;
         }
 
         ClassicEvents.ApplyToChaosCastle(gameConfiguration);
+        await ClassicEvents.RemoveChaosCastleAncientRewardsAsync(context, gameConfiguration).ConfigureAwait(false);
         ClassicEvents.ApplyToChaosCastleStartPlugIn(gameConfiguration, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         ClassicEvents.AddEntryDayAttributes(context, gameConfiguration);
-        return ValueTask.CompletedTask;
     }
 }

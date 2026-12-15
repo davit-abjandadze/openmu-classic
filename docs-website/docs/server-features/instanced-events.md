@@ -94,5 +94,5 @@ Guardsman, no entrance fee) and starts it at 14:00, 17:00 and 21:00, announced
 Square; the seventh Chaos Castle requires a master class and is deactivated.
 Players join with `/joincc` or at the entrance NPC, **once per day** (stored as
 *Chaos Castle Entry Day*; without this attribute, a character isn't limited).
-The winner gets 3 silver medals in addition to the usual jewel and ancient
-item rewards, of which the Jewel of Creation is removed.
+The winner gets 3 silver medals in addition to the usual jewel reward, of which
+the Jewel of Creation is removed. There is no ancient item reward.

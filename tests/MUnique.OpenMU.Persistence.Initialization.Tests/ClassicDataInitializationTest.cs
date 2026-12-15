@@ -1327,7 +1327,10 @@ internal class ClassicDataInitializationTest
             }
         }
 
+        // The update is not installed yet, so it configures everything.
         var update = new ClassicChaosCastleUpdatePlugIn();
+        var installed = (await this._context.GetAsync<ConfigurationUpdate>().ConfigureAwait(false)).Single(e => e.Key == update.Key);
+        await this._context.DeleteAsync(installed).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
@@ -1335,8 +1338,66 @@ internal class ClassicDataInitializationTest
         Assert.That(this._gameConfiguration.Attributes.Count(a => a == entryDay), Is.EqualTo(1));
     }
 
+    /// <summary>
+    /// Tests that version 2 of the update only removes the ancient rewards of a database with version 1,
+    /// keeps the settings of the owner, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateRemovesAncientRewardsOfChaosCastleAsync()
+    {
+        var definitions = this._gameConfiguration.MiniGameDefinitions.Where(d => d.Type == MiniGameType.ChaosCastle).ToList();
+        var rewardCounts = definitions.Select(d => d.Rewards.Count).ToList();
+        var dropGroupCount = this._gameConfiguration.DropItemGroups.Count;
+        foreach (var definition in definitions.Where(d => d.GameLevel > 1))
+        {
+            // The state of version 1: the ancient rewards of the Season 6 data were kept.
+            var dropGroup = this._context.CreateNew<DropItemGroup>();
+            dropGroup.ItemType = SpecialItemType.Ancient;
+            dropGroup.Chance = 0.1 * definition.GameLevel;
+            this._gameConfiguration.DropItemGroups.Add(dropGroup);
+            var reward = this._context.CreateNew<MiniGameReward>();
+            reward.ItemReward = dropGroup;
+            reward.RewardAmount = 1;
+            reward.RewardType = MiniGameRewardType.ItemDrop;
+            reward.RequiredSuccess = MiniGameSuccessFlags.Winner | MiniGameSuccessFlags.Alive;
+            definition.Rewards.Add(reward);
+        }
+
+        var update = new ClassicChaosCastleUpdatePlugIn();
+        var entry = (await this._context.GetAsync<ConfigurationUpdate>().ConfigureAwait(false)).Single(e => e.Key == update.Key);
+        entry.Version = 1;
+        var originalMaximumLevel = definitions[0].MaximumCharacterLevel;
+        definitions[0].MaximumCharacterLevel = 77;
+        try
+        {
+            await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+            await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+            Assert.That(entry.Version, Is.EqualTo(2));
+            Assert.That(definitions.Select(d => d.Rewards.Count), Is.EqualTo(rewardCounts));
+            Assert.That(this._gameConfiguration.DropItemGroups, Has.Count.EqualTo(dropGroupCount));
+            Assert.That(definitions[0].MaximumCharacterLevel, Is.EqualTo(77));
+            AssertNoAncientRewards(this._gameConfiguration);
+        }
+        finally
+        {
+            definitions[0].MaximumCharacterLevel = originalMaximumLevel;
+        }
+    }
+
+    private static void AssertNoAncientRewards(GameConfiguration gameConfiguration)
+    {
+        foreach (var definition in gameConfiguration.MiniGameDefinitions)
+        {
+            Assert.That(definition.Rewards.Any(r => r.ItemReward?.ItemType == SpecialItemType.Ancient), Is.False, definition.Name.ToString());
+        }
+
+        Assert.That(gameConfiguration.DropItemGroups.Any(g => g.ItemType == SpecialItemType.Ancient), Is.False);
+    }
+
     private static void AssertChaosCastle(GameConfiguration gameConfiguration)
     {
+        AssertNoAncientRewards(gameConfiguration);
         var definitions = gameConfiguration.MiniGameDefinitions.Where(d => d.Type == MiniGameType.ChaosCastle).ToList();
         var active = definitions.Where(d => d.IsActive).OrderBy(d => d.GameLevel).ToList();
         Assert.That(active.Select(d => (int)d.GameLevel), Is.EqualTo(Enumerable.Range(1, 6)));

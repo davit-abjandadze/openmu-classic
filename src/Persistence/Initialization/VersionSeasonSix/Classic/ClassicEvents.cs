@@ -179,6 +179,28 @@ public static class ClassicEvents
     }
 
     /// <summary>
+    /// Removes the ancient items from the rewards of all Chaos Castles, because there are no ancient sets in the classic content.
+    /// It can be applied multiple times with the same result.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <returns>The task.</returns>
+    public static async ValueTask RemoveChaosCastleAncientRewardsAsync(IContext context, GameConfiguration gameConfiguration)
+    {
+        foreach (var definition in gameConfiguration.MiniGameDefinitions.Where(d => d.Type == MiniGameType.ChaosCastle))
+        {
+            foreach (var reward in definition.Rewards.Where(r => r.ItemReward?.ItemType == SpecialItemType.Ancient).ToList())
+            {
+                var dropGroup = reward.ItemReward!;
+                definition.Rewards.Remove(reward);
+                await context.DeleteAsync(reward).ConfigureAwait(false);
+                gameConfiguration.DropItemGroups.Remove(dropGroup);
+                await context.DeleteAsync(dropGroup).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
     /// Adds the attributes of the daily entries (see <see cref="MiniGameEntryStats"/>) to every character class,
     /// so they're persisted with the characters. It can be applied multiple times with the same result.
     /// </summary>
