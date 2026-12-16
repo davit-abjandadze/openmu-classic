@@ -592,7 +592,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .register-art::after { background: linear-gradient(to bottom, rgba(7, 8, 15, 0.1), var(--bg)); }
   .register-side { padding: 24px 16px 48px; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1140px) {
   .site-header .wrap { gap: 12px; }
   .language-switch { margin-left: auto; }
   .menu-toggle { display: block; margin-left: 0; }
@@ -602,7 +602,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .nav .status-pill { border: 0; }
 }
 /* The Georgian menu is wider, so it goes into the menu button earlier. */
-@media (min-width: 1101px) and (max-width: 1200px) {
+@media (min-width: 1141px) and (max-width: 1250px) {
   html:lang(ka) .site-header .wrap { gap: 12px; }
   html:lang(ka) .language-switch { margin-left: auto; }
   html:lang(ka) .menu-toggle { display: block; margin-left: 0; }
@@ -852,10 +852,19 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 
 /* Weekly Olympiad */
 .nav { max-height: calc(100dvh - 64px); overflow-y: auto; }
-@media (min-width: 1101px) {
+@media (min-width: 1141px) {
   .site-header .wrap { gap: 16px; }
   .nav { gap: 14px; }
   .nav a:not(.btn) { letter-spacing: .025em; }
+}
+/* Closer together where the longer Russian and Georgian menus would just not fit. */
+@media (min-width: 1141px) and (max-width: 1250px) {
+  html:lang(ru) .nav { gap: 8px; }
+  html:lang(ru) .nav a:not(.btn) { font-size: 13px; }
+}
+@media (min-width: 1251px) and (max-width: 1360px) {
+  html:lang(ka) .nav { gap: 9px; }
+  html:lang(ka) .nav a:not(.btn) { font-size: 13px; }
 }
 .oly-layout, .top-boards.oly-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .oly-boards { margin-bottom: 18px; }
@@ -874,4 +883,42 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 }
 @media (max-width: 520px) {
   .oly-commands dl div { grid-template-columns: 1fr; gap: 3px; }
+}
+
+/* ---------- vote page ---------- */
+.vote-section { padding: 36px 0 40px; }
+.vote-progress {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px;
+  width: min(1120px, 100%); margin: 0 auto 22px; padding: 20px 26px;
+  border: 1px solid var(--line-strong); border-radius: 14px; background: linear-gradient(180deg, rgba(227, 180, 90, 0.09), rgba(227, 180, 90, 0.02));
+}
+.vote-progress[hidden], .vote-progress [hidden] { display: none; }
+.vote-count { flex: 1 1 240px; display: grid; gap: 8px; color: #d2d0de; }
+.vote-count b { color: var(--gold-2); font-variant-numeric: tabular-nums; }
+.vote-count progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, 0.1); }
+.vote-count progress::-webkit-progress-bar { background: transparent; }
+.vote-count progress::-webkit-progress-value { background: linear-gradient(to right, var(--gold), var(--gold-2)); border-radius: 99px; }
+.vote-count progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
+.vote-done { margin: 0; color: var(--ok); font-weight: 600; }
+.vote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; width: min(1120px, 100%); margin: 0 auto; padding: 0; list-style: none; }
+.vote-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 16px 10px; text-align: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); transition: border-color 0.2s;
+}
+.vote-card:hover { border-color: var(--line-strong); }
+.vote-banner { display: grid; place-items: center; height: 96px; }
+.vote-banner img { height: auto; border-radius: 6px; }
+.vote-name { font: 800 28px/1 var(--serif); color: var(--gold-2); }
+.vote-card h2 { font-size: 17px; }
+.vote-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.vote-card .btn { width: 100%; margin-top: auto; }
+.vote-opened { visibility: hidden; color: var(--ok); font-size: 13px; line-height: 1.4; }
+.vote-card.opened { border-color: rgba(74, 222, 128, 0.45); }
+.vote-card.opened .vote-opened { visibility: visible; }
+@media (max-width: 520px) {
+  .vote-progress { padding: 16px; }
+  .vote-progress .btn { width: 100%; }
+  .vote-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .vote-card { padding: 14px 10px 8px; }
+  .vote-card .btn { padding-inline: 8px; letter-spacing: 0.04em; }
 }

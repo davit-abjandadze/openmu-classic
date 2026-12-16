@@ -145,6 +145,30 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://oldmu.evote.ge/vote.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote.html"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote.html"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote.html"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/ru/vote.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote.html"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote.html"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote.html"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/ka/vote.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote.html"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote.html"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote.html"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://oldmu.evote.ge/terms.html</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms.html"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms.html"/>
