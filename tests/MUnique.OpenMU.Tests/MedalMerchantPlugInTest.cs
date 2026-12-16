@@ -43,14 +43,14 @@ public class MedalMerchantPlugInTest
 
     /// <summary>
     /// Tests that the merchant sells only the Box of Kundun +5 for 15, the +4 for 10 and the +3 for 5 silver medals,
-    /// and the Magic Backpack for 50 silver medals.
+    /// and the Magic Backpack for 30 silver medals.
     /// </summary>
     [Test]
     public void DefaultPricesOfBoxesOfKundun()
     {
         var allPrices = MedalMerchantConfiguration.CreateDefault().Prices;
         var backpack = allPrices.Single(p => p.ItemGroup == ItemConstants.MagicBackpack.Group && p.ItemNumber == ItemConstants.MagicBackpack.Number);
-        Assert.That(backpack.SilverMedals, Is.EqualTo(50));
+        Assert.That(backpack.SilverMedals, Is.EqualTo(30));
         var prices = allPrices.Where(p => p != backpack).ToList();
 
         Assert.That(prices.Select(p => (int)p.ItemLevel), Is.EqualTo(new[] { 12, 11, 10 }));

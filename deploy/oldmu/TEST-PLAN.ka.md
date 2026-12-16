@@ -243,7 +243,7 @@ Debug build = live-ის კოდი, კლიენტი computer use-ი�
 - [x] Golden Invasion 23:00; TvT `/jointvt` 23:30 Arena — MVP 3, გუნდი 1 medal
 
 ### 3.8 NPC-ები, ვაჭრობა, Magic Backpack (👤, მთლიანად მუშაობს)
-- [x] Thompson: Kundun +3 = 5, +4 = 10 silver; Magic Backpack = 50 silver
+- [x] Thompson: Kundun +3 = 5, +4 = 10 silver; Magic Backpack = 30 silver (2026-12-17: 50 → 30)
 - [x] Magic Backpack: მარჯვენა კლიკი = +1 რიგი, max 4; ჩანს პერსონაჟის
       ხელახლა არჩევის შემდეგ; `K` ხსნის
 - [x] Caren-ის ზენით Kundun box-ები ამოღებულია

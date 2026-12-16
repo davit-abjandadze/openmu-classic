@@ -29,7 +29,7 @@ public class MedalMerchantConfiguration
     /// <summary>
     /// The default price of the Magic Backpack in silver medals.
     /// </summary>
-    private const int MagicBackpackSilverMedals = 50;
+    private const int MagicBackpackSilverMedals = 30;
 
     /// <summary>
     /// Gets or sets the number of the merchant NPC which sells its items for silver medals instead of zen.
@@ -49,7 +49,7 @@ public class MedalMerchantConfiguration
 
     /// <summary>
     /// Creates the default configuration, in which Thompson the Merchant sells the Box of Kundun +3 for 5,
-    /// the Box of Kundun +4 for 10, the Box of Kundun +5 for 15 and the Magic Backpack for 50 silver medals.
+    /// the Box of Kundun +4 for 10, the Box of Kundun +5 for 15 and the Magic Backpack for 30 silver medals.
     /// </summary>
     /// <remarks>
     /// A boss drops its box and one silver medal (Zaikan and Death Beam Knight two, the Dark Phoenix and Hell Maine six),

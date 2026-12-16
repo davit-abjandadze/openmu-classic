@@ -2445,7 +2445,7 @@ internal class ClassicDataInitializationTest
         var configuration = plugIn.GetConfiguration<MedalMerchantConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         Assert.That(plugIn.IsActive, Is.True);
         Assert.That(configuration!.MerchantNumber, Is.EqualTo(merchant.Number));
-        Assert.That(merchant.MerchantStore.Items.Select(i => configuration.GetPrice(i)?.SilverMedals).Order(), Is.EqualTo(new int?[] { 5, 10, 15, 50 }));
+        Assert.That(merchant.MerchantStore.Items.Select(i => configuration.GetPrice(i)?.SilverMedals).Order(), Is.EqualTo(new int?[] { 5, 10, 15, 30 }));
     }
 
     /// <summary>

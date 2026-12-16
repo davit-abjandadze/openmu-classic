@@ -20,6 +20,7 @@ using MUnique.OpenMU.PlugIns;
 /// Version 4 adds the Magic Backpack for 80 silver medals, which unlocks an inventory extension.
 /// Version 5 lowers the price of the Magic Backpack to 50 silver medals.
 /// Version 6 sells the Box of Kundun +5 again, for 15 silver medals.
+/// Version 7 lowers the price of the Magic Backpack to 30 silver medals.
 /// </remarks>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicMedalMerchantUpdatePlugIn_Name), Description = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicMedalMerchantUpdatePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources))]
@@ -34,7 +35,7 @@ public class ClassicMedalMerchantUpdatePlugIn : UpdatePlugInBase
     /// <summary>
     /// The plug in description.
     /// </summary>
-    internal const string PlugInDescription = "Thompson the Merchant stands next to the fountain of Lorencia and sells the Box of Kundun +3 for 5, the Box of Kundun +4 for 10, the Box of Kundun +5 for 15 and the Magic Backpack (one more inventory extension) for 50 silver medals. Only applies to the classic (Season 1 content) data.";
+    internal const string PlugInDescription = "Thompson the Merchant stands next to the fountain of Lorencia and sells the Box of Kundun +3 for 5, the Box of Kundun +4 for 10, the Box of Kundun +5 for 15 and the Magic Backpack (one more inventory extension) for 30 silver medals. Only applies to the classic (Season 1 content) data.";
 
     /// <inheritdoc />
     public override string Name => PlugInName;
@@ -49,13 +50,13 @@ public class ClassicMedalMerchantUpdatePlugIn : UpdatePlugInBase
     public override bool IsMandatory => true;
 
     /// <inheritdoc />
-    public override int Version => 6;
+    public override int Version => 7;
 
     /// <inheritdoc />
     public override DateTime CreatedAt => new(2026, 11, 20, 20, 00, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 15, 18, 00, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 17, 9, 00, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override async ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
