@@ -32,6 +32,11 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 ///         tripled his health at many resets, so he was the strongest class at 55 resets. His
 ///         multiplier stops at <see cref="KnightSkillMultiplierMaximum"/> and Swell Life doubles
 ///         the health at most.</item>
+///   <item>The strength Magic Gladiator has the damage formula of the Knight, but neither his combo nor
+///         his skill multiplier growth, and less defense. He lost every duel matchup by far (time to kill
+///         ratio 0.33 to 0.61). He gets more physical base damage, defense and skill multiplier per strength
+///         now. The energy Magic Gladiator has little strength and his spells don't use the physical base
+///         damage, so he stays as he is.</item>
 /// </list>
 /// </summary>
 public static class ClassicClassBalance
@@ -57,6 +62,27 @@ public static class ClassicClassBalance
     /// The magic speed the Magic Gladiator gets per agility point. The Season 6 data gives 0.05 (1 per 20 agility).
     /// </summary>
     internal const float MagicGladiatorMagicSpeedPerAgility = 0.1f;
+
+    /// <summary>
+    /// The minimum physical base damage the Magic Gladiator gets per strength point. The Season 6 data gives 1/6.
+    /// </summary>
+    internal const float MagicGladiatorMinimumPhysicalDamagePerStrength = 1f / 4;
+
+    /// <summary>
+    /// The maximum physical base damage the Magic Gladiator gets per strength point. The Season 6 data gives 1/4.
+    /// </summary>
+    internal const float MagicGladiatorMaximumPhysicalDamagePerStrength = 3f / 8;
+
+    /// <summary>
+    /// The defense the Magic Gladiator gets per strength point. The Season 6 data gives none.
+    /// </summary>
+    internal const float MagicGladiatorDefensePerStrength = 0.06f;
+
+    /// <summary>
+    /// The skill damage multiplier the Magic Gladiator gets per strength point, on top of his base of 2.
+    /// The Season 6 data gives none. It's limited by <see cref="KnightSkillMultiplierMaximum"/>, too.
+    /// </summary>
+    internal const float MagicGladiatorSkillMultiplierPerStrength = 0.00003f;
 
     /// <summary>
     /// The magic speed the wizards get per agility point. The Season 6 data gives 0.1 (1 per 10 agility).
@@ -128,6 +154,10 @@ public static class ClassicClassBalance
             SetBaseValue(context, gameConfiguration, characterClass, Stats.WizardryBaseDmgIncrease, MagicGladiatorWizardryBaseDamageFactor);
             SetBaseValue(context, gameConfiguration, characterClass, Stats.PointsPerReset, MagicGladiatorPointsPerReset);
             SetOperand(characterClass, Stats.MagicSpeed, Stats.TotalAgility, MagicGladiatorMagicSpeedPerAgility);
+            SetOperand(characterClass, Stats.MinimumPhysBaseDmg, Stats.TotalStrength, MagicGladiatorMinimumPhysicalDamagePerStrength);
+            SetOperand(characterClass, Stats.MaximumPhysBaseDmg, Stats.TotalStrength, MagicGladiatorMaximumPhysicalDamagePerStrength);
+            SetOrAddOperand(context, gameConfiguration, characterClass, Stats.DefenseBase, Stats.TotalStrength, MagicGladiatorDefensePerStrength);
+            SetOrAddOperand(context, gameConfiguration, characterClass, Stats.SkillMultiplier, Stats.TotalStrength, MagicGladiatorSkillMultiplierPerStrength);
         }
 
         foreach (var characterClass in GetClasses(gameConfiguration, ElfClasses))
@@ -163,6 +193,17 @@ public static class ClassicClassBalance
         }
 
         characterClass.BaseAttributeValues.Add(context.CreateNew<ConstValueAttribute>(value, attribute.GetPersistent(gameConfiguration), aggregateType));
+    }
+
+    private static void SetOrAddOperand(IContext context, GameConfiguration gameConfiguration, CharacterClass characterClass, AttributeDefinition target, AttributeDefinition input, float operand)
+    {
+        if (characterClass.AttributeCombinations.Any(r => r.TargetAttribute?.Id == target.Id && r.InputAttribute?.Id == input.Id))
+        {
+            SetOperand(characterClass, target, input, operand);
+            return;
+        }
+
+        characterClass.AttributeCombinations.Add(CharacterClassHelper.CreateAttributeRelationship(context, gameConfiguration, target, operand, input));
     }
 
     private static void SetOperand(CharacterClass characterClass, AttributeDefinition target, AttributeDefinition input, float operand)

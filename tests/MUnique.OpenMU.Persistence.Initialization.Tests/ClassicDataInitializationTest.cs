@@ -162,7 +162,7 @@ internal class ClassicDataInitializationTest
         Assert.That(this._gameConfiguration.Maps.Where(m => m.IsActive && m.IntroducedIn > target && m.Number != 64), Is.Empty);
         var addedMonsters = ClassicBosses.Bosses.Where(b => b.Spawn is not null).Select(b => b.MonsterNumber).Concat(ClassicCastleSiege.SupplierNumbers).ToHashSet();
         Assert.That(this._gameConfiguration.Monsters.Where(m => m.IsActive && m.IntroducedIn > target && !addedMonsters.Contains(m.Number)), Is.Empty);
-        Assert.That(this._gameConfiguration.Items.Where(m => m.IsActive && m.IntroducedIn > target && !(m.Group == 14 && m.Number == 162)), Is.Empty);
+        Assert.That(this._gameConfiguration.Items.Where(m => m.IsActive && m.IntroducedIn > target && !(m.Group == 14 && m.Number == 162) && !ClassicMagicGladiatorSkills.IsMagicGladiatorSkillItem(m)), Is.Empty);
         Assert.That(this._gameConfiguration.MiniGameDefinitions.Where(m => m.IsActive && m.IntroducedIn > target), Is.Empty);
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 0).IsActive, Is.True, "Lorencia");
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 10).IsActive, Is.True, "Icarus");
@@ -1071,9 +1071,83 @@ internal class ClassicDataInitializationTest
         }
 
         var update = new ClassicClassBalanceUpdatePlugIn();
-        Assert.That(update.Version, Is.EqualTo(3), "the installed second version must be updated");
+        Assert.That(update.Version, Is.GreaterThan(2), "the installed second version must be updated");
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
         this.AssertClassBalance();
+    }
+
+    /// <summary>
+    /// Tests that the update strengthens the strength Magic Gladiator of an existing classic database, which has the
+    /// values of the third version of the balance (the Season 6 relationships of the strength), and that applying it
+    /// a second time doesn't add the new relationships twice.
+    /// </summary>
+    [Test]
+    public async Task UpdateStrengthensStrengthMagicGladiatorAsync()
+    {
+        foreach (var characterClass in this.GetClasses(12, 13))
+        {
+            GetRelationship(characterClass, Stats.MinimumPhysBaseDmg, Stats.TotalStrength).InputOperand = 1f / 6;
+            GetRelationship(characterClass, Stats.MaximumPhysBaseDmg, Stats.TotalStrength).InputOperand = 1f / 4;
+            foreach (var added in characterClass.AttributeCombinations
+                         .Where(r => r.InputAttribute == Stats.TotalStrength && (r.TargetAttribute == Stats.DefenseBase || r.TargetAttribute == Stats.SkillMultiplier))
+                         .ToList())
+            {
+                characterClass.AttributeCombinations.Remove(added);
+            }
+        }
+
+        var update = new ClassicClassBalanceUpdatePlugIn();
+        Assert.That(update.Version, Is.EqualTo(4), "the installed third version must be updated");
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertClassBalance();
+        var counts = this._gameConfiguration.CharacterClasses.Select(c => c.AttributeCombinations.Count).ToList();
+
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertClassBalance();
+        Assert.That(this._gameConfiguration.CharacterClasses.Select(c => c.AttributeCombinations.Count), Is.EqualTo(counts));
+        foreach (var characterClass in this.GetClasses(4, 6, 7, 0, 2, 3, 8, 10, 11))
+        {
+            Assert.That(
+                characterClass.AttributeCombinations.Any(r => r.InputAttribute == Stats.TotalStrength && (r.TargetAttribute == Stats.DefenseBase || r.TargetAttribute == Stats.SkillMultiplier)),
+                Is.False,
+                characterClass.Name.ValueInNeutralLanguage);
+        }
+    }
+
+    /// <summary>
+    /// Tests that the Crystal of Flame Strike and the Scroll of Gigantic Storm of the Magic Gladiator are active
+    /// and sold by Hanzo the Blacksmith only.
+    /// </summary>
+    [Test]
+    public void MagicGladiatorSkillsAreSold()
+    {
+        this.AssertMagicGladiatorSkillsAreSold();
+    }
+
+    /// <summary>
+    /// Tests that the update activates the Crystal of Flame Strike and the Scroll of Gigantic Storm of an existing
+    /// classic database and puts them into the store of Hanzo the Blacksmith, also when it's applied twice.
+    /// </summary>
+    [Test]
+    public async Task MagicGladiatorSkillsUpdateIsRepeatableAsync()
+    {
+        var hanzo = this._gameConfiguration.Monsters.Single(m => m.Number == 251).MerchantStore!;
+        foreach (var definition in this._gameConfiguration.Items.Where(ClassicMagicGladiatorSkills.IsMagicGladiatorSkillItem))
+        {
+            definition.IsActive = false;
+            foreach (var item in hanzo.Items.Where(i => i.Definition == definition).ToList())
+            {
+                hanzo.Items.Remove(item);
+            }
+        }
+
+        var update = new ClassicMagicGladiatorSkillsUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertMagicGladiatorSkillsAreSold();
+        this.AssertSecondClassSkillsAreSold();
+        Assert.That(update.DependsOn.Select(d => d.Key), Does.Contain(typeof(ClassicSecondClassSkillsUpdatePlugIn).GUID));
     }
 
     /// <summary>
@@ -2953,6 +3027,10 @@ internal class ClassicDataInitializationTest
             Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.WizardryBaseDmgIncrease).Value, Is.EqualTo(0.75f), characterClass.Name.ValueInNeutralLanguage);
             Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.PointsPerReset).Value, Is.EqualTo(600), characterClass.Name.ValueInNeutralLanguage);
             Assert.That(GetRelationship(characterClass, Stats.MagicSpeed, Stats.TotalAgility).InputOperand, Is.EqualTo(0.1f), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(GetRelationship(characterClass, Stats.MinimumPhysBaseDmg, Stats.TotalStrength).InputOperand, Is.EqualTo(1f / 4), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(GetRelationship(characterClass, Stats.MaximumPhysBaseDmg, Stats.TotalStrength).InputOperand, Is.EqualTo(3f / 8), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(GetRelationship(characterClass, Stats.DefenseBase, Stats.TotalStrength).InputOperand, Is.EqualTo(0.06f), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(GetRelationship(characterClass, Stats.SkillMultiplier, Stats.TotalStrength).InputOperand, Is.EqualTo(0.00003f), characterClass.Name.ValueInNeutralLanguage);
         }
 
         foreach (var characterClass in this.GetClasses(8, 10, 11))
@@ -3131,6 +3209,22 @@ internal class ClassicDataInitializationTest
             this._gameConfiguration.Maps.Single(m => m.Number == 10 && m.Discriminator == 0).DropItemGroups.SelectMany(g => g.PossibleItems).Any(i => i is { Group: 13, Number: 14 }),
             Is.True,
             "The Loch's Feather still drops in Icarus.");
+    }
+
+    private void AssertMagicGladiatorSkillsAreSold()
+    {
+        var definitions = this._gameConfiguration.Items.Where(ClassicMagicGladiatorSkills.IsMagicGladiatorSkillItem).ToList();
+        Assert.That(definitions.Select(d => (d.Group, d.Number)), Is.EquivalentTo(new (byte, short)[] { (12, 47), (15, 29) }));
+        foreach (var definition in definitions)
+        {
+            Assert.That(definition.IsActive, Is.True, $"{definition.Group}/{definition.Number} is active");
+            Assert.That(definition.Requirements.Any(r => r.Attribute?.Id == Stats.Level.Id), Is.False, $"{definition.Group}/{definition.Number} has no level requirement");
+            foreach (var merchant in new short[] { 254, 251, 242 })
+            {
+                var store = this._gameConfiguration.Monsters.Single(m => m.Number == merchant).MerchantStore!;
+                Assert.That(store.Items.Count(i => i.Definition == definition), Is.EqualTo(merchant == 251 ? 1 : 0), $"{definition.Group}/{definition.Number} at {merchant}");
+            }
+        }
     }
 
     private void AssertSecondClassSkillsAreSold()
