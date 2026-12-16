@@ -727,6 +727,31 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the update of an existing classic database adds the Kris to the low items once,
+    /// and keeps the other items and the chances of the options.
+    /// </summary>
+    [Test]
+    public async Task UpdateAddsKrisToItemExchangeAsync()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn).GUID);
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var withoutKris = new MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration { TwoOptionsChance = 30 };
+        withoutKris.Tiers.ElementAt(0).TargetItems.Remove("Kris");
+        withoutKris.Tiers.ElementAt(0).TargetItems.Remove("Pad Armor");
+        plugIn.SetConfiguration(withoutKris, referenceHandler);
+
+        var update = new ClassicItemExchangeKrisUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(referenceHandler)!;
+        Assert.That(configuration.TwoOptionsChance, Is.EqualTo(30));
+        Assert.That(configuration.FindTier("Kris"), Is.SameAs(configuration.Tiers.ElementAt(0)));
+        Assert.That(configuration.Tiers.SelectMany(t => t.TargetItems).Count(name => name == "Kris"), Is.EqualTo(1));
+        Assert.That(configuration.FindTier("Pad Armor"), Is.Null);
+    }
+
+    /// <summary>
     /// Tests that every target item of the item exchange exists and is active in the classic data.
     /// </summary>
     [Test]

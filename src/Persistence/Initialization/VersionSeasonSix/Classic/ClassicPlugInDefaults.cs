@@ -563,6 +563,27 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
+    /// Adds an item to the lowest tier of the <see cref="ItemExchangeChatCommandPlugIn"/>, unless a tier already gives it.
+    /// The other tiers, items and chances are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    /// <param name="itemName">The name of the item, e.g. 'Kris'.</param>
+    public static void AddItemExchangeLowTarget(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler, string itemName)
+    {
+        if (Find<ItemExchangeChatCommandPlugIn>(gameConfiguration) is not { } plugInConfiguration
+            || plugInConfiguration.GetConfiguration<ItemExchangeConfiguration>(referenceHandler) is not { } configuration
+            || configuration.FindTier(itemName) is not null
+            || configuration.Tiers.MinBy(tier => tier.MinimumDropLevel) is not { } lowestTier)
+        {
+            return;
+        }
+
+        lowestTier.TargetItems.Add(itemName);
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
     /// Deactivates the <see cref="RaklionPlugIn"/>, because the maps of the event (La Cleon and its hatchery) are removed.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>

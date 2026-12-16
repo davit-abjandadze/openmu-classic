@@ -77,7 +77,7 @@ public class ItemExchangeConfiguration
                 "Silk Helm", "Silk Armor", "Silk Pants", "Silk Gloves", "Silk Boots",
                 "Bone Helm", "Bone Armor", "Bone Pants", "Bone Gloves", "Bone Boots",
                 "Scale Helm", "Scale Armor", "Scale Pants", "Scale Gloves", "Scale Boots",
-                "Gladius", "Falchion", "Serpent Sword",
+                "Kris", "Gladius", "Falchion", "Serpent Sword",
                 "Tomahawk", "Elven Axe",
                 "Halberd", "Spear", "Giant Trident",
                 "Elven Bow", "Arquebus", "Battle Bow",
