@@ -908,7 +908,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .vote-card:hover { border-color: var(--line-strong); }
 .vote-banner { display: grid; place-items: center; height: 96px; }
 .vote-banner img { height: auto; border-radius: 6px; }
-.vote-name { font: 800 28px/1 var(--serif); color: var(--gold-2); }
+.vote-name { max-width: 100%; font: 800 22px/1.2 var(--serif); color: var(--gold-2); }
 .vote-card h2 { font-size: 17px; }
 .vote-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .vote-card .btn { width: 100%; margin-top: auto; }
