@@ -8,35 +8,24 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.Attributes;
 
 /// <summary>
-/// Makes the strongest normal monsters of Icarus stronger than in the original data, because characters
-/// with resets kill them too fast. Damage, attack rate and defense rate are multiplied by four, health and
-/// defense by two; level, experience and drops stay unchanged.
+/// The original stats of the strongest normal monsters of Icarus. They were stronger for a while
+/// (four times the damage, attack rate and defense rate, twice the health and defense), so databases
+/// of that time have to get the original values back.
 /// </summary>
 /// <remarks>
-/// Drakan and Alpha Crust are also used in the Devil Square, where they get stronger as well.
+/// Drakan and Alpha Crust are also used in the Devil Square.
 /// </remarks>
 public static class ClassicIcarusMonsters
 {
     /// <summary>
-    /// The factor by which the original damage, attack rate and defense rate were multiplied.
-    /// </summary>
-    public const int StrengthFactor = 4;
-
-    /// <summary>
-    /// The factor by which the original health and defense were multiplied.
-    /// </summary>
-    public const int HealthAndDefenseFactor = 2;
-
-    /// <summary>
-    /// Gets the strengthened monsters with their stats (the original health and defense times <see cref="HealthAndDefenseFactor"/>,
-    /// the other original stats times <see cref="StrengthFactor"/>).
+    /// Gets the monsters with their original stats, which are the same as in <see cref="Version095d.Maps.Icarus"/>.
     /// </summary>
     public static IReadOnlyList<(short MonsterNumber, string Name, ClassicBosses.BossStrength Strength)> Monsters { get; } =
     [
-        (72, "Phantom Knight", new(82_000, 2_240, 2_440, 850, 2_760, 1_080)),
-        (73, "Drakan", new(58_000, 1_700, 1_920, 610, 2_280, 840)),
-        (74, "Alpha Crust", new(69_000, 1_956, 2_160, 720, 2_480, 960)),
-        (75, "Great Drakan", new(100_000, 2_600, 2_800, 990, 3_200, 1_220)),
+        (72, "Phantom Knight", new(41_000, 560, 610, 425, 690, 270)),
+        (73, "Drakan", new(29_000, 425, 480, 305, 570, 210)),
+        (74, "Alpha Crust", new(34_500, 489, 540, 360, 620, 240)),
+        (75, "Great Drakan", new(50_000, 650, 700, 495, 800, 305)),
     ];
 
     /// <summary>

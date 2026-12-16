@@ -10,11 +10,12 @@ using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Halves the health and defense of Phantom Knight, Drakan, Alpha Crust and Great Drakan of an existing classic
-/// (Season 1 content) database which got four times as strong by the <see cref="ClassicIcarusMonsterStrengthUpdatePlugIn"/>,
-/// see <see cref="ClassicIcarusMonsters"/>.
+/// Sets the stats of Phantom Knight, Drakan, Alpha Crust and Great Drakan of an existing classic (Season 1 content)
+/// database, see <see cref="ClassicIcarusMonsters"/>.
 /// </summary>
 /// <remarks>
+/// It made these monsters stronger before. Since <see cref="ClassicIcarusMonsterOriginalStrengthUpdatePlugIn"/>
+/// it sets the original values as well, so the result doesn't depend on the order of the updates.
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
 /// </remarks>
 [PlugIn]
@@ -30,7 +31,7 @@ public class ClassicIcarusMonsterHealthUpdatePlugIn : UpdatePlugInBase
     /// <summary>
     /// The plug in description.
     /// </summary>
-    internal const string PlugInDescription = "Halves the health and defense of Phantom Knight, Drakan, Alpha Crust and Great Drakan, which were four times as strong as in the original data, to twice the original values (e.g. Great Drakan 100k health). Damage, attack rate and defense rate stay four times as high. Customized values of these stats are overwritten. Only applies to the classic (Season 1 content) data.";
+    internal const string PlugInDescription = "Sets the damage, attack rate, defense rate, health and defense of Phantom Knight, Drakan, Alpha Crust and Great Drakan to the original values (e.g. Great Drakan 50k health). Customized values of these stats are overwritten. Only applies to the classic (Season 1 content) data.";
 
     /// <inheritdoc />
     public override string Name => PlugInName;

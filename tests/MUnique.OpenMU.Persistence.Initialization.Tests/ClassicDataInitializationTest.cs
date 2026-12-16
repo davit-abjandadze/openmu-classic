@@ -2316,41 +2316,30 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that Phantom Knight, Drakan, Alpha Crust and Great Drakan have four times the original damage and twice the
-    /// original health and defense, and that the update
-    /// halves the health and defense of an existing database, also when it's applied twice, without duplicating the attributes.
+    /// Tests that Phantom Knight, Drakan, Alpha Crust and Great Drakan have their original stats, and that the update sets
+    /// them back on an existing database with the stronger ones, also when it's applied twice, without duplicating the attributes.
     /// </summary>
     [Test]
-    public async Task IcarusMonstersAreStrongerAsync()
+    public async Task IcarusMonstersHaveOriginalStrengthAsync()
     {
-        var greatDrakan = this._gameConfiguration.Monsters.Single(m => m.Number == 75);
-        Assert.That(GetValue(greatDrakan, Stats.MaximumHealth), Is.EqualTo(50_000 * ClassicIcarusMonsters.HealthAndDefenseFactor));
-        Assert.That(GetValue(greatDrakan, Stats.DefenseBase), Is.EqualTo(495 * ClassicIcarusMonsters.HealthAndDefenseFactor));
-        Assert.That(GetValue(greatDrakan, Stats.Level), Is.EqualTo(100));
-        foreach (var (number, name, strength) in ClassicIcarusMonsters.Monsters)
+        this.AssertIcarusMonstersHaveOriginalStrength();
+
+        var monsters = ClassicIcarusMonsters.Monsters.Select(m => this._gameConfiguration.Monsters.Single(d => d.Number == m.MonsterNumber)).ToList();
+        var attributeCounts = monsters.Select(m => m.Attributes.Count).ToList();
+        foreach (var (number, _, strength) in ClassicIcarusMonsters.Monsters)
         {
             var monster = this._gameConfiguration.Monsters.Single(m => m.Number == number);
-            Assert.That(GetValue(monster, Stats.MaximumHealth), Is.EqualTo(strength.Health), name);
-            Assert.That(GetValue(monster, Stats.MaximumPhysBaseDmg), Is.EqualTo(strength.MaximumDamage), name);
-            Assert.That(GetValue(monster, Stats.DefenseRatePvm), Is.EqualTo(strength.DefenseRate), name);
+            var stronger = new ClassicBosses.BossStrength(strength.Health * 2, strength.MinimumDamage * 4, strength.MaximumDamage * 4, strength.Defense * 2, strength.AttackRate * 4, strength.DefenseRate * 4);
+            ClassicBosses.ApplyStrength(this._context, this._gameConfiguration, monster, stronger);
         }
 
-        var drakan = this._gameConfiguration.Monsters.Single(m => m.Number == 73);
-        drakan.Attributes.Single(a => a.AttributeDefinition == Stats.MaximumHealth.GetPersistent(this._gameConfiguration)).Value = 116_000;
-        drakan.Attributes.Single(a => a.AttributeDefinition == Stats.DefenseBase.GetPersistent(this._gameConfiguration)).Value = 1_220;
-        var attributeCount = drakan.Attributes.Count;
-
-        var update = new ClassicIcarusMonsterHealthUpdatePlugIn();
+        var update = new ClassicIcarusMonsterOriginalStrengthUpdatePlugIn();
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
-        Assert.That(GetValue(drakan, Stats.MaximumHealth), Is.EqualTo(58_000));
-        Assert.That(GetValue(drakan, Stats.DefenseBase), Is.EqualTo(610));
-        Assert.That(GetValue(drakan, Stats.MaximumPhysBaseDmg), Is.EqualTo(1_920));
-        Assert.That(drakan.Attributes.Count, Is.EqualTo(attributeCount));
-
-        float GetValue(MonsterDefinition monster, AttributeSystem.AttributeDefinition attribute)
-            => monster.Attributes.Single(a => a.AttributeDefinition == attribute.GetPersistent(this._gameConfiguration)).Value;
+        this.AssertIcarusMonstersHaveOriginalStrength();
+        Assert.That(monsters.Select(m => m.Attributes.Count), Is.EqualTo(attributeCounts));
+        Assert.That(update.IsMandatory, Is.True);
     }
 
     /// <summary>
@@ -3102,6 +3091,29 @@ internal class ClassicDataInitializationTest
         var entry = updates.FirstOrDefault(u => u.Key == update.Key) ?? this._context.CreateNew<ConfigurationUpdate>();
         entry.Key = update.Key;
         entry.Version = version;
+    }
+
+    private void AssertIcarusMonstersHaveOriginalStrength()
+    {
+        foreach (var (number, health, minimumDamage, maximumDamage, defense, attackRate, defenseRate) in new[]
+        {
+            (72, 41_000, 560, 610, 425, 690, 270),
+            (73, 29_000, 425, 480, 305, 570, 210),
+            (74, 34_500, 489, 540, 360, 620, 240),
+            (75, 50_000, 650, 700, 495, 800, 305),
+        })
+        {
+            var monster = this._gameConfiguration.Monsters.Single(m => m.Number == number);
+            float GetValue(AttributeSystem.AttributeDefinition attribute)
+                => monster.Attributes.Single(a => a.AttributeDefinition == attribute.GetPersistent(this._gameConfiguration)).Value;
+
+            Assert.That(GetValue(Stats.MaximumHealth), Is.EqualTo(health), $"Health of {number}");
+            Assert.That(GetValue(Stats.MinimumPhysBaseDmg), Is.EqualTo(minimumDamage), $"Minimum damage of {number}");
+            Assert.That(GetValue(Stats.MaximumPhysBaseDmg), Is.EqualTo(maximumDamage), $"Maximum damage of {number}");
+            Assert.That(GetValue(Stats.DefenseBase), Is.EqualTo(defense), $"Defense of {number}");
+            Assert.That(GetValue(Stats.AttackRatePvm), Is.EqualTo(attackRate), $"Attack rate of {number}");
+            Assert.That(GetValue(Stats.DefenseRatePvm), Is.EqualTo(defenseRate), $"Defense rate of {number}");
+        }
     }
 
     private void AssertDarkLordLeftoversAreRemoved()
