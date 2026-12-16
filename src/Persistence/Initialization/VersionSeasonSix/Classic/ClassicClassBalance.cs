@@ -13,10 +13,13 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 /// Balances the classes of the classic server against each other. The values were found with a
 /// simulation of duels between optimized characters of all classes (level 400, 0 to 55 resets)
 /// with the damage calculation of the server, counting the time to kill: the time of one attack
-/// is the animation time of the client, which depends on the attack or magic speed.
+/// is the animation time of the client, which depends on the attack or magic speed. It's assumed
+/// that the Blade Knight lands his combo in half to three quarters of his attack rotations.
 /// <list type="bullet">
 ///   <item>The Soul Master's Soul Barrier reached its maximum of 70 % damage decrease from about
-///         10 resets on, which made him nearly unbeatable in PvP. It's limited to 45 % now.</item>
+///         10 resets on, which made him nearly unbeatable in PvP. It's limited to 50 % now.
+///         It doesn't decrease the bonus damage of the Knight's combo, so he needs more than the 45 %
+///         which were enough without combos.</item>
 ///   <item>The Magic Gladiator's skill damage multiplier of 2 also applied to his spells, so they
 ///         hit twice as hard as the spells of a wizard with the same energy. His wizardry base damage
 ///         is lowered instead. Because all classes got the same points per reset, he fell behind
@@ -36,7 +39,7 @@ public static class ClassicClassBalance
     /// <summary>
     /// The maximum damage decrease by the Soul Barrier. The Season 6 data allows 70 %.
     /// </summary>
-    internal const float SoulBarrierMaximumDecrement = 0.45f;
+    internal const float SoulBarrierMaximumDecrement = 0.5f;
 
     /// <summary>
     /// The factor of the Magic Gladiator's wizardry base damage. It applies before the defense
@@ -63,7 +66,7 @@ public static class ClassicClassBalance
     /// <summary>
     /// The factor of all damage of the Elf. The Season 6 data has no factor (1).
     /// </summary>
-    internal const float ElfAttackDamageFactor = 1.3f;
+    internal const float ElfAttackDamageFactor = 1.2f;
 
     /// <summary>
     /// The PvP attack rate the Elf gets per agility point. The Season 6 data gives 0.6.

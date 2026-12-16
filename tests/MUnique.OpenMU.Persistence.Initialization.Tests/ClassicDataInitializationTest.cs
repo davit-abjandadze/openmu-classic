@@ -1058,6 +1058,25 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the update balances the classes of an existing classic database, which has the values
+    /// of the second version of the balance. The third version only changed these two values.
+    /// </summary>
+    [Test]
+    public async Task UpdateBalancesClassesFromSecondVersionAsync()
+    {
+        this._gameConfiguration.Attributes.Single(a => a == Stats.SoulBarrierReceiveDecrement).MaximumValue = 0.45f;
+        foreach (var characterClass in this.GetClasses(8, 10, 11))
+        {
+            this.SetBaseValue(characterClass, Stats.AttackDamageIncrease, 1.3f);
+        }
+
+        var update = new ClassicClassBalanceUpdatePlugIn();
+        Assert.That(update.Version, Is.EqualTo(3), "the installed second version must be updated");
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertClassBalance();
+    }
+
+    /// <summary>
     /// Tests that the warp into the Arena requires level 250.
     /// </summary>
     [Test]
@@ -2931,7 +2950,7 @@ internal class ClassicDataInitializationTest
 
     private void AssertClassBalance()
     {
-        Assert.That(this._gameConfiguration.Attributes.Single(a => a == Stats.SoulBarrierReceiveDecrement).MaximumValue, Is.EqualTo(0.45f));
+        Assert.That(this._gameConfiguration.Attributes.Single(a => a == Stats.SoulBarrierReceiveDecrement).MaximumValue, Is.EqualTo(0.5f));
         Assert.That(this._gameConfiguration.Attributes.Single(a => a == Stats.SkillMultiplier).MaximumValue, Is.EqualTo(3.8f));
         Assert.That(this.GetSwellLifeHealthIncreases().Select(p => p.Boost!.MaximumValue), Is.All.EqualTo(1f));
         foreach (var characterClass in this.GetClasses(0, 2, 3))
@@ -2949,7 +2968,7 @@ internal class ClassicDataInitializationTest
 
         foreach (var characterClass in this.GetClasses(8, 10, 11))
         {
-            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.AttackDamageIncrease).Value, Is.EqualTo(1.3f), characterClass.Name.ValueInNeutralLanguage);
+            Assert.That(characterClass.BaseAttributeValues.Single(v => v.Definition == Stats.AttackDamageIncrease).Value, Is.EqualTo(1.2f), characterClass.Name.ValueInNeutralLanguage);
             Assert.That(GetRelationship(characterClass, Stats.AttackRatePvp, Stats.TotalAgility).InputOperand, Is.EqualTo(1.0f), characterClass.Name.ValueInNeutralLanguage);
         }
 
