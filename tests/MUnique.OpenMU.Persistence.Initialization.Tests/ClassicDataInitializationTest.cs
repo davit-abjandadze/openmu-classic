@@ -1175,6 +1175,48 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the strong monsters of Tarkan and Icarus respawn after 15 seconds, and that no other normal monster
+    /// on the maps of the classic server waits longer than that, except the mini bosses Ice Queen and Gorgon and the bosses.
+    /// </summary>
+    [Test]
+    public void StrongMonstersRespawnAfter15Seconds()
+    {
+        var bosses = ClassicBosses.Bosses.Select(b => b.MonsterNumber).Concat([(short)25, (short)18]).ToHashSet();
+        var slow = this._gameConfiguration.Maps
+            .Where(m => m.Number is 0 or 1 or 2 or 3 or 4 or 6 or 7 or 8 or 10)
+            .SelectMany(m => m.MonsterSpawns)
+            .Select(s => s.MonsterDefinition!)
+            .Where(m => m.ObjectKind == NpcObjectKind.Monster && !bosses.Contains(m.Number) && m.RespawnDelay > TimeSpan.FromSeconds(15))
+            .Select(m => m.Number)
+            .Distinct();
+
+        Assert.That(slow, Is.Empty);
+        Assert.That(
+            this._gameConfiguration.Monsters.Where(m => ClassicMonsterRespawn.MonsterNumbers.Contains(m.Number)).Select(m => m.RespawnDelay),
+            Is.EqualTo(Enumerable.Repeat(TimeSpan.FromSeconds(15), 5)));
+    }
+
+    /// <summary>
+    /// Tests that the update shortens the respawn delay of the strong monsters on an existing classic database,
+    /// which still has the original delays of 20 and 30 seconds, and leaves the other monsters alone.
+    /// </summary>
+    [Test]
+    public async Task UpdateShortensRespawnOfStrongMonstersAsync()
+    {
+        var monsters = this._gameConfiguration.Monsters.Where(m => ClassicMonsterRespawn.MonsterNumbers.Contains(m.Number)).ToList();
+        monsters.ForEach(m => m.RespawnDelay = TimeSpan.FromSeconds(30));
+        var iceQueen = this._gameConfiguration.Monsters.Single(m => m.Number == 25);
+        var iceQueenDelay = iceQueen.RespawnDelay;
+
+        var update = new ClassicMonsterRespawnUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(monsters.Select(m => m.RespawnDelay), Is.All.EqualTo(TimeSpan.FromSeconds(15)));
+        Assert.That(iceQueen.RespawnDelay, Is.EqualTo(iceQueenDelay));
+        Assert.That(update.IsMandatory, Is.True);
+    }
+
+    /// <summary>
     /// Tests that duels can start: the Duel Arena is active and the duel exit leads to an active map.
     /// </summary>
     [Test]

@@ -1364,6 +1364,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicIcarusMonsterOriginalStrengthUpdatePlugIn_Description text.</summary>
         public static string ClassicIcarusMonsterOriginalStrengthUpdatePlugIn_Description => ResourceManager.GetString("ClassicIcarusMonsterOriginalStrengthUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicMonsterRespawnUpdatePlugIn_Name text.</summary>
+        public static string ClassicMonsterRespawnUpdatePlugIn_Name => ResourceManager.GetString("ClassicMonsterRespawnUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicMonsterRespawnUpdatePlugIn_Description text.</summary>
+        public static string ClassicMonsterRespawnUpdatePlugIn_Description => ResourceManager.GetString("ClassicMonsterRespawnUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicJewelryDropsUpdatePlugIn_Name text.</summary>
         public static string ClassicJewelryDropsUpdatePlugIn_Name => ResourceManager.GetString("ClassicJewelryDropsUpdatePlugIn_Name", resourceCulture)!;
 
