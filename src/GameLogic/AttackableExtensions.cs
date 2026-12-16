@@ -356,7 +356,8 @@ public static class AttackableExtensions
     /// <param name="attacker">The attacker.</param>
     /// <param name="skillEntry">The skill entry.</param>
     /// <param name="hitInfo">The hit information.</param>
-    public static async ValueTask ApplyMagicEffectAsync(this IAttackable target, IAttacker attacker, SkillEntry skillEntry, HitInfo? hitInfo = null)
+    /// <returns><c>true</c>, if the effect was applied; <c>false</c>, if e.g. its chance failed.</returns>
+    public static async ValueTask<bool> ApplyMagicEffectAsync(this IAttackable target, IAttacker attacker, SkillEntry skillEntry, HitInfo? hitInfo = null)
     {
         if (skillEntry.PowerUps is null && attacker is Player player)
         {
@@ -366,12 +367,12 @@ public static class AttackableExtensions
         float chance = target is Player ? skillEntry.PowerUpChancePvp!.Value : skillEntry.PowerUpChance!.Value;
         if (!Rand.NextRandomBool(chance))
         {
-            return;
+            return false;
         }
 
         var duration = target is Player ? skillEntry.PowerUpDurationPvp! : skillEntry.PowerUpDuration!;
         var powerUps = target is Player ? skillEntry.PowerUpsPvp! : skillEntry.PowerUps!;
-        await target.ApplyMagicEffectAsync(attacker, skillEntry.Skill!.MagicEffectDef!, duration, hitInfo, powerUps).ConfigureAwait(false);
+        return await target.ApplyMagicEffectAsync(attacker, skillEntry.Skill!.MagicEffectDef!, duration, hitInfo, powerUps).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -424,14 +425,12 @@ public static class AttackableExtensions
             return false;
         }
 
-        if (hitInfo is null)
+        if (!IsHit(hitInfo))
         {
-            // The attack was blocked (e.g. guard NPC, safezone, or another attack restriction),
-            // so no elemental effect may be applied.
             return false;
         }
 
-        if (hitInfo.Value.SkillEntry is { } hitSkillEntry)
+        if (hitInfo?.SkillEntry is { } hitSkillEntry)
         {
             skillEntry = hitSkillEntry;
         }
@@ -455,8 +454,7 @@ public static class AttackableExtensions
             && !target.MagicEffectList.ContainsEffect(effectDefinition.Number))
         {
             // power-up is the wrong term here... it's more like a power-down ;-)
-            await target.ApplyMagicEffectAsync(attacker, skillEntry, hitInfo).ConfigureAwait(false);
-            applied = true;
+            applied = await target.ApplyMagicEffectAsync(attacker, skillEntry, hitInfo).ConfigureAwait(false);
         }
 
         if (modifier == Stats.LightningResistance && !skipModifier)
@@ -485,10 +483,8 @@ public static class AttackableExtensions
             return false;
         }
 
-        if (hitInfo is null)
+        if (!IsHit(hitInfo))
         {
-            // The attack was blocked (e.g. safezone or another attack restriction),
-            // so no elemental effect may be applied.
             return false;
         }
 
@@ -512,8 +508,7 @@ public static class AttackableExtensions
             && powerUps.Count > 0)
         {
             // power-up is the wrong term here... it's more like a power-down ;-)
-            await target.ApplyMagicEffectAsync(attacker, effectDefinition, duration, hitInfo, [.. powerUps]).ConfigureAwait(false);
-            applied = true;
+            applied = await target.ApplyMagicEffectAsync(attacker, effectDefinition, duration, hitInfo, [.. powerUps]).ConfigureAwait(false);
         }
 
         if (modifier == Stats.LightningResistance)
@@ -739,6 +734,21 @@ public static class AttackableExtensions
         return defender.Attributes[Stats.DefenseRatePvm] + defender.Attributes[Stats.IncreaseBlockBonus];
     }
 
+    /// <summary>
+    /// Determines whether the attack actually hit the target, so that its elemental effect may be applied.
+    /// </summary>
+    /// <param name="hitInfo">The hit information.</param>
+    /// <returns><c>true</c>, if the attack hit the target; Otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// The hit information is <c>null</c> when the attack was blocked (e.g. guard NPC, safezone, or another attack restriction).
+    /// A missed attack still returns hit information, but without health and shield damage.
+    /// A hit which is fully absorbed by the shield counts as hit.
+    /// </remarks>
+    internal static bool IsHit(HitInfo? hitInfo)
+    {
+        return hitInfo is { } hit && (hit.HealthDamage > 0 || hit.ShieldDamage > 0);
+    }
+
     private static bool IsAttackSuccessfulTo(this IAttacker attacker, IAttackable defender)
     {
         var hitChance = attacker.GetHitChanceTo(defender);
@@ -935,7 +945,8 @@ public static class AttackableExtensions
     /// <param name="duration">The duration.</param>
     /// <param name="hitInfo">The hit information.</param>
     /// <param name="powerUps">The power ups of the effect.</param>
-    private static async ValueTask ApplyMagicEffectAsync(this IAttackable target, IAttacker attacker, MagicEffectDefinition magicEffectDefinition, IElement duration, HitInfo? hitInfo, params (AttributeDefinition Target, IElement Boost)[] powerUps)
+    /// <returns><c>true</c>, if the effect was added to the target; <c>false</c>, if e.g. its duration is too short.</returns>
+    private static async ValueTask<bool> ApplyMagicEffectAsync(this IAttackable target, IAttacker attacker, MagicEffectDefinition magicEffectDefinition, IElement duration, HitInfo? hitInfo, params (AttributeDefinition Target, IElement Boost)[] powerUps)
     {
         float finalDuration = duration.Value;
 
@@ -951,7 +962,7 @@ public static class AttackableExtensions
         TimeSpan durationSpan = TimeSpan.FromSeconds(finalDuration);
         if (durationSpan < TimeSpan.FromSeconds(1))
         {
-            return;
+            return false;
         }
 
         MagicEffect magicEffect;
@@ -963,7 +974,7 @@ public static class AttackableExtensions
         {
             if (hitInfo is not { } hit || hit.TotalDamage < 1)
             {
-                return;
+                return false;
             }
 
             var multiplier = magicEffectDefinition.Number == ExplosionMagicEffectNumber ? attacker.Attributes[Stats.BleedingDamageMultiplier] : 0.6f;
@@ -975,7 +986,7 @@ public static class AttackableExtensions
             var stunChancePowerUp = powerUps.FirstOrDefault(p => p.Target == Stats.MasteryStunChance);
             if (stunChancePowerUp.Boost is null || !Rand.NextRandomBool(stunChancePowerUp.Boost.Value))
             {
-                return;
+                return false;
             }
 
             magicEffect = new MagicEffect(durationSpan, magicEffectDefinition, [.. powerUps.Where(p => p != stunChancePowerUp).Select(p => new MagicEffect.ElementWithTarget(p.Boost, p.Target))]);
@@ -1007,6 +1018,8 @@ public static class AttackableExtensions
                 await observable.ForEachWorldObserverAsync<IObjectMovedPlugIn>(p => p.ObjectMovedAsync(walkSupporter, MoveType.Instant), true).ConfigureAwait(false);
             }
         }
+
+        return true;
     }
 
     private static int GetMasterSkillTreePhysicalPassiveDamageBonus(IAttacker attacker, bool preBuffsStage)

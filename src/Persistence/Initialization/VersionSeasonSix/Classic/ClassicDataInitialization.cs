@@ -73,6 +73,7 @@ public class ClassicDataInitialization : DataInitialization
         await ClassicEvents.RemoveTicketPartDropsAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicAmmunition.Apply(this.GameConfiguration);
         ClassicAmmunition.ApplyManaCost(this.Context, this.GameConfiguration);
+        ClassicIceArrow.Apply(this.Context, this.GameConfiguration);
         await ClassicMerchantStores.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicBoxes.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicJewelryDrops.Apply(this.Context, this.GameConfiguration);
