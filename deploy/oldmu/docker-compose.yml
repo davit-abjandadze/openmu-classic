@@ -44,6 +44,8 @@ services:
       - logs:/app/logs
       - olympiad:/app/Olympiad
       - olympiad-public:/app/Olympiad/public
+      # The parties, which are restored after a restart (PartyPersistencePlugIn).
+      - parties:/app/Parties
       # Shared with restart-helper.sh. Create it as the user with id 1000 before the first start,
       # otherwise docker creates it for root and the server can't write into it.
       - ./control:/app/control
@@ -143,3 +145,4 @@ volumes:
   website-data:
   olympiad:
   olympiad-public:
+  parties:

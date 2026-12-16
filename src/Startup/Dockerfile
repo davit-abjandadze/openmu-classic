@@ -55,6 +55,9 @@ RUN mkdir -p /app/logs /app/data-protection-keys && chmod 777 /app/logs /app/dat
 
 ARG APP_UID=1000
 RUN mkdir -p /app/Olympiad/public && chown -R ${APP_UID} /app/Olympiad
+
+# The parties are kept over a restart in a volume at this folder.
+RUN mkdir -p /app/Parties && chown ${APP_UID} /app/Parties
 USER ${APP_UID}
 
 ENTRYPOINT ["dotnet", "MUnique.OpenMU.Startup.dll", "-autostart"]
