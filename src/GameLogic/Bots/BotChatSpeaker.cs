@@ -108,8 +108,8 @@ internal static class BotChatSpeaker
         await bot.GameContext.ForEachPlayerAsync(receiver =>
             SendAsync(
                 receiver,
-                PostChatCommandPlugIn.FormatPost(name, BotChatComposer.Render(text, receiver.Culture, values)),
-                PostChatCommandPlugIn.PostSender,
+                PostChatCommandPlugIn.FormatPost(BotChatComposer.Render(text, receiver.Culture, values)),
+                name,
                 ChatMessageType.Gens).AsTask())
             .ConfigureAwait(false);
     }
