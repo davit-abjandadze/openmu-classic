@@ -844,7 +844,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 .news-post h3 { font-size: 19px; color: var(--gold-2); margin: 6px 0 8px; }
 .news-post p { margin: 0; color: #d2d0de; white-space: pre-line; }
 .news-post { min-width: 0; }
-.news-post .news-banner { width: 100%; height: auto; margin: 16px 0 20px; border-radius: 8px; }
+.news-post .news-banner { display: block; width: 100%; height: auto; max-height: 240px; object-fit: contain; margin: 16px 0 20px; border-radius: 8px; }
 .news-post strong { color: var(--gold-2); }
 .news-post a { color: var(--gold-2); text-decoration: underline; overflow-wrap: anywhere; }
 .news-edit { display: grid; gap: 6px; margin-bottom: 14px; }
