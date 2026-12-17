@@ -1256,6 +1256,37 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that Decay hits a square of 3 x 3 tiles around the aimed point, not 5 x 5.
+    /// </summary>
+    [Test]
+    public void DecayHitsThreeByThreeTiles()
+    {
+        var decay = this._gameConfiguration.Skills.Single(s => s.Number == (short)Skills.SkillNumber.Decay);
+
+        Assert.That(decay.AreaSkillSettings?.EffectRange, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that the update shrinks the area of Decay on an existing classic database, which still has the
+    /// original effect range of 2, and leaves Ice Storm alone.
+    /// </summary>
+    [Test]
+    public async Task UpdateShrinksDecayAreaAsync()
+    {
+        var decay = this._gameConfiguration.Skills.Single(s => s.Number == (short)Skills.SkillNumber.Decay);
+        decay.AreaSkillSettings!.EffectRange = 2;
+        var iceStorm = this._gameConfiguration.Skills.Single(s => s.Number == (short)Skills.SkillNumber.IceStorm);
+        var iceStormDiameter = iceStorm.AreaSkillSettings!.TargetAreaDiameter;
+
+        var update = new ClassicDecayAreaUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(decay.AreaSkillSettings.EffectRange, Is.EqualTo(1));
+        Assert.That(iceStorm.AreaSkillSettings.TargetAreaDiameter, Is.EqualTo(iceStormDiameter));
+        Assert.That(update.IsMandatory, Is.True);
+    }
+
+    /// <summary>
     /// Tests that duels can start: the Duel Arena is active and the duel exit leads to an active map.
     /// </summary>
     [Test]

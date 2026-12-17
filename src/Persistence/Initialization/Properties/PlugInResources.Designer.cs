@@ -1376,6 +1376,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicStatResetRequirementsUpdatePlugIn_Description text.</summary>
         public static string ClassicStatResetRequirementsUpdatePlugIn_Description => ResourceManager.GetString("ClassicStatResetRequirementsUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicDecayAreaUpdatePlugIn_Name text.</summary>
+        public static string ClassicDecayAreaUpdatePlugIn_Name => ResourceManager.GetString("ClassicDecayAreaUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicDecayAreaUpdatePlugIn_Description text.</summary>
+        public static string ClassicDecayAreaUpdatePlugIn_Description => ResourceManager.GetString("ClassicDecayAreaUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicJewelryDropsUpdatePlugIn_Name text.</summary>
         public static string ClassicJewelryDropsUpdatePlugIn_Name => ResourceManager.GetString("ClassicJewelryDropsUpdatePlugIn_Name", resourceCulture)!;
 
