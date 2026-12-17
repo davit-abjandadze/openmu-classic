@@ -992,6 +992,45 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that /resetstats is active, from level 50 on for 1,000,000,000 zen.
+    /// </summary>
+    [Test]
+    public void StatResetRequiresLevelAndZen()
+    {
+        this.AssertStatResetRequirements();
+    }
+
+    /// <summary>
+    /// Tests that the update sets the requirements of /resetstats on an existing classic database, keeps the other settings,
+    /// and that applying it again changes nothing.
+    /// </summary>
+    /// <param name="hasConfiguration">If set to <c>true</c>, the database has a configuration with the former level.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UpdateSetsStatResetRequirementsAsync(bool hasConfiguration)
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Resets.StatResetFeaturePlugIn).GUID);
+        if (hasConfiguration)
+        {
+            plugInConfiguration.IsActive = false;
+            plugInConfiguration.SetConfiguration(new MUnique.OpenMU.GameLogic.Resets.StatResetConfiguration { RequiredLevel = 200, RequiredMoney = 5, MoveHome = false }, referenceHandler);
+        }
+        else
+        {
+            this._gameConfiguration.PlugInConfigurations.Remove(plugInConfiguration);
+        }
+
+        var update = new ClassicStatResetRequirementsUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var configuration = this.AssertStatResetRequirements();
+        Assert.That(configuration.MoveHome, Is.EqualTo(!hasConfiguration));
+        Assert.That(configuration.LogOut, Is.True);
+    }
+
+    /// <summary>
     /// Tests that the classic data contains the class balance, see <see cref="ClassicClassBalance"/>.
     /// </summary>
     [Test]
@@ -3094,6 +3133,16 @@ internal class ClassicDataInitializationTest
         Assert.That(arenaWarps, Is.Not.Empty);
         Assert.That(arenaWarps.Select(w => w.LevelRequirement), Is.All.EqualTo(ClassicArenaWarp.LevelRequirement));
         Assert.That(ClassicArenaWarp.LevelRequirement, Is.EqualTo(250));
+    }
+
+    private MUnique.OpenMU.GameLogic.Resets.StatResetConfiguration AssertStatResetRequirements()
+    {
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Resets.StatResetFeaturePlugIn).GUID);
+        Assert.That(plugInConfiguration.IsActive, Is.True);
+        var configuration = plugInConfiguration.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.StatResetConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+        Assert.That(configuration?.RequiredLevel, Is.EqualTo(50));
+        Assert.That(configuration?.RequiredMoney, Is.EqualTo(1_000_000_000));
+        return configuration!;
     }
 
     private void AssertPkClearCost()

@@ -16,13 +16,13 @@ public class ResetStatsActionTest
 {
     /// <summary>
     /// Verifies that the stats go back to their base values and every invested point is given back,
-    /// not only the points of one level, with the settings of the classic server (level 200, zen, move home, log out).
+    /// not only the points of one level, with the settings of the classic server (level 50, zen, move home, log out).
     /// </summary>
     [Test]
     public async Task ResetStatsGivesBackAllInvestedPointsAsync()
     {
         var player = await CreatePlayerInSafezoneAsync().ConfigureAwait(false);
-        player.Attributes![Stats.Level] = 400;
+        player.Attributes![Stats.Level] = 50;
         player.Money = 1_500_000_000;
         var character = player.SelectedCharacter!;
         character.LevelUpPoints = 7;
@@ -31,7 +31,7 @@ public class ResetStatsActionTest
         player.Attributes[Stats.BaseAgility] = 2518;
         player.Attributes[Stats.BaseVitality] = 278;
         player.Attributes[Stats.BaseEnergy] = 1502;
-        AddPlugIn(player, new StatResetConfiguration { RequiredLevel = 200, RequiredMoney = 1_000_000_000, MoveHome = true, LogOut = true });
+        AddPlugIn(player, new StatResetConfiguration { RequiredLevel = 50, RequiredMoney = 1_000_000_000, MoveHome = true, LogOut = true });
 
         await new ResetStatsAction(player).ResetStatsAsync().ConfigureAwait(false);
 
@@ -62,6 +62,24 @@ public class ResetStatsActionTest
 
         Assert.That(player.SelectedCharacter!.LevelUpPoints, Is.EqualTo(1000));
         Assert.That(player.Attributes[Stats.BaseEnergy], Is.EqualTo(10));
+    }
+
+    /// <summary>
+    /// Verifies that nothing is reset or charged below the required level.
+    /// </summary>
+    [Test]
+    public async Task NoResetStatsBelowRequiredLevelAsync()
+    {
+        var player = await CreatePlayerInSafezoneAsync().ConfigureAwait(false);
+        player.Attributes![Stats.Level] = 49;
+        player.Money = 1_500_000_000;
+        player.Attributes[Stats.BaseEnergy] = 110;
+        AddPlugIn(player, new StatResetConfiguration { RequiredLevel = 50, RequiredMoney = 1_000_000_000 });
+
+        await new ResetStatsAction(player).ResetStatsAsync().ConfigureAwait(false);
+
+        Assert.That(player.Attributes[Stats.BaseEnergy], Is.EqualTo(110));
+        Assert.That(player.Money, Is.EqualTo(1_500_000_000));
     }
 
     private static void AddPlugIn(Player player, StatResetConfiguration configuration)

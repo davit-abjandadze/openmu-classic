@@ -43,6 +43,16 @@ public static class ClassicPlugInDefaults
     public const int PkClearZenCost = 2_000_000_000;
 
     /// <summary>
+    /// The character level which /resetstats requires.
+    /// </summary>
+    public const int StatResetRequiredLevel = 50;
+
+    /// <summary>
+    /// The Zen which taking the stat points back with /resetstats costs.
+    /// </summary>
+    public const int StatResetZenCost = 1_000_000_000;
+
+    /// <summary>
     /// The points per reset, which are multiplied with the reset count: the first reset gives 500 points, the second 1000, and so on.
     /// </summary>
     public const int ClassicPointsPerReset = 500;
@@ -121,6 +131,11 @@ public static class ClassicPlugInDefaults
         {
             reset.IsActive = true;
             reset.SetConfiguration(CreateResetConfiguration(), referenceHandler);
+        }
+
+        if (Find<StatResetFeaturePlugIn>(gameConfiguration) is { } statReset)
+        {
+            ApplyStatResetRequirements(statReset, referenceHandler);
         }
 
         if (Find<ResetExperienceRatePlugIn>(gameConfiguration) is { } experience)
@@ -260,6 +275,27 @@ public static class ClassicPlugInDefaults
         }
 
         plugInConfiguration.SetConfiguration(CreatePkClearConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="StatResetFeaturePlugIn"/> (/resetstats) with the <see cref="StatResetRequiredLevel"/> and the
+    /// <see cref="StatResetZenCost"/>, and creates its configuration if it doesn't exist yet. The other settings are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivateStatReset(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<StatResetFeaturePlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(StatResetFeaturePlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        ApplyStatResetRequirements(plugInConfiguration, referenceHandler);
     }
 
     /// <summary>
@@ -703,6 +739,15 @@ public static class ClassicPlugInDefaults
 
         plugInConfiguration.SetConfiguration(ResetExperienceRateConfiguration.CreateDefault(), referenceHandler);
         return true;
+    }
+
+    private static void ApplyStatResetRequirements(PlugInConfiguration plugInConfiguration, ReferenceHandler referenceHandler)
+    {
+        var configuration = plugInConfiguration.GetConfiguration<StatResetConfiguration>(referenceHandler) ?? new StatResetConfiguration();
+        configuration.RequiredLevel = StatResetRequiredLevel;
+        configuration.RequiredMoney = StatResetZenCost;
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
     }
 
     private static void SetActive(GameConfiguration gameConfiguration, bool isActive, IEnumerable<Type> plugInTypes)
