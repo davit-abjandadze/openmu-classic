@@ -76,6 +76,7 @@ public class ClassicDataInitialization : DataInitialization
         ClassicIceArrow.Apply(this.Context, this.GameConfiguration);
         ClassicDecay.Apply(this.Context, this.GameConfiguration);
         ClassicMagicGladiatorSkills.Apply(this.GameConfiguration);
+        ClassicElfSkills.Apply(this.GameConfiguration);
         await ClassicMerchantStores.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicBoxes.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicJewelryDrops.Apply(this.Context, this.GameConfiguration);

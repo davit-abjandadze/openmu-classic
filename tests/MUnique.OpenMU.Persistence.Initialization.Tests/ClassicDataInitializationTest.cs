@@ -162,7 +162,7 @@ internal class ClassicDataInitializationTest
         Assert.That(this._gameConfiguration.Maps.Where(m => m.IsActive && m.IntroducedIn > target && m.Number != 64), Is.Empty);
         var addedMonsters = ClassicBosses.Bosses.Where(b => b.Spawn is not null).Select(b => b.MonsterNumber).Concat(ClassicCastleSiege.SupplierNumbers).ToHashSet();
         Assert.That(this._gameConfiguration.Monsters.Where(m => m.IsActive && m.IntroducedIn > target && !addedMonsters.Contains(m.Number)), Is.Empty);
-        Assert.That(this._gameConfiguration.Items.Where(m => m.IsActive && m.IntroducedIn > target && !(m.Group == 14 && m.Number == 162) && !ClassicMagicGladiatorSkills.IsMagicGladiatorSkillItem(m)), Is.Empty);
+        Assert.That(this._gameConfiguration.Items.Where(m => m.IsActive && m.IntroducedIn > target && !(m.Group == 14 && m.Number == 162) && !ClassicMagicGladiatorSkills.IsMagicGladiatorSkillItem(m) && !ClassicElfSkills.IsElfSkillItem(m)), Is.Empty);
         Assert.That(this._gameConfiguration.MiniGameDefinitions.Where(m => m.IsActive && m.IntroducedIn > target), Is.Empty);
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 0).IsActive, Is.True, "Lorencia");
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 10).IsActive, Is.True, "Icarus");
@@ -1223,6 +1223,45 @@ internal class ClassicDataInitializationTest
         this.AssertMagicGladiatorSkillsAreSold();
         this.AssertSecondClassSkillsAreSold();
         Assert.That(update.DependsOn.Select(d => d.Key), Does.Contain(typeof(ClassicSecondClassSkillsUpdatePlugIn).GUID));
+    }
+
+    /// <summary>
+    /// Tests that the Crystal of Multi-Shot is active and sold by Elf Lala only.
+    /// </summary>
+    [Test]
+    public void MultiShotIsSold()
+    {
+        this.AssertMultiShotIsSold();
+    }
+
+    /// <summary>
+    /// Tests that the update activates the Crystal of Multi-Shot of an existing classic database, puts it into the
+    /// store of Elf Lala and sets the PvP class balance again, also when it's applied twice.
+    /// </summary>
+    [Test]
+    public async Task MultiShotUpdateIsRepeatableAsync()
+    {
+        var lala = this._gameConfiguration.Monsters.Single(m => m.Number == 242).MerchantStore!;
+        foreach (var definition in this._gameConfiguration.Items.Where(ClassicElfSkills.IsElfSkillItem))
+        {
+            definition.IsActive = false;
+            foreach (var item in lala.Items.Where(i => i.Definition == definition).ToList())
+            {
+                lala.Items.Remove(item);
+            }
+        }
+
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
+        plugInConfiguration.SetConfiguration(new MUnique.OpenMU.GameLogic.PvP.PvpClassBalanceConfiguration(), new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+
+        var update = new ClassicMultiShotUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertMultiShotIsSold();
+        this.AssertMagicGladiatorSkillsAreSold();
+        this.AssertSecondClassSkillsAreSold();
+        this.AssertPvpClassBalance();
     }
 
     /// <summary>
@@ -3393,6 +3432,21 @@ internal class ClassicDataInitializationTest
                 var store = this._gameConfiguration.Monsters.Single(m => m.Number == merchant).MerchantStore!;
                 Assert.That(store.Items.Count(i => i.Definition == definition), Is.EqualTo(merchant == 251 ? 1 : 0), $"{definition.Group}/{definition.Number} at {merchant}");
             }
+        }
+    }
+
+    private void AssertMultiShotIsSold()
+    {
+        var definition = this._gameConfiguration.Items.Single(ClassicElfSkills.IsElfSkillItem);
+        Assert.That((definition.Group, definition.Number), Is.EqualTo(((byte)12, (short)45)));
+        Assert.That(definition.IsActive, Is.True);
+        Assert.That(definition.Skill?.Number, Is.EqualTo((short)Skills.SkillNumber.MultiShot));
+        Assert.That(definition.Requirements.Any(r => r.Attribute?.Id == Stats.Level.Id), Is.False, "no level requirement");
+        Assert.That(definition.QualifiedCharacters.Select(c => c.Number), Does.Contain((byte)CharacterClasses.CharacterClassNumber.MuseElf));
+        foreach (var merchant in new short[] { 254, 251, 242 })
+        {
+            var store = this._gameConfiguration.Monsters.Single(m => m.Number == merchant).MerchantStore!;
+            Assert.That(store.Items.Count(i => i.Definition == definition), Is.EqualTo(merchant == 242 ? 1 : 0), $"at {merchant}");
         }
     }
 

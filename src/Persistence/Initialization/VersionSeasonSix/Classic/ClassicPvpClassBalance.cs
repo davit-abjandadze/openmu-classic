@@ -26,6 +26,7 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 ///   <item>The Elf is too strong up to 10 resets, mostly because of Ice Arrow, and too weak with the bows of the Box of Kundun +5.</item>
 ///   <item>The Knight's combo makes him a bit too strong at many resets.</item>
 /// </list>
+///   <item>The Crystal of Multi-Shot (see <see cref="ClassicElfSkills"/>) makes the Elf a bit stronger around 10 resets, so its factor is lower there.</item>
 /// </remarks>
 public static class ClassicPvpClassBalance
 {
@@ -53,7 +54,7 @@ public static class ClassicPvpClassBalance
     {
         float[] knight = [1.00f, 0.90f, 1.05f, 1.00f, 1.02f, 0.95f, 0.92f, 0.87f, 0.87f];
         float[] wizard = [3.00f, 2.30f, 1.85f, 2.05f, 1.10f, 1.13f, 1.17f, 1.15f, 1.18f];
-        float[] elf = [0.80f, 0.65f, 0.85f, 0.83f, 0.81f, 0.78f, 1.10f, 1.25f, 1.15f];
+        float[] elf = [0.80f, 0.65f, 0.85f, 0.83f, 0.78f, 0.72f, 1.10f, 1.25f, 1.15f];
         float[] gladiatorPhysical = [0.48f, 0.57f, 0.61f, 0.60f, 0.87f, 1.05f, 0.73f, 0.70f, 0.72f];
         float[] gladiatorWizardry = [0.88f, 1.40f, 1.00f, 0.95f, 1.22f, 1.18f, 1.15f, 1.13f, 1.15f];
         int[] stages = [100, 200, 300, 400, 900, 1400, 2400, 3400, 5900];

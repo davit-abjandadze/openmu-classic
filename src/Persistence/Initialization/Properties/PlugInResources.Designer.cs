@@ -1565,6 +1565,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicMagicGladiatorSkillsUpdatePlugIn_Description text.</summary>
         public static string ClassicMagicGladiatorSkillsUpdatePlugIn_Description => ResourceManager.GetString("ClassicMagicGladiatorSkillsUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicMultiShotUpdatePlugIn_Name text.</summary>
+        public static string ClassicMultiShotUpdatePlugIn_Name => ResourceManager.GetString("ClassicMultiShotUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicMultiShotUpdatePlugIn_Description text.</summary>
+        public static string ClassicMultiShotUpdatePlugIn_Description => ResourceManager.GetString("ClassicMultiShotUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicIceArrowFreezeChanceUpdatePlugIn_Name text.</summary>
         public static string ClassicIceArrowFreezeChanceUpdatePlugIn_Name => ResourceManager.GetString("ClassicIceArrowFreezeChanceUpdatePlugIn_Name", resourceCulture)!;
 
