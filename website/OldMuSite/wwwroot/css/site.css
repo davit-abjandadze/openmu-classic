@@ -601,8 +601,8 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .nav a, .nav .status-pill { padding: 12px 16px; }
   .nav .status-pill { border: 0; }
 }
-/* The Georgian menu is wider, so it goes into the menu button earlier. */
-@media (min-width: 1141px) and (max-width: 1250px) {
+/* The Georgian and Russian menus are wider, so they go into the menu button earlier. */
+@media (min-width: 1141px) and (max-width: 1300px) {
   html:lang(ka) .site-header .wrap { gap: 12px; }
   html:lang(ka) .language-switch { margin-left: auto; }
   html:lang(ka) .menu-toggle { display: block; margin-left: 0; }
@@ -610,6 +610,15 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   html:lang(ka) .nav.open { display: flex; }
   html:lang(ka) .nav a, html:lang(ka) .nav .status-pill { padding: 12px 16px; }
   html:lang(ka) .nav .status-pill { border: 0; }
+}
+@media (min-width: 1141px) and (max-width: 1190px) {
+  html:lang(ru) .site-header .wrap { gap: 12px; }
+  html:lang(ru) .language-switch { margin-left: auto; }
+  html:lang(ru) .menu-toggle { display: block; margin-left: 0; }
+  html:lang(ru) .nav { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; gap: 0; background: rgba(5, 6, 12, 0.97); border-bottom: 1px solid var(--line); padding: 8px 0; }
+  html:lang(ru) .nav.open { display: flex; }
+  html:lang(ru) .nav a, html:lang(ru) .nav .status-pill { padding: 12px 16px; }
+  html:lang(ru) .nav .status-pill { border: 0; }
 }
 @media (max-width: 760px) {
   .classes, .features, .cmd-grid, .steps { grid-template-columns: 1fr; }
@@ -855,14 +864,14 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
 @media (min-width: 1141px) {
   .site-header .wrap { gap: 16px; }
   .nav { gap: 14px; }
-  .nav a:not(.btn) { letter-spacing: .025em; }
+  .nav a:not(.btn) { letter-spacing: .025em; white-space: nowrap; }
 }
 /* Closer together where the longer Russian and Georgian menus would just not fit. */
-@media (min-width: 1141px) and (max-width: 1250px) {
+@media (min-width: 1191px) and (max-width: 1290px) {
   html:lang(ru) .nav { gap: 8px; }
   html:lang(ru) .nav a:not(.btn) { font-size: 13px; }
 }
-@media (min-width: 1251px) and (max-width: 1360px) {
+@media (min-width: 1301px) and (max-width: 1400px) {
   html:lang(ka) .nav { gap: 9px; }
   html:lang(ka) .nav a:not(.btn) { font-size: 13px; }
 }
