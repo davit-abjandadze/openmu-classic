@@ -19,6 +19,14 @@ public class WizardTeleportAction
 
     private static readonly TimeSpan TeleportCooldown = TimeSpan.FromSeconds(4);
 
+    /// <summary>
+    /// The time by which a teleport may come earlier than the <see cref="TeleportCooldown"/> allows.
+    /// The client waits the same cooldown, but counts it from sending the request, while we count it
+    /// from receiving it: when the previous request was delayed more on its way, the next one arrives
+    /// a bit too early and would be refused, although the player waited the whole cooldown.
+    /// </summary>
+    private static readonly TimeSpan TeleportCooldownTolerance = TimeSpan.FromMilliseconds(500);
+
     private static readonly short[] PreventingMagicEffects =
     {
         0x39, // Stone
@@ -37,12 +45,12 @@ public class WizardTeleportAction
     {
         if (!player.IsAtSafezone()
             && player.IsActive()
-            && player.TeleportCooldownUntil <= DateTime.UtcNow
+            && player.TeleportCooldownUntil <= DateTime.UtcNow + TeleportCooldownTolerance
             && player.SkillList?.GetSkill(TeleportSkillId) is { } skillEntry
             && skillEntry.Skill is { } skill
             && player.CurrentMap!.Terrain.WalkMap[target.X, target.Y]
             && !player.CurrentMap.Terrain.SafezoneMap[target.X, target.Y]
-            && player.IsInRange(target, skill.Range)
+            && IsInTeleportRange(player, target, skill)
             && CanPlayerBeTeleported(player)
             && !IsTeleportPreventedByPlugIns(player, target)
             && await player.TryConsumeForSkillAsync(skillEntry).ConfigureAwait(false))
@@ -81,6 +89,20 @@ public class WizardTeleportAction
         {
             _ = Task.Run(() => targetPlayer.TeleportAsync(target, skill));
         }
+    }
+
+    /// <summary>
+    /// Determines whether the target is in the range of the teleport skill. A player who teleports while
+    /// walking is a step or two ahead of us, because we are still pacing the steps of his walk, so the
+    /// range tolerates that lag. The client checks the range from its own position.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="target">The target.</param>
+    /// <param name="skill">The teleport skill.</param>
+    /// <returns><c>true</c> if the target is in range.</returns>
+    private static bool IsInTeleportRange(Player player, Point target, Skill skill)
+    {
+        return player.IsInRange(target, skill.Range + (int)Math.Ceiling(player.GetWalkLagTolerance()));
     }
 
     private static bool CanPlayerBeTeleported(Player player)
