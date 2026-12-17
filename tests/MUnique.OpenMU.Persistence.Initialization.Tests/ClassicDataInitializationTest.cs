@@ -2618,7 +2618,14 @@ internal class ClassicDataInitializationTest
         Assert.That((spawn.X1, spawn.Y1), Is.EqualTo((ClassicMedalMerchant.X, ClassicMedalMerchant.Y)));
         Assert.That(terrain.WalkMap[spawn.X1, spawn.Y1] && terrain.SafezoneMap[spawn.X1, spawn.Y1], Is.True);
         Assert.That(lorencia.MonsterSpawns.Where(s => s != spawn).Any(s => s.X1 == spawn.X1 && s.Y1 == spawn.Y1), Is.False);
-        Assert.That(this._gameConfiguration.Maps.SelectMany(m => m.MonsterSpawns).Count(s => s.MonsterDefinition == merchant), Is.EqualTo(1));
+        var townSpawns = this._gameConfiguration.Maps.SelectMany(m => m.MonsterSpawns).Where(s => s.MonsterDefinition == merchant && s != spawn).ToList();
+        Assert.That(townSpawns.Select(s => (int)s.GameMap!.Number).Order(), Is.EqualTo(new[] { 2, 3 }), "Lorencia, Devias and Noria");
+        foreach (var townSpawn in townSpawns)
+        {
+            var townTerrain = new GameMapTerrain(townSpawn.GameMap!);
+            Assert.That(townTerrain.WalkMap[townSpawn.X1, townSpawn.Y1] && townTerrain.SafezoneMap[townSpawn.X1, townSpawn.Y1], Is.True);
+            Assert.That(townSpawn.GameMap!.MonsterSpawns.Where(s => s != townSpawn).Any(s => s.X1 == townSpawn.X1 && s.Y1 == townSpawn.Y1), Is.False);
+        }
 
         var box = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
         var backpack = this._gameConfiguration.Items.Single(i => i.Group == 14 && i.Number == 162);
@@ -2824,6 +2831,12 @@ internal class ClassicDataInitializationTest
         noriaMarlon.Y1 = noriaMarlon.Y2 = 88;
         noria.MonsterSpawns.Add(noriaMarlon);
 
+        var thompsonIds = ClassicMapNpcs.Spawns.Where(s => s.NpcNumber == 231).Select(s => s.GetId()).ToList();
+        foreach (var spawn in this._gameConfiguration.Maps.SelectMany(m => m.MonsterSpawns.Where(s => thompsonIds.Contains(s.GetId())).Select(s => (Map: m, Spawn: s))).ToList())
+        {
+            spawn.Map.MonsterSpawns.Remove(spawn.Spawn);
+        }
+
         var lostTowerSpawnCount = lostTower.MonsterSpawns.Count;
         var tarkanSpawnCount = tarkan.MonsterSpawns.Count;
         var deviasSpawnCount = devias.MonsterSpawns.Count;
@@ -2836,7 +2849,8 @@ internal class ClassicDataInitializationTest
         Assert.That((deviasLahap.X1, deviasLahap.Y1, deviasLahap.X2, deviasLahap.Y2, deviasLahap.Direction), Is.EqualTo(((byte)221, (byte)63, (byte)221, (byte)63, Direction.South)));
         Assert.That(lostTower.MonsterSpawns.Count, Is.EqualTo(lostTowerSpawnCount + lostTowerIds.Count));
         Assert.That(tarkan.MonsterSpawns.Count, Is.EqualTo(tarkanSpawnCount + 3));
-        Assert.That(devias.MonsterSpawns.Count, Is.EqualTo(deviasSpawnCount), "Marlon isn't doubled");
+        Assert.That(devias.MonsterSpawns.Count, Is.EqualTo(deviasSpawnCount + 1), "Marlon isn't doubled, Thompson is added");
+        Assert.That(thompsonIds, Has.Count.EqualTo(2));
         Assert.That(deviasMarlon.SpawnTrigger, Is.EqualTo(SpawnTrigger.Automatic), "Marlon doesn't wander");
         Assert.That(this._gameConfiguration.Maps.SelectMany(m => m.MonsterSpawns).Where(s => s.MonsterDefinition == marlon), Is.EquivalentTo(new[] { deviasMarlon }));
         foreach (var expected in ClassicMapNpcs.Spawns)

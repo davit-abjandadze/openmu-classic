@@ -11,11 +11,12 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Places Lahap next to the Safety Guardians of Devias and Noria, and a Safety Guardian, Potion Girl Amy and Lahap
-/// in the Lost Tower, Atlans and Tarkan, and Marlon in Devias in an existing classic (Season 1 content) database, see <see cref="ClassicMapNpcs"/>.
+/// in the Lost Tower, Atlans and Tarkan, Marlon in Devias, and Thompson the Merchant in Devias and Noria
+/// in an existing classic (Season 1 content) database, see <see cref="ClassicMapNpcs"/>.
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
-/// Version 2 adds the NPCs of Tarkan, version 3 Marlon in Devias.
+/// Version 2 adds the NPCs of Tarkan, version 3 Marlon in Devias, version 4 Thompson in Devias and Noria.
 /// </remarks>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicMapNpcsUpdatePlugIn_Name), Description = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicMapNpcsUpdatePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources))]
@@ -38,10 +39,10 @@ public class ClassicMapNpcsUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 8, 12, 00, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 3;
+    public override int Version => 4;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 15, 12, 00, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 17, 16, 00, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)

@@ -14,6 +14,8 @@ using MUnique.OpenMU.DataModel.Configuration;
 ///     where their warps arrive.</item>
 ///   <item>Marlon stands in Devias. He gives the quests of the second classes: Gain Hero Status, and for the Blade Knight
 ///     the Secret of the Dark Stone, which unlocks the combo.</item>
+///   <item>Thompson the Merchant, the medal merchant of Lorencia, also stands next to Lahap in Devias and Noria,
+///     so players can spend their silver medals in every town.</item>
 /// </list>
 /// </summary>
 /// <remarks>
@@ -35,6 +37,8 @@ public static class ClassicMapNpcs
 
     private const short MarlonNumber = 229;
 
+    private const short ThompsonNumber = 231;
+
     /// <summary>
     /// Gets the spawns of the NPCs.
     /// </summary>
@@ -48,6 +52,10 @@ public static class ClassicMapNpcs
 
         // The spawn of the Season 6 data, which the classic data left out.
         new(Version075.Maps.Devias.Number, 39, MarlonNumber, 197, 48, Direction.SouthEast),
+
+        // The medal merchant of Lorencia, see ClassicMedalMerchant, next to Lahap at the vaults of Devias and Noria.
+        new(Version075.Maps.Devias.Number, 45, ThompsonNumber, 224, 63, Direction.South),
+        new(Version075.Maps.Noria.Number, 18, ThompsonNumber, 178, 96, Direction.South),
 
         new(Version075.Maps.LostTower.Number, 1, PotionGirlAmyNumber, 207, 76, Direction.SouthWest),
         new(Version075.Maps.LostTower.Number, 2, SafetyGuardianNumber, 201, 76, Direction.SouthEast),
