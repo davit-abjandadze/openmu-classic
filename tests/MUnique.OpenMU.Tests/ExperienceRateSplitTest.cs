@@ -509,7 +509,7 @@ public class ExperienceRateSplitTest
             new NullLoggerFactory(),
             // Without a configuration, every plugin would be active, including the solo experience in a party,
             // which a test activates explicitly.
-            new PlugInManager(new List<PlugInConfiguration> { new() { TypeId = typeof(PartySoloExperiencePlugIn).GUID, IsActive = false } }, new NullLoggerFactory(), null, null),
+            GameContextTestHelper.CreatePlugInManager(new PlugInConfiguration { TypeId = typeof(PartySoloExperiencePlugIn).GUID, IsActive = false }),
             NullDropGenerator.Instance,
             new ConfigurationChangeMediator());
         mapInitializer.PlugInManager = gameServerContext.PlugInManager;

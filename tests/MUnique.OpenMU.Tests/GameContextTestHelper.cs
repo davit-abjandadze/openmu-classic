@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.Persistence.InMemory;
 using MUnique.OpenMU.PlugIns;
 
@@ -60,11 +61,26 @@ public static class GameContextTestHelper
             plugInConfigurations.AddRange(additionalPlugInConfigurations);
         }
 
-        var plugInManager = new PlugInManager(plugInConfigurations, new NullLoggerFactory(), null, null);
+        var plugInManager = CreatePlugInManager([.. plugInConfigurations]);
         var gameContext = new GameContext(gameConfig, contextProvider, mapInitializer, new NullLoggerFactory(), plugInManager, dropGenerator, new ConfigurationChangeMediator());
         mapInitializer.PlugInManager = gameContext.PlugInManager;
         mapInitializer.PathFinderPool = gameContext.PathFinderPool;
 
         return gameContext;
+    }
+
+    /// <summary>
+    /// Creates a plugin manager with all plugins for a game context of a test.
+    /// </summary>
+    /// <remarks>
+    /// The <see cref="OlympiadPlugIn"/> is disabled by default. If it was active, the periodic tasks of all game contexts
+    /// of the tests, which run in parallel, would write the same files.
+    /// </remarks>
+    /// <param name="plugInConfigurations">The plugin configurations which should be applied, e.g. to deactivate specific plugins.</param>
+    /// <returns>The plugin manager.</returns>
+    internal static PlugInManager CreatePlugInManager(params PlugInConfiguration[] plugInConfigurations)
+    {
+        var olympiad = new PlugInConfiguration { TypeId = typeof(OlympiadPlugIn).GUID, IsActive = false };
+        return new PlugInManager([olympiad, .. plugInConfigurations], new NullLoggerFactory(), null, null);
     }
 }

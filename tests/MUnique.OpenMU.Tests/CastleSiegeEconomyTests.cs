@@ -474,7 +474,7 @@ public class CastleSiegeEconomyTests
             persistenceContextProvider,
             mapInitializer,
             NullLoggerFactory.Instance,
-            new PlugInManager([], NullLoggerFactory.Instance, null, null),
+            GameContextTestHelper.CreatePlugInManager(),
             NullDropGenerator.Instance,
             new ConfigurationChangeMediator());
         mapInitializer.PlugInManager = gameServerContext.PlugInManager;

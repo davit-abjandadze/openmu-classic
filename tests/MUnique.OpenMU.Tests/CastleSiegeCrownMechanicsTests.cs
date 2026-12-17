@@ -798,7 +798,7 @@ public class CastleSiegeCrownMechanicsTests
             .Setup(server => server.GetGuildAsync(AttackGuildId))
             .Returns(new ValueTask<RuntimeGuild?>(new RuntimeGuild { Name = "Attackers" }));
 
-        var plugInManager = new PlugInManager([], NullLoggerFactory.Instance, null, null);
+        var plugInManager = GameContextTestHelper.CreatePlugInManager();
         var mapInitializer = new MapInitializer(
             gameConfiguration,
             new NullLogger<MapInitializer>(),

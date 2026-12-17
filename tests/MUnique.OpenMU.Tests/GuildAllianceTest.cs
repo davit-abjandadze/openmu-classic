@@ -656,7 +656,7 @@ public class RivalGuildCacheTest
             persistenceProvider,
             mapInitializer,
             new NullLoggerFactory(),
-            new PlugInManager([], new NullLoggerFactory(), null, null),
+            GameContextTestHelper.CreatePlugInManager(),
             NullDropGenerator.Instance,
             new ConfigurationChangeMediator());
         mapInitializer.PlugInManager = ctx.PlugInManager;
@@ -703,7 +703,7 @@ public class RivalGuildCombatTest
             persistenceProvider,
             mapInitializer,
             new NullLoggerFactory(),
-            new PlugInManager([], new NullLoggerFactory(), null, null),
+            GameContextTestHelper.CreatePlugInManager(),
             NullDropGenerator.Instance,
             new ConfigurationChangeMediator());
         mapInitializer.PlugInManager = this._gameServerContext.PlugInManager;

@@ -840,7 +840,7 @@ public class GuildActionTest : GuildTestBase
             new InMemoryPersistenceContextProvider(),
             mapInitializer,
             new NullLoggerFactory(),
-            new PlugInManager(new List<PlugIns.PlugInConfiguration>(), new NullLoggerFactory(), null, null),
+            GameContextTestHelper.CreatePlugInManager(),
             NullDropGenerator.Instance,
             new ConfigurationChangeMediator());
         mapInitializer.PlugInManager = gameServer.PlugInManager;

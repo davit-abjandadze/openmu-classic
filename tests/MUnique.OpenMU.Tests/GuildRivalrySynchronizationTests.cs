@@ -393,7 +393,7 @@ public class GuildRivalrySynchronizationTests : GuildTestBase
             this.PersistenceContextProvider,
             new Mock<IFriendServer>().Object,
             NullLoggerFactory.Instance,
-            new PlugInManager([], NullLoggerFactory.Instance, null, null),
+            GameContextTestHelper.CreatePlugInManager(),
             new ConfigurationChangeMediator());
     }
 }

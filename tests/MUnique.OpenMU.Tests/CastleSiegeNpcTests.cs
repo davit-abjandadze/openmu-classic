@@ -26,6 +26,7 @@ using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.GameServer.MessageHandler.CastleSiege;
 using MUnique.OpenMU.GameServer.RemoteView.World;
 using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.Network.PlugIns;
 using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.Persistence.InMemory;
 using MUnique.OpenMU.PlugIns;
@@ -1005,7 +1006,7 @@ public class CastleSiegeNpcTests
                 Assert.That(attributes[Stats.CurrentMana], Is.GreaterThan(manaAfterFirstHealing));
             });
 
-            var (observer, output) = CastleSiegeRemoteViewTestHelper.CreatePlayer(fixture.GameServerContext);
+            var (observer, output) = CastleSiegeRemoteViewTestHelper.CreatePlayer(fixture.GameServerContext, new ClientVersion(6, 3, ClientLanguage.English));
             observer.GuildStatus = new GuildMemberStatus(OwnerRuntimeGuildId, GuildPosition.NormalMember);
             await new NewNpcsInScopePlugIn(observer)
                 .NewNpcsInScopeAsync([lifeStone])
@@ -1066,11 +1067,11 @@ public class CastleSiegeNpcTests
                 Is.True);
             var lifeStone = fixture.Context.LifeStones.Single();
 
-            var (alliedObserver, alliedOutput) = CastleSiegeRemoteViewTestHelper.CreatePlayer(fixture.GameServerContext);
+            var (alliedObserver, alliedOutput) = CastleSiegeRemoteViewTestHelper.CreatePlayer(fixture.GameServerContext, new ClientVersion(6, 3, ClientLanguage.English));
             alliedObserver.GuildStatus = new GuildMemberStatus(alliedGuildId, GuildPosition.NormalMember);
             await new NewNpcsInScopePlugIn(alliedObserver).NewNpcsInScopeAsync([lifeStone]).ConfigureAwait(false);
 
-            var (opposingObserver, opposingOutput) = CastleSiegeRemoteViewTestHelper.CreatePlayer(fixture.GameServerContext);
+            var (opposingObserver, opposingOutput) = CastleSiegeRemoteViewTestHelper.CreatePlayer(fixture.GameServerContext, new ClientVersion(6, 3, ClientLanguage.English));
             opposingObserver.GuildStatus = new GuildMemberStatus(opposingGuildId, GuildPosition.NormalMember);
             await new NewNpcsInScopePlugIn(opposingObserver).NewNpcsInScopeAsync([lifeStone]).ConfigureAwait(false);
 
@@ -1953,7 +1954,7 @@ public class CastleSiegeNpcTests
             .Setup(server => server.GetPersistentAllianceMasterGuildIdAsync(OwnerRuntimeGuildId))
             .Returns(new ValueTask<Guid?>(ownerPersistentGuildId));
 
-        var plugInManager = new PlugInManager([], NullLoggerFactory.Instance, null, null);
+        var plugInManager = GameContextTestHelper.CreatePlugInManager();
         var mapInitializer = new MapInitializer(
             gameConfiguration,
             new NullLogger<MapInitializer>(),

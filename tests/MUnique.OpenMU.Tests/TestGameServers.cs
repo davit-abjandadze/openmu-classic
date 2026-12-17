@@ -40,7 +40,7 @@ internal static class TestGameServers
             new InMemoryPersistenceContextProvider(),
             new Mock<IFriendServer>().Object,
             NullLoggerFactory.Instance,
-            new PlugInManager([], NullLoggerFactory.Instance, null, null),
+            GameContextTestHelper.CreatePlugInManager(),
             new ConfigurationChangeMediator());
     }
 

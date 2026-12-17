@@ -605,7 +605,7 @@ public class PartyTest
             new InMemoryPersistenceContextProvider(),
             mapInitializer,
             new NullLoggerFactory(),
-            new PlugInManager(new List<PlugInConfiguration>(), new NullLoggerFactory(), null, null),
+            GameContextTestHelper.CreatePlugInManager(),
             NullDropGenerator.Instance,
             new ConfigurationChangeMediator());
         mapInitializer.PlugInManager = gameServer.PlugInManager;

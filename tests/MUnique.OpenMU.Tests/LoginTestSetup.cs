@@ -58,7 +58,7 @@ internal static class LoginTestSetup
             persistence,
             mapInitializer,
             NullLoggerFactory.Instance,
-            new PlugInManager(new List<PlugInConfiguration>(), NullLoggerFactory.Instance, null, null),
+            GameContextTestHelper.CreatePlugInManager(),
             NullDropGenerator.Instance,
             new ConfigurationChangeMediator());
         mapInitializer.PlugInManager = gameServerContext.PlugInManager;

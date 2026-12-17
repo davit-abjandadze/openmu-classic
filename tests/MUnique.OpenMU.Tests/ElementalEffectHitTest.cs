@@ -213,7 +213,7 @@ public class ElementalEffectHitTest
     private GameServerContext CreateGameServerContext()
     {
         var gameConfiguration = PlayerTestHelper.CreateGameConfiguration();
-        var plugInManager = new PlugInManager([], NullLoggerFactory.Instance, null, null);
+        var plugInManager = GameContextTestHelper.CreatePlugInManager();
         var mapInitializer = new MapInitializer(gameConfiguration, new NullLogger<MapInitializer>(), NullDropGenerator.Instance, null);
         var gameServerContext = new GameServerContext(
             new BasicModel.GameServerDefinition
