@@ -1289,44 +1289,42 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the strong monsters of Tarkan and Icarus respawn after 15 seconds, and that no other normal monster
-    /// on the maps of the classic server waits longer than that, except the mini bosses Ice Queen and Gorgon and the bosses.
+    /// Tests that all normal monsters on the hunting maps of the classic server respawn after 10 seconds,
+    /// whatever their level, and that the mini bosses Ice Queen and Gorgon and the bosses keep their delays.
     /// </summary>
     [Test]
-    public void StrongMonstersRespawnAfter15Seconds()
+    public void AllMonstersRespawnAfter10Seconds()
     {
-        var bosses = ClassicBosses.Bosses.Select(b => b.MonsterNumber).Concat([(short)25, (short)18]).ToHashSet();
-        var slow = this._gameConfiguration.Maps
-            .Where(m => m.Number is 0 or 1 or 2 or 3 or 4 or 6 or 7 or 8 or 10)
-            .SelectMany(m => m.MonsterSpawns)
-            .Select(s => s.MonsterDefinition!)
-            .Where(m => m.ObjectKind == NpcObjectKind.Monster && !bosses.Contains(m.Number) && m.RespawnDelay > TimeSpan.FromSeconds(15))
-            .Select(m => m.Number)
-            .Distinct();
+        var monsters = ClassicMonsterRespawn.GetMonsters(this._gameConfiguration).ToList();
 
-        Assert.That(slow, Is.Empty);
-        Assert.That(
-            this._gameConfiguration.Monsters.Where(m => ClassicMonsterRespawn.MonsterNumbers.Contains(m.Number)).Select(m => m.RespawnDelay),
-            Is.EqualTo(Enumerable.Repeat(TimeSpan.FromSeconds(15), 5)));
+        Assert.That(monsters, Has.Count.GreaterThan(50));
+        Assert.That(monsters.Select(m => m.Number), Does.Contain((short)0).And.Contains((short)58).And.Contains((short)75));
+        Assert.That(monsters.Where(m => m.RespawnDelay != TimeSpan.FromSeconds(10)).Select(m => m.Designation), Is.Empty);
+        Assert.That(this._gameConfiguration.Monsters.Single(m => m.Number == 25).RespawnDelay, Is.GreaterThan(TimeSpan.FromSeconds(10)));
+        Assert.That(this._gameConfiguration.Monsters.Single(m => m.Number == 18).RespawnDelay, Is.GreaterThan(TimeSpan.FromSeconds(10)));
+        Assert.That(this._gameConfiguration.Monsters.Single(m => m.Number == 77).RespawnDelay, Is.EqualTo(TimeSpan.FromMinutes(240)));
     }
 
     /// <summary>
-    /// Tests that the update shortens the respawn delay of the strong monsters on an existing classic database,
-    /// which still has the original delays of 20 and 30 seconds, and leaves the other monsters alone.
+    /// Tests that the update sets the respawn delay of all normal monsters on an existing classic database,
+    /// which still has different delays, and leaves the mini bosses and bosses alone.
     /// </summary>
     [Test]
-    public async Task UpdateShortensRespawnOfStrongMonstersAsync()
+    public async Task UpdateSetsRespawnOfAllMonstersAsync()
     {
-        var monsters = this._gameConfiguration.Monsters.Where(m => ClassicMonsterRespawn.MonsterNumbers.Contains(m.Number)).ToList();
-        monsters.ForEach(m => m.RespawnDelay = TimeSpan.FromSeconds(30));
+        var monsters = ClassicMonsterRespawn.GetMonsters(this._gameConfiguration).ToList();
+        monsters.ForEach(m => m.RespawnDelay = TimeSpan.FromSeconds(m.Number % 2 == 0 ? 8 : 30));
         var iceQueen = this._gameConfiguration.Monsters.Single(m => m.Number == 25);
         var iceQueenDelay = iceQueen.RespawnDelay;
+        var hydra = this._gameConfiguration.Monsters.Single(m => m.Number == 49);
+        var hydraDelay = hydra.RespawnDelay;
 
-        var update = new ClassicMonsterRespawnUpdatePlugIn();
+        var update = new ClassicAllMonstersRespawnUpdatePlugIn();
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
-        Assert.That(monsters.Select(m => m.RespawnDelay), Is.All.EqualTo(TimeSpan.FromSeconds(15)));
+        Assert.That(monsters.Select(m => m.RespawnDelay), Is.All.EqualTo(TimeSpan.FromSeconds(10)));
         Assert.That(iceQueen.RespawnDelay, Is.EqualTo(iceQueenDelay));
+        Assert.That(hydra.RespawnDelay, Is.EqualTo(hydraDelay));
         Assert.That(update.IsMandatory, Is.True);
     }
 

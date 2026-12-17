@@ -11,7 +11,8 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Shortens the respawn delay of Tantallos, Beam Knight, Phantom Knight, Drakan and Great Drakan of an existing
-/// classic (Season 1 content) database to 15 seconds, see <see cref="ClassicMonsterRespawn"/>.
+/// classic (Season 1 content) database. Since <see cref="ClassicAllMonstersRespawnUpdatePlugIn"/>,
+/// it sets the delay of all normal monsters, see <see cref="ClassicMonsterRespawn"/>.
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
