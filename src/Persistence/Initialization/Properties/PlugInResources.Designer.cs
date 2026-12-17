@@ -1370,6 +1370,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicMonsterRespawnUpdatePlugIn_Description text.</summary>
         public static string ClassicMonsterRespawnUpdatePlugIn_Description => ResourceManager.GetString("ClassicMonsterRespawnUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicPvpClassBalanceUpdatePlugIn_Name text.</summary>
+        public static string ClassicPvpClassBalanceUpdatePlugIn_Name => ResourceManager.GetString("ClassicPvpClassBalanceUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicPvpClassBalanceUpdatePlugIn_Description text.</summary>
+        public static string ClassicPvpClassBalanceUpdatePlugIn_Description => ResourceManager.GetString("ClassicPvpClassBalanceUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicStatResetRequirementsUpdatePlugIn_Name text.</summary>
         public static string ClassicStatResetRequirementsUpdatePlugIn_Name => ResourceManager.GetString("ClassicStatResetRequirementsUpdatePlugIn_Name", resourceCulture)!;
 

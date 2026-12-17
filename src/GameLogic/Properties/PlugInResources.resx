@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1683,6 +1683,12 @@
   </data>
   <data name="CashShopFeaturePlugIn_Description" xml:space="preserve">
     <value>The in-game cash shop. When it's deactivated, the cash shop can't be opened. Its configuration holds the settings, e.g. about gifts and the storage size.</value>
+  </data>
+  <data name="PvpClassBalancePlugIn_Name" xml:space="preserve">
+    <value>PvP class balance</value>
+  </data>
+  <data name="PvpClassBalancePlugIn_Description" xml:space="preserve">
+    <value>Multiplies the damage which players deal to other players with a factor of their class and stage (level plus resets). The damage against monsters stays as it is.</value>
   </data>
   <data name="GoblinPointsForPlayTimePlugIn_Name" xml:space="preserve">
     <value>Goblin Points for play time</value>

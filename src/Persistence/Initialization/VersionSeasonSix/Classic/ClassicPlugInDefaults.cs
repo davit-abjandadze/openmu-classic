@@ -138,6 +138,11 @@ public static class ClassicPlugInDefaults
             ApplyStatResetRequirements(statReset, referenceHandler);
         }
 
+        if (Find<PvpClassBalancePlugIn>(gameConfiguration) is { } pvpClassBalance)
+        {
+            ApplyPvpClassBalance(pvpClassBalance, referenceHandler);
+        }
+
         if (Find<ResetExperienceRatePlugIn>(gameConfiguration) is { } experience)
         {
             experience.IsActive = true;
@@ -275,6 +280,27 @@ public static class ClassicPlugInDefaults
         }
 
         plugInConfiguration.SetConfiguration(CreatePkClearConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="PvpClassBalancePlugIn"/> with the factors of the <see cref="ClassicPvpClassBalance"/>,
+    /// and creates its configuration if it doesn't exist yet. Changed factors are replaced.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivatePvpClassBalance(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<PvpClassBalancePlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(PvpClassBalancePlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        ApplyPvpClassBalance(plugInConfiguration, referenceHandler);
     }
 
     /// <summary>
@@ -748,6 +774,12 @@ public static class ClassicPlugInDefaults
         configuration.RequiredMoney = StatResetZenCost;
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    private static void ApplyPvpClassBalance(PlugInConfiguration plugInConfiguration, ReferenceHandler referenceHandler)
+    {
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(ClassicPvpClassBalance.CreateConfiguration(), referenceHandler);
     }
 
     private static void SetActive(GameConfiguration gameConfiguration, bool isActive, IEnumerable<Type> plugInTypes)

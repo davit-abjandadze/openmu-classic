@@ -578,6 +578,8 @@
   <data name="ClassicIcarusMonsterOriginalStrengthUpdatePlugIn_Description" xml:space="preserve"><value>Sets the damage, attack rate, defense rate, health and defense of Phantom Knight, Drakan, Alpha Crust and Great Drakan to the original values (e.g. Great Drakan 50k health). Customized values of these stats are overwritten. Only applies to the classic (Season 1 content) data.</value></data>
   <data name="ClassicMonsterRespawnUpdatePlugIn_Name" xml:space="preserve"><value>Classic: faster respawn of the strong monsters</value></data>
   <data name="ClassicMonsterRespawnUpdatePlugIn_Description" xml:space="preserve"><value>Tantallos and Beam Knight of Tarkan and Phantom Knight, Drakan and Great Drakan of Icarus respawn after 15 seconds instead of 20 or 30 seconds. Only applies to the classic (Season 1 content) data.</value></data>
+  <data name="ClassicPvpClassBalanceUpdatePlugIn_Name" xml:space="preserve"><value>Classic: PvP class balance</value></data>
+  <data name="ClassicPvpClassBalanceUpdatePlugIn_Description" xml:space="preserve"><value>Activates the PvP class balance with the damage factors of the classes by stage (level plus resets).</value></data>
   <data name="ClassicStatResetRequirementsUpdatePlugIn_Name" xml:space="preserve"><value>Classic: /resetstats requirements</value></data>
   <data name="ClassicStatResetRequirementsUpdatePlugIn_Description" xml:space="preserve"><value>Activates /resetstats from level 50 on for 1,000,000,000 zen. The other settings of the stat reset are kept. Only applies to the classic (Season 1 content) data.</value></data>
   <data name="ClassicDecayAreaUpdatePlugIn_Name" xml:space="preserve"><value>Classic: smaller Decay area</value></data>

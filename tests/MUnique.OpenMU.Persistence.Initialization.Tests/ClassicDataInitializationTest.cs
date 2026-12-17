@@ -1,4 +1,4 @@
-// <copyright file="ClassicDataInitializationTest.cs" company="MUnique">
+﻿// <copyright file="ClassicDataInitializationTest.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -1028,6 +1028,42 @@ internal class ClassicDataInitializationTest
         var configuration = this.AssertStatResetRequirements();
         Assert.That(configuration.MoveHome, Is.EqualTo(!hasConfiguration));
         Assert.That(configuration.LogOut, Is.True);
+    }
+
+    /// <summary>
+    /// Tests that the PvP class balance is active with the factors of <see cref="ClassicPvpClassBalance"/>.
+    /// </summary>
+    [Test]
+    public void PvpClassBalanceIsActive()
+    {
+        this.AssertPvpClassBalance();
+    }
+
+    /// <summary>
+    /// Tests that the update activates the PvP class balance on an existing classic database, with and without
+    /// a configuration of the plugin, and that applying it again changes nothing.
+    /// </summary>
+    /// <param name="hasConfiguration">If set to <c>true</c>, the database has an inactive configuration without points.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UpdateActivatesPvpClassBalanceAsync(bool hasConfiguration)
+    {
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
+        if (hasConfiguration)
+        {
+            plugInConfiguration.IsActive = false;
+            plugInConfiguration.SetConfiguration(new MUnique.OpenMU.GameLogic.PvP.PvpClassBalanceConfiguration(), new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+        }
+        else
+        {
+            this._gameConfiguration.PlugInConfigurations.Remove(plugInConfiguration);
+        }
+
+        var update = new ClassicPvpClassBalanceUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertPvpClassBalance();
     }
 
     /// <summary>
@@ -3164,6 +3200,17 @@ internal class ClassicDataInitializationTest
         Assert.That(arenaWarps, Is.Not.Empty);
         Assert.That(arenaWarps.Select(w => w.LevelRequirement), Is.All.EqualTo(ClassicArenaWarp.LevelRequirement));
         Assert.That(ClassicArenaWarp.LevelRequirement, Is.EqualTo(250));
+    }
+
+    private void AssertPvpClassBalance()
+    {
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
+        Assert.That(plugInConfiguration.IsActive, Is.True);
+        var configuration = plugInConfiguration.GetConfiguration<MUnique.OpenMU.GameLogic.PvP.PvpClassBalanceConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+        var expected = ClassicPvpClassBalance.CreateConfiguration();
+        Assert.That(configuration.LevelsPerReset, Is.EqualTo(expected.LevelsPerReset));
+        Assert.That(configuration.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)), Is.EquivalentTo(expected.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
+        Assert.That(configuration.Points.Select(p => p.CharacterClass).Distinct(), Is.EquivalentTo(new byte[] { 0, 4, 8, 12 }));
     }
 
     private MUnique.OpenMU.GameLogic.Resets.StatResetConfiguration AssertStatResetRequirements()
