@@ -1265,6 +1265,26 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the update of the PvP class balance for all items replaces the factors of an existing classic database,
+    /// which still has a table with fewer stages and other factors.
+    /// </summary>
+    [Test]
+    public async Task PvpClassBalanceGearUpdateReplacesFactorsAsync()
+    {
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
+        var oldConfiguration = new MUnique.OpenMU.GameLogic.PvP.PvpClassBalanceConfiguration { LevelsPerReset = 100 };
+        oldConfiguration.Points.Add(new MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePoint { CharacterClass = 0, Stage = 900, PhysicalDamageFactor = 1.1f, WizardryDamageFactor = 1.1f });
+        plugInConfiguration.SetConfiguration(oldConfiguration, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+        plugInConfiguration.IsActive = false;
+
+        var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(update.DependsOn.Select(d => d.Key), Does.Contain(typeof(ClassicMultiShotUpdatePlugIn).GUID));
+        this.AssertPvpClassBalance();
+    }
+
+    /// <summary>
     /// Tests that the warp into the Arena requires level 250.
     /// </summary>
     [Test]

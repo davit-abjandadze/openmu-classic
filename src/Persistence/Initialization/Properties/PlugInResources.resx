@@ -592,4 +592,6 @@
   <data name="ClassicAllMonstersRespawnUpdatePlugIn_Description" xml:space="preserve"><value>All normal monsters of the hunting maps respawn after 10 seconds, whatever their level. The mini bosses Ice Queen and Gorgon and the bosses keep their delays. Only applies to the classic (Season 1 content) data.</value></data>
   <data name="ClassicMultiShotUpdatePlugIn_Name" xml:space="preserve"><value>Classic: Multi-Shot</value></data>
   <data name="ClassicMultiShotUpdatePlugIn_Description" xml:space="preserve"><value>Activates the Crystal of Multi-Shot of the Muse Elf, which Elf Lala sells from now on, and sets the PvP class balance again, with a lower damage factor of the Elf around 10 resets. Only applies to the classic (Season 1 content) data.</value></data>
+  <data name="ClassicPvpClassBalanceGearUpdatePlugIn_Name" xml:space="preserve"><value>Classic: PvP class balance for all items</value></data>
+  <data name="ClassicPvpClassBalanceGearUpdatePlugIn_Description" xml:space="preserve"><value>Sets the damage factors of the PvP class balance again, now found with normal items, items with one excellent option and items with three excellent options, at 13 stages from level 100 to 55 resets. Only applies to the classic (Season 1 content) data.</value></data>
 </root>
