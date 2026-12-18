@@ -1324,6 +1324,7 @@ internal class ClassicDataInitializationTest
     [TestCase(3)]
     [TestCase(4)]
     [TestCase(5)]
+    [TestCase(6)]
     public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
     {
         var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
@@ -1339,7 +1340,13 @@ internal class ClassicDataInitializationTest
             previous.Matchups.Clear();
         }
 
-        if (version == 5)
+        if (version == 6)
+        {
+            // The sixth version had no Kundun +5 sets above +11.
+            previous.EquipmentProfiles = previous.EquipmentProfiles.Where(p => p.EquipmentGroup == 1 || p.ItemLevel <= 11).ToList();
+            previous.EquipmentMatchups = previous.EquipmentMatchups.Where(p => p.EquipmentGroup == 1 || p.ItemLevel <= 11).ToList();
+        }
+        else if (version == 5)
         {
             // The fifth version had no equipment groups and no exchange sets above +9.
             previous.EquipmentProfiles = previous.EquipmentProfiles.Where(p => p.EquipmentGroup == 0 || p.ItemLevel == 9).ToList();
@@ -1373,7 +1380,7 @@ internal class ClassicDataInitializationTest
         for (var run = 0; run < 2; run++)
         {
             await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-            Assert.That(entry.Version, Is.EqualTo(6));
+            Assert.That(entry.Version, Is.EqualTo(7));
             this.AssertPvpClassBalance();
         }
     }
@@ -3400,13 +3407,19 @@ internal class ClassicDataInitializationTest
         Assert.That(
             configuration.Matchups.Select(p => (p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)),
             Is.EquivalentTo(expected.Matchups.Select(p => (p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
-        Assert.That(configuration.EquipmentProfiles, Has.Count.EqualTo(35));
+        Assert.That(configuration.EquipmentProfiles, Has.Count.EqualTo(45));
         Assert.That(configuration.EquipmentProfiles.Count(p => p.EquipmentGroup == 1), Is.EqualTo(25), "the exchange sets from +9 to +13");
+        Assert.That(configuration.EquipmentProfiles.Count(p => p.EquipmentGroup == 0 && p.ItemLevel >= 11), Is.EqualTo(15), "the Kundun +5 sets from +11 to +13");
         Assert.That(
             configuration.EquipmentProfiles.Select(p => (p.CharacterClass, p.ItemLevel, p.EquipmentGroup, p.ArmorNumber, p.RequiresHelmet, p.WeaponGroup, p.WeaponNumber, p.RequiresDualWield)),
             Is.EquivalentTo(expected.EquipmentProfiles.Select(p => (p.CharacterClass, p.ItemLevel, p.EquipmentGroup, p.ArmorNumber, p.RequiresHelmet, p.WeaponGroup, p.WeaponNumber, p.RequiresDualWield))));
-        Assert.That(configuration.EquipmentMatchups.Count(p => p.ItemLevel == 10 && p.EquipmentGroup == 0), Is.EqualTo(56));
+        Assert.That(configuration.EquipmentMatchups.Count(p => p.ItemLevel == 10 && p.EquipmentGroup == 0), Is.EqualTo(13 * 8), "the Kundun +4 sets, with the low reset matchups");
+        Assert.That(
+            configuration.EquipmentMatchups.GroupBy(p => (p.ItemLevel, p.EquipmentGroup, p.CharacterClass, p.DefenderClass, p.Stage)).Where(g => g.Count() > 1).Select(g => g.Key),
+            Is.Empty,
+            "one point per matchup line and stage");
         Assert.That(configuration.EquipmentMatchups.Count(p => p.ItemLevel >= 10 && p.EquipmentGroup == 1), Is.EqualTo(4 * 128), "every class line against every class line at 8 stages");
+        Assert.That(configuration.EquipmentMatchups.Count(p => p.ItemLevel >= 12 && p.EquipmentGroup == 0), Is.EqualTo(2 * 128), "the upgraded Kundun +5 sets");
         Assert.That(
             configuration.EquipmentMatchups.Select(p => (p.ItemLevel, p.EquipmentGroup, p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)),
             Is.EquivalentTo(expected.EquipmentMatchups.Select(p => (p.ItemLevel, p.EquipmentGroup, p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));

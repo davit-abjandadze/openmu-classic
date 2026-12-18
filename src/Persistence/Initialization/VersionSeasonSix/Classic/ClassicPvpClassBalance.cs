@@ -14,8 +14,8 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 /// The stage is the level plus <see cref="LevelsPerReset"/> times the resets. The first three points retain the
 /// original low-level calibration. From level 400 the factors target duels with excellent gear at every reset
 /// from 0 through 55. The three equipment profiles cover exchange items with three options and two sets of
-/// single-option equipment from the Boxes of Kundun. Each profile has equal weight. The exchange sets keep
-/// their own factors when they are upgraded from +9 up to +13, apart from the Kundun sets at +10 and +11.
+/// single-option equipment from the Boxes of Kundun. Each profile has equal weight. The exchange sets from +9 and
+/// the Kundun +5 sets from +11 keep their own factors when they are upgraded up to +13, apart from each other.
 /// The Knight uses the weapon combo, the Wizard teleports away from melee attacks and the strength Gladiator
 /// uses Power Slash. The wizardry factor covers the energy Gladiator separately. The Elf's two ranged skills
 /// have independent PvP multipliers in <see cref="ClassicElfSkills"/> because Ice Arrow can also stop a pursuit.
@@ -37,7 +37,7 @@ public static class ClassicPvpClassBalance
     /// <summary>
     /// The <see cref="PvpEquipmentProfile.EquipmentGroup"/> of the exchange sets, which players upgrade from +9
     /// up to the <see cref="ClassicContentRestriction.MaximumItemLevel"/> with the Chaos Goblin.
-    /// At +10 and +11 they are a different group than the Kundun sets of these levels.
+    /// From +10 on they are a different group than the Kundun sets of the same level.
     /// </summary>
     private const byte ExchangeSets = 1;
 
@@ -77,12 +77,15 @@ public static class ClassicPvpClassBalance
         Add(10, CharacterClassNumber.MagicGladiator, 20, 0, 21); // Thunder Hawk, Dark Reign Blade
         Add(10, CharacterClassNumber.MagicGladiator, 20, 5, 8); // Thunder Hawk, Staff of Destruction
 
-        // Kundun +5 armor and weapons.
-        Add(11, CharacterClassNumber.DarkKnight, 21, 0, 20, true); // Great Dragon, two Knight Blades
-        Add(11, CharacterClassNumber.DarkWizard, 22, 5, 11); // Dark Soul, Staff of Kundun
-        Add(11, CharacterClassNumber.FairyElf, 24, 4, 20); // Red Spirit, Arrow Viper Bow
-        Add(11, CharacterClassNumber.MagicGladiator, 23, 0, 21); // Hurricane, Dark Reign Blade
-        Add(11, CharacterClassNumber.MagicGladiator, 23, 5, 11); // Hurricane, Staff of Kundun
+        // Kundun +5 armor and weapons. The box gives them at +0, so they also reach the highest level of the Chaos Goblin.
+        for (var level = (byte)11; level <= ClassicContentRestriction.MaximumItemLevel; level++)
+        {
+            Add(level, CharacterClassNumber.DarkKnight, 21, 0, 20, true); // Great Dragon, two Knight Blades
+            Add(level, CharacterClassNumber.DarkWizard, 22, 5, 11); // Dark Soul, Staff of Kundun
+            Add(level, CharacterClassNumber.FairyElf, 24, 4, 20); // Red Spirit, Arrow Viper Bow
+            Add(level, CharacterClassNumber.MagicGladiator, 23, 0, 21); // Hurricane, Dark Reign Blade
+            Add(level, CharacterClassNumber.MagicGladiator, 23, 5, 11); // Hurricane, Staff of Kundun
+        }
 
         void Add(byte level, CharacterClassNumber characterClass, short armor, byte weaponGroup, short weaponNumber, bool dualWield = false, byte group = KundunSets)
         {
@@ -128,10 +131,14 @@ public static class ClassicPvpClassBalance
         // The exchange sets upgraded with the Chaos Goblin. Each class line gets one factor against every class line,
         // for the stages from level 400 with 0 resets on. The Gladiator's physical factor applies to the strength build,
         // its wizardry factor to the energy build. The higher the level, the more the strength Gladiator needs.
-        Upgraded(10, [1.36f, 1.21f, 1.15f, 1.05f, 0.91f, 0.98f, 0.97f], [0.95f, 0.99f, 0.94f, 0.98f, 1.00f, 0.97f, 0.98f], [0.89f, 0.91f, 0.95f, 0.94f, 1.01f, 1.00f, 0.99f], [1.04f, 1.06f, 1.06f, 1.07f, 1.11f, 1.07f, 1.07f], [0.85f, 0.90f, 0.92f, 0.96f, 0.97f, 0.98f, 0.99f]);
-        Upgraded(11, [1.20f, 1.15f, 1.07f, 0.98f, 0.93f, 0.95f, 0.95f], [0.95f, 1.00f, 0.89f, 0.95f, 0.97f, 0.93f, 0.97f], [0.90f, 0.91f, 0.96f, 0.98f, 1.01f, 1.01f, 0.97f], [1.12f, 1.10f, 1.12f, 1.12f, 1.10f, 1.12f, 1.12f], [0.87f, 0.87f, 0.94f, 0.91f, 1.00f, 1.00f, 0.99f]);
-        Upgraded(12, [1.02f, 1.04f, 1.01f, 0.97f, 0.92f, 0.91f, 0.90f], [0.97f, 0.97f, 0.91f, 0.90f, 0.96f, 0.96f, 0.95f], [0.93f, 0.97f, 0.93f, 0.99f, 1.00f, 1.01f, 1.03f], [1.22f, 1.16f, 1.13f, 1.15f, 1.14f, 1.14f, 1.10f], [0.90f, 0.88f, 1.00f, 0.94f, 0.99f, 1.00f, 1.02f]);
-        Upgraded(13, [0.77f, 0.90f, 0.90f, 0.90f, 0.86f, 0.90f, 0.91f], [1.03f, 0.97f, 0.92f, 0.94f, 0.96f, 0.92f, 0.96f], [1.05f, 1.05f, 1.02f, 1.00f, 1.06f, 1.04f, 1.01f], [1.31f, 1.20f, 1.19f, 1.18f, 1.17f, 1.19f, 1.17f], [0.91f, 0.91f, 0.96f, 0.94f, 0.97f, 0.98f, 0.97f]);
+        Upgraded(10, ExchangeSets, [1.36f, 1.21f, 1.15f, 1.05f, 0.91f, 0.98f, 0.97f], [0.95f, 0.99f, 0.94f, 0.98f, 1.00f, 0.97f, 0.98f], [0.89f, 0.91f, 0.95f, 0.94f, 1.01f, 1.00f, 0.99f], [1.04f, 1.06f, 1.06f, 1.07f, 1.11f, 1.07f, 1.07f], [0.85f, 0.90f, 0.92f, 0.96f, 0.97f, 0.98f, 0.99f]);
+        Upgraded(11, ExchangeSets, [1.20f, 1.15f, 1.07f, 0.98f, 0.93f, 0.95f, 0.95f], [0.95f, 1.00f, 0.89f, 0.95f, 0.97f, 0.93f, 0.97f], [0.90f, 0.91f, 0.96f, 0.98f, 1.01f, 1.01f, 0.97f], [1.12f, 1.10f, 1.12f, 1.12f, 1.10f, 1.12f, 1.12f], [0.87f, 0.87f, 0.94f, 0.91f, 1.00f, 1.00f, 0.99f]);
+        Upgraded(12, ExchangeSets, [1.02f, 1.04f, 1.01f, 0.97f, 0.92f, 0.91f, 0.90f], [0.97f, 0.97f, 0.91f, 0.90f, 0.96f, 0.96f, 0.95f], [0.93f, 0.97f, 0.93f, 0.99f, 1.00f, 1.01f, 1.03f], [1.22f, 1.16f, 1.13f, 1.15f, 1.14f, 1.14f, 1.10f], [0.90f, 0.88f, 1.00f, 0.94f, 0.99f, 1.00f, 1.02f]);
+        Upgraded(13, ExchangeSets, [0.77f, 0.90f, 0.90f, 0.90f, 0.86f, 0.90f, 0.91f], [1.03f, 0.97f, 0.92f, 0.94f, 0.96f, 0.92f, 0.96f], [1.05f, 1.05f, 1.02f, 1.00f, 1.06f, 1.04f, 1.01f], [1.31f, 1.20f, 1.19f, 1.18f, 1.17f, 1.19f, 1.17f], [0.91f, 0.91f, 0.96f, 0.94f, 0.97f, 0.98f, 0.97f]);
+
+        // The Kundun +5 sets upgraded with the Chaos Goblin, in the same way.
+        Upgraded(12, KundunSets, [0.76f, 0.70f, 0.89f, 0.96f, 1.01f, 1.01f, 1.02f], [0.94f, 0.93f, 1.00f, 0.97f, 0.98f, 0.98f, 0.99f], [1.11f, 1.23f, 1.02f, 0.97f, 1.04f, 1.06f, 1.02f], [1.10f, 1.14f, 1.03f, 0.95f, 0.96f, 0.99f, 1.00f], [1.16f, 1.09f, 1.06f, 1.16f, 1.02f, 0.97f, 0.97f]);
+        Upgraded(13, KundunSets, [0.68f, 0.59f, 0.81f, 0.92f, 1.00f, 1.03f, 1.02f], [0.88f, 0.89f, 1.00f, 0.97f, 0.97f, 0.94f, 0.95f], [1.20f, 1.33f, 1.08f, 1.00f, 1.02f, 1.09f, 1.05f], [1.14f, 1.19f, 1.08f, 0.96f, 0.97f, 0.98f, 1.02f], [1.21f, 1.20f, 1.07f, 1.17f, 1.05f, 0.97f, 0.97f]);
 
         // Multipliers relative to the regular matchup table. The crossbow needs more help
         // against a Knight's combo at low resets than at the end of progression.
@@ -148,6 +155,142 @@ public static class ClassicPvpClassBalance
         Gear(11, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1f, 1f, 1.02f, 1.04f, 1.04f]);
         Gear(11, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1.11f, 1.06f, 1f, 0.98f, 1f, 1f, 1.03f], [1f, 1.10f, 1.10f, 1.10f, 1.10f, 1.07f, 1.03f, 1f]);
 
+        // Matchups which the class factors can't even out before the characters reach their full stats:
+        // one multiplier for 0 and 1 resets, one for 3 and one for 7 resets, on top of the factors above.
+        // They have to follow all other equipment factors, because they multiply the existing points.
+        // exchange +9
+        LowResets(9, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [0.96f, 0.97f, 0.98f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1.03f, 0.98f, 0.97f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1.04f, 1.04f, 1.02f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.04f, 1.03f, 1.02f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1.13f, 1.12f, 1.02f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1.17f, 1.09f, 1.07f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [0.97f, 1.02f, 1.03f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [0.88f, 0.89f, 0.98f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [0.98f, 1.02f, 1.02f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [0.98f, 1.04f, 1.03f], [0.98f, 0.93f, 0.96f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1.06f, 1.06f, 1.02f], [0.81f, 0.87f, 0.92f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1.03f, 1.02f, 1.02f], [0.99f, 0.96f, 0.95f]);
+        LowResets(9, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1.06f, 1.01f, 1.00f], [0.94f, 0.99f, 1.00f]);
+
+        // exchange +10
+        LowResets(10, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1.02f, 1.08f, 1.02f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [0.99f, 0.98f, 0.95f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [0.98f, 0.99f, 0.99f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [0.98f, 0.92f, 0.98f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [0.97f, 1.04f, 1.06f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1.02f, 0.97f, 1.04f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1.01f, 1.02f, 1.05f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1.03f, 0.96f, 0.94f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [0.96f, 1.00f, 1.05f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [0.99f, 1.02f, 1.01f], [1.04f, 0.99f, 1.00f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [0.98f, 1.05f, 0.97f], [1.00f, 0.98f, 0.99f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1.01f, 1.00f, 1.00f], [1.02f, 1.00f, 0.95f]);
+        LowResets(10, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1.03f, 0.98f, 1.01f], [0.97f, 1.01f, 0.99f]);
+
+        // exchange +11
+        LowResets(11, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1.02f, 1.08f, 1.03f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1.01f, 0.99f, 0.99f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [0.95f, 1.00f, 0.97f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [0.98f, 0.93f, 0.97f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [0.98f, 1.04f, 1.06f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1.02f, 1.00f, 1.03f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [0.99f, 1.01f, 1.01f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1.02f, 0.97f, 0.95f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [0.99f, 0.99f, 0.99f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1.00f, 1.00f, 1.00f], [1.06f, 1.00f, 1.03f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [0.97f, 0.99f, 0.98f], [1.01f, 1.01f, 0.98f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1.00f, 0.97f, 1.01f], [1.01f, 1.04f, 1.00f]);
+        LowResets(11, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1.02f, 0.97f, 0.98f], [0.98f, 1.03f, 1.02f]);
+
+        // exchange +12
+        LowResets(12, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1.02f, 1.10f, 1.14f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1.01f, 0.95f, 1.00f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [0.95f, 0.98f, 0.99f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [0.98f, 0.91f, 0.88f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [0.95f, 1.04f, 1.04f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1.02f, 1.00f, 1.05f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [0.99f, 1.05f, 0.99f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1.05f, 0.96f, 0.96f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [0.98f, 1.02f, 1.00f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1.00f, 1.04f, 0.99f], [1.05f, 0.98f, 1.02f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [0.96f, 1.02f, 1.00f], [1.01f, 0.98f, 0.96f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1.03f, 1.00f, 0.98f], [0.99f, 0.98f, 1.01f]);
+        LowResets(12, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [0.99f, 1.00f, 1.01f], [1.00f, 1.00f, 0.99f]);
+
+        // exchange +13
+        LowResets(13, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1.00f, 1.07f, 1.09f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1.01f, 0.97f, 0.96f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1.00f, 1.00f, 0.96f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.00f, 0.93f, 0.92f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [0.96f, 1.02f, 1.02f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [0.98f, 1.01f, 1.05f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [0.99f, 1.03f, 1.04f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1.04f, 0.98f, 0.98f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [0.97f, 1.00f, 1.02f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [0.99f, 0.99f, 1.01f], [1.01f, 1.01f, 1.04f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1.01f, 1.02f, 0.97f], [1.01f, 0.97f, 0.98f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1.00f, 0.98f, 0.98f], [1.03f, 1.02f, 0.99f]);
+        LowResets(13, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1.01f, 0.98f, 0.99f], [0.99f, 1.02f, 1.01f]);
+
+        // Kundun +4 sets at +10
+        LowResets(10, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [0.98f, 1.02f, 1.05f]);
+        LowResets(10, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1.00f, 0.99f, 0.98f]);
+        LowResets(10, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1.02f, 1.01f, 1.00f]);
+        LowResets(10, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.02f, 0.98f, 0.95f]);
+        LowResets(10, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1.01f, 1.01f, 0.99f]);
+        LowResets(10, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1.03f, 1.00f, 1.03f]);
+        LowResets(10, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1.00f, 1.01f, 1.02f]);
+        LowResets(10, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [0.99f, 0.99f, 1.01f]);
+        LowResets(10, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1.03f, 0.98f, 0.98f]);
+        LowResets(10, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [0.97f, 0.96f, 1.00f], [1.02f, 1.03f, 1.00f]);
+        LowResets(10, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [0.98f, 1.00f, 0.98f], [0.99f, 1.01f, 0.99f]);
+        LowResets(10, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1.00f, 0.96f, 1.00f], [0.97f, 1.06f, 1.02f]);
+        LowResets(10, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1.03f, 0.96f, 0.94f], [0.97f, 1.04f, 1.07f]);
+
+        // Kundun +5 sets at +11
+        LowResets(11, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1.00f, 1.02f, 1.03f]);
+        LowResets(11, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [0.99f, 1.02f, 0.98f]);
+        LowResets(11, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.00f, 0.98f, 0.97f]);
+        LowResets(11, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [0.98f, 1.04f, 1.04f]);
+        LowResets(11, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [0.81f, 0.94f, 0.99f]);
+        LowResets(11, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1.02f, 0.96f, 0.96f]);
+        LowResets(11, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1.04f, 0.98f, 0.94f]);
+        LowResets(11, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [0.98f, 0.96f, 1.00f], [1.04f, 1.02f, 1.02f]);
+        LowResets(11, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1.09f, 0.98f, 0.96f], [1.13f, 1.08f, 1.05f]);
+        LowResets(11, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [0.96f, 0.96f, 0.95f], [1.00f, 1.06f, 1.11f]);
+        LowResets(11, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [0.98f, 0.97f, 0.90f], [1.02f, 1.03f, 1.11f]);
+
+        // Kundun +5 sets at +12
+        LowResets(12, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1.00f, 1.01f, 1.04f]);
+        LowResets(12, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1.05f, 1.00f, 0.99f]);
+        LowResets(12, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [0.98f, 1.02f, 0.98f]);
+        LowResets(12, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.00f, 0.99f, 0.96f]);
+        LowResets(12, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1.10f, 1.08f, 1.05f]);
+        LowResets(12, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [0.87f, 0.95f, 1.00f]);
+        LowResets(12, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [0.95f, 1.00f, 1.01f]);
+        LowResets(12, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [0.91f, 0.93f, 0.95f]);
+        LowResets(12, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1.03f, 1.05f, 1.00f]);
+        LowResets(12, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [0.99f, 0.95f, 1.02f], [1.03f, 1.03f, 1.00f]);
+        LowResets(12, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1.08f, 1.04f, 1.04f], [1.06f, 1.01f, 0.96f]);
+        LowResets(12, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [0.98f, 0.97f, 1.02f], [0.99f, 0.98f, 0.98f]);
+        LowResets(12, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [0.99f, 1.05f, 0.98f], [1.01f, 0.96f, 1.02f]);
+
+        // Kundun +5 sets at +13
+        LowResets(13, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1.00f, 1.00f, 1.05f]);
+        LowResets(13, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1.03f, 1.00f, 0.97f]);
+        LowResets(13, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1.02f, 1.03f, 0.98f]);
+        LowResets(13, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.00f, 1.00f, 0.95f]);
+        LowResets(13, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1.04f, 1.06f, 1.04f]);
+        LowResets(13, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [0.83f, 0.91f, 1.02f]);
+        LowResets(13, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [0.97f, 1.00f, 1.03f]);
+        LowResets(13, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [0.96f, 0.95f, 0.96f]);
+        LowResets(13, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1.07f, 1.09f, 1.00f]);
+        LowResets(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1.01f, 0.95f, 1.02f], [0.97f, 1.02f, 1.00f]);
+        LowResets(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1.12f, 1.07f, 1.04f], [1.07f, 1.02f, 0.94f]);
+        LowResets(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [0.98f, 0.94f, 1.01f], [0.95f, 0.97f, 0.99f]);
+        LowResets(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1.01f, 1.05f, 0.99f], [0.99f, 0.95f, 1.01f]);
+
         void Add(CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
             => AddPoints(configuration.Matchups, attacker, defender, physical, wizardry);
 
@@ -157,14 +300,35 @@ public static class ClassicPvpClassBalance
         void Exchange(byte level, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
             => AddPoints(configuration.EquipmentMatchups, attacker, defender, physical, wizardry, level, ExchangeSets);
 
-        void Upgraded(byte level, float[] knight, float[] wizard, float[] elf, float[] gladiatorPhysical, float[] gladiatorWizardry)
+        void Upgraded(byte level, byte group, float[] knight, float[] wizard, float[] elf, float[] gladiatorPhysical, float[] gladiatorWizardry)
         {
             foreach (var defender in new[] { CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator })
             {
-                Exchange(level, CharacterClassNumber.DarkKnight, defender, [1f, .. knight]);
-                Exchange(level, CharacterClassNumber.DarkWizard, defender, [1f, .. wizard]);
-                Exchange(level, CharacterClassNumber.FairyElf, defender, [1f, .. elf]);
-                Exchange(level, CharacterClassNumber.MagicGladiator, defender, [1f, .. gladiatorPhysical], [1f, .. gladiatorWizardry]);
+                AddPoints(configuration.EquipmentMatchups, CharacterClassNumber.DarkKnight, defender, [1f, .. knight], null, level, group);
+                AddPoints(configuration.EquipmentMatchups, CharacterClassNumber.DarkWizard, defender, [1f, .. wizard], null, level, group);
+                AddPoints(configuration.EquipmentMatchups, CharacterClassNumber.FairyElf, defender, [1f, .. elf], null, level, group);
+                AddPoints(configuration.EquipmentMatchups, CharacterClassNumber.MagicGladiator, defender, [1f, .. gladiatorPhysical], [1f, .. gladiatorWizardry], level, group);
+            }
+        }
+
+        void LowResets(byte level, byte group, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
+        {
+            bool Matches(PvpMatchupPoint point) => point.ItemLevel == level && point.EquipmentGroup == group
+                && point.CharacterClass == (byte)attacker && point.DefenderClass == (byte)defender;
+
+            if (!configuration.EquipmentMatchups.Any(Matches))
+            {
+                AddPoints(configuration.EquipmentMatchups, attacker, defender, [1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f], null, level, group);
+            }
+
+            foreach (var point in configuration.EquipmentMatchups.Where(Matches))
+            {
+                var index = point.Stage switch { 400 or 500 => 0, 700 => 1, 1100 => 2, _ => -1 };
+                if (index >= 0)
+                {
+                    point.PhysicalDamageFactor = MathF.Round(point.PhysicalDamageFactor * physical[index], 3);
+                    point.WizardryDamageFactor = MathF.Round(point.WizardryDamageFactor * (wizardry ?? physical)[index], 3);
+                }
             }
         }
 
