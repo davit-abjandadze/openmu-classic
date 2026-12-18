@@ -309,7 +309,7 @@ public static class AttackableExtensions
 
             if (isPvp)
             {
-                dmg = (int)(dmg * PvpClassBalancePlugIn.GetDamageFactor(attackerPlayer!, damageType));
+                dmg = (int)(dmg * PvpClassBalancePlugIn.GetDamageFactor(attackerPlayer!, damageType, (Player)defender));
             }
 
             if (isClassicPvp && attackerPlayer!.CurrentMiniGame?.Definition.Type == MiniGameType.ChaosCastle)

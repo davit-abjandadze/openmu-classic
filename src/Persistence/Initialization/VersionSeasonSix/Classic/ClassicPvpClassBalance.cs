@@ -11,26 +11,15 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 /// The damage factors of the <see cref="PvpClassBalancePlugIn"/> on the classic server, on top of the <see cref="ClassicClassBalance"/>.
 /// </summary>
 /// <remarks>
-/// The factors were found with a simulation of real-time duels between bots of all classes, which fight with the actions
-/// of the server: walking, attacks and skills, the Knight's combo, the Elf's Ice Arrow and Multi-Shot, the Wizard's Teleport,
-/// buffs and healing potions. Each class got the stat points of the players on the live server and the items a player can get
-/// at that stage: normal items up to the monster levels of the maps they can enter, the excellent items of Tarkan and Icarus,
-/// and the excellent items of the Boxes of Kundun +3, +4 and +5 at higher resets. Each stage was simulated with three kinds of
-/// items: normal items only, excellent items with one option (what drops and boxes give) and, from level 300 on, excellent
-/// items with three options (the most the item exchange gives), +11 with luck and +16 option. The factors were adjusted until
-/// every class won about half of its duels, on average over these kinds of items, at 0 resets and level 100, 200, 300 and 400,
-/// and at level 400 with 1, 3, 5, 10, 15, 20, 30, 40 and 55 resets.
-/// The stage is the level plus <see cref="LevelsPerReset"/> times the resets, which matches the stat points of a character.
-/// <list type="bullet">
-///   <item>The wizards hit far less than their defense allows at low levels, and the Dark Wizard has the least health. They need
-///         more than three times the damage at level 100, twice the damage at level 400 and about 25 % more after resets.</item>
-///   <item>The Magic Gladiator gets more stat points per level and per reset. His strength build hits too hard at every stage,
-///         his energy build too softly after level 100.</item>
-///   <item>The Elf is too strong without resets, mostly because of Ice Arrow.</item>
-///   <item>The Knight's combo makes him a bit too strong at every stage.</item>
-/// </list>
-/// One factor per class and stage can't balance all kinds of items at once: with normal items the Elf and the strength
-/// Magic Gladiator still win more and the Dark Wizard less, with three excellent options the Knight wins more and the Elf less.
+/// The stage is the level plus <see cref="LevelsPerReset"/> times the resets. The first three points retain the
+/// original low-level calibration. From level 400 the factors target duels with excellent gear at every reset
+/// from 0 through 55. The three equipment profiles cover exchange items with three options and two sets of
+/// single-option equipment from the Boxes of Kundun. Each profile has equal weight.
+/// The Knight uses the weapon combo, the Wizard teleports away from melee attacks and the strength Gladiator
+/// uses Power Slash. The wizardry factor covers the energy Gladiator separately. The Elf's two ranged skills
+/// have independent PvP multipliers in <see cref="ClassicElfSkills"/> because Ice Arrow can also stop a pursuit.
+/// The simulation uses healing and mana potions. Directional adjustments compensate for range and skill
+/// differences that a single class factor cannot cover, such as chasing a teleporting Wizard with a combo.
 /// </remarks>
 public static class ClassicPvpClassBalance
 {
@@ -51,16 +40,119 @@ public static class ClassicPvpClassBalance
             configuration.Points.Add(point);
         }
 
+        AddMatchups(configuration);
+        AddEquipmentProfiles(configuration);
         return configuration;
+    }
+
+    private static void AddEquipmentProfiles(PvpClassBalanceConfiguration configuration)
+    {
+        // Exchange armor and Kundun +5 weapons.
+        Add(9, CharacterClassNumber.DarkKnight, 1, 0, 20, true); // Dragon, two Knight Blades
+        Add(9, CharacterClassNumber.DarkWizard, 3, 5, 11); // Legendary, Staff of Kundun
+        Add(9, CharacterClassNumber.FairyElf, 14, 4, 20); // Guardian, Arrow Viper Bow
+        Add(9, CharacterClassNumber.MagicGladiator, 1, 0, 21); // Dragon, Dark Reign Blade
+        Add(9, CharacterClassNumber.MagicGladiator, 1, 5, 11); // Dragon, Staff of Kundun
+
+        // The +10 loadouts use Kundun +4 sets and weapons, except for the +5 Power Slash blade.
+        Add(10, CharacterClassNumber.DarkKnight, 17, 0, 17); // Dark Phoenix, Dark Breaker
+        Add(10, CharacterClassNumber.DarkWizard, 18, 5, 9); // Grand Soul, Dragon Soul Staff
+        Add(10, CharacterClassNumber.FairyElf, 19, 4, 19); // Divine, Great Reign Crossbow
+        Add(10, CharacterClassNumber.MagicGladiator, 20, 0, 21); // Thunder Hawk, Dark Reign Blade
+        Add(10, CharacterClassNumber.MagicGladiator, 20, 5, 8); // Thunder Hawk, Staff of Destruction
+
+        // Kundun +5 armor and weapons.
+        Add(11, CharacterClassNumber.DarkKnight, 21, 0, 20, true); // Great Dragon, two Knight Blades
+        Add(11, CharacterClassNumber.DarkWizard, 22, 5, 11); // Dark Soul, Staff of Kundun
+        Add(11, CharacterClassNumber.FairyElf, 24, 4, 20); // Red Spirit, Arrow Viper Bow
+        Add(11, CharacterClassNumber.MagicGladiator, 23, 0, 21); // Hurricane, Dark Reign Blade
+        Add(11, CharacterClassNumber.MagicGladiator, 23, 5, 11); // Hurricane, Staff of Kundun
+
+        void Add(byte level, CharacterClassNumber characterClass, short armor, byte weaponGroup, short weaponNumber, bool dualWield = false)
+        {
+            configuration.EquipmentProfiles.Add(new PvpEquipmentProfile
+            {
+                CharacterClass = (byte)characterClass,
+                ItemLevel = level,
+                RequiresDualWield = dualWield,
+                ArmorNumber = armor,
+                RequiresHelmet = characterClass != CharacterClassNumber.MagicGladiator,
+                WeaponGroup = weaponGroup,
+                WeaponNumber = weaponNumber,
+            });
+        }
+    }
+
+    private static void AddMatchups(PvpClassBalanceConfiguration configuration)
+    {
+        // Keep the original balance through stage 300. The remaining points represent level 400
+        // with 0, 1, 3, 7, 15, 30 and 55 resets, with equal weight for each equipment profile.
+        // The Gladiator needs a larger adjustment against the Knight before the first reset.
+        int[] stages = [300, 400, 500, 700, 1100, 1900, 3400, 5900];
+        Add(CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1.07f, 1.05f, 1.04f, 1.10f, 1.19f, 1.33f, 1.45f]);
+        Add(CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1.27f, 1.25f, 1.25f, 1.29f, 1.34f, 1.27f, 1.25f]);
+        Add(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 0.77f, 0.79f, 0.80f, 0.78f, 0.74f, 0.78f, 0.79f]);
+        Add(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 0.98f, 0.99f, 1.01f, 1.03f, 1.03f, 1.12f, 1.16f]);
+
+        // Adjust the Gladiator's outgoing damage so physical skills and spells can be tuned separately
+        // without guessing the opponent's build from equipment or stat thresholds.
+        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1.76f, 1.44f, 1.29f, 1.28f, 1.35f, 1.40f, 1.43f], [1f, 1.34f, 1.16f, 1.03f, 1.05f, 1.10f, 1.16f, 1.21f]);
+        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 0.94f, 0.94f, 0.95f, 0.99f, 0.95f, 0.89f, 0.81f], [1f, 1f, 0.99f, 1f, 0.97f, 0.93f, 0.93f, 0.93f]);
+        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 0.86f, 0.88f, 0.89f, 0.90f, 0.90f, 0.95f, 1.05f], [1f, 0.89f, 0.89f, 0.90f, 0.90f, 0.90f, 0.89f, 0.92f]);
+
+        // Only physical Gladiator attacks receive the +9 adjustment. At low resets
+        // a Knight with exchange armor needs less incoming damage than at high resets.
+        float[] neutral = [1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f];
+        Gear(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 0.83f, 0.86f, 0.94f, 1f, 1.16f, 1.16f, 1.10f], neutral);
+        Gear(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1.06f, 1.07f, 1.09f, 1.08f, 1.04f, 1.04f, 1.04f], neutral);
+        Gear(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1.09f, 1.09f, 1.09f, 1.11f, 1.13f, 1.13f, 1.10f], neutral);
+        Gear(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1.10f, 1.09f, 1.09f, 1.10f, 1.08f, 1.08f, 1.08f], neutral);
+
+        // Multipliers relative to the regular matchup table. The crossbow needs more help
+        // against a Knight's combo at low resets than at the end of progression.
+        Gear(10, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1.02f, 1.01f, 1f, 1f, 1.01f, 1.02f, 1.02f]);
+        Gear(10, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 0.80f, 0.84f, 0.93f, 0.88f, 0.89f, 0.93f, 0.98f]);
+        Gear(10, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 1.29f, 1.22f, 1.11f, 1.16f, 1.15f, 1.09f, 1.03f]);
+        Gear(10, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 0.90f, 0.90f, 0.92f, 0.95f, 0.94f, 0.95f, 0.96f]);
+        Gear(10, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 0.99f, 0.97f, 0.93f, 0.92f, 0.91f, 0.91f, 0.91f], [1f, 1f, 1f, 0.99f, 0.98f, 0.95f, 0.95f, 0.94f]);
+        Gear(10, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 0.97f, 0.94f, 0.93f, 0.94f, 0.93f, 0.93f, 0.94f], [1f, 0.98f, 0.98f, 1f, 1f, 0.98f, 0.96f, 0.95f]);
+        Gear(10, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 0.98f, 0.98f, 0.98f, 0.98f, 0.96f, 0.97f, 0.97f], [1f, 0.93f, 0.98f, 1f, 1f, 0.97f, 0.97f, 0.97f]);
+
+        // Only damage against the +11 Wizard changes. Keep the other six pairings intact.
+        Gear(11, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 0.99f, 0.98f, 0.99f, 1.03f, 1.02f]);
+        Gear(11, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1f, 1f, 1.02f, 1.04f, 1.04f]);
+        Gear(11, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1.11f, 1.06f, 1f, 0.98f, 1f, 1f, 1.03f], [1f, 1.10f, 1.10f, 1.10f, 1.10f, 1.07f, 1.03f, 1f]);
+
+        void Add(CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
+            => AddPoints(configuration.Matchups, attacker, defender, physical, wizardry);
+
+        void Gear(byte level, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
+            => AddPoints(configuration.EquipmentMatchups, attacker, defender, physical, wizardry, level);
+
+        void AddPoints(ICollection<PvpMatchupPoint> points, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry, byte? level = null)
+        {
+            for (var i = 0; i < stages.Length; i++)
+            {
+                points.Add(new PvpMatchupPoint
+                {
+                    CharacterClass = (byte)attacker,
+                    DefenderClass = (byte)defender,
+                    ItemLevel = level,
+                    Stage = stages[i],
+                    PhysicalDamageFactor = physical[i],
+                    WizardryDamageFactor = (wizardry ?? physical)[i],
+                });
+            }
+        }
     }
 
     private static IEnumerable<PvpClassBalancePoint> CreatePoints()
     {
-        float[] knight = [0.99f, 0.81f, 0.89f, 0.75f, 0.90f, 0.97f, 0.98f, 0.93f, 0.94f, 0.88f, 0.86f, 0.86f, 0.89f];
-        float[] wizard = [3.40f, 2.74f, 1.93f, 2.03f, 1.55f, 1.37f, 1.20f, 1.26f, 1.28f, 1.27f, 1.28f, 1.27f, 1.25f];
-        float[] elf = [0.77f, 0.57f, 0.80f, 0.92f, 0.88f, 0.90f, 0.92f, 0.90f, 0.86f, 0.97f, 0.96f, 0.97f, 0.95f];
-        float[] gladiatorPhysical = [0.48f, 0.55f, 0.59f, 0.64f, 0.69f, 0.70f, 0.67f, 0.76f, 0.80f, 0.76f, 0.77f, 0.78f, 0.77f];
-        float[] gladiatorWizardry = [0.82f, 1.56f, 1.23f, 1.08f, 1.19f, 1.22f, 1.27f, 1.19f, 1.22f, 1.21f, 1.21f, 1.17f, 1.20f];
+        float[] knight = [0.99f, 0.81f, 0.89f, 0.64f, 0.78f, 0.85f, 0.88f, 0.85f, 0.86f, 0.82f, 0.81f, 0.81f, 0.83f];
+        float[] wizard = [3.40f, 2.74f, 1.93f, 1.94f, 1.52f, 1.37f, 1.26f, 1.26f, 1.27f, 1.26f, 1.27f, 1.26f, 1.24f];
+        float[] elf = [0.77f, 0.57f, 0.80f, 1.13f, 1.07f, 1.05f, 1.02f, 0.99f, 0.97f, 0.96f, 0.95f, 0.95f, 0.94f];
+        float[] gladiatorPhysical = [0.48f, 0.55f, 0.59f, 0.68f, 0.70f, 0.69f, 0.66f, 0.73f, 0.78f, 0.81f, 0.82f, 0.83f, 0.82f];
+        float[] gladiatorWizardry = [0.82f, 1.56f, 1.23f, 1.09f, 1.17f, 1.20f, 1.27f, 1.22f, 1.25f, 1.24f, 1.24f, 1.21f, 1.23f];
         int[] stages = [100, 200, 300, 400, 500, 700, 900, 1400, 1900, 2400, 3400, 4400, 5900];
 
         for (var i = 0; i < stages.Length; i++)

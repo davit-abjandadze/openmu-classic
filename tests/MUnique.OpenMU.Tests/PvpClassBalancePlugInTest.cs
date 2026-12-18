@@ -4,7 +4,12 @@
 
 namespace MUnique.OpenMU.Tests;
 
+using Moq;
+using MUnique.OpenMU.DataModel;
+using MUnique.OpenMU.DataModel.Configuration.Items;
+using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PvP;
+using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
 
 /// <summary>
 /// Tests the interpolation of the damage factors of the <see cref="PvpClassBalancePlugIn"/>.
@@ -59,5 +64,137 @@ public class PvpClassBalancePlugInTest
     public void ClassWithoutPointsKeepsDamage()
     {
         Assert.That(this._plugIn.GetDamageFactor(8, 300, true), Is.EqualTo(1f));
+    }
+
+    /// <summary>
+    /// Checks that a directed matchup scales the interpolated class factor only for the configured opponent.
+    /// </summary>
+    [Test]
+    public void MatchupUsesIndependentStagesAndDamageTypes()
+    {
+        var configuration = this._plugIn.Configuration!;
+        configuration.Matchups.Add(new PvpMatchupPoint { CharacterClass = 0, DefenderClass = 4, Stage = 300, PhysicalDamageFactor = 1.4f, WizardryDamageFactor = 0.8f });
+        configuration.Matchups.Add(new PvpMatchupPoint { CharacterClass = 0, DefenderClass = 4, Stage = 200 });
+        this._plugIn.Configuration = configuration;
+
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4), Is.EqualTo(1.2f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, false, 4), Is.EqualTo(2.25f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 400, false, 4), Is.EqualTo(1.6f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 100, false, 4), Is.EqualTo(3f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, false, 8), Is.EqualTo(2.5f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, false), Is.EqualTo(2.5f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 0), Is.EqualTo(0.9f));
+
+        configuration.Matchups.Clear();
+        this._plugIn.Configuration = configuration;
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, false, 4), Is.EqualTo(2.5f));
+    }
+
+    /// <summary>
+    /// Tests both players' gear at hit time, including a weapon swap and an incomplete set.
+    /// </summary>
+    [Test]
+    public void EquipmentFactorsRequireBothCompleteExcellentProfiles()
+    {
+        var configuration = this._plugIn.Configuration!;
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 0, ArmorNumber = 18, ItemLevel = 10, WeaponGroup = 5, WeaponNumber = 9 });
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 17, ItemLevel = 10, WeaponGroup = 0, WeaponNumber = 17 });
+        configuration.Matchups.Add(new PvpMatchupPoint { CharacterClass = 0, DefenderClass = 4, Stage = 250, WizardryDamageFactor = 1.2f });
+        configuration.EquipmentMatchups.Add(new PvpMatchupPoint { CharacterClass = 0, DefenderClass = 4, Stage = 200, WizardryDamageFactor = 0.7f });
+        configuration.EquipmentMatchups.Add(new PvpMatchupPoint { CharacterClass = 0, DefenderClass = 4, Stage = 300, WizardryDamageFactor = 0.9f });
+        this._plugIn.Configuration = configuration;
+        var attacker = CreateInventory(18, 5, 9);
+        var defender = CreateInventory(17, 0, 17);
+        float Factor() => this._plugIn.GetDamageFactor(0, 250, false, 4, attacker, defender);
+
+        Assert.That(Factor(), Is.EqualTo(2.4f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, attacker, defender), Is.EqualTo(1f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 0, defender, attacker), Is.EqualTo(0.9f));
+        foreach (var level in new byte[] { 9, 11 })
+        {
+            defender.GetItem(InventoryConstants.GlovesSlot)!.Level = level;
+            Assert.That(Factor(), Is.EqualTo(3f).Within(0.0001f));
+        }
+
+        defender.GetItem(InventoryConstants.GlovesSlot)!.Level = 10;
+        var weapon = attacker.GetItem(InventoryConstants.LeftHandSlot)!;
+        weapon.Definition!.Number = 8;
+        Assert.That(Factor(), Is.EqualTo(3f).Within(0.0001f));
+        weapon.Definition.Number = 9;
+        Assert.That(Factor(), Is.EqualTo(2.4f).Within(0.0001f));
+        defender.GetItem(InventoryConstants.HelmSlot)!.ItemOptions.Clear();
+        Assert.That(Factor(), Is.EqualTo(3f).Within(0.0001f));
+    }
+
+    /// <summary>
+    /// Verifies that the level is part of the matchup key and both players must qualify at that level.
+    /// </summary>
+    [Test]
+    public void EquipmentLevelsStayIndependent()
+    {
+        var configuration = this._plugIn.Configuration!;
+        foreach (var level in new byte[] { 9, 10, 11 })
+        {
+            configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 0, ArmorNumber = 18, ItemLevel = level, WeaponGroup = 5, WeaponNumber = 9 });
+            configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 17, ItemLevel = level, WeaponGroup = 0, WeaponNumber = 17 });
+            configuration.EquipmentMatchups.Add(new PvpMatchupPoint { CharacterClass = 0, DefenderClass = 4, Stage = 250, ItemLevel = level, PhysicalDamageFactor = level / 20f });
+        }
+
+        this._plugIn.Configuration = configuration;
+        foreach (var source in new byte[] { 9, 10, 11 })
+        {
+            var attacker = CreateInventory(18, 5, 9, source);
+            foreach (var target in new byte[] { 9, 10, 11 })
+            {
+                var defender = CreateInventory(17, 0, 17, target);
+                var factor = this._plugIn.GetDamageFactor(0, 250, true, 4, attacker, defender);
+                Assert.That(factor, Is.EqualTo(source == target ? source / 20f : 1f));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Checks that different builds of one class can be adjusted without changing mirror duels.
+    /// </summary>
+    [Test]
+    public void SameClassEquipmentAdjustmentRequiresDifferentProfiles()
+    {
+        var configuration = this._plugIn.Configuration!;
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 1, ItemLevel = 9, WeaponNumber = 20, RequiresDualWield = true });
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 1, ItemLevel = 9, WeaponNumber = 21 });
+        configuration.EquipmentMatchups.Add(new PvpMatchupPoint { CharacterClass = 4, DefenderClass = 4, Stage = 250, ItemLevel = 9, PhysicalDamageFactor = 1.1f });
+        this._plugIn.Configuration = configuration;
+        var sword = CreateInventory(1, 0, 21, 9);
+        var otherSword = CreateInventory(1, 0, 21, 9);
+        var single = CreateInventory(1, 0, 20, 9);
+        var dual = CreateInventory(1, 0, 20, 9, true);
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, otherSword), Is.EqualTo(0.9f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, single), Is.EqualTo(0.9f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, dual), Is.EqualTo(0.99f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, false, 4, sword, dual), Is.EqualTo(1f));
+    }
+
+    private static IInventoryStorage CreateInventory(short set, byte weaponGroup, short weaponNumber, byte level = 10, bool dualWield = false)
+    {
+        var inventory = new Mock<IInventoryStorage>();
+        void Equip(byte slot, byte group, short number)
+        {
+            var item = new BasicModel.Item { Level = level, Definition = new BasicModel.ItemDefinition { Group = group, Number = number } };
+            item.ItemOptions.Add(new BasicModel.ItemOptionLink { ItemOption = new BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Excellent } });
+            inventory.Setup(storage => storage.GetItem(slot)).Returns(item);
+        }
+
+        Equip(InventoryConstants.LeftHandSlot, weaponGroup, weaponNumber);
+        if (dualWield)
+        {
+            Equip(InventoryConstants.RightHandSlot, weaponGroup, weaponNumber);
+        }
+
+        Equip(InventoryConstants.HelmSlot, 7, set);
+        Equip(InventoryConstants.ArmorSlot, 8, set);
+        Equip(InventoryConstants.PantsSlot, 9, set);
+        Equip(InventoryConstants.GlovesSlot, 10, set);
+        Equip(InventoryConstants.BootsSlot, 11, set);
+        return inventory.Object;
     }
 }

@@ -1265,6 +1265,104 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Checks fresh Elf skill damage and the upgrade from the original gear balance without skill overrides.
+    /// </summary>
+    [Test]
+    public async Task PvpClassBalancePreservesElfMonsterDamageAsync()
+    {
+        var multiShot = this._gameConfiguration.Skills.Single(s => s.Number == (short)Skills.SkillNumber.MultiShot);
+        var iceArrow = this._gameConfiguration.Skills.Single(s => s.Number == (short)Skills.SkillNumber.IceArrow);
+        AssertMultipliers(multiShot, ClassicElfSkills.MultiShotPvpMultiplier, 1f);
+        AssertMultipliers(iceArrow, ClassicElfSkills.IceArrowPvpMultiplier, 2f);
+
+        var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
+        var updates = await this._context.GetAsync<ConfigurationUpdate>().ConfigureAwait(false);
+        var entry = updates.FirstOrDefault(u => u.Key == update.Key) ?? this._context.CreateNew<ConfigurationUpdate>();
+        entry.Key = update.Key;
+        entry.Version = 1;
+        foreach (var relationship in multiShot.AttributeRelationships.Where(r => r.TargetAttribute == Stats.SkillFinalMultiplier || r.TargetAttribute == Stats.SkillFinalMultiplierPvm).ToList())
+        {
+            multiShot.AttributeRelationships.Remove(relationship);
+        }
+
+        iceArrow.AttributeRelationships.Single(r => r.TargetAttribute == Stats.SkillFinalMultiplier).InputOperand = 2f;
+        iceArrow.AttributeRelationships.Remove(iceArrow.AttributeRelationships.Single(r => r.TargetAttribute == Stats.SkillFinalMultiplierPvm));
+
+        for (var run = 0; run < 2; run++)
+        {
+            await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+            Assert.That(entry.Version, Is.EqualTo(update.Version));
+            AssertMultipliers(multiShot, ClassicElfSkills.MultiShotPvpMultiplier, 1f);
+            AssertMultipliers(iceArrow, ClassicElfSkills.IceArrowPvpMultiplier, 2f);
+            this.AssertPvpClassBalance();
+        }
+
+        static void AssertMultipliers(Skill skill, float playerFactor, float monsterFactor)
+        {
+            var relationships = skill.AttributeRelationships;
+            var pvp = relationships.Single(r => r.TargetAttribute == Stats.SkillFinalMultiplier && r.InputAttribute == Stats.SkillMultiplier);
+            var pvm = relationships.Single(r => r.TargetAttribute == Stats.SkillFinalMultiplierPvm);
+            if (skill.Number == (short)Skills.SkillNumber.MultiShot)
+            {
+                var extra = relationships.Single(r => r.TargetAttribute == Stats.SkillFinalMultiplier && r.InputAttribute == Stats.ExtraProjectiles);
+                Assert.That(extra.InputOperator, Is.EqualTo(AttributeSystem.InputOperator.ExponentiateByAttribute));
+                Assert.That(extra.AggregateType, Is.EqualTo(AttributeSystem.AggregateType.Multiplicate));
+                Assert.That(extra.InputOperand, Is.EqualTo(0.5f));
+            }
+
+            Assert.That(pvp.InputOperand, Is.EqualTo(playerFactor));
+            Assert.That(pvm.InputAttribute, Is.EqualTo(Stats.SkillMultiplier));
+            Assert.That(pvm.InputOperand, Is.EqualTo(monsterFactor));
+        }
+    }
+
+    /// <summary>
+    /// Checks the upgrade from class-only, class matchup and single-level equipment tables.
+    /// </summary>
+    /// <param name="version">The previously installed update version.</param>
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
+    public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
+    {
+        var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
+        var updates = await this._context.GetAsync<ConfigurationUpdate>().ConfigureAwait(false);
+        var entry = updates.FirstOrDefault(u => u.Key == update.Key) ?? this._context.CreateNew<ConfigurationUpdate>();
+        entry.Key = update.Key;
+        entry.Version = version;
+
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
+        var previous = ClassicPvpClassBalance.CreateConfiguration();
+        if (version == 2)
+        {
+            previous.Matchups.Clear();
+        }
+
+        if (version == 4)
+        {
+            previous.EquipmentProfiles = previous.EquipmentProfiles.Where(p => p.ItemLevel == 10).ToList();
+            previous.EquipmentMatchups = previous.EquipmentMatchups.Where(p => p.ItemLevel == 10).ToList();
+            foreach (var point in previous.EquipmentMatchups)
+            {
+                point.ItemLevel = null;
+            }
+        }
+        else
+        {
+            previous.EquipmentProfiles.Clear();
+            previous.EquipmentMatchups.Clear();
+        }
+
+        plugIn.SetConfiguration(previous, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+        for (var run = 0; run < 2; run++)
+        {
+            await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+            Assert.That(entry.Version, Is.EqualTo(5));
+            this.AssertPvpClassBalance();
+        }
+    }
+
+    /// <summary>
     /// Tests that the update of the PvP class balance for all items replaces the factors of an existing classic database,
     /// which still has a table with fewer stages and other factors.
     /// </summary>
@@ -3282,6 +3380,18 @@ internal class ClassicDataInitializationTest
         Assert.That(configuration.LevelsPerReset, Is.EqualTo(expected.LevelsPerReset));
         Assert.That(configuration.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)), Is.EquivalentTo(expected.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
         Assert.That(configuration.Points.Select(p => p.CharacterClass).Distinct(), Is.EquivalentTo(new byte[] { 0, 4, 8, 12 }));
+        Assert.That(configuration.Matchups, Is.Not.Empty);
+        Assert.That(
+            configuration.Matchups.Select(p => (p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)),
+            Is.EquivalentTo(expected.Matchups.Select(p => (p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
+        Assert.That(configuration.EquipmentProfiles, Has.Count.EqualTo(15));
+        Assert.That(
+            configuration.EquipmentProfiles.Select(p => (p.CharacterClass, p.ItemLevel, p.ArmorNumber, p.RequiresHelmet, p.WeaponGroup, p.WeaponNumber, p.RequiresDualWield)),
+            Is.EquivalentTo(expected.EquipmentProfiles.Select(p => (p.CharacterClass, p.ItemLevel, p.ArmorNumber, p.RequiresHelmet, p.WeaponGroup, p.WeaponNumber, p.RequiresDualWield))));
+        Assert.That(configuration.EquipmentMatchups.Count(p => p.ItemLevel == 10), Is.EqualTo(56));
+        Assert.That(
+            configuration.EquipmentMatchups.Select(p => (p.ItemLevel, p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)),
+            Is.EquivalentTo(expected.EquipmentMatchups.Select(p => (p.ItemLevel, p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
     }
 
     private MUnique.OpenMU.GameLogic.Resets.StatResetConfiguration AssertStatResetRequirements()

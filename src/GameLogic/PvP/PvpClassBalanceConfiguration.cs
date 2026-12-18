@@ -24,4 +24,26 @@ public class PvpClassBalanceConfiguration
     [MemberOfAggregate]
     [ScaffoldColumn(true)]
     public ICollection<PvpClassBalancePoint> Points { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets optional factors applied on top of the attacker's class factors against specific defenders.
+    /// </summary>
+    [Display(Name = "Matchups", Description = "Additional multipliers for damage from Class to Defender class. Unlisted matchups keep their class factors.")]
+    [MemberOfAggregate]
+    [ScaffoldColumn(true)]
+    public ICollection<PvpMatchupPoint> Matchups { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the excellent equipment profiles for both sides of an equipment matchup.
+    /// </summary>
+    [MemberOfAggregate]
+    [ScaffoldColumn(true)]
+    public ICollection<PvpEquipmentProfile> EquipmentProfiles { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets extra factors used only when both players wear the configured equipment.
+    /// </summary>
+    [MemberOfAggregate]
+    [ScaffoldColumn(true)]
+    public ICollection<PvpMatchupPoint> EquipmentMatchups { get; set; } = [];
 }
