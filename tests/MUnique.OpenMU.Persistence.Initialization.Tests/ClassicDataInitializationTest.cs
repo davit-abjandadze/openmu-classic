@@ -1323,6 +1323,7 @@ internal class ClassicDataInitializationTest
     [TestCase(2)]
     [TestCase(3)]
     [TestCase(4)]
+    [TestCase(5)]
     public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
     {
         var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
@@ -1338,7 +1339,22 @@ internal class ClassicDataInitializationTest
             previous.Matchups.Clear();
         }
 
-        if (version == 4)
+        if (version == 5)
+        {
+            // The fifth version had no equipment groups and no exchange sets above +9.
+            previous.EquipmentProfiles = previous.EquipmentProfiles.Where(p => p.EquipmentGroup == 0 || p.ItemLevel == 9).ToList();
+            previous.EquipmentMatchups = previous.EquipmentMatchups.Where(p => p.EquipmentGroup == 0 || p.ItemLevel == 9).ToList();
+            foreach (var profile in previous.EquipmentProfiles)
+            {
+                profile.EquipmentGroup = 0;
+            }
+
+            foreach (var point in previous.EquipmentMatchups)
+            {
+                point.EquipmentGroup = 0;
+            }
+        }
+        else if (version == 4)
         {
             previous.EquipmentProfiles = previous.EquipmentProfiles.Where(p => p.ItemLevel == 10).ToList();
             previous.EquipmentMatchups = previous.EquipmentMatchups.Where(p => p.ItemLevel == 10).ToList();
@@ -1357,7 +1373,7 @@ internal class ClassicDataInitializationTest
         for (var run = 0; run < 2; run++)
         {
             await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-            Assert.That(entry.Version, Is.EqualTo(5));
+            Assert.That(entry.Version, Is.EqualTo(6));
             this.AssertPvpClassBalance();
         }
     }
@@ -3384,14 +3400,16 @@ internal class ClassicDataInitializationTest
         Assert.That(
             configuration.Matchups.Select(p => (p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)),
             Is.EquivalentTo(expected.Matchups.Select(p => (p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
-        Assert.That(configuration.EquipmentProfiles, Has.Count.EqualTo(15));
+        Assert.That(configuration.EquipmentProfiles, Has.Count.EqualTo(35));
+        Assert.That(configuration.EquipmentProfiles.Count(p => p.EquipmentGroup == 1), Is.EqualTo(25), "the exchange sets from +9 to +13");
         Assert.That(
-            configuration.EquipmentProfiles.Select(p => (p.CharacterClass, p.ItemLevel, p.ArmorNumber, p.RequiresHelmet, p.WeaponGroup, p.WeaponNumber, p.RequiresDualWield)),
-            Is.EquivalentTo(expected.EquipmentProfiles.Select(p => (p.CharacterClass, p.ItemLevel, p.ArmorNumber, p.RequiresHelmet, p.WeaponGroup, p.WeaponNumber, p.RequiresDualWield))));
-        Assert.That(configuration.EquipmentMatchups.Count(p => p.ItemLevel == 10), Is.EqualTo(56));
+            configuration.EquipmentProfiles.Select(p => (p.CharacterClass, p.ItemLevel, p.EquipmentGroup, p.ArmorNumber, p.RequiresHelmet, p.WeaponGroup, p.WeaponNumber, p.RequiresDualWield)),
+            Is.EquivalentTo(expected.EquipmentProfiles.Select(p => (p.CharacterClass, p.ItemLevel, p.EquipmentGroup, p.ArmorNumber, p.RequiresHelmet, p.WeaponGroup, p.WeaponNumber, p.RequiresDualWield))));
+        Assert.That(configuration.EquipmentMatchups.Count(p => p.ItemLevel == 10 && p.EquipmentGroup == 0), Is.EqualTo(56));
+        Assert.That(configuration.EquipmentMatchups.Count(p => p.ItemLevel >= 10 && p.EquipmentGroup == 1), Is.EqualTo(4 * 128), "every class line against every class line at 8 stages");
         Assert.That(
-            configuration.EquipmentMatchups.Select(p => (p.ItemLevel, p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)),
-            Is.EquivalentTo(expected.EquipmentMatchups.Select(p => (p.ItemLevel, p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
+            configuration.EquipmentMatchups.Select(p => (p.ItemLevel, p.EquipmentGroup, p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)),
+            Is.EquivalentTo(expected.EquipmentMatchups.Select(p => (p.ItemLevel, p.EquipmentGroup, p.CharacterClass, p.DefenderClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
     }
 
     private MUnique.OpenMU.GameLogic.Resets.StatResetConfiguration AssertStatResetRequirements()

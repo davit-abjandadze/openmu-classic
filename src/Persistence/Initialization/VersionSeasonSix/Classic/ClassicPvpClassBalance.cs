@@ -14,7 +14,8 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 /// The stage is the level plus <see cref="LevelsPerReset"/> times the resets. The first three points retain the
 /// original low-level calibration. From level 400 the factors target duels with excellent gear at every reset
 /// from 0 through 55. The three equipment profiles cover exchange items with three options and two sets of
-/// single-option equipment from the Boxes of Kundun. Each profile has equal weight.
+/// single-option equipment from the Boxes of Kundun. Each profile has equal weight. The exchange sets keep
+/// their own factors when they are upgraded from +9 up to +13, apart from the Kundun sets at +10 and +11.
 /// The Knight uses the weapon combo, the Wizard teleports away from melee attacks and the strength Gladiator
 /// uses Power Slash. The wizardry factor covers the energy Gladiator separately. The Elf's two ranged skills
 /// have independent PvP multipliers in <see cref="ClassicElfSkills"/> because Ice Arrow can also stop a pursuit.
@@ -27,6 +28,18 @@ public static class ClassicPvpClassBalance
     /// The levels which one reset counts as: a reset gives as many points (500) as 100 levels (5 per level).
     /// </summary>
     internal const int LevelsPerReset = 100;
+
+    /// <summary>
+    /// The <see cref="PvpEquipmentProfile.EquipmentGroup"/> of the sets from the Boxes of Kundun.
+    /// </summary>
+    private const byte KundunSets = 0;
+
+    /// <summary>
+    /// The <see cref="PvpEquipmentProfile.EquipmentGroup"/> of the exchange sets, which players upgrade from +9
+    /// up to the <see cref="ClassicContentRestriction.MaximumItemLevel"/> with the Chaos Goblin.
+    /// At +10 and +11 they are a different group than the Kundun sets of these levels.
+    /// </summary>
+    private const byte ExchangeSets = 1;
 
     /// <summary>
     /// Creates the configuration of the <see cref="PvpClassBalancePlugIn"/>.
@@ -47,12 +60,15 @@ public static class ClassicPvpClassBalance
 
     private static void AddEquipmentProfiles(PvpClassBalanceConfiguration configuration)
     {
-        // Exchange armor and Kundun +5 weapons.
-        Add(9, CharacterClassNumber.DarkKnight, 1, 0, 20, true); // Dragon, two Knight Blades
-        Add(9, CharacterClassNumber.DarkWizard, 3, 5, 11); // Legendary, Staff of Kundun
-        Add(9, CharacterClassNumber.FairyElf, 14, 4, 20); // Guardian, Arrow Viper Bow
-        Add(9, CharacterClassNumber.MagicGladiator, 1, 0, 21); // Dragon, Dark Reign Blade
-        Add(9, CharacterClassNumber.MagicGladiator, 1, 5, 11); // Dragon, Staff of Kundun
+        // Exchange armor and Kundun +5 weapons, from +9 up to the highest level of the Chaos Goblin.
+        for (var level = (byte)9; level <= ClassicContentRestriction.MaximumItemLevel; level++)
+        {
+            Add(level, CharacterClassNumber.DarkKnight, 1, 0, 20, true, ExchangeSets); // Dragon, two Knight Blades
+            Add(level, CharacterClassNumber.DarkWizard, 3, 5, 11, group: ExchangeSets); // Legendary, Staff of Kundun
+            Add(level, CharacterClassNumber.FairyElf, 14, 4, 20, group: ExchangeSets); // Guardian, Arrow Viper Bow
+            Add(level, CharacterClassNumber.MagicGladiator, 1, 0, 21, group: ExchangeSets); // Dragon, Dark Reign Blade
+            Add(level, CharacterClassNumber.MagicGladiator, 1, 5, 11, group: ExchangeSets); // Dragon, Staff of Kundun
+        }
 
         // The +10 loadouts use Kundun +4 sets and weapons, except for the +5 Power Slash blade.
         Add(10, CharacterClassNumber.DarkKnight, 17, 0, 17); // Dark Phoenix, Dark Breaker
@@ -68,12 +84,13 @@ public static class ClassicPvpClassBalance
         Add(11, CharacterClassNumber.MagicGladiator, 23, 0, 21); // Hurricane, Dark Reign Blade
         Add(11, CharacterClassNumber.MagicGladiator, 23, 5, 11); // Hurricane, Staff of Kundun
 
-        void Add(byte level, CharacterClassNumber characterClass, short armor, byte weaponGroup, short weaponNumber, bool dualWield = false)
+        void Add(byte level, CharacterClassNumber characterClass, short armor, byte weaponGroup, short weaponNumber, bool dualWield = false, byte group = KundunSets)
         {
             configuration.EquipmentProfiles.Add(new PvpEquipmentProfile
             {
                 CharacterClass = (byte)characterClass,
                 ItemLevel = level,
+                EquipmentGroup = group,
                 RequiresDualWield = dualWield,
                 ArmorNumber = armor,
                 RequiresHelmet = characterClass != CharacterClassNumber.MagicGladiator,
@@ -103,10 +120,18 @@ public static class ClassicPvpClassBalance
         // Only physical Gladiator attacks receive the +9 adjustment. At low resets
         // a Knight with exchange armor needs less incoming damage than at high resets.
         float[] neutral = [1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f];
-        Gear(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 0.83f, 0.86f, 0.94f, 1f, 1.16f, 1.16f, 1.10f], neutral);
-        Gear(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1.06f, 1.07f, 1.09f, 1.08f, 1.04f, 1.04f, 1.04f], neutral);
-        Gear(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1.09f, 1.09f, 1.09f, 1.11f, 1.13f, 1.13f, 1.10f], neutral);
-        Gear(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1.10f, 1.09f, 1.09f, 1.10f, 1.08f, 1.08f, 1.08f], neutral);
+        Exchange(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 0.83f, 0.86f, 0.94f, 1f, 1.16f, 1.16f, 1.10f], neutral);
+        Exchange(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1.06f, 1.07f, 1.09f, 1.08f, 1.04f, 1.04f, 1.04f], neutral);
+        Exchange(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1.09f, 1.09f, 1.09f, 1.11f, 1.13f, 1.13f, 1.10f], neutral);
+        Exchange(9, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1.10f, 1.09f, 1.09f, 1.10f, 1.08f, 1.08f, 1.08f], neutral);
+
+        // The exchange sets upgraded with the Chaos Goblin. Each class line gets one factor against every class line,
+        // for the stages from level 400 with 0 resets on. The Gladiator's physical factor applies to the strength build,
+        // its wizardry factor to the energy build. The higher the level, the more the strength Gladiator needs.
+        Upgraded(10, [1.36f, 1.21f, 1.15f, 1.05f, 0.91f, 0.98f, 0.97f], [0.95f, 0.99f, 0.94f, 0.98f, 1.00f, 0.97f, 0.98f], [0.89f, 0.91f, 0.95f, 0.94f, 1.01f, 1.00f, 0.99f], [1.04f, 1.06f, 1.06f, 1.07f, 1.11f, 1.07f, 1.07f], [0.85f, 0.90f, 0.92f, 0.96f, 0.97f, 0.98f, 0.99f]);
+        Upgraded(11, [1.20f, 1.15f, 1.07f, 0.98f, 0.93f, 0.95f, 0.95f], [0.95f, 1.00f, 0.89f, 0.95f, 0.97f, 0.93f, 0.97f], [0.90f, 0.91f, 0.96f, 0.98f, 1.01f, 1.01f, 0.97f], [1.12f, 1.10f, 1.12f, 1.12f, 1.10f, 1.12f, 1.12f], [0.87f, 0.87f, 0.94f, 0.91f, 1.00f, 1.00f, 0.99f]);
+        Upgraded(12, [1.02f, 1.04f, 1.01f, 0.97f, 0.92f, 0.91f, 0.90f], [0.97f, 0.97f, 0.91f, 0.90f, 0.96f, 0.96f, 0.95f], [0.93f, 0.97f, 0.93f, 0.99f, 1.00f, 1.01f, 1.03f], [1.22f, 1.16f, 1.13f, 1.15f, 1.14f, 1.14f, 1.10f], [0.90f, 0.88f, 1.00f, 0.94f, 0.99f, 1.00f, 1.02f]);
+        Upgraded(13, [0.77f, 0.90f, 0.90f, 0.90f, 0.86f, 0.90f, 0.91f], [1.03f, 0.97f, 0.92f, 0.94f, 0.96f, 0.92f, 0.96f], [1.05f, 1.05f, 1.02f, 1.00f, 1.06f, 1.04f, 1.01f], [1.31f, 1.20f, 1.19f, 1.18f, 1.17f, 1.19f, 1.17f], [0.91f, 0.91f, 0.96f, 0.94f, 0.97f, 0.98f, 0.97f]);
 
         // Multipliers relative to the regular matchup table. The crossbow needs more help
         // against a Knight's combo at low resets than at the end of progression.
@@ -129,7 +154,21 @@ public static class ClassicPvpClassBalance
         void Gear(byte level, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
             => AddPoints(configuration.EquipmentMatchups, attacker, defender, physical, wizardry, level);
 
-        void AddPoints(ICollection<PvpMatchupPoint> points, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry, byte? level = null)
+        void Exchange(byte level, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
+            => AddPoints(configuration.EquipmentMatchups, attacker, defender, physical, wizardry, level, ExchangeSets);
+
+        void Upgraded(byte level, float[] knight, float[] wizard, float[] elf, float[] gladiatorPhysical, float[] gladiatorWizardry)
+        {
+            foreach (var defender in new[] { CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator })
+            {
+                Exchange(level, CharacterClassNumber.DarkKnight, defender, [1f, .. knight]);
+                Exchange(level, CharacterClassNumber.DarkWizard, defender, [1f, .. wizard]);
+                Exchange(level, CharacterClassNumber.FairyElf, defender, [1f, .. elf]);
+                Exchange(level, CharacterClassNumber.MagicGladiator, defender, [1f, .. gladiatorPhysical], [1f, .. gladiatorWizardry]);
+            }
+        }
+
+        void AddPoints(ICollection<PvpMatchupPoint> points, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry, byte? level = null, byte group = KundunSets)
         {
             for (var i = 0; i < stages.Length; i++)
             {
@@ -138,6 +177,7 @@ public static class ClassicPvpClassBalance
                     CharacterClass = (byte)attacker,
                     DefenderClass = (byte)defender,
                     ItemLevel = level,
+                    EquipmentGroup = group,
                     Stage = stages[i],
                     PhysicalDamageFactor = physical[i],
                     WizardryDamageFactor = (wizardry ?? physical)[i],

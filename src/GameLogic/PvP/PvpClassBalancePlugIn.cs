@@ -26,7 +26,7 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
 
     private IReadOnlyDictionary<byte, PvpClassBalancePoint[]> _pointsByClass = new Dictionary<byte, PvpClassBalancePoint[]>();
     private IReadOnlyDictionary<(byte Attacker, byte Defender), PvpMatchupPoint[]> _matchups = new Dictionary<(byte, byte), PvpMatchupPoint[]>();
-    private IReadOnlyDictionary<(byte Attacker, byte Defender, byte Level), PvpMatchupPoint[]> _equipmentMatchups = new Dictionary<(byte, byte, byte), PvpMatchupPoint[]>();
+    private IReadOnlyDictionary<(byte Attacker, byte Defender, byte Level, byte Group), PvpMatchupPoint[]> _equipmentMatchups = new Dictionary<(byte, byte, byte, byte), PvpMatchupPoint[]>();
     private IReadOnlyDictionary<(byte Class, byte Level), PvpEquipmentProfile[]> _profiles = new Dictionary<(byte, byte), PvpEquipmentProfile[]>();
 
     /// <inheritdoc />
@@ -50,7 +50,7 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
             var levels = this._profiles.Keys.Select(key => key.Level).Distinct().ToArray();
             this._equipmentMatchups = (value?.EquipmentMatchups ?? [])
                 .Where(point => point.ItemLevel.HasValue || levels.Length == 1)
-                .GroupBy(point => (point.CharacterClass, point.DefenderClass, point.ItemLevel ?? levels[0]))
+                .GroupBy(point => (point.CharacterClass, point.DefenderClass, point.ItemLevel ?? levels[0], point.EquipmentGroup))
                 .ToDictionary(group => group.Key, group => group.OrderBy(point => point.Stage).ToArray());
         }
     }
@@ -133,10 +133,11 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
         if (defenderLine is { } opponent && this._equipmentMatchups.Count > 0
             && attackerInventory?.GetItem(InventoryConstants.ArmorSlot) is { Level: var level }
             && defenderInventory?.GetItem(InventoryConstants.ArmorSlot)?.Level == level
-            && this._equipmentMatchups.TryGetValue((classLine, opponent, level), out var equipment)
             && this.FindProfile(classLine, level, attackerInventory) is { } attackerProfile
             && this.FindProfile(opponent, level, defenderInventory) is { } defenderProfile
-            && attackerProfile != defenderProfile)
+            && attackerProfile != defenderProfile
+            && attackerProfile.EquipmentGroup == defenderProfile.EquipmentGroup
+            && this._equipmentMatchups.TryGetValue((classLine, opponent, level, attackerProfile.EquipmentGroup), out var equipment))
         {
             factor *= Interpolate(equipment, stage, isPhysical);
         }

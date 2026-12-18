@@ -22,6 +22,16 @@ public class PvpEquipmentProfile
     public byte ItemLevel { get; set; }
 
     /// <summary>
+    /// Gets or sets the group of the profile. Two players only get equipment factors when both
+    /// wear a profile of the same group at the same item level, and each group has its own factors.
+    /// </summary>
+    /// <remarks>
+    /// This keeps the tables of different item sources apart when they share an item level,
+    /// for example the same set upgraded to a higher level and another set which has this level from the start.
+    /// </remarks>
+    public byte EquipmentGroup { get; set; }
+
+    /// <summary>
     /// Gets or sets the item number shared by the pieces in their respective armor slots.
     /// </summary>
     public short ArmorNumber { get; set; }

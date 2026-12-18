@@ -154,6 +154,32 @@ public class PvpClassBalancePlugInTest
     }
 
     /// <summary>
+    /// Verifies that two equipment groups of the same level keep their own factors,
+    /// and that two players of different groups get no equipment factor.
+    /// </summary>
+    [Test]
+    public void EquipmentGroupsStayIndependent()
+    {
+        var configuration = this._plugIn.Configuration!;
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 0, ArmorNumber = 18, ItemLevel = 10, WeaponGroup = 5, WeaponNumber = 9 });
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 17, ItemLevel = 10, WeaponGroup = 0, WeaponNumber = 17 });
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 0, ArmorNumber = 3, ItemLevel = 10, EquipmentGroup = 1, WeaponGroup = 5, WeaponNumber = 11 });
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 1, ItemLevel = 10, EquipmentGroup = 1, WeaponGroup = 0, WeaponNumber = 20 });
+        configuration.EquipmentMatchups.Add(new PvpMatchupPoint { CharacterClass = 0, DefenderClass = 4, Stage = 250, ItemLevel = 10, PhysicalDamageFactor = 0.6f });
+        configuration.EquipmentMatchups.Add(new PvpMatchupPoint { CharacterClass = 0, DefenderClass = 4, Stage = 250, ItemLevel = 10, EquipmentGroup = 1, PhysicalDamageFactor = 0.8f });
+        this._plugIn.Configuration = configuration;
+
+        var kundunWizard = CreateInventory(18, 5, 9);
+        var kundunKnight = CreateInventory(17, 0, 17);
+        var exchangeWizard = CreateInventory(3, 5, 11);
+        var exchangeKnight = CreateInventory(1, 0, 20);
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, kundunWizard, kundunKnight), Is.EqualTo(0.6f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, exchangeWizard, exchangeKnight), Is.EqualTo(0.8f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, kundunWizard, exchangeKnight), Is.EqualTo(1f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, exchangeWizard, kundunKnight), Is.EqualTo(1f));
+    }
+
+    /// <summary>
     /// Checks that different builds of one class can be adjusted without changing mirror duels.
     /// </summary>
     [Test]

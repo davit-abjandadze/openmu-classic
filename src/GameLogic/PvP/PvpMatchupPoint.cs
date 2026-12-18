@@ -21,4 +21,10 @@ public class PvpMatchupPoint : PvpClassBalancePoint
     /// </summary>
     [Display(Name = "Item level (equipment table only)")]
     public byte? ItemLevel { get; set; }
+
+    /// <summary>
+    /// Gets or sets the <see cref="PvpEquipmentProfile.EquipmentGroup"/> of a point in the equipment table.
+    /// </summary>
+    [Display(Name = "Equipment group (equipment table only)")]
+    public byte EquipmentGroup { get; set; }
 }
