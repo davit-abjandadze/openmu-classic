@@ -8,6 +8,7 @@ using System;
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text.Json.Serialization;
 using System.Threading;
 using Microsoft.AspNetCore.Builder;
@@ -133,6 +134,20 @@ internal sealed class Program : IDisposable
         };
 
         using var program = new Program();
+
+        // Docker and systemd stop the server with SIGTERM. On it, the host only requests to stop the application,
+        // but nothing waits for that request: the servers are stopped when we leave this method (see Dispose).
+        // So we end the loop below. Otherwise, the process ignores the signal until it gets killed, without
+        // saving the players.
+        using var terminationRegistration = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+        {
+            context.Cancel = true;
+            program._logger.Information("Received the termination signal, shutting down...");
+#pragma warning disable VSTHRD103 // Call async methods when in an async method
+            exitCts.Cancel();
+#pragma warning restore VSTHRD103 // Call async methods when in an async method
+        });
+
         try
         {
             await program.InitializeAsync(args).ConfigureAwait(false);
