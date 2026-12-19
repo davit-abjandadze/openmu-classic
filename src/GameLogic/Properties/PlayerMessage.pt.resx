@@ -1432,4 +1432,79 @@ Extensões de inventário: {18}</value>
   <data name="ServerRestartPostponed" xml:space="preserve">
     <value>O reinício do servidor foi adiado.</value>
   </data>
+  <data name="OlyFailed" xml:space="preserve">
+    <value>A partida da Olimpíada não pôde começar. Entre na fila novamente.</value>
+  </data>
+  <data name="OlyResult" xml:space="preserve">
+    <value>Resultado da Olimpíada: {0:+0;-0;0} pontos.</value>
+  </data>
+  <data name="OlyEmpty" xml:space="preserve">
+    <value>Ainda não há resultados da Olimpíada.</value>
+  </data>
+  <data name="OlyHero" xml:space="preserve">
+    <value>Herói da semana de {0}: {1} ({2} pts)</value>
+  </data>
+  <data name="OlyLeader" xml:space="preserve">
+    <value>Líder da Olimpíada de {0}: {1} ({2} pts)</value>
+  </data>
+  <data name="OlyChat" xml:space="preserve">
+    <value>[Herói] {0}: {1}</value>
+  </data>
+  <data name="OlyLeft" xml:space="preserve">
+    <value>Você saiu da fila da Olimpíada.</value>
+  </data>
+  <data name="OlyClosed" xml:space="preserve">
+    <value>Inscrição na Olimpíada: {0:hh\:mm} - {1:hh\:mm} (horário do servidor).</value>
+  </data>
+  <data name="OlyUnavailable" xml:space="preserve">
+    <value>Verifique os requisitos de duelo, saia da party e confira o limite diário.</value>
+  </data>
+  <data name="OlyReward" xml:space="preserve">
+    <value>Olimpíada: suas recompensas de herói foram colocadas no seu inventário.</value>
+  </data>
+  <data name="OlyRewardPending" xml:space="preserve">
+    <value>Olimpíada: libere espaço no inventário para receber o restante das suas recompensas de herói.</value>
+  </data>
+  <data name="OlyWeaponReturned" xml:space="preserve">
+    <value>Olimpíada: seu título terminou e a arma de herói foi recolhida.</value>
+  </data>
+  <data name="OlyHeroWeapon" xml:space="preserve">
+    <value>Olimpíada: retire a arma de herói antes de entrar.</value>
+  </data>
+  <data name="OlyQueued" xml:space="preserve">
+    <value>Olimpíada: fique sozinho neste mapa. Um oponente aleatório é sorteado após pelo menos {2} min. /oly leave para cancelar.</value>
+  </data>
+  <data name="OlyHelp" xml:space="preserve">
+    <value>/oly open | leave | rank | heroes | shop | chat &lt;texto&gt;</value>
+  </data>
+  <data name="OlyScore" xml:space="preserve">
+    <value>Olimpíada: {0} pontos, {1} vitórias, {2} derrotas.</value>
+  </data>
+  <data name="OlyCoins" xml:space="preserve">
+    <value>Moedas da Olimpíada: {0}</value>
+  </data>
+  <data name="OlyOffer" xml:space="preserve">
+    <value>/oly buy {0} - {1} ({2} moedas)</value>
+  </data>
+  <data name="OlyHost" xml:space="preserve">
+    <value>Entre no servidor de jogo {0} para a Olimpíada. /oly heroes mostra os Heróis atuais.</value>
+  </data>
+  <data name="OlyVacant" xml:space="preserve">
+    <value>{0} não tem Herói da Olimpíada nesta semana.</value>
+  </data>
+  <data name="YouAreNotInParty" xml:space="preserve">
+    <value>Você não está em uma party.</value>
+  </data>
+  <data name="PlayerIsNotInYourParty" xml:space="preserve">
+    <value>{0} não é membro da sua party.</value>
+  </data>
+  <data name="YouAreAlreadyPartyMaster" xml:space="preserve">
+    <value>Você já é o líder da party.</value>
+  </data>
+  <data name="PartyMemberIsOffline" xml:space="preserve">
+    <value>{0} está offline e não pode se tornar o líder da party.</value>
+  </data>
+  <data name="NewPartyMaster" xml:space="preserve">
+    <value>{0} é o novo líder da party.</value>
+  </data>
 </root>
