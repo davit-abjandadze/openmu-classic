@@ -20,6 +20,12 @@ The address of the website. By default the server address itself, where the depl
 .PARAMETER DiscordUrl
 The Discord invitation. Without it, the Discord button of the launcher does nothing.
 
+.PARAMETER ClientPath
+The folder of the game client. By default OldMu\Client in the folder which holds this repository.
+
+.PARAMETER OutputPath
+The zip to create. By default OldMu\dist\OldMu.zip in the folder which holds this repository.
+
 .EXAMPLE
 .\New-ClientPackage.ps1 -ServerHost play.example.com -WebsiteUrl https://play.example.com -DiscordUrl https://discord.gg/abc
 #>
@@ -35,9 +41,9 @@ param(
 
     [string] $DiscordUrl = '',
 
-    [string] $ClientPath = (Join-Path $env:USERPROFILE 'Desktop\OldMu\Client'),
+    [string] $ClientPath = '',
 
-    [string] $OutputPath = (Join-Path $env:USERPROFILE 'Desktop\OldMu\dist\OldMu.zip')
+    [string] $OutputPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,6 +53,16 @@ if (-not $WebsiteUrl) {
 }
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+# The client folder OldMu lies next to the repository, wherever both are.
+$projectsFolder = Split-Path -Parent $repositoryRoot
+if (-not $ClientPath) {
+    $ClientPath = Join-Path $projectsFolder 'OldMu\Client'
+}
+
+if (-not $OutputPath) {
+    $OutputPath = Join-Path $projectsFolder 'OldMu\dist\OldMu.zip'
+}
+
 $launcherProject = Join-Path $repositoryRoot 'launcher\OldMuLauncher\OldMuLauncher.csproj'
 if (-not (Test-Path (Join-Path $ClientPath 'Main.exe'))) {
     throw "No Main.exe in '$ClientPath'. Pass the client folder with -ClientPath."
