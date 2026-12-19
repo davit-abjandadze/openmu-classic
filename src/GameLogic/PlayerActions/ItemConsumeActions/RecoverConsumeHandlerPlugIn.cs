@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
@@ -59,7 +60,8 @@ public abstract class RecoverConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn, IS
 
         var recoverPercentage = configuration.TotalRecoverPercentage + (item.Level * configuration.RecoverPercentageIncreaseByPotionLevel);
         var additionalRecover = Math.Max(0, configuration.AdditionalRecoverMinusCharacterLevel - player.Attributes[Stats.Level]);
-        var totalRecoverAmount = (player.Attributes[this.MaximumAttribute] * recoverPercentage / 100.0) + additionalRecover;
+        var pvpFactor = this.MaximumAttribute == Stats.MaximumHealth ? PvpClassBalancePlugIn.GetPotionHealthFactor(player) : 1;
+        var totalRecoverAmount = (player.Attributes[this.MaximumAttribute] * recoverPercentage / 100.0 * pvpFactor) + additionalRecover;
         var delayReduction = configuration.RecoverDelayReductionByPotionLevel * item.Level;
         if (configuration.RecoverSteps.Count == 0 || delayReduction >= 1)
         {

@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.PvP;
 
 using System.Runtime.InteropServices;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.PlugIns;
@@ -96,6 +97,64 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
         var defenderClass = defender?.SelectedCharacter?.CharacterClass;
         var isPhysical = damageType is not (DamageType.Wizardry or DamageType.Curse);
         return plugIn.GetDamageFactor(GetClassLine(characterClass.Number), stage, isPhysical, defenderClass is null ? null : GetClassLine(defenderClass.Number), attacker.Inventory, defender?.Inventory);
+    }
+
+    /// <summary>
+    /// Gets the factor of the health which a potion recovers for the player.
+    /// </summary>
+    /// <param name="player">The player who uses the potion.</param>
+    /// <returns>
+    /// The factor; 1, if the plugin is deactivated, has no <see cref="PvpClassBalanceConfiguration.PotionVitalityShare"/>,
+    /// no player attacked the player within the <see cref="PvpClassBalanceConfiguration.PotionLimitDuration"/>,
+    /// or the vitality of the player isn't above the share.
+    /// </returns>
+    /// <remarks>
+    /// The health of the class is calculated with its base value and its relationships to the maximum health,
+    /// once with the actual vitality and once with the vitality limited to the share of all stat points.
+    /// The factor is the ratio of both, so bonuses which multiply the maximum health keep their effect.
+    /// </remarks>
+    public static double GetPotionHealthFactor(Player player)
+    {
+        if (player.GameContext.FeaturePlugIns.GetPlugIn<PvpClassBalancePlugIn>()?._configuration is not { PotionVitalityShare: > 0 } configuration
+            || player.LastAttackByPlayer + configuration.PotionLimitDuration < DateTime.UtcNow
+            || player.SelectedCharacter?.CharacterClass is not { } characterClass
+            || player.Attributes is not { } attributes)
+        {
+            return 1;
+        }
+
+        var vitality = attributes[Stats.TotalVitality];
+        var points = attributes[Stats.TotalStrength] + attributes[Stats.TotalAgility] + vitality + attributes[Stats.TotalEnergy] + attributes[Stats.TotalLeadership];
+        var limit = configuration.PotionVitalityShare * points;
+        if (vitality <= limit)
+        {
+            return 1;
+        }
+
+        double health = characterClass.BaseAttributeValues
+            .Where(value => value.Definition == Stats.MaximumHealth && value.AggregateType == AggregateType.AddRaw)
+            .Sum(value => value.Value);
+        double vitalityHealth = 0;
+        foreach (var relationship in characterClass.AttributeCombinations)
+        {
+            if (relationship is { AggregateType: AggregateType.AddRaw, InputOperator: InputOperator.Multiply, OperandAttribute: null, InputAttribute: { } input }
+                && relationship.TargetAttribute == Stats.MaximumHealth)
+            {
+                var part = relationship.InputOperand * attributes[input];
+                health += part;
+                if (input == Stats.TotalVitality)
+                {
+                    vitalityHealth += part;
+                }
+            }
+        }
+
+        if (health <= 0 || vitalityHealth <= 0)
+        {
+            return 1;
+        }
+
+        return (health - (vitalityHealth * (1 - (limit / vitality)))) / health;
     }
 
     /// <summary>

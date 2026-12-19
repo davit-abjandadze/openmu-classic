@@ -21,7 +21,9 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 /// The Knight uses the weapon combo, the Wizard teleports away from melee attacks and the strength Gladiator
 /// uses Power Slash. The wizardry factor covers the energy Gladiator separately. The Elf's two ranged skills
 /// have independent PvP multipliers in <see cref="ClassicElfSkills"/> because Ice Arrow can also stop a pursuit.
-/// The simulation uses healing and mana potions. Directional adjustments compensate for range and skill
+/// The simulation uses healing and mana potions. In PvP, the healing potions recover as if the vitality were at most
+/// <see cref="PotionVitalityShare"/> of the stat points, so a vitality build doesn't get both more health and more recovery.
+/// Directional adjustments compensate for range and skill
 /// differences that a single class factor cannot cover, such as chasing a teleporting Wizard with a combo.
 /// </remarks>
 public static class ClassicPvpClassBalance
@@ -30,6 +32,19 @@ public static class ClassicPvpClassBalance
     /// The levels which one reset counts as: a reset gives as many points (500) as 100 levels (5 per level).
     /// </summary>
     internal const int LevelsPerReset = 100;
+
+    /// <summary>
+    /// The highest share of the stat points which counts as vitality for the potions in PvP.
+    /// The builds which the factors are calibrated with have at most 9 % vitality, so their potions recover as before.
+    /// A vitality build keeps its health, but its potions don't recover more than with this share,
+    /// otherwise a large healing potion (30 % of the maximum health every 0.5 seconds) makes it almost unbeatable.
+    /// </summary>
+    internal const float PotionVitalityShare = 0.09f;
+
+    /// <summary>
+    /// The seconds after the last attack of another player in which the <see cref="PotionVitalityShare"/> applies.
+    /// </summary>
+    internal const int PotionLimitSeconds = 10;
 
     /// <summary>
     /// The <see cref="PvpEquipmentProfile.EquipmentGroup"/> of the sets from the Boxes of Kundun.
@@ -49,7 +64,12 @@ public static class ClassicPvpClassBalance
     /// <returns>The configuration.</returns>
     public static PvpClassBalanceConfiguration CreateConfiguration()
     {
-        var configuration = new PvpClassBalanceConfiguration { LevelsPerReset = LevelsPerReset };
+        var configuration = new PvpClassBalanceConfiguration
+        {
+            LevelsPerReset = LevelsPerReset,
+            PotionVitalityShare = PotionVitalityShare,
+            PotionLimitDuration = TimeSpan.FromSeconds(PotionLimitSeconds),
+        };
         foreach (var point in CreatePoints())
         {
             configuration.Points.Add(point);

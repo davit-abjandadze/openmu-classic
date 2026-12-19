@@ -1317,7 +1317,33 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Checks the upgrade from class-only, class matchup and single-level equipment tables.
+    /// Checks that the vitality limit of the potions in PvP finds the health of every classic class:
+    /// a base value and relationships which add the level and the total vitality times a factor to the maximum health.
+    /// </summary>
+    /// <param name="classNumber">The number of the character class.</param>
+    /// <param name="vitalityFactor">The health per point of vitality.</param>
+    [TestCase(0, 2f)]
+    [TestCase(2, 2f)]
+    [TestCase(4, 3f)]
+    [TestCase(6, 3f)]
+    [TestCase(8, 2f)]
+    [TestCase(10, 2f)]
+    [TestCase(12, 2f)]
+    public void PotionLimitFindsTheVitalityHealthOfEveryClass(int classNumber, float vitalityFactor)
+    {
+        var characterClass = this._gameConfiguration.CharacterClasses.Single(c => c.Number == classNumber);
+        var health = characterClass.AttributeCombinations
+            .Where(r => r.TargetAttribute == Stats.MaximumHealth && r is { AggregateType: MUnique.OpenMU.AttributeSystem.AggregateType.AddRaw, InputOperator: MUnique.OpenMU.AttributeSystem.InputOperator.Multiply, OperandAttribute: null })
+            .ToList();
+
+        Assert.That(health.Where(r => r.InputAttribute == Stats.TotalVitality).Select(r => r.InputOperand), Is.EqualTo(new[] { vitalityFactor }));
+        Assert.That(health.Any(r => r.InputAttribute == Stats.TotalLevel || r.InputAttribute == Stats.Level), Is.True);
+        Assert.That(characterClass.BaseAttributeValues.Where(v => v.Definition == Stats.MaximumHealth).Sum(v => v.Value), Is.GreaterThan(0));
+    }
+
+    /// <summary>
+    /// Checks the upgrade from class-only, class matchup and single-level equipment tables,
+    /// and from the tables without the vitality limit of the potions.
     /// </summary>
     /// <param name="version">The previously installed update version.</param>
     [TestCase(2)]
@@ -1325,6 +1351,7 @@ internal class ClassicDataInitializationTest
     [TestCase(4)]
     [TestCase(5)]
     [TestCase(6)]
+    [TestCase(7)]
     public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
     {
         var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
@@ -1335,6 +1362,9 @@ internal class ClassicDataInitializationTest
 
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
         var previous = ClassicPvpClassBalance.CreateConfiguration();
+
+        // No version before the eighth limited the vitality for the potions.
+        previous.PotionVitalityShare = 0;
         if (version == 2)
         {
             previous.Matchups.Clear();
@@ -1370,7 +1400,7 @@ internal class ClassicDataInitializationTest
                 point.ItemLevel = null;
             }
         }
-        else
+        else if (version <= 3)
         {
             previous.EquipmentProfiles.Clear();
             previous.EquipmentMatchups.Clear();
@@ -1380,7 +1410,7 @@ internal class ClassicDataInitializationTest
         for (var run = 0; run < 2; run++)
         {
             await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-            Assert.That(entry.Version, Is.EqualTo(7));
+            Assert.That(entry.Version, Is.EqualTo(8));
             this.AssertPvpClassBalance();
         }
     }
@@ -3401,6 +3431,8 @@ internal class ClassicDataInitializationTest
         var configuration = plugInConfiguration.GetConfiguration<MUnique.OpenMU.GameLogic.PvP.PvpClassBalanceConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
         var expected = ClassicPvpClassBalance.CreateConfiguration();
         Assert.That(configuration.LevelsPerReset, Is.EqualTo(expected.LevelsPerReset));
+        Assert.That(configuration.PotionVitalityShare, Is.EqualTo(0.09f));
+        Assert.That(configuration.PotionLimitDuration, Is.EqualTo(TimeSpan.FromSeconds(10)));
         Assert.That(configuration.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)), Is.EquivalentTo(expected.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
         Assert.That(configuration.Points.Select(p => p.CharacterClass).Distinct(), Is.EquivalentTo(new byte[] { 0, 4, 8, 12 }));
         Assert.That(configuration.Matchups, Is.Not.Empty);

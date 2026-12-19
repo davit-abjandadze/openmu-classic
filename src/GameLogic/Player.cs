@@ -669,6 +669,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     public DateTime PotionCooldownUntil { get; set; } = DateTime.UtcNow;
 
     /// <summary>
+    /// Gets or sets the time when another player (or a pet of a player) attacked this player the last time.
+    /// </summary>
+    public DateTime LastAttackByPlayer { get; set; } = DateTime.MinValue;
+
+    /// <summary>
     /// Gets or sets the timestamp until the wizard teleport skill can't be used again.
     /// </summary>
     public DateTime TeleportCooldownUntil { get; set; } = DateTime.UtcNow;
@@ -839,6 +844,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
             this.CurrentMiniGame?.AllowPlayerKilling is false)
         {
             return null;
+        }
+
+        if (attacker is Player or IPlayerSurrogate)
+        {
+            this.LastAttackByPlayer = DateTime.UtcNow;
         }
 
         if (Rand.NextRandomBool(attacker.Attributes[Stats.CrystalSwordIceChance])

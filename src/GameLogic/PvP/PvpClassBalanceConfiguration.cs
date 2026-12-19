@@ -48,4 +48,21 @@ public class PvpClassBalanceConfiguration
     [ScaffoldColumn(true)]
     public ICollection<PvpMatchupPoint> EquipmentMatchups { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the highest share of all stat points which counts as vitality for the health which potions recover
+    /// while a player fights against players. 0 switches this limit off.
+    /// </summary>
+    /// <remarks>
+    /// A potion recovers a percentage of the maximum health, so without this limit vitality pays twice:
+    /// a vitality build has more health and recovers more of it with each potion.
+    /// The vitality above the share still adds its health, but no recovery.
+    /// </remarks>
+    [Display(Name = "Potion vitality share", Description = "While a player fights against players, health potions recover as if the vitality were at most this share of all stat points (e.g. 0.09). The vitality above it still adds health. 0 switches the limit off.")]
+    public float PotionVitalityShare { get; set; }
+
+    /// <summary>
+    /// Gets or sets how long after the last attack of another player the <see cref="PotionVitalityShare"/> applies.
+    /// </summary>
+    [Display(Name = "Potion limit duration", Description = "How long after the last attack of another player the potion vitality share applies.")]
+    public TimeSpan PotionLimitDuration { get; set; } = TimeSpan.FromSeconds(10);
 }
