@@ -94,7 +94,8 @@ public sealed class LiveGameIntegrationTests
         {
             var manager = new PlugInManager([new PlugInConfiguration { TypeId = typeof(OlympiadPlugIn).GUID, IsActive = true }], NullLoggerFactory.Instance, null, null);
             var plugin = manager.GetActivePlugInsOf<IPeriodicTaskPlugIn>().OfType<OlympiadPlugIn>().Single();
-            plugin.Configuration = new OlympiadConfiguration { DirectoryPath = directory.FullName, UtcOffset = TimeSpan.Zero };
+            // One victory is enough here: this test is about the declaration, not about the hero threshold.
+            plugin.Configuration = new OlympiadConfiguration { DirectoryPath = directory.FullName, UtcOffset = TimeSpan.Zero, MinimumHeroWins = 1 };
             var game = new Mock<IGameServerContext>();
             game.SetupGet(g => g.PlugInManager).Returns(manager);
             game.SetupGet(g => g.Configuration).Returns(await this._host.App.Services.GetRequiredService<IDataSource<GameConfiguration>>().GetOwnerAsync().ConfigureAwait(false));
