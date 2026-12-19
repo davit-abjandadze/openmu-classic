@@ -16,6 +16,8 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 /// from 0 through 55. The three equipment profiles cover exchange items with three options and two sets of
 /// single-option equipment from the Boxes of Kundun. Each profile has equal weight. The exchange sets from +9 and
 /// the Kundun +5 sets from +11 keep their own factors when they are upgraded up to +13, apart from each other.
+/// The equipment factors are calibrated with both players in complete sets of the same level and source; in other
+/// duels each attacker gets the factors of its own pieces, see <see cref="PvpClassBalancePlugIn"/>.
 /// The Knight uses the weapon combo, the Wizard teleports away from melee attacks and the strength Gladiator
 /// uses Power Slash. The wizardry factor covers the energy Gladiator separately. The Elf's two ranged skills
 /// have independent PvP multipliers in <see cref="ClassicElfSkills"/> because Ice Arrow can also stop a pursuit.

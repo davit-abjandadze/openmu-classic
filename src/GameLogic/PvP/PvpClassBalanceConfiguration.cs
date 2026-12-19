@@ -34,16 +34,18 @@ public class PvpClassBalanceConfiguration
     public ICollection<PvpMatchupPoint> Matchups { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the excellent equipment profiles for both sides of an equipment matchup.
+    /// Gets or sets the excellent equipment sets, each at the item levels which have their own equipment factors.
     /// </summary>
     [MemberOfAggregate]
     [ScaffoldColumn(true)]
     public ICollection<PvpEquipmentProfile> EquipmentProfiles { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets extra factors used only when both players wear the configured equipment.
+    /// Gets or sets extra factors for an attacker who wears pieces of one of the <see cref="EquipmentProfiles"/>.
+    /// Each piece counts with the factor of its item level, see <see cref="PvpClassBalancePlugIn"/>.
     /// </summary>
     [MemberOfAggregate]
     [ScaffoldColumn(true)]
     public ICollection<PvpMatchupPoint> EquipmentMatchups { get; set; } = [];
+
 }

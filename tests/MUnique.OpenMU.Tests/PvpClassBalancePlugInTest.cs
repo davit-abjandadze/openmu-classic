@@ -91,10 +91,11 @@ public class PvpClassBalancePlugInTest
     }
 
     /// <summary>
-    /// Tests both players' gear at hit time, including a weapon swap and an incomplete set.
+    /// Tests the attacker's gear at hit time: a complete set gets the whole equipment factor,
+    /// each missing, non-excellent or swapped piece takes away its share, and the defender's gear doesn't matter.
     /// </summary>
     [Test]
-    public void EquipmentFactorsRequireBothCompleteExcellentProfiles()
+    public void EquipmentFactorCountsEachPieceOfTheAttackersSet()
     {
         var configuration = this._plugIn.Configuration!;
         configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 0, ArmorNumber = 18, ItemLevel = 10, WeaponGroup = 5, WeaponNumber = 9 });
@@ -105,32 +106,33 @@ public class PvpClassBalancePlugInTest
         this._plugIn.Configuration = configuration;
         var attacker = CreateInventory(18, 5, 9);
         var defender = CreateInventory(17, 0, 17);
-        float Factor() => this._plugIn.GetDamageFactor(0, 250, false, 4, attacker, defender);
+        float Factor(IInventoryStorage? opponent) => this._plugIn.GetDamageFactor(0, 250, false, 4, attacker, opponent);
 
-        Assert.That(Factor(), Is.EqualTo(2.4f).Within(0.0001f));
+        // 2.5 (class) * 1.2 (matchup) * 0.8 (equipment), or 3 * (5 * 0.8 + 1) / 6 = 2.5 with one of six pieces missing.
+        Assert.That(Factor(defender), Is.EqualTo(2.4f).Within(0.0001f));
         Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, attacker, defender), Is.EqualTo(1f));
         Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 0, defender, attacker), Is.EqualTo(0.9f));
-        foreach (var level in new byte[] { 9, 11 })
-        {
-            defender.GetItem(InventoryConstants.GlovesSlot)!.Level = level;
-            Assert.That(Factor(), Is.EqualTo(3f).Within(0.0001f));
-        }
+        defender.GetItem(InventoryConstants.GlovesSlot)!.Level = 11;
+        Assert.That(Factor(defender), Is.EqualTo(2.4f).Within(0.0001f));
+        Assert.That(Factor(new Mock<IInventoryStorage>().Object), Is.EqualTo(2.4f).Within(0.0001f));
+        Assert.That(Factor(null), Is.EqualTo(2.4f).Within(0.0001f));
 
-        defender.GetItem(InventoryConstants.GlovesSlot)!.Level = 10;
         var weapon = attacker.GetItem(InventoryConstants.LeftHandSlot)!;
         weapon.Definition!.Number = 8;
-        Assert.That(Factor(), Is.EqualTo(3f).Within(0.0001f));
+        Assert.That(Factor(defender), Is.EqualTo(2.5f).Within(0.0001f));
         weapon.Definition.Number = 9;
-        Assert.That(Factor(), Is.EqualTo(2.4f).Within(0.0001f));
-        defender.GetItem(InventoryConstants.HelmSlot)!.ItemOptions.Clear();
-        Assert.That(Factor(), Is.EqualTo(3f).Within(0.0001f));
+        Assert.That(Factor(defender), Is.EqualTo(2.4f).Within(0.0001f));
+        attacker.GetItem(InventoryConstants.HelmSlot)!.ItemOptions.Clear();
+        Assert.That(Factor(defender), Is.EqualTo(2.5f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, false, 4, new Mock<IInventoryStorage>().Object, defender), Is.EqualTo(3f).Within(0.0001f));
     }
 
     /// <summary>
-    /// Verifies that the level is part of the matchup key and both players must qualify at that level.
+    /// Verifies that each piece counts with the factor of its own level, so that upgrading a piece only moves the
+    /// factor by its share, and that a level without a profile counts as 1.
     /// </summary>
     [Test]
-    public void EquipmentLevelsStayIndependent()
+    public void EachPieceUsesTheFactorOfItsLevel()
     {
         var configuration = this._plugIn.Configuration!;
         foreach (var level in new byte[] { 9, 10, 11 })
@@ -147,18 +149,24 @@ public class PvpClassBalancePlugInTest
             foreach (var target in new byte[] { 9, 10, 11 })
             {
                 var defender = CreateInventory(17, 0, 17, target);
-                var factor = this._plugIn.GetDamageFactor(0, 250, true, 4, attacker, defender);
-                Assert.That(factor, Is.EqualTo(source == target ? source / 20f : 1f));
+                Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, attacker, defender), Is.EqualTo(source / 20f).Within(0.0001f));
             }
         }
+
+        var mixed = CreateInventory(18, 5, 9, 10);
+        var opponent = CreateInventory(17, 0, 17, 11);
+        mixed.GetItem(InventoryConstants.GlovesSlot)!.Level = 11;
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, mixed, opponent), Is.EqualTo(((5 * 0.5f) + 0.55f) / 6).Within(0.0001f));
+        mixed.GetItem(InventoryConstants.GlovesSlot)!.Level = 12;
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, mixed, opponent), Is.EqualTo(((5 * 0.5f) + 1) / 6).Within(0.0001f));
     }
 
     /// <summary>
     /// Verifies that two equipment groups of the same level keep their own factors,
-    /// and that two players of different groups get no equipment factor.
+    /// also when the two players wear sets of different groups.
     /// </summary>
     [Test]
-    public void EquipmentGroupsStayIndependent()
+    public void EachAttackerKeepsTheFactorsOfItsOwnGroup()
     {
         var configuration = this._plugIn.Configuration!;
         configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 0, ArmorNumber = 18, ItemLevel = 10, WeaponGroup = 5, WeaponNumber = 9 });
@@ -173,31 +181,52 @@ public class PvpClassBalancePlugInTest
         var kundunKnight = CreateInventory(17, 0, 17);
         var exchangeWizard = CreateInventory(3, 5, 11);
         var exchangeKnight = CreateInventory(1, 0, 20);
-        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, kundunWizard, kundunKnight), Is.EqualTo(0.6f));
-        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, exchangeWizard, exchangeKnight), Is.EqualTo(0.8f));
-        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, kundunWizard, exchangeKnight), Is.EqualTo(1f));
-        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, exchangeWizard, kundunKnight), Is.EqualTo(1f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, kundunWizard, kundunKnight), Is.EqualTo(0.6f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, exchangeWizard, exchangeKnight), Is.EqualTo(0.8f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, kundunWizard, exchangeKnight), Is.EqualTo(0.6f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(0, 250, true, 4, exchangeWizard, kundunKnight), Is.EqualTo(0.8f).Within(0.0001f));
     }
 
     /// <summary>
-    /// Checks that different builds of one class can be adjusted without changing mirror duels.
+    /// Checks that different builds of one class line can be adjusted without changing the duels of one build,
+    /// whichever set each player wears.
     /// </summary>
     [Test]
-    public void SameClassEquipmentAdjustmentRequiresDifferentProfiles()
+    public void SameClassEquipmentAdjustmentRequiresDifferentWeaponGroups()
     {
         var configuration = this._plugIn.Configuration!;
-        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 1, ItemLevel = 9, WeaponNumber = 20, RequiresDualWield = true });
         configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 1, ItemLevel = 9, WeaponNumber = 21 });
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 1, ItemLevel = 9, WeaponGroup = 5, WeaponNumber = 11 });
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 2, ItemLevel = 9, WeaponNumber = 20, RequiresDualWield = true });
         configuration.EquipmentMatchups.Add(new PvpMatchupPoint { CharacterClass = 4, DefenderClass = 4, Stage = 250, ItemLevel = 9, PhysicalDamageFactor = 1.1f });
         this._plugIn.Configuration = configuration;
         var sword = CreateInventory(1, 0, 21, 9);
         var otherSword = CreateInventory(1, 0, 21, 9);
-        var single = CreateInventory(1, 0, 20, 9);
-        var dual = CreateInventory(1, 0, 20, 9, true);
+        var dual = CreateInventory(2, 0, 20, 9, true);
+        var staff = CreateInventory(1, 5, 11, 9);
+        var unknownStaff = CreateInventory(1, 5, 12, 9);
         Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, otherSword), Is.EqualTo(0.9f));
-        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, single), Is.EqualTo(0.9f));
-        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, dual), Is.EqualTo(0.99f).Within(0.0001f));
-        Assert.That(this._plugIn.GetDamageFactor(4, 250, false, 4, sword, dual), Is.EqualTo(1f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, dual), Is.EqualTo(0.9f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, unknownStaff), Is.EqualTo(0.9f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, null), Is.EqualTo(0.9f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 4, sword, staff), Is.EqualTo(0.99f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, false, 4, sword, staff), Is.EqualTo(1f).Within(0.0001f));
+    }
+
+    /// <summary>
+    /// Checks that each hand of a dual-wield set is a slot of its own.
+    /// </summary>
+    [Test]
+    public void DualWieldCountsBothWeapons()
+    {
+        var configuration = this._plugIn.Configuration!;
+        configuration.EquipmentProfiles.Add(new PvpEquipmentProfile { CharacterClass = 4, ArmorNumber = 1, ItemLevel = 9, WeaponNumber = 20, RequiresDualWield = true });
+        configuration.EquipmentMatchups.Add(new PvpMatchupPoint { CharacterClass = 4, DefenderClass = 0, Stage = 250, ItemLevel = 9, PhysicalDamageFactor = 0.3f });
+        this._plugIn.Configuration = configuration;
+
+        // 0.9 (class) * the equipment factor of seven slots: five armor pieces and two weapons.
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 0, CreateInventory(1, 0, 20, 9, true), null), Is.EqualTo(0.9f * 0.3f).Within(0.0001f));
+        Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 0, CreateInventory(1, 0, 20, 9), null), Is.EqualTo(0.9f * ((6 * 0.3f) + 1) / 7).Within(0.0001f));
     }
 
     private static IInventoryStorage CreateInventory(short set, byte weaponGroup, short weaponNumber, byte level = 10, bool dualWield = false)

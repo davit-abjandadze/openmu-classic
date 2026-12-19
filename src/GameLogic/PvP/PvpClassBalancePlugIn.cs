@@ -14,8 +14,21 @@ using MUnique.OpenMU.PlugIns;
 /// (level and resets). The damage against monsters stays as it is.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The classes grow differently with their level, resets and the items they can get,
 /// so one set of attribute values can't balance them at every stage of the game.
+/// </para>
+/// <para>
+/// The equipment factors depend on the attacker's own gear, whatever the defender wears. Each slot of the
+/// attacker's set counts with the factor of its piece's item level, and the factor is the average of the slots.
+/// A slot without an excellent piece of the set, or with a level the set has no profile for, counts as 1.
+/// So upgrading one piece moves the factor by one share instead of switching a whole table on or off,
+/// and two players with sets of different levels or sources each keep the factors of their own set.
+/// </para>
+/// <para>
+/// Players of the same class line only get equipment factors against each other when they use weapons of different
+/// groups, like the two builds of the Magic Gladiator. Otherwise, the duel is decided by their gear alone.
+/// </para>
 /// </remarks>
 [PlugIn]
 [Display(Name = nameof(PlugInResources.PvpClassBalancePlugIn_Name), Description = nameof(PlugInResources.PvpClassBalancePlugIn_Description), ResourceType = typeof(PlugInResources))]
@@ -27,7 +40,7 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     private IReadOnlyDictionary<byte, PvpClassBalancePoint[]> _pointsByClass = new Dictionary<byte, PvpClassBalancePoint[]>();
     private IReadOnlyDictionary<(byte Attacker, byte Defender), PvpMatchupPoint[]> _matchups = new Dictionary<(byte, byte), PvpMatchupPoint[]>();
     private IReadOnlyDictionary<(byte Attacker, byte Defender, byte Level, byte Group), PvpMatchupPoint[]> _equipmentMatchups = new Dictionary<(byte, byte, byte, byte), PvpMatchupPoint[]>();
-    private IReadOnlyDictionary<(byte Class, byte Level), PvpEquipmentProfile[]> _profiles = new Dictionary<(byte, byte), PvpEquipmentProfile[]>();
+    private IReadOnlyDictionary<byte, EquipmentSet[]> _sets = new Dictionary<byte, EquipmentSet[]>();
 
     /// <inheritdoc />
     public PvpClassBalanceConfiguration? Configuration
@@ -44,10 +57,9 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
                 .GroupBy(point => point.CharacterClass)
                 .ToDictionary(group => group.Key, group => group.OrderBy(point => point.Stage).ToArray());
             this._matchups = GroupMatchups(value?.Matchups ?? []);
-            this._profiles = (value?.EquipmentProfiles ?? [])
-                .GroupBy(profile => (profile.CharacterClass, profile.ItemLevel))
-                .ToDictionary(group => group.Key, group => group.ToArray());
-            var levels = this._profiles.Keys.Select(key => key.Level).Distinct().ToArray();
+            var profiles = value?.EquipmentProfiles ?? [];
+            this._sets = GroupSets(profiles);
+            var levels = profiles.Select(profile => profile.ItemLevel).Distinct().ToArray();
             this._equipmentMatchups = (value?.EquipmentMatchups ?? [])
                 .Where(point => point.ItemLevel.HasValue || levels.Length == 1)
                 .GroupBy(point => (point.CharacterClass, point.DefenderClass, point.ItemLevel ?? levels[0], point.EquipmentGroup))
@@ -108,14 +120,14 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
         => this.GetDamageFactor(classLine, stage, isPhysical, defenderLine, null, null);
 
     /// <summary>
-    /// Calculates the PvP factor with the current equipment of both players.
+    /// Calculates the PvP factor with the current equipment of the attacker.
     /// </summary>
     /// <param name="classLine">The attacker's class line.</param>
     /// <param name="stage">The attacker's stage.</param>
     /// <param name="isPhysical">Whether the attack deals physical damage.</param>
     /// <param name="defenderLine">The defender's class line.</param>
     /// <param name="attackerInventory">The attacker's inventory.</param>
-    /// <param name="defenderInventory">The defender's inventory.</param>
+    /// <param name="defenderInventory">The defender's inventory. It only matters when both players have the same class line.</param>
     /// <returns>The combined damage factor.</returns>
     public float GetDamageFactor(byte classLine, float stage, bool isPhysical, byte? defenderLine, IInventoryStorage? attackerInventory, IInventoryStorage? defenderInventory)
     {
@@ -130,16 +142,9 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
             factor *= Interpolate(matchup, stage, isPhysical);
         }
 
-        if (defenderLine is { } opponent && this._equipmentMatchups.Count > 0
-            && attackerInventory?.GetItem(InventoryConstants.ArmorSlot) is { Level: var level }
-            && defenderInventory?.GetItem(InventoryConstants.ArmorSlot)?.Level == level
-            && this.FindProfile(classLine, level, attackerInventory) is { } attackerProfile
-            && this.FindProfile(opponent, level, defenderInventory) is { } defenderProfile
-            && attackerProfile != defenderProfile
-            && attackerProfile.EquipmentGroup == defenderProfile.EquipmentGroup
-            && this._equipmentMatchups.TryGetValue((classLine, opponent, level, attackerProfile.EquipmentGroup), out var equipment))
+        if (defenderLine is { } opponent && attackerInventory is not null && this._equipmentMatchups.Count > 0)
         {
-            factor *= Interpolate(equipment, stage, isPhysical);
+            factor *= this.GetEquipmentFactor(classLine, opponent, stage, isPhysical, attackerInventory, defenderInventory);
         }
 
         return factor;
@@ -154,6 +159,63 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     private static Dictionary<(byte Attacker, byte Defender), PvpMatchupPoint[]> GroupMatchups(IEnumerable<PvpMatchupPoint> points)
         => points.GroupBy(point => (point.CharacterClass, point.DefenderClass))
             .ToDictionary(group => group.Key, group => group.OrderBy(point => point.Stage).ToArray());
+
+    private static Dictionary<byte, EquipmentSet[]> GroupSets(IEnumerable<PvpEquipmentProfile> profiles)
+    {
+        var sets = new List<EquipmentSet>();
+        foreach (var profile in profiles)
+        {
+            var set = sets.Find(set => set.Model.IsSameSet(profile));
+            if (set is null)
+            {
+                set = new EquipmentSet(profile);
+                sets.Add(set);
+            }
+
+            set.Levels.Add(profile.ItemLevel);
+        }
+
+        return sets.GroupBy(set => set.Model.CharacterClass).ToDictionary(group => group.Key, group => group.ToArray());
+    }
+
+    /// <summary>
+    /// Finds the set of which the player wears the most pieces. The first set wins a tie.
+    /// </summary>
+    private static EquipmentSet? FindSet(EquipmentSet[] sets, IInventoryStorage inventory)
+    {
+        EquipmentSet? result = null;
+        var most = 0;
+        foreach (var set in sets)
+        {
+            var pieces = set.Model.CountPieces(inventory);
+            if (pieces > most)
+            {
+                result = set;
+                most = pieces;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Gets the item group of the first set weapon which the player holds, to tell builds of one class line apart.
+    /// </summary>
+    private static byte? GetWeaponGroup(EquipmentSet[] sets, IInventoryStorage? inventory)
+    {
+        if (inventory is not null)
+        {
+            foreach (var set in sets)
+            {
+                if (set.Model.HoldsWeapon(inventory))
+                {
+                    return set.Model.WeaponGroup;
+                }
+            }
+        }
+
+        return null;
+    }
 
     private static float Interpolate(PvpClassBalancePoint[] points, float stage, bool isPhysical)
     {
@@ -183,19 +245,58 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     /// </summary>
     private static byte GetClassLine(byte classNumber) => (byte)(classNumber & ~3);
 
-    private PvpEquipmentProfile? FindProfile(byte classLine, byte level, IInventoryStorage inventory)
+    /// <summary>
+    /// Gets the average equipment factor of the slots of the attacker's set, see the remarks of the class.
+    /// </summary>
+    private float GetEquipmentFactor(byte classLine, byte defenderLine, float stage, bool isPhysical, IInventoryStorage inventory, IInventoryStorage? defenderInventory)
     {
-        if (this._profiles.TryGetValue((classLine, level), out var profiles))
+        if (!this._sets.TryGetValue(classLine, out var sets)
+            || FindSet(sets, inventory) is not { } set)
         {
-            foreach (var profile in profiles)
+            return 1;
+        }
+
+        if (classLine == defenderLine
+            && (GetWeaponGroup(sets, inventory) is not { } weaponGroup
+                || GetWeaponGroup(sets, defenderInventory) is not { } defenderWeaponGroup
+                || weaponGroup == defenderWeaponGroup))
+        {
+            return 1;
+        }
+
+        var model = set.Model;
+        var sum = 0f;
+        for (var i = 0; i < model.SlotCount; i++)
+        {
+            if (model.GetPieceLevel(inventory, i) is { } level
+                && set.Levels.Contains(level)
+                && this._equipmentMatchups.TryGetValue((classLine, defenderLine, level, model.EquipmentGroup), out var points))
             {
-                if (profile.Matches(inventory))
-                {
-                    return profile;
-                }
+                sum += Interpolate(points, stage, isPhysical);
+            }
+            else
+            {
+                sum += 1;
             }
         }
 
-        return null;
+        return sum / model.SlotCount;
+    }
+
+    /// <summary>
+    /// The profiles which describe one set at different item levels.
+    /// </summary>
+    /// <param name="model">The first profile of the set.</param>
+    private sealed class EquipmentSet(PvpEquipmentProfile model)
+    {
+        /// <summary>
+        /// Gets the first profile of the set, which defines its pieces and weapon.
+        /// </summary>
+        public PvpEquipmentProfile Model { get; } = model;
+
+        /// <summary>
+        /// Gets the item levels for which the set has a profile.
+        /// </summary>
+        public HashSet<byte> Levels { get; } = [];
     }
 }
