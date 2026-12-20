@@ -34,7 +34,10 @@ public class ClassicSpeedLimitUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 20, 22, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 1;
+    public override int Version => 2;
+
+    /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 12, 21, 1, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     public override IEnumerable<UpdateDependency> DependsOn => [typeof(ClassicClassBalanceUpdatePlugIn).GUID, typeof(ClassicPvpClassBalanceGearUpdatePlugIn).GUID];

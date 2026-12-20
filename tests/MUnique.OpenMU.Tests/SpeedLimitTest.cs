@@ -132,6 +132,43 @@ public class SpeedLimitTest
     }
 
     /// <summary>
+    /// Tests that the reset bonus grows linearly between its resets and raises the speed and the maximum of the class by the same amount.
+    /// </summary>
+    /// <param name="resets">The reset count.</param>
+    /// <param name="expectedBonus">The expected bonus.</param>
+    [TestCase(15, 0f)]
+    [TestCase(35, 13f)]
+    [TestCase(55, 26f)]
+    [TestCase(60, 26f)]
+    public void ResetBonusRaisesSpeedAndMaximum(int resets, float expectedBonus)
+    {
+        var knight = new SpeedLimitEntry
+        {
+            Maximum = 240,
+            FullAgilitySpeed = 159,
+            AgilitySpeedMaximum = 170,
+            AgilitySpeedFactor = 0.021956f,
+            ResetBonus = 26,
+        };
+        var configuration = new SpeedLimitConfiguration
+        {
+            PreviousLimit = 200,
+            OpeningStartResets = 10,
+            OpeningEndResets = 15,
+            ResetBonusStartResets = 15,
+            ResetBonusEndResets = 55,
+        };
+        var speed = new SpeedParts(Total: 716, Any: 56, Weapon: 35, Gloves: 7, Effects: 0);
+        var fastSpeed = new SpeedParts(Total: 716 + 30, Any: 56 + 30, Weapon: 35, Gloves: 7, Effects: 30);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(configuration.Calculate(knight, speed, resets), Is.EqualTo(226 + expectedBonus).Within(0.01f));
+            Assert.That(configuration.Calculate(knight, fastSpeed, resets), Is.EqualTo(240 + expectedBonus).Within(0.01f), "maximum");
+        });
+    }
+
+    /// <summary>
     /// Tests the element on the attributes: it follows the agility, the items, the magic effects and the reset count.
     /// </summary>
     [Test]

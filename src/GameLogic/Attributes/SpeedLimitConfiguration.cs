@@ -30,6 +30,18 @@ public class SpeedLimitConfiguration
     public int OpeningEndResets { get; set; }
 
     /// <summary>
+    /// Gets or sets the reset count from which the <see cref="SpeedLimitEntry.ResetBonus"/> starts to grow.
+    /// </summary>
+    [Display(Name = "Reset bonus start resets", Description = "From this reset count on, the reset bonus of the classes grows linearly.")]
+    public int ResetBonusStartResets { get; set; }
+
+    /// <summary>
+    /// Gets or sets the reset count at which the <see cref="SpeedLimitEntry.ResetBonus"/> is complete.
+    /// </summary>
+    [Display(Name = "Reset bonus end resets", Description = "At this reset count, the classes have their full reset bonus.")]
+    public int ResetBonusEndResets { get; set; }
+
+    /// <summary>
     /// Gets or sets the limits of the classes. Unlisted classes and speeds keep the limit of their attribute definition.
     /// </summary>
     [Display(Name = "Entries", Description = "The limits of the classes. Unlisted classes and speeds keep the limit of their attribute definition.")]
@@ -61,7 +73,8 @@ public class SpeedLimitConfiguration
             agilitySpeed = Math.Min(entry.AgilitySpeedMaximum, entry.FullAgilitySpeed + (entry.AgilitySpeedFactor * (agilitySpeed - entry.FullAgilitySpeed)));
         }
 
-        var limited = Math.Min(entry.Maximum, agilitySpeed + speed.Weapon + speed.Gloves + (optionSpeed * entry.OptionFactor) + effectSpeed);
+        var resetBonus = entry.ResetBonus * GetShare(resets, this.ResetBonusStartResets, this.ResetBonusEndResets);
+        var limited = Math.Min(entry.Maximum + resetBonus, agilitySpeed + speed.Weapon + speed.Gloves + (optionSpeed * entry.OptionFactor) + effectSpeed + resetBonus);
         return previous + (opening * (limited - previous));
     }
 
@@ -70,18 +83,27 @@ public class SpeedLimitConfiguration
     /// </summary>
     /// <param name="resets">The reset count.</param>
     /// <returns>The opening between 0 and 1.</returns>
-    public float GetOpening(float resets)
+    public float GetOpening(float resets) => GetShare(resets, this.OpeningStartResets, this.OpeningEndResets);
+
+    /// <summary>
+    /// Gets the share of the <see cref="SpeedLimitEntry.ResetBonus"/> at a reset count: 0 up to <see cref="ResetBonusStartResets"/>, 1 from <see cref="ResetBonusEndResets"/> on.
+    /// </summary>
+    /// <param name="resets">The reset count.</param>
+    /// <returns>The share between 0 and 1.</returns>
+    public float GetResetBonusShare(float resets) => GetShare(resets, this.ResetBonusStartResets, this.ResetBonusEndResets);
+
+    private static float GetShare(float resets, int start, int end)
     {
-        if (resets >= this.OpeningEndResets)
+        if (resets >= end)
         {
             return 1;
         }
 
-        if (resets <= this.OpeningStartResets)
+        if (resets <= start)
         {
             return 0;
         }
 
-        return (resets - this.OpeningStartResets) / (this.OpeningEndResets - this.OpeningStartResets);
+        return (resets - start) / (end - start);
     }
 }

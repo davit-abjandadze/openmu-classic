@@ -27,10 +27,16 @@ using MUnique.OpenMU.Persistence.Initialization.Skills;
 ///         the Ale adds speed above it, so the duels of the low resets stay as they are.</item>
 ///   <item>The Ale adds 10 instead of 20. With 20, it outweighed two excellent speed options, and the classes which
 ///         had already reached 200 at low resets (the wizards) didn't profit from it.</item>
+///   <item>Above the opening, the agility speed grew by only 0 to 9 until 55 resets, so the characters seemed to stand still.
+///         Each class gets a speed bonus by resets, which grows linearly from 15 to 55 resets and raises its limit by the
+///         same amount: the Knight 26, the Elf and the strength Magic Gladiator 20, the wizard and the energy Magic Gladiator 14.
+///         The raised limit opens the capped options and Ale of the wizards, too, so they need less; with the same bonus for
+///         all classes, the Knight fell behind and the wizard got ahead.</item>
 /// </list>
 /// In the duel simulation, the spread between the best and the worst class stayed within the noise without the Ale
 /// (10.7 against 8.4 to 8.6 of two runs of the old limit), and with the Ale at 11.4 (old limit with an Ale of 10: 12.0, of 20: 16.3).
-/// The duels at high resets got about 5 % shorter.
+/// The duels at high resets got about 5 % shorter. With the reset bonus, the spread stayed the same (11.7 against 11.3, two runs of
+/// the old limit 9.8 and 10.9), and the duels at 55 resets got about 9 % shorter than with the old limit.
 /// </summary>
 public static class ClassicSpeedLimit
 {
@@ -55,6 +61,16 @@ public static class ClassicSpeedLimit
     internal const int OpeningEndResets = 15;
 
     /// <summary>
+    /// The reset count from which the reset bonus of the classes grows.
+    /// </summary>
+    internal const int ResetBonusStartResets = 15;
+
+    /// <summary>
+    /// The reset count at which the classes have their full reset bonus.
+    /// </summary>
+    internal const int ResetBonusEndResets = 55;
+
+    /// <summary>
     /// The factor of the magic speed of the item options for the wizard and the energy Magic Gladiator.
     /// </summary>
     internal const float MagicOptionFactor = 1.5f;
@@ -73,9 +89,9 @@ public static class ClassicSpeedLimit
     private static readonly CharacterClassNumber[] MagicGladiatorClasses = [CharacterClassNumber.MagicGladiator, CharacterClassNumber.DuelMaster];
 
     /// <summary>
-    /// Gets the highest limit of all classes, which is the limit of the attribute definitions.
+    /// Gets the highest limit of all classes with their full reset bonus, which is the limit of the attribute definitions.
     /// </summary>
-    internal static float Maximum => CreateConfiguration().Entries.Max(entry => entry.Maximum);
+    internal static float Maximum => CreateConfiguration().Entries.Max(entry => entry.Maximum + entry.ResetBonus);
 
     /// <summary>
     /// Creates the configuration of the <see cref="SpeedLimitPlugIn"/>.
@@ -88,15 +104,17 @@ public static class ClassicSpeedLimit
             PreviousLimit = PreviousLimit,
             OpeningStartResets = OpeningStartResets,
             OpeningEndResets = OpeningEndResets,
+            ResetBonusStartResets = ResetBonusStartResets,
+            ResetBonusEndResets = ResetBonusEndResets,
         };
 
         // The agility speed factors let the standard build reach the agility speed maximum at 55 resets
         // (agility speed of the Knight 660, the wizard 2098, the Elf 514, the Magic Gladiator 908 and 1542).
-        var wizard = new Limit(252, 169, 177.75f, 0.004537f, MagicOptionFactor, MagicEffectFactor);
-        var knight = new Limit(240, 159, 170, 0.021956f, 1, 1);
-        var elf = new Limit(241, 159, 159.5f, 0.00141f, 1, 1);
-        var magicGladiatorAttack = new Limit(241, 159, 164.5f, 0.007339f, 1, 1);
-        var magicGladiatorMagic = new Limit(251, 169, 177.25f, 0.00601f, MagicOptionFactor, MagicEffectFactor);
+        var wizard = new Limit(252, 169, 177.75f, 0.004537f, MagicOptionFactor, MagicEffectFactor, 14);
+        var knight = new Limit(240, 159, 170, 0.021956f, 1, 1, 26);
+        var elf = new Limit(241, 159, 159.5f, 0.00141f, 1, 1, 20);
+        var magicGladiatorAttack = new Limit(241, 159, 164.5f, 0.007339f, 1, 1, 20);
+        var magicGladiatorMagic = new Limit(251, 169, 177.25f, 0.00601f, MagicOptionFactor, MagicEffectFactor, 14);
 
         // The wizard's attack speed got the parameters of his magic speed in the simulation, too; it only matters for his normal attack.
         Add(configuration, WizardClasses, SpeedLimitTarget.AttackSpeed, wizard);
@@ -111,7 +129,7 @@ public static class ClassicSpeedLimit
     }
 
     /// <summary>
-    /// Raises the limit of the attack and magic speed definitions to the highest limit of the classes, and sets the speed of the Ale.
+    /// Raises the limit of the attack and magic speed definitions to the highest limit of the classes with their reset bonus, and sets the speed of the Ale.
     /// Applying it again changes nothing.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
@@ -142,9 +160,10 @@ public static class ClassicSpeedLimit
                 AgilitySpeedFactor = limit.AgilitySpeedFactor,
                 OptionFactor = limit.OptionFactor,
                 EffectFactor = limit.EffectFactor,
+                ResetBonus = limit.ResetBonus,
             });
         }
     }
 
-    private readonly record struct Limit(float Maximum, float FullAgilitySpeed, float AgilitySpeedMaximum, float AgilitySpeedFactor, float OptionFactor, float EffectFactor);
+    private readonly record struct Limit(float Maximum, float FullAgilitySpeed, float AgilitySpeedMaximum, float AgilitySpeedFactor, float OptionFactor, float EffectFactor, float ResetBonus);
 }

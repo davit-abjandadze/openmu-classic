@@ -3700,7 +3700,7 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that the classic data has the speed limits per class: the limit of the speed definitions is the highest
-    /// limit of the classes, the Ale adds 10, and the plugin is active with the limits of all classic classes.
+    /// limit of the classes with their reset bonus, the Ale adds 10, and the plugin is active with the limits of all classic classes.
     /// The update restores them on an existing database, also when it's applied twice.
     /// </summary>
     [Test]
@@ -3720,8 +3720,8 @@ internal class ClassicDataInitializationTest
             Assert.Multiple(() =>
             {
                 Assert.That(ale.Boost!.ConstantValue.Value, Is.EqualTo(10), state);
-                Assert.That(attackSpeed.MaximumValue, Is.EqualTo(252), state);
-                Assert.That(magicSpeed.MaximumValue, Is.EqualTo(252), state);
+                Assert.That(attackSpeed.MaximumValue, Is.EqualTo(266), state);
+                Assert.That(magicSpeed.MaximumValue, Is.EqualTo(266), state);
                 Assert.That(plugIn.IsActive, Is.True, state);
                 Assert.That(configuration?.OpeningStartResets, Is.EqualTo(10), state);
                 Assert.That(configuration?.OpeningEndResets, Is.EqualTo(15), state);
@@ -3732,6 +3732,9 @@ internal class ClassicDataInitializationTest
                     state);
                 Assert.That(configuration?.Entries, Has.Count.EqualTo(2 * 11), state);
                 Assert.That(configuration?.Entries.Max(entry => entry.Maximum), Is.EqualTo(252), state);
+                Assert.That(configuration?.Entries.Max(entry => entry.Maximum + entry.ResetBonus), Is.EqualTo(266), state);
+                Assert.That(configuration?.ResetBonusStartResets, Is.EqualTo(15), state);
+                Assert.That(configuration?.ResetBonusEndResets, Is.EqualTo(55), state);
             });
         }
 

@@ -12,6 +12,7 @@ namespace MUnique.OpenMU.GameLogic.Attributes;
 /// It counts fully up to <see cref="FullAgilitySpeed"/>, above it only with <see cref="AgilitySpeedFactor"/>, up to
 /// <see cref="AgilitySpeedMaximum"/>. The speed of the weapon, the gloves, the item options (times <see cref="OptionFactor"/>)
 /// and the magic effects (times <see cref="EffectFactor"/>) comes on top, up to <see cref="Maximum"/>.
+/// The <see cref="ResetBonus"/> adds to the speed and to the maximum.
 /// </remarks>
 public class SpeedLimitEntry
 {
@@ -56,6 +57,13 @@ public class SpeedLimitEntry
     /// </summary>
     [Display(Name = "Option factor", Description = "The factor of the speed of item options, like the excellent option or the Dinorant. The weapon and the gloves count fully.")]
     public float OptionFactor { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the speed which the class gets by resets, between <see cref="SpeedLimitConfiguration.ResetBonusStartResets"/>
+    /// and <see cref="SpeedLimitConfiguration.ResetBonusEndResets"/>. It raises the <see cref="Maximum"/> by the same amount.
+    /// </summary>
+    [Display(Name = "Reset bonus", Description = "The speed which the class gets by resets, growing linearly between the reset bonus start and end resets. It raises the maximum by the same amount, so the items keep their share.")]
+    public float ResetBonus { get; set; }
 
     /// <summary>
     /// Gets or sets the factor of the speed of magic effects.
