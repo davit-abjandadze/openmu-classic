@@ -42,6 +42,7 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     private IReadOnlyDictionary<(byte Attacker, byte Defender), PvpMatchupPoint[]> _matchups = new Dictionary<(byte, byte), PvpMatchupPoint[]>();
     private IReadOnlyDictionary<(byte Attacker, byte Defender, byte Level, byte Group), PvpMatchupPoint[]> _equipmentMatchups = new Dictionary<(byte, byte, byte, byte), PvpMatchupPoint[]>();
     private IReadOnlyDictionary<byte, EquipmentSet[]> _sets = new Dictionary<byte, EquipmentSet[]>();
+    private IReadOnlyDictionary<short, float[]> _repeatedHits = new Dictionary<short, float[]>();
 
     /// <inheritdoc />
     public PvpClassBalanceConfiguration? Configuration
@@ -65,7 +66,23 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
                 .Where(point => point.ItemLevel.HasValue || levels.Length == 1)
                 .GroupBy(point => (point.CharacterClass, point.DefenderClass, point.ItemLevel ?? levels[0], point.EquipmentGroup))
                 .ToDictionary(group => group.Key, group => group.OrderBy(point => point.Stage).ToArray());
+            this._repeatedHits = (value?.RepeatedHits ?? [])
+                .Where(entry => entry.Factors is { Count: > 0 })
+                .GroupBy(entry => entry.SkillNumber)
+                .ToDictionary(group => group.Key, group => group.Last().Factors.ToArray());
         }
+    }
+
+    /// <summary>
+    /// Gets the damage factors of the repeated hits which one use of the skill lands on the same player,
+    /// see <see cref="PvpClassBalanceConfiguration.RepeatedHits"/>.
+    /// </summary>
+    /// <param name="attacker">The attacking player.</param>
+    /// <param name="skill">The skill.</param>
+    /// <returns>The factors from the first hit on; <c>null</c>, if the plugin is deactivated or has no factors for the skill.</returns>
+    public static IReadOnlyList<float>? GetRepeatedHitFactors(Player attacker, Skill skill)
+    {
+        return attacker.GameContext.FeaturePlugIns.GetPlugIn<PvpClassBalancePlugIn>()?.GetRepeatedHitFactors(skill.Number);
     }
 
     /// <summary>
@@ -155,6 +172,16 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
         }
 
         return (health - (vitalityHealth * (1 - (limit / vitality)))) / health;
+    }
+
+    /// <summary>
+    /// Gets the damage factors of the repeated hits which one use of the skill lands on the same player.
+    /// </summary>
+    /// <param name="skillNumber">The number of the skill.</param>
+    /// <returns>The factors from the first hit on; <c>null</c>, if there are none for the skill.</returns>
+    public IReadOnlyList<float>? GetRepeatedHitFactors(short skillNumber)
+    {
+        return this._repeatedHits.TryGetValue(skillNumber, out var factors) ? factors : null;
     }
 
     /// <summary>

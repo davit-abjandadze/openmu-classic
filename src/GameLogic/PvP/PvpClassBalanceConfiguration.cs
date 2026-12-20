@@ -65,4 +65,13 @@ public class PvpClassBalanceConfiguration
     /// </summary>
     [Display(Name = "Potion limit duration", Description = "How long after the last attack of another player the potion vitality share applies.")]
     public TimeSpan PotionLimitDuration { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Gets or sets the damage factors of repeated hits which one use of an area skill lands on the same player.
+    /// Skills which aren't listed keep their full damage for every hit.
+    /// </summary>
+    [Display(Name = "Repeated hits", Description = "Damage factors of the hits which one use of a skill lands on the same player, e.g. several arrows of Multi-Shot on a near opponent. Unlisted skills keep their full damage.")]
+    [MemberOfAggregate]
+    [ScaffoldColumn(true)]
+    public ICollection<PvpRepeatedHitFactors> RepeatedHits { get; set; } = [];
 }

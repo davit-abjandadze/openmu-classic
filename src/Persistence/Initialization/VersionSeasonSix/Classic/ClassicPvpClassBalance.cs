@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 
 using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
+using MUnique.OpenMU.Persistence.Initialization.Skills;
 
 /// <summary>
 /// The damage factors of the <see cref="PvpClassBalancePlugIn"/> on the classic server, on top of the <see cref="ClassicClassBalance"/>.
@@ -21,6 +22,7 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 /// The Knight uses the weapon combo, the Wizard teleports away from melee attacks and the strength Gladiator
 /// uses Power Slash. The wizardry factor covers the energy Gladiator separately. The Elf's two ranged skills
 /// have independent PvP multipliers in <see cref="ClassicElfSkills"/> because Ice Arrow can also stop a pursuit.
+/// The repeated arrows of one Multi-Shot on the same player are reduced by <see cref="MultiShotRepeatedHitFactors"/>.
 /// The simulation uses healing and mana potions. In PvP, the healing potions recover as if the vitality were at most
 /// <see cref="PotionVitalityShare"/> of the stat points, so a vitality build doesn't get both more health and more recovery.
 /// Directional adjustments compensate for range and skill
@@ -45,6 +47,17 @@ public static class ClassicPvpClassBalance
     /// The seconds after the last attack of another player in which the <see cref="PotionVitalityShare"/> applies.
     /// </summary>
     internal const int PotionLimitSeconds = 10;
+
+    /// <summary>
+    /// The damage factors of the arrows of one Multi-Shot which hit the same player, from the first arrow on.
+    /// </summary>
+    /// <remarks>
+    /// A distant player is hit by one arrow, a near one by up to five. Without these factors, an Elf next to
+    /// the opponent deals up to five times the damage of an Elf at range, and wins nearly every close duel against a Gladiator.
+    /// With them, a near Multi-Shot deals 1.5 times the damage of a distant one. The Elf's factors against the Knight
+    /// are calibrated with them, because the Elf fights the Knight at range.
+    /// </remarks>
+    internal static readonly float[] MultiShotRepeatedHitFactors = [1f, 0.3f, 0.1f, 0.05f, 0.05f];
 
     /// <summary>
     /// The <see cref="PvpEquipmentProfile.EquipmentGroup"/> of the sets from the Boxes of Kundun.
@@ -77,6 +90,11 @@ public static class ClassicPvpClassBalance
 
         AddMatchups(configuration);
         AddEquipmentProfiles(configuration);
+        configuration.RepeatedHits.Add(new PvpRepeatedHitFactors
+        {
+            SkillNumber = (short)SkillNumber.MultiShot,
+            Factors = MultiShotRepeatedHitFactors.ToList(),
+        });
         return configuration;
     }
 
@@ -133,7 +151,7 @@ public static class ClassicPvpClassBalance
         int[] stages = [300, 400, 500, 700, 1100, 1900, 3400, 5900];
         Add(CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1.07f, 1.05f, 1.04f, 1.10f, 1.19f, 1.33f, 1.45f]);
         Add(CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1.27f, 1.25f, 1.25f, 1.29f, 1.34f, 1.27f, 1.25f]);
-        Add(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 0.77f, 0.79f, 0.80f, 0.78f, 0.74f, 0.78f, 0.79f]);
+        Add(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 1.00f, 1.03f, 1.03f, 0.95f, 0.97f, 0.99f, 1.04f]);
         Add(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 0.98f, 0.99f, 1.01f, 1.03f, 1.03f, 1.12f, 1.16f]);
 
         // Adjust the Gladiator's outgoing damage so physical skills and spells can be tuned separately
@@ -166,7 +184,9 @@ public static class ClassicPvpClassBalance
         // against a Knight's combo at low resets than at the end of progression.
         Gear(10, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1.02f, 1.01f, 1f, 1f, 1.01f, 1.02f, 1.02f]);
         Gear(10, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 0.80f, 0.84f, 0.93f, 0.88f, 0.89f, 0.93f, 0.98f]);
-        Gear(10, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 1.29f, 1.22f, 1.11f, 1.16f, 1.15f, 1.09f, 1.03f]);
+        // The Great Reign Crossbow of the +10 Elf shoots a sixth Multi-Shot arrow. Both center arrows hit a distant player with
+        // the full factor (see MultiShotRepeatedHitFactors), so this crossbow doesn't need the higher factors against the Knight.
+        Gear(10, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 0.99f, 0.94f, 0.86f, 0.95f, 0.88f, 0.86f, 0.78f]);
         Gear(10, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 0.90f, 0.90f, 0.92f, 0.95f, 0.94f, 0.95f, 0.96f]);
         Gear(10, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 0.99f, 0.97f, 0.93f, 0.92f, 0.91f, 0.91f, 0.91f], [1f, 1f, 1f, 0.99f, 0.98f, 0.95f, 0.95f, 0.94f]);
         Gear(10, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 0.97f, 0.94f, 0.93f, 0.94f, 0.93f, 0.93f, 0.94f], [1f, 0.98f, 0.98f, 1f, 1f, 0.98f, 0.96f, 0.95f]);

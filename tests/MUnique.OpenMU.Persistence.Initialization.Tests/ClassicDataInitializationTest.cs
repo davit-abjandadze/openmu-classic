@@ -1352,6 +1352,7 @@ internal class ClassicDataInitializationTest
     [TestCase(5)]
     [TestCase(6)]
     [TestCase(7)]
+    [TestCase(8)]
     public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
     {
         var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
@@ -1363,8 +1364,20 @@ internal class ClassicDataInitializationTest
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
         var previous = ClassicPvpClassBalance.CreateConfiguration();
 
-        // No version before the eighth limited the vitality for the potions.
-        previous.PotionVitalityShare = 0;
+        // No version before the ninth reduced the repeated Multi-Shot arrows, and the Elf had lower factors against the Knight.
+        previous.RepeatedHits.Clear();
+        foreach (var point in previous.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }))
+        {
+            point.PhysicalDamageFactor *= 0.78f;
+            point.WizardryDamageFactor *= 0.78f;
+        }
+
+        if (version < 8)
+        {
+            // No version before the eighth limited the vitality for the potions.
+            previous.PotionVitalityShare = 0;
+        }
+
         if (version == 2)
         {
             previous.Matchups.Clear();
@@ -1410,7 +1423,7 @@ internal class ClassicDataInitializationTest
         for (var run = 0; run < 2; run++)
         {
             await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-            Assert.That(entry.Version, Is.EqualTo(8));
+            Assert.That(entry.Version, Is.EqualTo(9));
             this.AssertPvpClassBalance();
         }
     }
@@ -3433,6 +3446,11 @@ internal class ClassicDataInitializationTest
         Assert.That(configuration.LevelsPerReset, Is.EqualTo(expected.LevelsPerReset));
         Assert.That(configuration.PotionVitalityShare, Is.EqualTo(0.09f));
         Assert.That(configuration.PotionLimitDuration, Is.EqualTo(TimeSpan.FromSeconds(10)));
+        Assert.That(configuration.RepeatedHits.Select(r => (r.SkillNumber, string.Join(";", r.Factors))), Is.EqualTo(new[] { ((short)Skills.SkillNumber.MultiShot, string.Join(";", ClassicPvpClassBalance.MultiShotRepeatedHitFactors)) }));
+        Assert.That(
+            configuration.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }).OrderBy(p => p.Stage).Select(p => p.PhysicalDamageFactor),
+            Is.EqualTo(new[] { 1f, 1.00f, 1.03f, 1.03f, 0.95f, 0.97f, 0.99f, 1.04f }),
+            "the Elf against the Knight, calibrated with the reduced Multi-Shot arrows");
         Assert.That(configuration.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)), Is.EquivalentTo(expected.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
         Assert.That(configuration.Points.Select(p => p.CharacterClass).Distinct(), Is.EquivalentTo(new byte[] { 0, 4, 8, 12 }));
         Assert.That(configuration.Matchups, Is.Not.Empty);

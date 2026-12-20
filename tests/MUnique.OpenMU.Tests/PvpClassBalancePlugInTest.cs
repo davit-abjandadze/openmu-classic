@@ -48,6 +48,26 @@ public class PvpClassBalancePlugInTest
     }
 
     /// <summary>
+    /// Tests that the repeated hit factors are returned for a listed skill only, and that an empty list counts as none.
+    /// </summary>
+    [Test]
+    public void RepeatedHitFactorsOnlyForListedSkills()
+    {
+        var configuration = new PvpClassBalanceConfiguration();
+        configuration.RepeatedHits.Add(new PvpRepeatedHitFactors { SkillNumber = 235, Factors = [1f, 0.3f, 0.1f] });
+        configuration.RepeatedHits.Add(new PvpRepeatedHitFactors { SkillNumber = 24 });
+        var plugIn = new PvpClassBalancePlugIn { Configuration = configuration };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plugIn.GetRepeatedHitFactors(235), Is.EqualTo(new[] { 1f, 0.3f, 0.1f }));
+            Assert.That(plugIn.GetRepeatedHitFactors(24), Is.Null, "empty list");
+            Assert.That(plugIn.GetRepeatedHitFactors(51), Is.Null, "unlisted");
+            Assert.That(this._plugIn.GetRepeatedHitFactors(235), Is.Null, "no repeated hits configured");
+        });
+    }
+
+    /// <summary>
     /// Tests that the physical factor of a point is used for physical damage.
     /// </summary>
     [Test]

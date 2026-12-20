@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.Pathfinding;
@@ -180,7 +181,7 @@ public class AreaSkillAttackAction
                     extraTarget = target;
                 }
 
-                await this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo).ConfigureAwait(false);
+                await this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, 1).ConfigureAwait(false);
             }
         }
         else
@@ -231,7 +232,28 @@ public class AreaSkillAttackAction
             }
         }
 
-        ValueTask ApplyToTargetAsync(IAttackable target) => this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo);
+        // Several projectiles may hit the same near player; their damage is reduced by the PvP balance.
+        // The extra projectiles of a weapon overlap the center lane, so they also hit a distant player
+        // and get the factor of the first hit.
+        var repeatedHitFactors = PvpClassBalancePlugIn.GetRepeatedHitFactors(player, skill);
+        var hitsPerPlayer = repeatedHitFactors is null ? null : new Dictionary<ushort, int>();
+        ValueTask ApplyToTargetAsync(IAttackable target)
+        {
+            var damageFactor = 1.0;
+            if (hitsPerPlayer is not null && target is Player)
+            {
+                // The hits may be delivered later and concurrently by the scheduler.
+                lock (hitsPerPlayer)
+                {
+                    var previousHits = hitsPerPlayer.GetValueOrDefault(target.Id);
+                    damageFactor = repeatedHitFactors![Math.Clamp(previousHits - extraProjectiles, 0, repeatedHitFactors.Count - 1)];
+                    hitsPerPlayer[target.Id] = previousHits + 1;
+                }
+            }
+
+            return this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, damageFactor);
+        }
+
         var scheduler = new DeferredHitScheduler(player, skillEntry, skill, areaSkillSettings, targetAreaCenter, effectiveRotation, extraTargetId, extraProjectiles, ApplyToTargetAsync);
 
         // Process each projectile separately
@@ -303,7 +325,7 @@ public class AreaSkillAttackAction
         return extraTarget;
     }
 
-    private async ValueTask ApplySkillAsync(Player player, SkillEntry skillEntry, IAttackable target, Point targetAreaCenter, bool isCombo)
+    private async ValueTask ApplySkillAsync(Player player, SkillEntry skillEntry, IAttackable target, Point targetAreaCenter, bool isCombo, double damageFactor)
     {
         skillEntry.ThrowNotInitializedProperty(skillEntry.Skill is null, nameof(skillEntry.Skill));
         var skill = skillEntry.Skill;
@@ -314,12 +336,12 @@ public class AreaSkillAttackAction
             return;
         }
 
-        var hitInfo = await target.AttackByAsync(player, skillEntry, isCombo, 1, skill.NumberOfHitsPerAttack > 1 ? false : null).ConfigureAwait(false);
+        var hitInfo = await target.AttackByAsync(player, skillEntry, isCombo, damageFactor, skill.NumberOfHitsPerAttack > 1 ? false : null).ConfigureAwait(false);
         var success = await target.TryApplyElementalEffectsAsync(player, skillEntry, hitInfo).ConfigureAwait(false);
 
         for (int hit = 2; hit <= skill.NumberOfHitsPerAttack; hit++)
         {
-            await target.AttackByAsync(player, skillEntry, isCombo, 1, hit == skill.NumberOfHitsPerAttack).ConfigureAwait(false);
+            await target.AttackByAsync(player, skillEntry, isCombo, damageFactor, hit == skill.NumberOfHitsPerAttack).ConfigureAwait(false);
         }
 
         if (hitInfo is { SkillEntry.Skill: not null } && skillEntry != hitInfo.Value.SkillEntry)
