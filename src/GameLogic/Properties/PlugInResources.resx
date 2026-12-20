@@ -1690,6 +1690,12 @@
   <data name="PvpClassBalancePlugIn_Description" xml:space="preserve">
     <value>Multiplies the damage which players deal to other players with a factor of their class and stage (level plus resets). The damage against monsters stays as it is.</value>
   </data>
+  <data name="SpeedLimitPlugIn_Name" xml:space="preserve">
+    <value>Speed limit per class</value>
+  </data>
+  <data name="SpeedLimitPlugIn_Description" xml:space="preserve">
+    <value>Limits the attack and magic speed per character class: the speed by agility slows down above a threshold and the items always add speed, up to the limit of the class. The limits open with the resets. The limit of the attribute definitions has to be at least the highest limit of the classes.</value>
+  </data>
   <data name="GoblinPointsForPlayTimePlugIn_Name" xml:space="preserve">
     <value>Goblin Points for play time</value>
   </data>

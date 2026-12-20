@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 
 using System.Text.Json.Serialization;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.CashShop;
 using MUnique.OpenMU.GameLogic.CastleSiege;
 using MUnique.OpenMU.GameLogic.Crywolf;
@@ -141,6 +142,11 @@ public static class ClassicPlugInDefaults
         if (Find<PvpClassBalancePlugIn>(gameConfiguration) is { } pvpClassBalance)
         {
             ApplyPvpClassBalance(pvpClassBalance, referenceHandler);
+        }
+
+        if (Find<SpeedLimitPlugIn>(gameConfiguration) is { } speedLimit)
+        {
+            ApplySpeedLimit(speedLimit, referenceHandler);
         }
 
         if (Find<ResetExperienceRatePlugIn>(gameConfiguration) is { } experience)
@@ -301,6 +307,26 @@ public static class ClassicPlugInDefaults
         }
 
         ApplyPvpClassBalance(plugInConfiguration, referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="SpeedLimitPlugIn"/> with the limits of <see cref="ClassicSpeedLimit"/>, and creates its configuration if it doesn't exist yet.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivateSpeedLimit(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<SpeedLimitPlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(SpeedLimitPlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        ApplySpeedLimit(plugInConfiguration, referenceHandler);
     }
 
     /// <summary>
@@ -780,6 +806,12 @@ public static class ClassicPlugInDefaults
     {
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(ClassicPvpClassBalance.CreateConfiguration(), referenceHandler);
+    }
+
+    private static void ApplySpeedLimit(PlugInConfiguration plugInConfiguration, ReferenceHandler referenceHandler)
+    {
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(ClassicSpeedLimit.CreateConfiguration(), referenceHandler);
     }
 
     private static void SetActive(GameConfiguration gameConfiguration, bool isActive, IEnumerable<Type> plugInTypes)

@@ -3697,4 +3697,54 @@ internal class ClassicDataInitializationTest
             }
         }
     }
+
+    /// <summary>
+    /// Tests that the classic data has the speed limits per class: the limit of the speed definitions is the highest
+    /// limit of the classes, the Ale adds 10, and the plugin is active with the limits of all classic classes.
+    /// The update restores them on an existing database, also when it's applied twice.
+    /// </summary>
+    [Test]
+    public async Task SpeedLimitsPerClassAreActiveAsync()
+    {
+        var ale = this._gameConfiguration.MagicEffects
+            .Single(effect => effect.Number == 201)
+            .PowerUpDefinitions.Single(powerUp => powerUp.TargetAttribute == Stats.AttackSpeedAny);
+        var attackSpeed = this._gameConfiguration.Attributes.Single(attribute => attribute == Stats.AttackSpeed);
+        var magicSpeed = this._gameConfiguration.Attributes.Single(attribute => attribute == Stats.MagicSpeed);
+        var typeId = typeof(SpeedLimitPlugIn).GUID;
+
+        void AssertSpeedLimits(string state)
+        {
+            var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
+            var configuration = plugIn.GetConfiguration<SpeedLimitConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+            Assert.Multiple(() =>
+            {
+                Assert.That(ale.Boost!.ConstantValue.Value, Is.EqualTo(10), state);
+                Assert.That(attackSpeed.MaximumValue, Is.EqualTo(252), state);
+                Assert.That(magicSpeed.MaximumValue, Is.EqualTo(252), state);
+                Assert.That(plugIn.IsActive, Is.True, state);
+                Assert.That(configuration?.OpeningStartResets, Is.EqualTo(10), state);
+                Assert.That(configuration?.OpeningEndResets, Is.EqualTo(15), state);
+                Assert.That(configuration?.Entries.Select(entry => (entry.CharacterClass, entry.Speed)), Is.Unique, state);
+                Assert.That(
+                    configuration?.Entries.Select(entry => entry.CharacterClass).Distinct(),
+                    Is.SupersetOf(this._gameConfiguration.CharacterClasses.Where(c => c.IsActive).Select(c => c.Number)),
+                    state);
+                Assert.That(configuration?.Entries, Has.Count.EqualTo(2 * 11), state);
+                Assert.That(configuration?.Entries.Max(entry => entry.Maximum), Is.EqualTo(252), state);
+            });
+        }
+
+        AssertSpeedLimits("fresh data");
+
+        ale.Boost!.ConstantValue.Value = 20;
+        attackSpeed.MaximumValue = 200;
+        magicSpeed.MaximumValue = 200;
+        this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId).IsActive = false;
+        var update = new ClassicSpeedLimitUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        AssertSpeedLimits("updated data");
+    }
 }

@@ -93,6 +93,7 @@ public class ClassicDataInitialization : DataInitialization
         ClassicCastleSiege.Apply(this.Context, this.GameConfiguration);
         ClassicCastleSiege.ActivateSuppliers(this.GameConfiguration);
         ClassicClassBalance.Apply(this.Context, this.GameConfiguration);
+        ClassicSpeedLimit.Apply(this.GameConfiguration);
         this.AddCharacterStatAttributes(PvpStats.All.Concat(HuntingJewelStats.All).Concat(MedalStats.All).Concat(HuntingPointStats.All).Concat(TeamVsTeamStats.All).Concat(MiniGameEntryStats.All).Append(OlympiadPlugIn.Coins));
     }
 

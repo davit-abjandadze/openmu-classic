@@ -3040,6 +3040,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Speed limit per class.
+        /// </summary>
+        public static string SpeedLimitPlugIn_Name {
+            get {
+                return ResourceManager.GetString("SpeedLimitPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Limits the attack and magic speed per character class.
+        /// </summary>
+        public static string SpeedLimitPlugIn_Description {
+            get {
+                return ResourceManager.GetString("SpeedLimitPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to PvP class balance.
         /// </summary>
         public static string PvpClassBalancePlugIn_Name {

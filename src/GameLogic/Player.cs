@@ -2254,6 +2254,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         this.ReleaseAttributeSystem();
         this.Attributes = new ItemAwareAttributeSystem(this.Account!, selectedCharacter, this.GameContext.Configuration);
         this._accountAttributeGrantPowerUps.Apply(this.Account!, this.Attributes);
+        this.GameContext.FeaturePlugIns.GetPlugIn<SpeedLimitPlugIn>()?.AddLimits(this);
         this.Attributes[Stats.NearbyPartyMemberCount] = 0;
         this.Attributes[Stats.IsResting] = 0;
         this.LogInvalidInventoryItems();
