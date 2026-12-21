@@ -9,6 +9,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MiniGames.Medals;
+using MUnique.OpenMU.GameLogic.PlugIns;
 
 /// <summary>
 /// Adapts the field bosses of the classic server. Each boss respawns after a fixed delay and always drops
@@ -25,8 +26,9 @@ using MUnique.OpenMU.GameLogic.MiniGames.Medals;
 /// Hell Maine originally lives in Aida, which the classic server doesn't offer. It's activated and spawned
 /// once in the north-western corner of the Arena, which is a PvP spot (see <see cref="ClassicPvpSpots"/>), see <see cref="Boss.Spawn"/>.
 /// The bosses are also much stronger than in the original data, so that they can't be killed as fast as
-/// normal monsters by characters with resets, see <see cref="BossStrength"/>. Hydra and Balrog need about
-/// a few minutes for a single character with some resets, the Dark Phoenix a party. Hell Maine is 40% stronger than the Dark Phoenix.
+/// normal monsters by characters with resets, see <see cref="BossStrength"/>. Hell Maine is 40% stronger than the Dark Phoenix.
+/// Players with resets deal less damage to the bosses, see <see cref="ResetDamageSteps"/>: Hydra and Balrog need about
+/// 5 to 7 minutes for a single character at any reset count, the Dark Phoenix a party.
 /// The drops are drop item groups of the boss map which are restricted to the boss, so that the same monster
 /// doesn't drop them somewhere else, e.g. the Hydra in the Devil Square.
 /// </summary>
@@ -67,6 +69,55 @@ public static class ClassicBosses
         new(77, "Dark Phoenix", 10, 5, 6, TimeSpan.FromMinutes(240), new(5_000_000, 3_000, 3_500, 1_100, 3_500, 950)),
         new(309, "Hell Maine", 6, 5, 6, TimeSpan.FromMinutes(240), new(7_000_000, 4_200, 4_900, 1_540, 4_900, 1_330), new(10, 7)),
     ];
+
+    /// <summary>
+    /// Gets the factors of the damage which players deal to the bosses by their resets, see <see cref="BossResetDamagePlugIn"/>.
+    /// </summary>
+    /// <remarks>
+    /// Without them, a character with 55 resets kills the Hydra alone in about 10 seconds (median of the five classes, in the duel
+    /// simulation with non-stop attacks), one with 10 resets in about a minute and one with 1 reset in about 7 minutes.
+    /// The factors stretch the solo kill time of the Hydra to 5 minutes at 55 resets, and in between from the 7 minutes of
+    /// 1 reset down to the 5 minutes, so that more resets are still faster, but not by as much.
+    /// They apply to all bosses alike, so the stronger bosses keep their ratio to the Hydra, e.g. about 35 minutes for the
+    /// Dark Phoenix at 55 resets alone, or about 7 minutes for a party of five.
+    /// </remarks>
+    public static IReadOnlyList<(int Resets, float DamageFactor)> ResetDamageSteps { get; } =
+    [
+        (1, 1f),
+        (3, 0.49f),
+        (5, 0.30f),
+        (10, 0.165f),
+        (15, 0.11f),
+        (20, 0.083f),
+        (25, 0.067f),
+        (30, 0.056f),
+        (35, 0.049f),
+        (40, 0.042f),
+        (45, 0.038f),
+        (50, 0.035f),
+        (55, 0.033f),
+    ];
+
+    /// <summary>
+    /// Creates the configuration of the <see cref="BossResetDamagePlugIn"/> with the <see cref="Bosses"/> on their maps
+    /// and the <see cref="ResetDamageSteps"/>.
+    /// </summary>
+    /// <returns>The configuration.</returns>
+    public static BossResetDamageConfiguration CreateResetDamageConfiguration()
+    {
+        var configuration = new BossResetDamageConfiguration();
+        foreach (var boss in Bosses)
+        {
+            configuration.Bosses.Add(new BossResetDamageBoss { MonsterNumber = boss.MonsterNumber, MapNumber = boss.MapNumber });
+        }
+
+        foreach (var (resets, factor) in ResetDamageSteps)
+        {
+            configuration.Steps.Add(new BossResetDamageStep { Resets = resets, DamageFactor = factor });
+        }
+
+        return configuration;
+    }
 
     /// <summary>
     /// Applies the <see cref="BossStrength"/> of the bosses to their monster definitions.

@@ -3877,4 +3877,36 @@ internal class ClassicDataInitializationTest
 
         AssertRates("updated data");
     }
+
+    /// <summary>
+    /// Tests that the players with resets deal less damage to the field bosses on their maps, from x1 at 1 reset to the
+    /// factor of 55 resets, in fresh data and by the <see cref="ClassicBossResetDamageUpdatePlugIn"/> in existing data.
+    /// </summary>
+    [Test]
+    public async ValueTask BossesTakeLessDamageFromResetsAsync()
+    {
+        var typeId = typeof(MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn).GUID;
+        void AssertFactors(string state)
+        {
+            var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
+            var configuration = plugInConfiguration.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+            Assert.That(plugInConfiguration.IsActive, Is.True, state);
+            Assert.That(configuration?.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6) }), state);
+            var plugIn = new MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn { Configuration = configuration };
+            Assert.That(plugIn.GetDamageFactor(0), Is.EqualTo(1f), state);
+            Assert.That(plugIn.GetDamageFactor(1), Is.EqualTo(1f), state);
+            Assert.That(plugIn.GetDamageFactor(55), Is.EqualTo(0.033f), state);
+            var factors = Enumerable.Range(0, 56).Select(r => plugIn.GetDamageFactor(r)).ToList();
+            Assert.That(factors, Is.Ordered.Descending, state);
+        }
+
+        AssertFactors("fresh data");
+
+        this._gameConfiguration.PlugInConfigurations.Remove(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId));
+        var update = new ClassicBossResetDamageUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        AssertFactors("updated data");
+    }
 }

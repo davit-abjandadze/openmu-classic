@@ -12,6 +12,7 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Pet;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.Pathfinding;
@@ -310,6 +311,10 @@ public static class AttackableExtensions
             if (isPvp)
             {
                 dmg = (int)(dmg * PvpClassBalancePlugIn.GetDamageFactor(attackerPlayer!, damageType, (Player)defender));
+            }
+            else if (attackerPlayer is not null && BossResetDamagePlugIn.GetDamageFactor(attackerPlayer, defender) is var bossFactor and not 1)
+            {
+                dmg = Math.Max(1, (int)(dmg * bossFactor));
             }
 
             if (isClassicPvp && attackerPlayer!.CurrentMiniGame?.Definition.Type == MiniGameType.ChaosCastle)

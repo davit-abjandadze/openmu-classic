@@ -240,6 +240,12 @@ public static class ClassicPlugInDefaults
             excellentOptionRates.SetConfiguration(CreateExcellentOptionRatesConfiguration(), referenceHandler);
         }
 
+        if (Find<BossResetDamagePlugIn>(gameConfiguration) is { } bossResetDamage)
+        {
+            bossResetDamage.IsActive = true;
+            bossResetDamage.SetConfiguration(ClassicBosses.CreateResetDamageConfiguration(), referenceHandler);
+        }
+
         if (Find<MaximumConnectionsPerIpPlugIn>(gameConfiguration) is { } maximumAccountsPerIp)
         {
             maximumAccountsPerIp.IsActive = true;
@@ -559,6 +565,28 @@ public static class ClassicPlugInDefaults
 
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(CreateExcellentOptionRatesConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="BossResetDamagePlugIn"/> with the bosses and the damage factors of the <see cref="ClassicBosses"/>,
+    /// and creates its plugin configuration if it doesn't exist yet.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivateBossResetDamage(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<BossResetDamagePlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(BossResetDamagePlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(ClassicBosses.CreateResetDamageConfiguration(), referenceHandler);
     }
 
     /// <summary>
