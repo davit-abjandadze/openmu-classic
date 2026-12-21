@@ -62,6 +62,10 @@ On Classic servers, type `/oly` to see your points, wins and losses. Register so
 server 0 between 20:00 and 23:00 Tbilisi time (UTC+4). You can keep farming online
 on any map while queued. Once matched, both players warp to the arena even from
 different maps. The other duel requirements, including the entrance fee, still apply.
+After a win, loss or draw, you return to the spot where you left for the arena.
+If MU Helper was running, it pauses for the match and resumes when you arrive
+without a second start fee. If the map or tile is unavailable, you go to a
+safe zone and the helper stays off.
 
 | Command | What it does |
 |---|---|

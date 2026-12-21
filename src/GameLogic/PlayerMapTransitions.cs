@@ -215,6 +215,10 @@ internal sealed class PlayerMapTransitions
             await player.PlayerState.TryAdvanceToAsync(GameLogic.PlayerState.EnteredWorld).ConfigureAwait(false);
             player.IsAlive = true;
             await player.CurrentMap!.AddAsync(player).ConfigureAwait(false);
+            if (player.OlympiadReturn is { } trip)
+            {
+                await trip.OnArrivalAsync(player).ConfigureAwait(false);
+            }
         }
         else
         {
@@ -284,6 +288,10 @@ internal sealed class PlayerMapTransitions
         }
 
         await this._summon.AddToMapAsync(player.CurrentMap).ConfigureAwait(false);
+        if (player.OlympiadReturn is { } trip)
+        {
+            await trip.OnArrivalAsync(player).ConfigureAwait(false);
+        }
     }
 
     /// <summary>

@@ -381,7 +381,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     {
         if (this.Rewards.WearsWeapon(player) || player.SelectedCharacter is not { CharacterClass: { } characterClass } character || player.Account is not { } account
             || player.CurrentMap is null || player.PlayerState.CurrentState != PlayerState.EnteredWorld || !player.IsAlive
-            || player.DuelRoom is not null || player.Party is not null || player.CurrentMiniGame is not null
+            || player.DuelRoom is not null || player.OlympiadReturn is not null || player.Party is not null || player.CurrentMiniGame is not null
             || player.GameContext.Configuration.DuelConfiguration is not { } duel || player.Level < duel.MinimumCharacterLevel
             || player.Money < duel.EntranceFee || player.GameContext.OfflinePlayerManager.IsActive(account.LoginName))
         {

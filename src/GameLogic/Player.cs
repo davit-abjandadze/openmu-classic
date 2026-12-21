@@ -704,6 +704,9 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// </summary>
     public DateTime LastShieldRecoveryHiatusAccrual { get; set; } = DateTime.UtcNow;
 
+    /// <summary>Gets or sets the return trip for this character's current Olympiad match.</summary>
+    internal PvP.OlympiadReturn? OlympiadReturn { get; set; }
+
     /// <summary>
     /// Gets a value indicating whether opening the player store after entering the game is supported by this instance.
     /// </summary>
@@ -822,6 +825,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
 
         if (character is null)
         {
+            this.OlympiadReturn = null;
             await this.ReservePartySlotAsync().ConfigureAwait(false);
 
             if (this._muHelperLazy.IsValueCreated)

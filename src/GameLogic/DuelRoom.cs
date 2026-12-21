@@ -504,13 +504,17 @@ public sealed class DuelRoom : AsyncDisposable
         var duelArenaMapNumber = this.Area.FirstPlayerGate?.Map?.Number;
 
         var players = this.AllPlayers
-            .Where(p => p.CurrentMap?.MapId == duelArenaMapNumber);
+            .Where(p => p.CurrentMap?.MapId == duelArenaMapNumber || (p.DuelRoom == this && p.OlympiadReturn is not null));
 
         foreach (var player in players)
         {
             try
             {
-                if (exitGate is not null && !this.IsDuelist(player))
+                if (player.DuelRoom == this && player.OlympiadReturn is { } trip)
+                {
+                    await trip.ReturnAsync(player).ConfigureAwait(false);
+                }
+                else if (exitGate is not null && !this.IsDuelist(player))
                 {
                     await player.WarpToAsync(exitGate).ConfigureAwait(false);
                 }
@@ -553,7 +557,11 @@ public sealed class DuelRoom : AsyncDisposable
         await this.Opponent.ResetPetBehaviorAsync().ConfigureAwait(false);
         await this.Requester.ResetPetBehaviorAsync().ConfigureAwait(false);
 
-        await this.ResetAndDisposeAsync(DuelStartResult.Undefined).ConfigureAwait(false);
+        if (this.ReportResultAsync is null)
+        {
+            await this.ResetAndDisposeAsync(DuelStartResult.Undefined).ConfigureAwait(false);
+        }
+
         await this.AllPlayers.ForEachAsync(player => player.InvokeViewPlugInAsync<IDuelEndedPlugIn>(p => p.DuelEndedAsync())).ConfigureAwait(false);
     }
 
@@ -564,7 +572,11 @@ public sealed class DuelRoom : AsyncDisposable
 
         await this.NotifyDuelFinishedAsync().ConfigureAwait(false);
         await Task.Delay(10000, default).ConfigureAwait(false);
-        await this.MovePlayersToExitAsync().ConfigureAwait(false);
+        if (this.ReportResultAsync is null)
+        {
+            // Matched players return once during disposal, after the client leaves duel mode.
+            await this.MovePlayersToExitAsync().ConfigureAwait(false);
+        }
 
         // Without it, the client stays in its duel mode and only lets the player attack the former opponent.
         await this.AllPlayers.ForEachAsync(player => player.InvokeViewPlugInAsync<IDuelEndedPlugIn>(p => p.DuelEndedAsync())).ConfigureAwait(false);

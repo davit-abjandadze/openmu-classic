@@ -49,45 +49,7 @@ public class MuHelper : AsyncDisposable
     /// <summary>
     /// Start Mu Helper.
     /// </summary>
-    public async ValueTask<bool> TryStartAsync()
-    {
-        if (this._runTask is not null)
-        {
-            await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperAlreadyRunning)).ConfigureAwait(false);
-            return false;
-        }
-
-        if (this._player.Level < this._configuration.MinLevel)
-        {
-            await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperMinimumLevel), this._configuration.MinLevel).ConfigureAwait(false);
-            return false;
-        }
-
-        if (this._player.Level > this._configuration.MaxLevel)
-        {
-            await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperMaximumLevel), this._configuration.MaxLevel).ConfigureAwait(false);
-            return false;
-        }
-
-        this._startTimestamp = DateTime.UtcNow;
-        var requiredMoney = this.CalculateRequiredMoney();
-
-        if (!this._player.TryRemoveMoney(requiredMoney))
-        {
-            await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperRequiresMoney), requiredMoney).ConfigureAwait(false);
-            return false;
-        }
-
-        await this._player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.StartAsync()).ConfigureAwait(false);
-        await this._player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.ConsumeMoneyAsync((uint)requiredMoney)).ConfigureAwait(false);
-
-        this._player.Attributes?.AddElement(ActiveElement, Stats.IsMuHelperActive);
-        this._stopCts?.Dispose();
-        this._stopCts = new CancellationTokenSource();
-        var cts = this._stopCts.Token;
-        this._runTask = this.RunLoopAsync(cts);
-        return true;
-    }
+    public ValueTask<bool> TryStartAsync() => this.StartAsync(null);
 
     /// <summary>
     /// Stops the MU Helper.
@@ -125,16 +87,81 @@ public class MuHelper : AsyncDisposable
         }
     }
 
+    /// <summary>Stops the client and preserves paid play time for the return from the arena.</summary>
+    internal async ValueTask<TimeSpan?> PauseAsync()
+    {
+        if (this._runTask is null)
+        {
+            return null;
+        }
+
+        var elapsed = DateTime.UtcNow - this._startTimestamp;
+        await this.StopAsync().ConfigureAwait(false);
+        return elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed;
+    }
+
+    /// <summary>Continues the interrupted session without a second start fee.</summary>
+    /// <param name="elapsed">Time spent farming before the match.</param>
+    internal ValueTask<bool> ResumeAsync(TimeSpan elapsed) => this.StartAsync(elapsed);
+
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()
     {
         await this.StopAsync().ConfigureAwait(false);
     }
 
+    private async ValueTask<bool> StartAsync(TimeSpan? elapsed)
+    {
+        if (this._player.OlympiadReturn is not null)
+        {
+            return false;
+        }
+
+        if (this._runTask is not null)
+        {
+            await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperAlreadyRunning)).ConfigureAwait(false);
+            return false;
+        }
+
+        if (this._player.Level < this._configuration.MinLevel)
+        {
+            await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperMinimumLevel), this._configuration.MinLevel).ConfigureAwait(false);
+            return false;
+        }
+
+        if (this._player.Level > this._configuration.MaxLevel)
+        {
+            await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperMaximumLevel), this._configuration.MaxLevel).ConfigureAwait(false);
+            return false;
+        }
+
+        this._startTimestamp = DateTime.UtcNow - elapsed.GetValueOrDefault();
+        var requiredMoney = elapsed.HasValue ? 0 : this.CalculateRequiredMoney();
+
+        if (!elapsed.HasValue && !this._player.TryRemoveMoney(requiredMoney))
+        {
+            await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperRequiresMoney), requiredMoney).ConfigureAwait(false);
+            return false;
+        }
+
+        await this._player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.StartAsync()).ConfigureAwait(false);
+        if (!elapsed.HasValue)
+        {
+            await this._player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.ConsumeMoneyAsync((uint)requiredMoney)).ConfigureAwait(false);
+        }
+
+        this._player.Attributes?.AddElement(ActiveElement, Stats.IsMuHelperActive);
+        this._stopCts?.Dispose();
+        this._stopCts = new CancellationTokenSource();
+        var cts = this._stopCts.Token;
+        this._runTask = this.RunLoopAsync(cts, elapsed.GetValueOrDefault());
+        return true;
+    }
+
     private int CalculateRequiredMoney() =>
         MuHelperZenCostCalculator.Calculate(this._player, this._configuration, this._startTimestamp);
 
-    private async Task RunLoopAsync(CancellationToken cancellationToken)
+    private async Task RunLoopAsync(CancellationToken cancellationToken, TimeSpan elapsed)
     {
         try
         {
@@ -144,11 +171,18 @@ public class MuHelper : AsyncDisposable
                 return;
             }
 
-            using var timer = new PeriodicTimer(this._configuration.PayInterval);
+            var interval = this._configuration.PayInterval;
+            var remaining = interval - TimeSpan.FromTicks(elapsed.Ticks % interval.Ticks);
+            using var timer = new PeriodicTimer(remaining < TimeSpan.FromMilliseconds(1) ? TimeSpan.FromMilliseconds(1) : remaining);
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+                if (timer.Period != interval)
+                {
+                    timer.Period = interval;
+                }
+
                 await this.CollectAsync().ConfigureAwait(false);
             }
         }

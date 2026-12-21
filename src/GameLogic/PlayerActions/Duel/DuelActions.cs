@@ -227,7 +227,16 @@ public class DuelActions
         }
         catch
         {
-            await room.ResetAndDisposeAsync(DuelStartResult.FailedByError).ConfigureAwait(false);
+            if (room.State == DuelState.DuelAccepted)
+            {
+                // A warp may have failed after one or both helpers were paused.
+                await room.DisposeAsync().ConfigureAwait(false);
+            }
+            else
+            {
+                await room.ResetAndDisposeAsync(DuelStartResult.FailedByError).ConfigureAwait(false);
+            }
+
             throw;
         }
     }
@@ -279,6 +288,12 @@ public class DuelActions
         player.TryRemoveMoney(duelConfig.EntranceFee);
         target.TryRemoveMoney(duelConfig.EntranceFee);
         duelRoom.State = DuelState.DuelAccepted;
+
+        if (duelRoom.ReportResultAsync is not null)
+        {
+            await PvP.OlympiadReturn.CaptureAsync(duelRoom.Requester).ConfigureAwait(false);
+            await PvP.OlympiadReturn.CaptureAsync(duelRoom.Opponent).ConfigureAwait(false);
+        }
 
         await duelRoom.Requester.WarpToAsync(duelArea.FirstPlayerGate).ConfigureAwait(false);
         await duelRoom.Opponent.WarpToAsync(duelArea.SecondPlayerGate).ConfigureAwait(false);

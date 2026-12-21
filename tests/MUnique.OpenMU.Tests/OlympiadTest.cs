@@ -12,6 +12,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PvP;
@@ -392,13 +393,38 @@ public class OlympiadTest
         Assert.That(player.Inventory!.Items.Count(i => i.Definition == reward), Is.EqualTo(1));
     }
 
-    /// <summary>Checks automatic pairing, forfeit and timed draw outcomes.</summary>
+    /// <summary>Checks a match ending while the losing character is waiting to respawn.</summary>
+    [Test]
+    public async Task ReturnAfterRespawnAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var player = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        var map = player.CurrentMap!.Definition;
+        var origin = player.Position;
+        await OlympiadReturn.CaptureAsync(player).ConfigureAwait(false);
+        player.IsAlive = false;
+        await player.OlympiadReturn!.ReturnAsync(player).ConfigureAwait(false);
+        await player.RespawnAtAsync(new ExitGate { Map = map, X1 = 12, X2 = 12, Y1 = 22, Y2 = 22 }).ConfigureAwait(false);
+        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        if (player.CurrentMap is null)
+        {
+            await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        }
+
+        Assert.That(player.CurrentMap?.Definition, Is.SameAs(map));
+        Assert.That(player.Position, Is.EqualTo(origin));
+        Assert.That(player.OlympiadReturn, Is.Null);
+    }
+
+    /// <summary>Checks automatic pairing, forfeit, score and timed draw outcomes.</summary>
     /// <param name="forfeit">Whether the first player leaves.</param>
     /// <param name="differentMaps">Whether the opponent queues from another map.</param>
-    [TestCase(true, false)]
-    [TestCase(false, false)]
-    [TestCase(false, true)]
-    public async Task MatchmakingAsync(bool forfeit, bool differentMaps)
+    /// <param name="scored">Whether the second player wins by score.</param>
+    [TestCase(true, false, false)]
+    [TestCase(false, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(false, true, true)]
+    public async Task MatchmakingAsync(bool forfeit, bool differentMaps, bool scored)
     {
         var game = (GameContext)GameContextTestHelper.CreateGameContext();
         var first = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
@@ -430,11 +456,17 @@ public class OlympiadTest
         {
             var devias = new BasicModel.GameMapDefinition { Number = 2, TerrainData = new byte[ushort.MaxValue + 3] };
             game.Configuration.Maps.Add(devias);
-            await second.WarpToAsync(new ExitGate { Map = devias }).ConfigureAwait(false);
+            await second.WarpToAsync(new ExitGate { Map = devias, X1 = 42, X2 = 42, Y1 = 83, Y2 = 83 }).ConfigureAwait(false);
             await second.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
             Assert.That(second.CurrentMap?.Definition, Is.SameAs(devias));
+            second.Attributes![Stats.Level] = 100;
+            second.Money = 1000000;
+            Assert.That(await second.MuHelper.TryStartAsync().ConfigureAwait(false), Is.True);
         }
 
+        var origin = second.CurrentMap;
+        var position = second.Position;
+        var money = second.Money;
         await league.HandleAsync(first, "open").ConfigureAwait(false);
         clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 7, 16, 1, 0, TimeSpan.Zero));
         await league.HandleAsync(second, "open").ConfigureAwait(false);
@@ -448,13 +480,34 @@ public class OlympiadTest
         await first.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
         await second.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
         Assert.That(second.CurrentMap?.Definition, Is.SameAs(map));
+        Assert.That(second.Attributes![Stats.IsMuHelperActive], Is.Zero);
         Assert.That(() => first.DuelRoom?.State, Is.EqualTo(DuelState.DuelStarted).After(9000, 100));
         if (forfeit)
         {
             await first.DuelRoom!.CancelDuelAsync(first).ConfigureAwait(false);
         }
 
-        Assert.That(() => first.DuelRoom, Is.Null.After(5000, 50));
+        if (scored && first.DuelRoom is { } room)
+        {
+            if (room.Requester == second)
+            {
+                room.ScoreRequester = 1;
+            }
+            else
+            {
+                room.ScoreOpponent = 1;
+            }
+        }
+
+        Assert.That(() => first.DuelRoom, Is.Null.After(scored ? 15000 : 5000, 50));
+        await first.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        await second.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        Assert.That(second.CurrentMap, Is.SameAs(origin));
+        Assert.That(second.Position, Is.EqualTo(position));
+        Assert.That(first.Attributes![Stats.IsMuHelperActive], Is.Zero);
+        Assert.That(second.Attributes![Stats.IsMuHelperActive], Is.EqualTo(differentMaps ? 1 : 0));
+        Assert.That(second.Money, Is.EqualTo(money));
+        await second.MuHelper.StopAsync().ConfigureAwait(false);
         var saved = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
         await saved.LoadAsync().ConfigureAwait(false);
         Assert.That(saved.Played(this._first.Id, this._monday), Is.EqualTo(1));
@@ -468,7 +521,7 @@ public class OlympiadTest
         await league.TickAsync().ConfigureAwait(false);
         using var reset = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(this._rules.DirectoryPath, "public", "olympiad-0.json")).ConfigureAwait(false));
         Assert.That(reset.RootElement.GetProperty("rows").GetArrayLength(), Is.Zero);
-        if (forfeit)
+        if (forfeit || scored)
         {
             Assert.That(saved.Heroes(this._rules).Single().Player.Id, Is.EqualTo(this._second.Id));
         }
