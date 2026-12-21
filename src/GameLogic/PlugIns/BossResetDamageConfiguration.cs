@@ -22,4 +22,11 @@ public class BossResetDamageConfiguration
     /// </summary>
     [Display(Name = "Damage factors by resets", Description = "The factor of the damage which a player with the resets deals to the bosses. Between two steps the factor changes linearly; below the first and above the last step it's the factor of the nearest step.")]
     public ICollection<BossResetDamageStep> Steps { get; set; } = new List<BossResetDamageStep>();
+
+    /// <summary>
+    /// Gets or sets the most damage which one hit of a player deals to the bosses, after the factor by the resets.
+    /// 0 means no limit.
+    /// </summary>
+    [Display(Name = "Maximum damage per hit", Description = "The most damage which one hit of a player deals to the bosses, after the factor by resets, whatever the resets of the player. 0 for no limit.")]
+    public int MaxDamage { get; set; }
 }

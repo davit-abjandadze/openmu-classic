@@ -10,11 +10,12 @@ using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Activates the damage factors by resets against the bosses in an existing classic (Season 1 content) database,
-/// see <see cref="ClassicPlugInDefaults.ActivateBossResetDamage"/> and <see cref="ClassicBosses.ResetDamageSteps"/>.
+/// Activates the damage limit against the bosses in an existing classic (Season 1 content) database,
+/// see <see cref="ClassicPlugInDefaults.ActivateBossResetDamage"/> and <see cref="ClassicBosses.MaxDamage"/>.
 /// </summary>
 /// <remarks>
-/// Version 2 raises the factors to three times the ones of version 1 (x0.1 instead of x0.033 at 55 resets), and keeps x1 up to 5 resets.
+/// Version 2 raised the factors by resets to three times the ones of version 1 (x0.1 instead of x0.033 at 55 resets).
+/// Version 3 removes the factors and limits one hit to 9,000 instead.
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
 /// </remarks>
 [PlugIn]
@@ -38,10 +39,10 @@ public class ClassicBossResetDamageUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 21, 18, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 2;
+    public override int Version => 3;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 21, 20, 0, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 21, 22, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)

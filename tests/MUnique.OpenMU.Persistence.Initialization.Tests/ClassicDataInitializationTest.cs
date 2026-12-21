@@ -3926,11 +3926,11 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the players with resets deal less damage to the field bosses on their maps, from x1 up to 5 resets to the
-    /// factor of 55 resets, in fresh data and by the <see cref="ClassicBossResetDamageUpdatePlugIn"/> in existing data.
+    /// Tests that one hit of a player deals at most 9,000 damage to the field bosses on their maps, whatever the resets,
+    /// in fresh data and by the <see cref="ClassicBossResetDamageUpdatePlugIn"/> in existing data.
     /// </summary>
     [Test]
-    public async ValueTask BossesTakeLessDamageFromResetsAsync()
+    public async ValueTask BossHitsAreLimitedAsync()
     {
         var typeId = typeof(MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn).GUID;
         void AssertFactors(string state)
@@ -3940,11 +3940,12 @@ internal class ClassicDataInitializationTest
             Assert.That(plugInConfiguration.IsActive, Is.True, state);
             Assert.That(configuration?.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6) }), state);
             var plugIn = new MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn { Configuration = configuration };
-            Assert.That(plugIn.GetDamageFactor(0), Is.EqualTo(1f), state);
-            Assert.That(plugIn.GetDamageFactor(5), Is.EqualTo(1f), state);
-            Assert.That(plugIn.GetDamageFactor(55), Is.EqualTo(0.1f), state);
-            var factors = Enumerable.Range(0, 56).Select(r => plugIn.GetDamageFactor(r)).ToList();
-            Assert.That(factors, Is.Ordered.Descending, state);
+            Assert.That(configuration!.Steps, Is.Empty, state);
+            Assert.That(configuration.MaxDamage, Is.EqualTo(9_000), state);
+            Assert.That(plugIn.GetDamage(23_000, 55), Is.EqualTo(9_000), state);
+            Assert.That(plugIn.GetDamage(23_000, 0), Is.EqualTo(9_000), state);
+            Assert.That(plugIn.GetDamage(2_400, 55), Is.EqualTo(2_400), state);
+            Assert.That(plugIn.GetDamage(300, 1), Is.EqualTo(300), state);
         }
 
         AssertFactors("fresh data");
@@ -3955,5 +3956,12 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         AssertFactors("updated data");
+
+        var version2 = new MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration();
+        version2.Steps.Add(new MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageStep { Resets = 55, DamageFactor = 0.1f });
+        this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId).SetConfiguration(version2, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        AssertFactors("updated from version 2");
     }
 }

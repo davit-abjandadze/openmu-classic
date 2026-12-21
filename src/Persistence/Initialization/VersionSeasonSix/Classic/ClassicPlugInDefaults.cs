@@ -568,7 +568,7 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
-    /// Activates the <see cref="BossResetDamagePlugIn"/> with the bosses and the damage factors of the <see cref="ClassicBosses"/>,
+    /// Activates the <see cref="BossResetDamagePlugIn"/> with the bosses and the damage limit of the <see cref="ClassicBosses"/>,
     /// and creates its plugin configuration if it doesn't exist yet.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>

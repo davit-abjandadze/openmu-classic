@@ -312,9 +312,9 @@ public static class AttackableExtensions
             {
                 dmg = (int)(dmg * PvpClassBalancePlugIn.GetDamageFactor(attackerPlayer!, damageType, (Player)defender));
             }
-            else if (attackerPlayer is not null && BossResetDamagePlugIn.GetDamageFactor(attackerPlayer, defender) is var bossFactor and not 1)
+            else if (attackerPlayer is not null)
             {
-                dmg = Math.Max(1, (int)(dmg * bossFactor));
+                dmg = BossResetDamagePlugIn.GetDamage(attackerPlayer, defender, dmg);
             }
 
             if (isClassicPvp && attackerPlayer!.CurrentMiniGame?.Definition.Type == MiniGameType.ChaosCastle)

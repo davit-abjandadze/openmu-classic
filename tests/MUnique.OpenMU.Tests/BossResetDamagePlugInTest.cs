@@ -49,6 +49,25 @@ public class BossResetDamagePlugInTest
         var plugIn = CreatePlugIn(null);
 
         Assert.That(plugIn.GetDamageFactor(55), Is.EqualTo(1f));
+        Assert.That(plugIn.GetDamage(20_000, 55), Is.EqualTo(20_000));
+    }
+
+    /// <summary>
+    /// Tests that one hit deals at most the maximum damage, after the factor by the resets.
+    /// </summary>
+    [Test]
+    public void HitIsLimited()
+    {
+        var plugIn = CreatePlugIn(null, 9_000);
+        Assert.That(plugIn.GetDamage(23_000, 55), Is.EqualTo(9_000));
+        Assert.That(plugIn.GetDamage(23_000, 0), Is.EqualTo(9_000));
+        Assert.That(plugIn.GetDamage(5_000, 55), Is.EqualTo(5_000));
+        Assert.That(plugIn.GetDamage(0, 55), Is.EqualTo(0));
+
+        plugIn = CreatePlugIn(null, 9_000, (1, 1f), (55, 0.5f));
+        Assert.That(plugIn.GetDamage(30_000, 55), Is.EqualTo(9_000));
+        Assert.That(plugIn.GetDamage(10_000, 55), Is.EqualTo(5_000));
+        Assert.That(plugIn.GetDamage(1, 55), Is.EqualTo(1), "at least 1");
     }
 
     /// <summary>
@@ -88,8 +107,31 @@ public class BossResetDamagePlugInTest
         player.GameContext.FeaturePlugIns.AddPlugIn(CreatePlugIn(0, (1, 1f), (55, 0.25f)), true);
         var after = await AverageHitAsync(player, boss).ConfigureAwait(false);
 
-        Assert.That(BossResetDamagePlugIn.GetDamageFactor(player, boss), Is.EqualTo(0.25f));
+        Assert.That(BossResetDamagePlugIn.GetDamage(player, boss, 1_000), Is.EqualTo(250));
         Assert.That(after / before, Is.EqualTo(0.25).Within(0.03));
+    }
+
+    /// <summary>
+    /// Tests that no hit of a player deals more than the maximum damage to a boss.
+    /// </summary>
+    [Test]
+    public async Task PlayerHitsTheBossAtMostForTheLimitAsync()
+    {
+        var (player, boss) = await CreateSetupAsync(bossMap: 0).ConfigureAwait(false);
+        player.GameContext.FeaturePlugIns.AddPlugIn(CreatePlugIn(0, 700), true);
+
+        var hits = new List<int>();
+        for (var i = 0; i < 200; i++)
+        {
+            var hit = await player.CalculateDamageAsync(boss, null, false).ConfigureAwait(false);
+            if (hit.HealthDamage > 0)
+            {
+                hits.Add((int)hit.HealthDamage);
+            }
+        }
+
+        Assert.That(hits, Is.Not.Empty);
+        Assert.That(hits.Max(), Is.EqualTo(700));
     }
 
     /// <summary>
@@ -99,14 +141,17 @@ public class BossResetDamagePlugInTest
     public async Task DamageStaysOnAnotherMapAsync()
     {
         var (player, boss) = await CreateSetupAsync(bossMap: 0).ConfigureAwait(false);
-        player.GameContext.FeaturePlugIns.AddPlugIn(CreatePlugIn(1, (1, 1f), (55, 0.25f)), true);
+        player.GameContext.FeaturePlugIns.AddPlugIn(CreatePlugIn(1, 700, (1, 1f), (55, 0.25f)), true);
 
-        Assert.That(BossResetDamagePlugIn.GetDamageFactor(player, boss), Is.EqualTo(1f));
+        Assert.That(BossResetDamagePlugIn.GetDamage(player, boss, 1_000), Is.EqualTo(1_000));
     }
 
     private static BossResetDamagePlugIn CreatePlugIn(short? mapNumber, params (int Resets, float Factor)[] steps)
+        => CreatePlugIn(mapNumber, 0, steps);
+
+    private static BossResetDamagePlugIn CreatePlugIn(short? mapNumber, int maxDamage, params (int Resets, float Factor)[] steps)
     {
-        var configuration = new BossResetDamageConfiguration();
+        var configuration = new BossResetDamageConfiguration { MaxDamage = maxDamage };
         configuration.Bosses.Add(new BossResetDamageBoss { MonsterNumber = HydraNumber, MapNumber = mapNumber });
         foreach (var (resets, factor) in steps)
         {

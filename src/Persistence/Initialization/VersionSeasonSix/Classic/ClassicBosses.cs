@@ -27,8 +27,7 @@ using MUnique.OpenMU.GameLogic.PlugIns;
 /// once in the north-western corner of the Arena, which is a PvP spot (see <see cref="ClassicPvpSpots"/>), see <see cref="Boss.Spawn"/>.
 /// The bosses are also much stronger than in the original data, so that they can't be killed as fast as
 /// normal monsters by characters with resets, see <see cref="BossStrength"/>. Hell Maine is 40% stronger than the Dark Phoenix.
-/// Players with more than 5 resets deal less damage to the bosses, see <see cref="ResetDamageSteps"/>: Hydra and Balrog need about
-/// 5 minutes for a single character with resets, the Dark Phoenix a party.
+/// One hit of a player deals at most <see cref="MaxDamage"/> to the bosses, whatever the resets of the player.
 /// The drops are drop item groups of the boss map which are restricted to the boss, so that the same monster
 /// doesn't drop them somewhere else, e.g. the Hydra in the Devil Square.
 /// </summary>
@@ -71,52 +70,34 @@ public static class ClassicBosses
     ];
 
     /// <summary>
-    /// Gets the factors of the damage which players deal to the bosses by their resets, see <see cref="BossResetDamagePlugIn"/>.
+    /// Gets the most damage which one hit of a player deals to a boss, see <see cref="BossResetDamagePlugIn"/>.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Without them, a character with 55 resets kills the Hydra alone in about 10 seconds (median of the five classes, in the duel
-    /// simulation with non-stop attacks of 3 to 4 hits per second), one with 10 resets in about a minute and one with 1 reset in about 7 minutes.
-    /// The factors apply to all bosses alike, so the stronger bosses keep their ratio to the Hydra.
+    /// Without a limit, a character with 55 resets kills the Hydra alone in about 10 seconds (median of the five classes, in the duel
+    /// simulation with non-stop attacks of 3 to 4 hits per second), with a median hit of about 23,000. One with 10 resets needs about
+    /// a minute and one with 1 reset about 7 minutes.
     /// </para>
     /// <para>
-    /// The first factors (x0.033 at 55 resets) gave 5 minutes for the Hydra in the simulation, but players hit far less often than the
-    /// simulation, so a boss took much longer, up to an hour for the Dark Phoenix. The factors are now three times higher, and not
-    /// reduced up to 5 resets: in the simulation the Hydra takes about 2 minutes at 55 resets and 2 to 3 minutes at 10 to 30 resets,
-    /// which is about 5 minutes with real attacks. The Dark Phoenix takes about 12 minutes in the simulation at 55 resets alone.
+    /// The damage was first reduced by factors of the resets of the player (down to x0.033 and then x0.1 at 55 resets), but then
+    /// players with many resets hit the bosses for only 800 to 2,400. Now the damage isn't reduced by the resets, and one hit is
+    /// limited to 9,000 instead, so the Hydra (800,000 health) needs at least 89 hits, the Dark Phoenix (5,000,000) 556 and
+    /// Hell Maine (7,000,000) 778.
     /// </para>
     /// </remarks>
-    public static IReadOnlyList<(int Resets, float DamageFactor)> ResetDamageSteps { get; } =
-    [
-        (5, 1f),
-        (10, 0.5f),
-        (15, 0.33f),
-        (20, 0.25f),
-        (25, 0.2f),
-        (30, 0.17f),
-        (35, 0.15f),
-        (40, 0.13f),
-        (45, 0.115f),
-        (50, 0.105f),
-        (55, 0.1f),
-    ];
+    public const int MaxDamage = 9_000;
 
     /// <summary>
     /// Creates the configuration of the <see cref="BossResetDamagePlugIn"/> with the <see cref="Bosses"/> on their maps
-    /// and the <see cref="ResetDamageSteps"/>.
+    /// and the <see cref="MaxDamage"/>, without factors by the resets.
     /// </summary>
     /// <returns>The configuration.</returns>
     public static BossResetDamageConfiguration CreateResetDamageConfiguration()
     {
-        var configuration = new BossResetDamageConfiguration();
+        var configuration = new BossResetDamageConfiguration { MaxDamage = MaxDamage };
         foreach (var boss in Bosses)
         {
             configuration.Bosses.Add(new BossResetDamageBoss { MonsterNumber = boss.MonsterNumber, MapNumber = boss.MapNumber });
-        }
-
-        foreach (var (resets, factor) in ResetDamageSteps)
-        {
-            configuration.Steps.Add(new BossResetDamageStep { Resets = resets, DamageFactor = factor });
         }
 
         return configuration;
