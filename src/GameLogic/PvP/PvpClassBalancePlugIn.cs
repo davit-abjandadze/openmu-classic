@@ -1,4 +1,4 @@
-// <copyright file="PvpClassBalancePlugIn.cs" company="MUnique">
+﻿// <copyright file="PvpClassBalancePlugIn.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -42,7 +42,7 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     private IReadOnlyDictionary<(byte Attacker, byte Defender), PvpMatchupPoint[]> _matchups = new Dictionary<(byte, byte), PvpMatchupPoint[]>();
     private IReadOnlyDictionary<(byte Attacker, byte Defender, byte Level, byte Group), PvpMatchupPoint[]> _equipmentMatchups = new Dictionary<(byte, byte, byte, byte), PvpMatchupPoint[]>();
     private IReadOnlyDictionary<byte, EquipmentSet[]> _sets = new Dictionary<byte, EquipmentSet[]>();
-    private IReadOnlyDictionary<short, float[]> _repeatedHits = new Dictionary<short, float[]>();
+    private IReadOnlyDictionary<(short Skill, byte? ClassLine), float[]> _repeatedHits = new Dictionary<(short, byte?), float[]>();
 
     /// <inheritdoc />
     public PvpClassBalanceConfiguration? Configuration
@@ -68,7 +68,7 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
                 .ToDictionary(group => group.Key, group => group.OrderBy(point => point.Stage).ToArray());
             this._repeatedHits = (value?.RepeatedHits ?? [])
                 .Where(entry => entry.Factors is { Count: > 0 })
-                .GroupBy(entry => entry.SkillNumber)
+                .GroupBy(entry => (entry.SkillNumber, entry.CharacterClass is { } classNumber ? GetClassLine(classNumber) : (byte?)null))
                 .ToDictionary(group => group.Key, group => group.Last().Factors.ToArray());
         }
     }
@@ -82,7 +82,8 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     /// <returns>The factors from the first hit on; <c>null</c>, if the plugin is deactivated or has no factors for the skill.</returns>
     public static IReadOnlyList<float>? GetRepeatedHitFactors(Player attacker, Skill skill)
     {
-        return attacker.GameContext.FeaturePlugIns.GetPlugIn<PvpClassBalancePlugIn>()?.GetRepeatedHitFactors(skill.Number);
+        var classLine = attacker.SelectedCharacter?.CharacterClass is { } characterClass ? GetClassLine(characterClass.Number) : (byte?)null;
+        return attacker.GameContext.FeaturePlugIns.GetPlugIn<PvpClassBalancePlugIn>()?.GetRepeatedHitFactors(skill.Number, classLine);
     }
 
     /// <summary>
@@ -178,10 +179,24 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     /// Gets the damage factors of the repeated hits which one use of the skill lands on the same player.
     /// </summary>
     /// <param name="skillNumber">The number of the skill.</param>
-    /// <returns>The factors from the first hit on; <c>null</c>, if there are none for the skill.</returns>
+    /// <returns>The factors for all classes from the first hit on; <c>null</c>, if there are none for the skill.</returns>
     public IReadOnlyList<float>? GetRepeatedHitFactors(short skillNumber)
+        => this.GetRepeatedHitFactors(skillNumber, null);
+
+    /// <summary>
+    /// Gets the damage factors of the repeated hits of a skill on the same player for an attacker's class line.
+    /// </summary>
+    /// <param name="skillNumber">The skill number.</param>
+    /// <param name="classLine">The number of the first class of the attacker's class line, if known.</param>
+    /// <returns>The factors of the class line, else the ones for all classes; <c>null</c>, if there are none.</returns>
+    public IReadOnlyList<float>? GetRepeatedHitFactors(short skillNumber, byte? classLine)
     {
-        return this._repeatedHits.TryGetValue(skillNumber, out var factors) ? factors : null;
+        if (classLine is { } line && this._repeatedHits.TryGetValue((skillNumber, GetClassLine(line)), out var classFactors))
+        {
+            return classFactors;
+        }
+
+        return this._repeatedHits.TryGetValue((skillNumber, null), out var factors) ? factors : null;
     }
 
     /// <summary>

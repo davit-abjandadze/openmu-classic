@@ -1,4 +1,4 @@
-// <copyright file="PvpRepeatedHitFactors.cs" company="MUnique">
+﻿// <copyright file="PvpRepeatedHitFactors.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -21,6 +21,13 @@ public class PvpRepeatedHitFactors
     /// </summary>
     [Display(Name = "Skill number")]
     public short SkillNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of the first class of the attacker's class line (e.g. 0 for the Dark Wizard line)
+    /// to which the factors apply; <c>null</c> for all classes. An entry for the class line takes precedence.
+    /// </summary>
+    [Display(Name = "Character class", Description = "The number of the first class of the attacker's class line (e.g. 0 for the Dark Wizard line), or empty for all classes. An entry for the class line takes precedence over one for all classes.")]
+    public byte? CharacterClass { get; set; }
 
     /// <summary>
     /// Gets or sets the factors of the hits on the same player, from the first hit on.

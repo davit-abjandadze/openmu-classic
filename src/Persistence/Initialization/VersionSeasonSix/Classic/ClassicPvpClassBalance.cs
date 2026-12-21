@@ -22,7 +22,8 @@ using MUnique.OpenMU.Persistence.Initialization.Skills;
 /// The Knight uses the weapon combo, the Wizard teleports away from melee attacks and the strength Gladiator
 /// uses Power Slash. The wizardry factor covers the energy Gladiator separately. The Elf's two ranged skills
 /// have independent PvP multipliers in <see cref="ClassicElfSkills"/> because Ice Arrow can also stop a pursuit.
-/// The repeated arrows of one Multi-Shot on the same player are reduced by <see cref="MultiShotRepeatedHitFactors"/>.
+/// The repeated arrows of one Multi-Shot on the same player are reduced by <see cref="MultiShotRepeatedHitFactors"/>,
+/// the second hit of the Wizard's Evil Spirit by <see cref="EvilSpiritRepeatedHitFactors"/>.
 /// The simulation uses healing and mana potions. In PvP, the healing potions recover as if the vitality were at most
 /// <see cref="PotionVitalityShare"/> of the stat points, so a vitality build doesn't get both more health and more recovery.
 /// Directional adjustments compensate for range and skill
@@ -60,6 +61,17 @@ public static class ClassicPvpClassBalance
     internal static readonly float[] MultiShotRepeatedHitFactors = [1f, 0.3f, 0.1f, 0.05f, 0.05f];
 
     /// <summary>
+    /// The damage factors of the hits of one Evil Spirit of the Wizard line which hit the same player.
+    /// </summary>
+    /// <remarks>
+    /// The second hit lands with a chance of 0.7 to the power of the distance, so Evil Spirit deals about 1.5 hits
+    /// on a near player and outranges every other spell. A Wizard who casts only Evil Spirit won about 58 % of the duels
+    /// (65 % against the Knight, 61 % against the strength Gladiator), more than with any other spell the tables are
+    /// calibrated with; with these factors about 50 %. The Gladiator's Evil Spirit isn't reduced: it was balanced, and a reduction made him lose most duels against the Knight.
+    /// </remarks>
+    internal static readonly float[] EvilSpiritRepeatedHitFactors = [1f, 0.6f];
+
+    /// <summary>
     /// The <see cref="PvpEquipmentProfile.EquipmentGroup"/> of the sets from the Boxes of Kundun.
     /// </summary>
     private const byte KundunSets = 0;
@@ -94,6 +106,12 @@ public static class ClassicPvpClassBalance
         {
             SkillNumber = (short)SkillNumber.MultiShot,
             Factors = MultiShotRepeatedHitFactors.ToList(),
+        });
+        configuration.RepeatedHits.Add(new PvpRepeatedHitFactors
+        {
+            SkillNumber = (short)SkillNumber.EvilSpirit,
+            CharacterClass = (byte)CharacterClassNumber.DarkWizard,
+            Factors = EvilSpiritRepeatedHitFactors.ToList(),
         });
         return configuration;
     }

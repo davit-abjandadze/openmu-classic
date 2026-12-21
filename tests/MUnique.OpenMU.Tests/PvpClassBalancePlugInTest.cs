@@ -68,6 +68,30 @@ public class PvpClassBalancePlugInTest
     }
 
     /// <summary>
+    /// Tests that repeated hit factors of a class line take precedence over the ones for all classes,
+    /// and that a class line without an entry gets the ones for all classes or none.
+    /// </summary>
+    [Test]
+    public void RepeatedHitFactorsOfClassLineTakePrecedence()
+    {
+        var configuration = new PvpClassBalanceConfiguration();
+        configuration.RepeatedHits.Add(new PvpRepeatedHitFactors { SkillNumber = 9, CharacterClass = 0, Factors = [1f, 0.5f] });
+        configuration.RepeatedHits.Add(new PvpRepeatedHitFactors { SkillNumber = 8, Factors = [1f, 0.7f] });
+        configuration.RepeatedHits.Add(new PvpRepeatedHitFactors { SkillNumber = 8, CharacterClass = 2, Factors = [1f, 0.2f] });
+        var plugIn = new PvpClassBalancePlugIn { Configuration = configuration };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plugIn.GetRepeatedHitFactors(9, 0), Is.EqualTo(new[] { 1f, 0.5f }), "Dark Wizard");
+            Assert.That(plugIn.GetRepeatedHitFactors(9, 1), Is.EqualTo(new[] { 1f, 0.5f }), "Soul Master is in the same line");
+            Assert.That(plugIn.GetRepeatedHitFactors(9, 12), Is.Null, "Magic Gladiator");
+            Assert.That(plugIn.GetRepeatedHitFactors(9), Is.Null, "no class");
+            Assert.That(plugIn.GetRepeatedHitFactors(8, 0), Is.EqualTo(new[] { 1f, 0.2f }), "the entry of class 2 counts for its line");
+            Assert.That(plugIn.GetRepeatedHitFactors(8, 12), Is.EqualTo(new[] { 1f, 0.7f }), "all classes");
+        });
+    }
+
+    /// <summary>
     /// Tests that the physical factor of a point is used for physical damage.
     /// </summary>
     [Test]

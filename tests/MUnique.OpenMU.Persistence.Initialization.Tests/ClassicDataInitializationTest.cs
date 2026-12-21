@@ -1353,6 +1353,7 @@ internal class ClassicDataInitializationTest
     [TestCase(6)]
     [TestCase(7)]
     [TestCase(8)]
+    [TestCase(9)]
     public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
     {
         var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
@@ -1364,12 +1365,21 @@ internal class ClassicDataInitializationTest
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
         var previous = ClassicPvpClassBalance.CreateConfiguration();
 
-        // No version before the ninth reduced the repeated Multi-Shot arrows, and the Elf had lower factors against the Knight.
-        previous.RepeatedHits.Clear();
-        foreach (var point in previous.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }))
+        // No version before the tenth reduced the second hit of the Wizard's Evil Spirit.
+        foreach (var evilSpirit in previous.RepeatedHits.Where(r => r.SkillNumber == (short)Skills.SkillNumber.EvilSpirit).ToList())
         {
-            point.PhysicalDamageFactor *= 0.78f;
-            point.WizardryDamageFactor *= 0.78f;
+            previous.RepeatedHits.Remove(evilSpirit);
+        }
+
+        if (version < 9)
+        {
+            // No version before the ninth reduced the repeated Multi-Shot arrows, and the Elf had lower factors against the Knight.
+            previous.RepeatedHits.Clear();
+            foreach (var point in previous.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }))
+            {
+                point.PhysicalDamageFactor *= 0.78f;
+                point.WizardryDamageFactor *= 0.78f;
+            }
         }
 
         if (version < 8)
@@ -1423,7 +1433,7 @@ internal class ClassicDataInitializationTest
         for (var run = 0; run < 2; run++)
         {
             await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-            Assert.That(entry.Version, Is.EqualTo(9));
+            Assert.That(entry.Version, Is.EqualTo(10));
             this.AssertPvpClassBalance();
         }
     }
@@ -3446,7 +3456,13 @@ internal class ClassicDataInitializationTest
         Assert.That(configuration.LevelsPerReset, Is.EqualTo(expected.LevelsPerReset));
         Assert.That(configuration.PotionVitalityShare, Is.EqualTo(0.09f));
         Assert.That(configuration.PotionLimitDuration, Is.EqualTo(TimeSpan.FromSeconds(10)));
-        Assert.That(configuration.RepeatedHits.Select(r => (r.SkillNumber, string.Join(";", r.Factors))), Is.EqualTo(new[] { ((short)Skills.SkillNumber.MultiShot, string.Join(";", ClassicPvpClassBalance.MultiShotRepeatedHitFactors)) }));
+        Assert.That(
+            configuration.RepeatedHits.Select(r => (r.SkillNumber, r.CharacterClass, string.Join(";", r.Factors))),
+            Is.EqualTo(new[]
+            {
+                ((short)Skills.SkillNumber.MultiShot, (byte?)null, string.Join(";", ClassicPvpClassBalance.MultiShotRepeatedHitFactors)),
+                ((short)Skills.SkillNumber.EvilSpirit, (byte?)0, string.Join(";", ClassicPvpClassBalance.EvilSpiritRepeatedHitFactors)),
+            }));
         Assert.That(
             configuration.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }).OrderBy(p => p.Stage).Select(p => p.PhysicalDamageFactor),
             Is.EqualTo(new[] { 1f, 1.00f, 1.03f, 1.03f, 0.95f, 0.97f, 0.99f, 1.04f }),
