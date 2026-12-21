@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.PlugIns;
 
 using System.Runtime.InteropServices;
+using System.Threading;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.PlugIns;
@@ -15,7 +16,8 @@ using MUnique.OpenMU.PlugIns;
 /// </summary>
 /// <remarks>
 /// The boss keeps the same health and defense for everyone, and the factor applies to each hit of each player by
-/// the player's own resets, after the defense of the boss. The limit of one hit applies after the factor, to every player alike. So players with different resets can fight the same boss,
+/// the player's own resets, after the defense of the boss. The limit applies after the factor, to every player alike, to one hit
+/// and to all hits of one use of an area skill on the same boss together (e.g. the arrows of Multi-Shot), see <see cref="StartSkillUse"/>. So players with different resets can fight the same boss,
 /// and a player with more resets still kills it faster, only not by as much.
 /// The resets count, not the level, because the level starts again after each reset.
 /// </remarks>
@@ -24,6 +26,11 @@ using MUnique.OpenMU.PlugIns;
 [Guid("A3E6C1D2-4B57-4F09-8C3A-6E1D2B9F7A40")]
 public class BossResetDamagePlugIn : IFeaturePlugIn, ISupportCustomConfiguration<BossResetDamageConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
 {
+    /// <summary>
+    /// The skill use of the hits which are calculated in the current asynchronous flow, see <see cref="EnterSkillUse"/>.
+    /// </summary>
+    private static readonly AsyncLocal<BossSkillUse?> CurrentSkillUse = new();
+
     private BossResetDamageConfiguration? _configuration;
 
     private HashSet<(short Monster, short? Map)> _bosses = [];
@@ -50,6 +57,31 @@ public class BossResetDamagePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     }
 
     /// <summary>
+    /// Starts a use of a skill which may hit the same boss several times, e.g. Multi-Shot.
+    /// </summary>
+    /// <param name="attacker">The attacking player.</param>
+    /// <returns>The skill use, which limits the damage of all its hits on a boss together; <c>null</c>, if there's no limit.</returns>
+    public static BossSkillUse? StartSkillUse(Player attacker)
+        => attacker.GameContext.FeaturePlugIns.GetPlugIn<BossResetDamagePlugIn>() is { _maxDamage: > 0 } plugIn
+            ? new BossSkillUse(plugIn._maxDamage)
+            : null;
+
+    /// <summary>
+    /// Makes the hits which are calculated in the current asynchronous method and the methods it calls count for the skill use.
+    /// </summary>
+    /// <remarks>
+    /// It's a value of the execution context, so it ends when the asynchronous method which calls this returns.
+    /// </remarks>
+    /// <param name="skillUse">The skill use; <c>null</c> doesn't change anything.</param>
+    public static void EnterSkillUse(BossSkillUse? skillUse)
+    {
+        if (skillUse is not null)
+        {
+            CurrentSkillUse.Value = skillUse;
+        }
+    }
+
+    /// <summary>
     /// Gets the damage which the attacker deals to the defender with one hit.
     /// </summary>
     /// <param name="attacker">The attacking player.</param>
@@ -65,7 +97,8 @@ public class BossResetDamagePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
             return damage;
         }
 
-        return plugIn.GetDamage(damage, attacker.Attributes?[Stats.Resets] ?? 0);
+        damage = plugIn.GetDamage(damage, attacker.Attributes?[Stats.Resets] ?? 0);
+        return CurrentSkillUse.Value is { } skillUse && damage > 0 ? skillUse.Take(monster.Id, damage) : damage;
     }
 
     /// <summary>

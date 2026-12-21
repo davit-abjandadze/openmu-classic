@@ -71,6 +71,45 @@ public class BossResetDamagePlugInTest
     }
 
     /// <summary>
+    /// Tests that the hits of one skill use on the same boss together deal at most the maximum damage.
+    /// </summary>
+    [Test]
+    public void SkillUseDealsAtMostTheLimitPerBoss()
+    {
+        var skillUse = new BossSkillUse(9_000);
+        Assert.That(skillUse.Take(1, 5_000), Is.EqualTo(5_000));
+        Assert.That(skillUse.Take(1, 5_000), Is.EqualTo(4_000));
+        Assert.That(skillUse.Take(1, 100), Is.EqualTo(0));
+        Assert.That(skillUse.Take(2, 9_000), Is.EqualTo(9_000), "another boss");
+    }
+
+    /// <summary>
+    /// Tests that the hits which are calculated after entering a skill use count for it, also when they're calculated
+    /// concurrently and later, and that the skill use ends with the method which entered it.
+    /// </summary>
+    [Test]
+    public async Task HitsOfTheSkillUseCountTogetherAsync()
+    {
+        var (player, boss) = await CreateSetupAsync(bossMap: 0).ConfigureAwait(false);
+        player.GameContext.FeaturePlugIns.AddPlugIn(CreatePlugIn(0, 1_500), true);
+
+        var skillUse = BossResetDamagePlugIn.StartSkillUse(player);
+        async Task<int> HitAsync()
+        {
+            BossResetDamagePlugIn.EnterSkillUse(skillUse);
+            await Task.Yield();
+            return (int)(await player.CalculateDamageAsync(boss, null, false).ConfigureAwait(false)).HealthDamage;
+        }
+
+        var hits = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Task.Run(HitAsync))).ConfigureAwait(false);
+        var after = await AverageHitAsync(player, boss).ConfigureAwait(false);
+
+        Assert.That(skillUse, Is.Not.Null);
+        Assert.That(hits.Sum(), Is.EqualTo(1_500));
+        Assert.That(after, Is.GreaterThan(700), "hits outside of the skill use");
+    }
+
+    /// <summary>
     /// Tests that a boss with a map counts only on its map, and one without a map on every map.
     /// </summary>
     [Test]

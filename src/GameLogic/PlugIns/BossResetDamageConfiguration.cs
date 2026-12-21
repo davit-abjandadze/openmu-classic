@@ -24,9 +24,10 @@ public class BossResetDamageConfiguration
     public ICollection<BossResetDamageStep> Steps { get; set; } = new List<BossResetDamageStep>();
 
     /// <summary>
-    /// Gets or sets the most damage which one hit of a player deals to the bosses, after the factor by the resets.
+    /// Gets or sets the most damage which one hit of a player deals to a boss, after the factor by the resets.
+    /// All hits of one use of an area skill on the same boss together (e.g. the arrows of Multi-Shot) deal at most this damage, too.
     /// 0 means no limit.
     /// </summary>
-    [Display(Name = "Maximum damage per hit", Description = "The most damage which one hit of a player deals to the bosses, after the factor by resets, whatever the resets of the player. 0 for no limit.")]
+    [Display(Name = "Maximum damage per hit", Description = "The most damage which one hit of a player deals to a boss, after the factor by resets, whatever the resets of the player. All hits of one use of an area skill on the same boss (e.g. the arrows of Multi-Shot) together deal at most this damage, too. 0 for no limit.")]
     public int MaxDamage { get; set; }
 }

@@ -169,6 +169,7 @@ public class AreaSkillAttackAction
         var effectiveRotation = AreaSkillTargetSelector.CorrectRotationForLockedTarget(player, skill, extraTargetId, rotation);
 
         IAttackable? extraTarget = null;
+        var bossSkillUse = BossResetDamagePlugIn.StartSkillUse(player);
         var targets = AreaSkillTargetSelector.GetTargets(player, targetAreaCenter, skill, effectiveRotation, extraTargetId);
         if (skill.AreaSkillSettings is not { } areaSkillSettings
             || AreaSkillSettingsAreDefault(areaSkillSettings))
@@ -181,12 +182,12 @@ public class AreaSkillAttackAction
                     extraTarget = target;
                 }
 
-                await this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, 1).ConfigureAwait(false);
+                await this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, 1, bossSkillUse).ConfigureAwait(false);
             }
         }
         else
         {
-            extraTarget = await this.AttackTargetsAsync(player, extraTargetId, targetAreaCenter, skillEntry, areaSkillSettings, targets, effectiveRotation, isCombo).ConfigureAwait(false);
+            extraTarget = await this.AttackTargetsAsync(player, extraTargetId, targetAreaCenter, skillEntry, areaSkillSettings, targets, effectiveRotation, isCombo, bossSkillUse).ConfigureAwait(false);
         }
 
         if (isCombo)
@@ -195,7 +196,7 @@ public class AreaSkillAttackAction
         }
     }
 
-    private async Task<IAttackable?> AttackTargetsAsync(Player player, ushort extraTargetId, Point targetAreaCenter, SkillEntry skillEntry, AreaSkillSettings areaSkillSettings, IEnumerable<IAttackable> targets, byte rotation, bool isCombo)
+    private async Task<IAttackable?> AttackTargetsAsync(Player player, ushort extraTargetId, Point targetAreaCenter, SkillEntry skillEntry, AreaSkillSettings areaSkillSettings, IEnumerable<IAttackable> targets, byte rotation, bool isCombo, BossSkillUse? bossSkillUse)
     {
         skillEntry.ThrowNotInitializedProperty(skillEntry.Skill is null, nameof(skillEntry.Skill));
         var skill = skillEntry.Skill!;
@@ -251,7 +252,7 @@ public class AreaSkillAttackAction
                 }
             }
 
-            return this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, damageFactor);
+            return this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, damageFactor, bossSkillUse);
         }
 
         var scheduler = new DeferredHitScheduler(player, skillEntry, skill, areaSkillSettings, targetAreaCenter, effectiveRotation, extraTargetId, extraProjectiles, ApplyToTargetAsync);
@@ -325,10 +326,13 @@ public class AreaSkillAttackAction
         return extraTarget;
     }
 
-    private async ValueTask ApplySkillAsync(Player player, SkillEntry skillEntry, IAttackable target, Point targetAreaCenter, bool isCombo, double damageFactor)
+    private async ValueTask ApplySkillAsync(Player player, SkillEntry skillEntry, IAttackable target, Point targetAreaCenter, bool isCombo, double damageFactor, BossSkillUse? bossSkillUse)
     {
         skillEntry.ThrowNotInitializedProperty(skillEntry.Skill is null, nameof(skillEntry.Skill));
         var skill = skillEntry.Skill;
+
+        // All hits of this skill use on a boss together deal at most the maximum damage, e.g. the arrows of Multi-Shot.
+        BossResetDamagePlugIn.EnterSkillUse(bossSkillUse);
 
         if (skill.SkillType == SkillType.Buff)
         {
