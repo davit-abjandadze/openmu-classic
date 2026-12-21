@@ -3879,7 +3879,7 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that players are protected from chained hit shocks and pushes of players for 2.5 seconds each,
+    /// Tests that players are protected from chained hit shocks and pushes of players for 1.8 seconds each,
     /// in fresh data and by the <see cref="ClassicHitShockImmunityUpdatePlugIn"/> in existing data.
     /// </summary>
     [Test]
@@ -3892,8 +3892,8 @@ internal class ClassicDataInitializationTest
 
         void AssertImmunity(string state)
         {
-            Assert.That(GetValues(Stats.PlayerHitShockImmunitySeconds), Is.EqualTo(new float?[] { 2.5f }), state);
-            Assert.That(GetValues(Stats.PlayerKnockbackImmunitySeconds), Is.EqualTo(new float?[] { 2.5f }), state);
+            Assert.That(GetValues(Stats.PlayerHitShockImmunitySeconds), Is.EqualTo(new float?[] { 1.8f }), state);
+            Assert.That(GetValues(Stats.PlayerKnockbackImmunitySeconds), Is.EqualTo(new float?[] { 1.8f }), state);
             Assert.That(GetValues(Stats.HitShockChance), Is.EqualTo(new float?[] { 0.25f }), state);
         }
 

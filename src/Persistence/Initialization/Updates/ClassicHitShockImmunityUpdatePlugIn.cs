@@ -34,11 +34,11 @@ public class ClassicHitShockImmunityUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 21, 20, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    /// <remarks>Version 1 protected only from hit shocks, for 1.5 seconds.</remarks>
-    public override int Version => 2;
+    /// <remarks>Version 1 protected only from hit shocks, for 1.5 seconds; version 2 from both for 2.5 seconds.</remarks>
+    public override int Version => 3;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 21, 22, 0, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 21, 23, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
