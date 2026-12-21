@@ -3879,7 +3879,7 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the players with resets deal less damage to the field bosses on their maps, from x1 at 1 reset to the
+    /// Tests that the players with resets deal less damage to the field bosses on their maps, from x1 up to 5 resets to the
     /// factor of 55 resets, in fresh data and by the <see cref="ClassicBossResetDamageUpdatePlugIn"/> in existing data.
     /// </summary>
     [Test]
@@ -3894,8 +3894,8 @@ internal class ClassicDataInitializationTest
             Assert.That(configuration?.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6) }), state);
             var plugIn = new MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn { Configuration = configuration };
             Assert.That(plugIn.GetDamageFactor(0), Is.EqualTo(1f), state);
-            Assert.That(plugIn.GetDamageFactor(1), Is.EqualTo(1f), state);
-            Assert.That(plugIn.GetDamageFactor(55), Is.EqualTo(0.033f), state);
+            Assert.That(plugIn.GetDamageFactor(5), Is.EqualTo(1f), state);
+            Assert.That(plugIn.GetDamageFactor(55), Is.EqualTo(0.1f), state);
             var factors = Enumerable.Range(0, 56).Select(r => plugIn.GetDamageFactor(r)).ToList();
             Assert.That(factors, Is.Ordered.Descending, state);
         }

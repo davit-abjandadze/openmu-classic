@@ -14,6 +14,7 @@ using MUnique.OpenMU.PlugIns;
 /// see <see cref="ClassicPlugInDefaults.ActivateBossResetDamage"/> and <see cref="ClassicBosses.ResetDamageSteps"/>.
 /// </summary>
 /// <remarks>
+/// Version 2 raises the factors to three times the ones of version 1 (x0.1 instead of x0.033 at 55 resets), and keeps x1 up to 5 resets.
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
 /// </remarks>
 [PlugIn]
@@ -35,6 +36,12 @@ public class ClassicBossResetDamageUpdatePlugIn : UpdatePlugInBase
 
     /// <inheritdoc />
     public override DateTime CreatedAt => new(2026, 12, 21, 18, 0, 0, DateTimeKind.Utc);
+
+    /// <inheritdoc />
+    public override int Version => 2;
+
+    /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 12, 21, 20, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)

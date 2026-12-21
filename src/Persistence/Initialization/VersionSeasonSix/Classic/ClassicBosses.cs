@@ -27,8 +27,8 @@ using MUnique.OpenMU.GameLogic.PlugIns;
 /// once in the north-western corner of the Arena, which is a PvP spot (see <see cref="ClassicPvpSpots"/>), see <see cref="Boss.Spawn"/>.
 /// The bosses are also much stronger than in the original data, so that they can't be killed as fast as
 /// normal monsters by characters with resets, see <see cref="BossStrength"/>. Hell Maine is 40% stronger than the Dark Phoenix.
-/// Players with resets deal less damage to the bosses, see <see cref="ResetDamageSteps"/>: Hydra and Balrog need about
-/// 5 to 7 minutes for a single character at any reset count, the Dark Phoenix a party.
+/// Players with more than 5 resets deal less damage to the bosses, see <see cref="ResetDamageSteps"/>: Hydra and Balrog need about
+/// 5 minutes for a single character with resets, the Dark Phoenix a party.
 /// The drops are drop item groups of the boss map which are restricted to the boss, so that the same monster
 /// doesn't drop them somewhere else, e.g. the Hydra in the Devil Square.
 /// </summary>
@@ -74,28 +74,31 @@ public static class ClassicBosses
     /// Gets the factors of the damage which players deal to the bosses by their resets, see <see cref="BossResetDamagePlugIn"/>.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Without them, a character with 55 resets kills the Hydra alone in about 10 seconds (median of the five classes, in the duel
-    /// simulation with non-stop attacks), one with 10 resets in about a minute and one with 1 reset in about 7 minutes.
-    /// The factors stretch the solo kill time of the Hydra to 5 minutes at 55 resets, and in between from the 7 minutes of
-    /// 1 reset down to the 5 minutes, so that more resets are still faster, but not by as much.
-    /// They apply to all bosses alike, so the stronger bosses keep their ratio to the Hydra, e.g. about 35 minutes for the
-    /// Dark Phoenix at 55 resets alone, or about 7 minutes for a party of five.
+    /// simulation with non-stop attacks of 3 to 4 hits per second), one with 10 resets in about a minute and one with 1 reset in about 7 minutes.
+    /// The factors apply to all bosses alike, so the stronger bosses keep their ratio to the Hydra.
+    /// </para>
+    /// <para>
+    /// The first factors (x0.033 at 55 resets) gave 5 minutes for the Hydra in the simulation, but players hit far less often than the
+    /// simulation, so a boss took much longer, up to an hour for the Dark Phoenix. The factors are now three times higher, and not
+    /// reduced up to 5 resets: in the simulation the Hydra takes about 2 minutes at 55 resets and 2 to 3 minutes at 10 to 30 resets,
+    /// which is about 5 minutes with real attacks. The Dark Phoenix takes about 12 minutes in the simulation at 55 resets alone.
+    /// </para>
     /// </remarks>
     public static IReadOnlyList<(int Resets, float DamageFactor)> ResetDamageSteps { get; } =
     [
-        (1, 1f),
-        (3, 0.49f),
-        (5, 0.30f),
-        (10, 0.165f),
-        (15, 0.11f),
-        (20, 0.083f),
-        (25, 0.067f),
-        (30, 0.056f),
-        (35, 0.049f),
-        (40, 0.042f),
-        (45, 0.038f),
-        (50, 0.035f),
-        (55, 0.033f),
+        (5, 1f),
+        (10, 0.5f),
+        (15, 0.33f),
+        (20, 0.25f),
+        (25, 0.2f),
+        (30, 0.17f),
+        (35, 0.15f),
+        (40, 0.13f),
+        (45, 0.115f),
+        (50, 0.105f),
+        (55, 0.1f),
     ];
 
     /// <summary>
