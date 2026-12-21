@@ -539,8 +539,8 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
-    /// Activates the <see cref="ExcellentOptionRatesPlugIn"/> with the rates of the item exchange (two options 25 %,
-    /// three options 5 %, luck 50 %) for the excellent items of the drops and of the Boxes of Kundun,
+    /// Activates the <see cref="ExcellentOptionRatesPlugIn"/> for the excellent items of the drops and of the Boxes of Kundun:
+    /// three options with 0.5 %, otherwise two options with 5 %, and luck with 50 %,
     /// and creates its plugin configuration if it doesn't exist yet.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>

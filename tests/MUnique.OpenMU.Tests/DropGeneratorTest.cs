@@ -451,7 +451,7 @@ public class DropGeneratorTest
         itemDefinition.PossibleItemOptions.Add(luck);
 
         var randomizer = Mock.Get(this.GetRandomizerWithIncreasingInts());
-        randomizer.Setup(r => r.NextRandomBool(It.IsAny<int>())).Returns((int percent) => percent >= 100);
+        randomizer.Setup(r => r.NextRandomBool(It.IsAny<double>())).Returns((double chance) => chance >= 1.0);
         var generator = new DefaultDropGenerator(this.GetGameConfig(), randomizer.Object)
         {
             ExcellentOptionRatesProvider = () => new ExcellentOptionRatesConfiguration

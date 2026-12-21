@@ -563,15 +563,15 @@ public class DefaultDropGenerator : IDropGenerator
     }
 
     /// <summary>
-    /// Adds the excellent options and the luck like the item exchange does: three options with the chance of
+    /// Adds the excellent options and the luck in the way of the item exchange: three options with the chance of
     /// <see cref="ExcellentOptionRatesConfiguration.ThreeOptionsChance"/>, otherwise two with the chance of
     /// <see cref="ExcellentOptionRatesConfiguration.TwoOptionsChance"/>, otherwise one. The luck, which may have been
     /// added by the random options before, is replaced by one with the chance of <see cref="ExcellentOptionRatesConfiguration.LuckChance"/>.
     /// </summary>
     private void AddRandomExcOptions(Item item, ItemOptionDefinition excellentOptions, ExcellentOptionRatesConfiguration rates)
     {
-        var optionCount = this._randomizer.NextRandomBool(rates.ThreeOptionsChance) ? 3
-            : this._randomizer.NextRandomBool(rates.TwoOptionsChance) ? 2
+        var optionCount = this._randomizer.NextRandomBool(rates.ThreeOptionsChance / 100.0) ? 3
+            : this._randomizer.NextRandomBool(rates.TwoOptionsChance / 100.0) ? 2
             : 1;
         var existingOptionCount = item.ItemOptions.Count(o => object.Equals(o.ItemOption?.OptionType, ItemOptionTypes.Excellent));
         for (int i = existingOptionCount; i < optionCount; i++)
@@ -600,7 +600,7 @@ public class DefaultDropGenerator : IDropGenerator
             item.ItemOptions.Remove(luckLink);
         }
 
-        if (this._randomizer.NextRandomBool(rates.LuckChance))
+        if (this._randomizer.NextRandomBool(rates.LuckChance / 100.0))
         {
             item.ItemOptions.Add(new ItemOptionLink { ItemOption = luck });
         }
