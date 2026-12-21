@@ -135,9 +135,14 @@ first (see below) — a failed update can't be undone otherwise.
 
 ## Backups
 
-Dumps land in `./backups` as `openmu-<utc time>.dump`. Copy them to another
-machine regularly — a backup on the same disk doesn't help when the server is
-lost.
+Every 6 hours, dumps land in `./backups` as `openmu-<utc time>.dump`, next to an archive of the
+Olympiad files (volume `oldmu_olympiad`: heroes, rankings, handed out rewards) as
+`olympiad-<utc time>.tgz`. Backups older than `BACKUP_KEEP_DAYS` (14) are deleted, but the
+`BACKUP_KEEP_MIN` (28) newest always stay. Copy them to another machine regularly — a backup on
+the same disk doesn't help when the server is lost.
+
+An Olympiad archive is restored with the server stopped, e.g.
+`docker run --rm -i -v oldmu_olympiad:/d alpine tar xzf - -C /d < olympiad-<time>.tgz`.
 
 Take one right now:
 
@@ -180,6 +185,31 @@ powershell -ExecutionPolicy Bypass -File .\Register-OldMuBackupTask.ps1
 Remove it with `Unregister-ScheduledTask -TaskName 'Old MU backup to D'`. The website data archive is
 restored by extracting it into the volume, e.g.
 `docker run --rm -i -v oldmu_website-data:/d alpine tar xzf - -C /d < website-data-<time>.tgz`.
+The script also copies the Olympiad archives into `D:\OldMuBackups\olympiad`.
+
+### Monitoring and off-site backup
+
+[`ops/`](ops) holds copies of the two scripts which run from `~/ops` on the server (they also watch and
+back up the eVote project on the same machine):
+
+* `watchdog.sh` (cron every 5 minutes) checks the containers, the public websites, the game ports,
+  the disk and the age of the newest dumps, and sends a Telegram message when something fails and
+  when it's fine again.
+* `offsite-backup.sh` (cron daily at 03:45) packs the newest dumps, the newest Olympiad archive, an
+  archive of the website data and some infrastructure configs, encrypts them with AES-256 and sends
+  them to the Telegram chat.
+
+Both read `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `BACKUP_ENC_KEY` and optionally
+`HEALTHCHECKS_PING_URL` from `~/ops/ops.env` (mode 600), which is never committed. The server's copies
+are the ones which run: after changing a script here, copy it to `~/ops` and check it with `bash -n`.
+
+```cron
+*/5 * * * * /home/admini/ops/watchdog.sh >> /home/admini/ops/logs/watchdog.log 2>&1
+45 3 * * * /home/admini/ops/offsite-backup.sh >> /home/admini/ops/logs/backup.log 2>&1
+```
+
+An off-site archive is decrypted with
+`openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in homeserver-backup-<time>.tar.gz.enc -pass env:BACKUP_ENC_KEY | tar xzf -`.
 
 ## Launcher
 
