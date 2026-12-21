@@ -432,6 +432,66 @@ public class DropGeneratorTest
     }
 
     /// <summary>
+    /// Tests that the excellent option rates (see <see cref="ExcellentOptionRatesPlugIn"/>) decide the number of the
+    /// excellent options and the luck of an excellent drop, like the item exchange.
+    /// </summary>
+    /// <param name="threeOptionsChance">The chance of three options in percent.</param>
+    /// <param name="twoOptionsChance">The chance of two options in percent.</param>
+    /// <param name="luckChance">The chance of luck in percent.</param>
+    /// <param name="expectedOptions">The expected number of excellent options.</param>
+    /// <param name="expectLuck">If set to <c>true</c>, the item is expected to have luck.</param>
+    [TestCase(100, 0, 100, 3, true)]
+    [TestCase(0, 100, 0, 2, false)]
+    [TestCase(0, 0, 100, 1, true)]
+    public void TestExcellentDropUsesExcellentOptionRates(int threeOptionsChance, int twoOptionsChance, int luckChance, int expectedOptions, bool expectLuck)
+    {
+        var itemDefinition = this.CreateExcellentCapableItemDefinition(0, 0, 0, optionCount: 6, maximumOptionsPerItem: 2);
+        var luck = new BasicModel.ItemOptionDefinition { AddsRandomly = true, AddChance = 1f, MaximumOptionsPerItem = 1 };
+        luck.PossibleOptions.Add(new BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.Luck });
+        itemDefinition.PossibleItemOptions.Add(luck);
+
+        var randomizer = Mock.Get(this.GetRandomizerWithIncreasingInts());
+        randomizer.Setup(r => r.NextRandomBool(It.IsAny<int>())).Returns((int percent) => percent >= 100);
+        var generator = new DefaultDropGenerator(this.GetGameConfig(), randomizer.Object)
+        {
+            ExcellentOptionRatesProvider = () => new ExcellentOptionRatesConfiguration
+            {
+                ThreeOptionsChance = threeOptionsChance,
+                TwoOptionsChance = twoOptionsChance,
+                LuckChance = luckChance,
+            },
+        };
+
+        var item = generator.GenerateItemDrop(this.CreateExcellentDropGroup(itemDefinition));
+
+        Assert.That(item, Is.Not.Null);
+        Assert.That(item!.ItemOptions.Count(o => object.Equals(o.ItemOption?.OptionType, ItemOptionTypes.Excellent)), Is.EqualTo(expectedOptions));
+        Assert.That(item.ItemOptions.Select(o => o.ItemOption).Distinct().Count(), Is.EqualTo(item.ItemOptions.Count), "no option twice");
+        Assert.That(item.ItemOptions.Count(o => object.Equals(o.ItemOption?.OptionType, ItemOptionTypes.Luck)), Is.EqualTo(expectLuck ? 1 : 0));
+    }
+
+    /// <summary>
+    /// Tests that a drop group which overrides the excellent options keeps its values, even when excellent option rates are configured.
+    /// </summary>
+    [Test]
+    public void TestExcellentDropGroupOverrideWinsOverExcellentOptionRates()
+    {
+        var itemDefinition = this.CreateExcellentCapableItemDefinition(0, 0, 0, optionCount: 6, maximumOptionsPerItem: 2);
+        var dropGroup = this.CreateExcellentDropGroup(itemDefinition);
+        dropGroup.ExcellentOptionsMaximumOptionsPerItem = 4;
+        dropGroup.ExcellentOptionsAddChance = 1f;
+
+        var generator = new DefaultDropGenerator(this.GetGameConfig(), this.GetRandomizerWithIncreasingInts())
+        {
+            ExcellentOptionRatesProvider = () => new ExcellentOptionRatesConfiguration { ThreeOptionsChance = 100 },
+        };
+
+        var item = generator.GenerateItemDrop(dropGroup);
+
+        Assert.That(item!.ItemOptions.Count(o => object.Equals(o.ItemOption?.OptionType, ItemOptionTypes.Excellent)), Is.EqualTo(4));
+    }
+
+    /// <summary>
     /// Tests that guaranteed map drops which are restricted to a monster, like the boss drops of the classic server,
     /// drop with their item level from this monster only.
     /// </summary>

@@ -234,6 +234,12 @@ public static class ClassicPlugInDefaults
             excellentDropLevels.SetConfiguration(CreateExcellentDropLevelsConfiguration(), referenceHandler);
         }
 
+        if (Find<ExcellentOptionRatesPlugIn>(gameConfiguration) is { } excellentOptionRates)
+        {
+            excellentOptionRates.IsActive = true;
+            excellentOptionRates.SetConfiguration(new ExcellentOptionRatesConfiguration(), referenceHandler);
+        }
+
         if (Find<MaximumConnectionsPerIpPlugIn>(gameConfiguration) is { } maximumAccountsPerIp)
         {
             maximumAccountsPerIp.IsActive = true;
@@ -530,6 +536,29 @@ public static class ClassicPlugInDefaults
 
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(CreateExcellentDropLevelsConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="ExcellentOptionRatesPlugIn"/> with the rates of the item exchange (two options 25 %,
+    /// three options 5 %, luck 50 %) for the excellent items of the drops and of the Boxes of Kundun,
+    /// and creates its plugin configuration if it doesn't exist yet.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivateExcellentOptionRates(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<ExcellentOptionRatesPlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(ExcellentOptionRatesPlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(new ExcellentOptionRatesConfiguration(), referenceHandler);
     }
 
     /// <summary>

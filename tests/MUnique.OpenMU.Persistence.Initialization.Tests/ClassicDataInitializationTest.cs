@@ -3795,4 +3795,33 @@ internal class ClassicDataInitializationTest
         Assert.That(lorencia.DropItemGroups, Does.Not.Contain(dropGroup));
         Assert.That(this._gameConfiguration.Items, Does.Contain(symbolOfKundun), "the item itself stays");
     }
+
+    /// <summary>
+    /// Tests that the excellent items of the drops and the Boxes of Kundun get the option rates of the item exchange,
+    /// in fresh data and by the <see cref="ClassicExcellentOptionRatesUpdatePlugIn"/> in existing data.
+    /// </summary>
+    [Test]
+    public async ValueTask ExcellentOptionRatesAreTheOnesOfTheExchangeAsync()
+    {
+        var typeId = typeof(MUnique.OpenMU.GameLogic.PlugIns.ExcellentOptionRatesPlugIn).GUID;
+        void AssertRates(string state)
+        {
+            var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
+            var rates = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.ExcellentOptionRatesConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+            var exchange = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn).GUID)
+                .GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+            Assert.That(plugIn.IsActive, Is.True, state);
+            Assert.That((rates?.TwoOptionsChance, rates?.ThreeOptionsChance, rates?.LuckChance), Is.EqualTo((25, 5, 50)), state);
+            Assert.That((rates?.TwoOptionsChance, rates?.ThreeOptionsChance, rates?.LuckChance), Is.EqualTo((exchange?.TwoOptionsChance, exchange?.ThreeOptionsChance, exchange?.LuckChance)), state);
+        }
+
+        AssertRates("fresh data");
+
+        this._gameConfiguration.PlugInConfigurations.Remove(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId));
+        var update = new ClassicExcellentOptionRatesUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        AssertRates("updated data");
+    }
 }

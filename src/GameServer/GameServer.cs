@@ -89,6 +89,8 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
             this._gameContext.GameMapRemoved += (_, _) => this.OnPropertyChanged(nameof(this.Context));
             this._gameContext.LoggedInPlayerCountChanged += (_, _) => this.OnPropertyChanged(nameof(this.CurrentConnections));
             mapInitializer.PlugInManager = this._gameContext.PlugInManager;
+            var gameContext = this._gameContext;
+            dropGenerator.ExcellentOptionRatesProvider = () => MUnique.OpenMU.GameLogic.PlugIns.ExcellentOptionRatesPlugIn.GetConfiguration(gameContext);
             mapInitializer.PathFinderPool = this._gameContext.PathFinderPool;
         }
         catch (Exception ex)

@@ -70,6 +70,12 @@ public class DefaultDropGenerator : IDropGenerator
             .ToList();
     }
 
+    /// <summary>
+    /// Gets or sets the provider of the excellent option rates, see <see cref="ExcellentOptionRatesPlugIn"/>.
+    /// When it provides rates, they apply to the excellent items, unless their drop group overrides the excellent option chance or count.
+    /// </summary>
+    public Func<ExcellentOptionRatesConfiguration?>? ExcellentOptionRatesProvider { get; set; }
+
     /// <inheritdoc/>
     public async ValueTask<(IEnumerable<Item> Items, uint? Money)> GenerateItemDropsAsync(MonsterDefinition monster, int gainedExperience, Player player)
     {
@@ -508,6 +514,14 @@ public class DefaultDropGenerator : IDropGenerator
 
         // A drop source, like a specific level of the Box of Kundun, can override the chance and the
         // maximum count of its excellent options. Otherwise, the values of the item definition apply.
+        if (dropGroup?.ExcellentOptionsAddChance is null
+            && dropGroup?.ExcellentOptionsMaximumOptionsPerItem is null
+            && this.ExcellentOptionRatesProvider?.Invoke() is { } rates)
+        {
+            this.AddRandomExcOptions(item, excellentOptions, rates);
+            return;
+        }
+
         var maximumOptions = Math.Max(0, dropGroup?.ExcellentOptionsMaximumOptionsPerItem ?? excellentOptions.MaximumOptionsPerItem);
         var addChance = dropGroup?.ExcellentOptionsAddChance ?? excellentOptions.AddChance;
 
@@ -545,6 +559,50 @@ public class DefaultDropGenerator : IDropGenerator
                     item.ItemOptions.Add(new ItemOptionLink { ItemOption = newOption });
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Adds the excellent options and the luck like the item exchange does: three options with the chance of
+    /// <see cref="ExcellentOptionRatesConfiguration.ThreeOptionsChance"/>, otherwise two with the chance of
+    /// <see cref="ExcellentOptionRatesConfiguration.TwoOptionsChance"/>, otherwise one. The luck, which may have been
+    /// added by the random options before, is replaced by one with the chance of <see cref="ExcellentOptionRatesConfiguration.LuckChance"/>.
+    /// </summary>
+    private void AddRandomExcOptions(Item item, ItemOptionDefinition excellentOptions, ExcellentOptionRatesConfiguration rates)
+    {
+        var optionCount = this._randomizer.NextRandomBool(rates.ThreeOptionsChance) ? 3
+            : this._randomizer.NextRandomBool(rates.TwoOptionsChance) ? 2
+            : 1;
+        var existingOptionCount = item.ItemOptions.Count(o => object.Equals(o.ItemOption?.OptionType, ItemOptionTypes.Excellent));
+        for (int i = existingOptionCount; i < optionCount; i++)
+        {
+            var newOption = excellentOptions.PossibleOptions
+                .Where(possibleOption => item.ItemOptions.All(link => !object.Equals(link.ItemOption, possibleOption)))
+                .SelectRandom(this._randomizer);
+            if (newOption is null)
+            {
+                break;
+            }
+
+            item.ItemOptions.Add(new ItemOptionLink { ItemOption = newOption });
+        }
+
+        var luck = item.Definition!.PossibleItemOptions
+            .SelectMany(o => o.PossibleOptions)
+            .FirstOrDefault(o => object.Equals(o.OptionType, ItemOptionTypes.Luck));
+        if (luck is null)
+        {
+            return;
+        }
+
+        foreach (var luckLink in item.ItemOptions.Where(link => object.Equals(link.ItemOption?.OptionType, ItemOptionTypes.Luck)).ToList())
+        {
+            item.ItemOptions.Remove(luckLink);
+        }
+
+        if (this._randomizer.NextRandomBool(rates.LuckChance))
+        {
+            item.ItemOptions.Add(new ItemOptionLink { ItemOption = luck });
         }
     }
 
