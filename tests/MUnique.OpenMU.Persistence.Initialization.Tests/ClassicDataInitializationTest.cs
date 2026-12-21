@@ -3850,7 +3850,7 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the excellent items of the drops and the Boxes of Kundun get three options with 0.5 %, two with 5 % and luck with 50 %,
+    /// Tests that the excellent items of the drops and the Boxes of Kundun get three options with 5 %, two with 25 % and luck with 50 %,
     /// in fresh data and by the <see cref="ClassicExcellentOptionRatesUpdatePlugIn"/> in existing data.
     /// </summary>
     [Test]
@@ -3862,14 +3862,14 @@ internal class ClassicDataInitializationTest
             var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
             var rates = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.ExcellentOptionRatesConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
             Assert.That(plugIn.IsActive, Is.True, state);
-            Assert.That((rates?.ThreeOptionsChance, rates?.TwoOptionsChance, rates?.LuckChance), Is.EqualTo(((double?)0.5, (double?)5, (double?)50)), state);
+            Assert.That((rates?.ThreeOptionsChance, rates?.TwoOptionsChance, rates?.LuckChance), Is.EqualTo(((double?)5, (double?)25, (double?)50)), state);
         }
 
         AssertRates("fresh data");
 
-        // Version 1 had the rates of the item exchange.
+        // Version 2 had lower rates.
         this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId).SetConfiguration(
-            new MUnique.OpenMU.GameLogic.PlugIns.ExcellentOptionRatesConfiguration { ThreeOptionsChance = 5, TwoOptionsChance = 25 },
+            new MUnique.OpenMU.GameLogic.PlugIns.ExcellentOptionRatesConfiguration { ThreeOptionsChance = 0.5, TwoOptionsChance = 5 },
             new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         var update = new ClassicExcellentOptionRatesUpdatePlugIn();
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);

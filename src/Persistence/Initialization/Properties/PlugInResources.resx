@@ -599,5 +599,5 @@
   <data name="ClassicKalimaEntryDropsUpdatePlugIn_Name" xml:space="preserve"><value>Classic: no Kalima entry drops</value></data>
   <data name="ClassicKalimaEntryDropsUpdatePlugIn_Description" xml:space="preserve"><value>Monsters no longer drop the Symbol of Kundun, which makes the Lost Map, the entry item of Kalima. Only applies to classic (Season 1 content) data.</value></data>
   <data name="ClassicExcellentOptionRatesUpdatePlugIn_Name" xml:space="preserve"><value>Classic: excellent option rates of drops</value></data>
-  <data name="ClassicExcellentOptionRatesUpdatePlugIn_Description" xml:space="preserve"><value>The excellent items which drop from monsters and from the Boxes of Kundun get their options in the way of the item exchange, with other chances: three excellent options with 0.5 %, otherwise two with 5 %, otherwise one, and luck with 50 %. Only applies to classic (Season 1 content) data.</value></data>
+  <data name="ClassicExcellentOptionRatesUpdatePlugIn_Description" xml:space="preserve"><value>The excellent items which drop from monsters and from the Boxes of Kundun get their options like the item exchange: three excellent options with 5 %, otherwise two with 25 %, otherwise one, and luck with 50 %. Only applies to classic (Season 1 content) data.</value></data>
 </root>

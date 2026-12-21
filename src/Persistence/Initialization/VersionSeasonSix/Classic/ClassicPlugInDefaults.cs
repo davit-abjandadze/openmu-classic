@@ -237,7 +237,7 @@ public static class ClassicPlugInDefaults
         if (Find<ExcellentOptionRatesPlugIn>(gameConfiguration) is { } excellentOptionRates)
         {
             excellentOptionRates.IsActive = true;
-            excellentOptionRates.SetConfiguration(new ExcellentOptionRatesConfiguration(), referenceHandler);
+            excellentOptionRates.SetConfiguration(CreateExcellentOptionRatesConfiguration(), referenceHandler);
         }
 
         if (Find<MaximumConnectionsPerIpPlugIn>(gameConfiguration) is { } maximumAccountsPerIp)
@@ -540,7 +540,7 @@ public static class ClassicPlugInDefaults
 
     /// <summary>
     /// Activates the <see cref="ExcellentOptionRatesPlugIn"/> for the excellent items of the drops and of the Boxes of Kundun:
-    /// three options with 0.5 %, otherwise two options with 5 %, and luck with 50 %,
+    /// three options with 5 %, otherwise two options with 25 %, and luck with 50 %, like the item exchange,
     /// and creates its plugin configuration if it doesn't exist yet.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
@@ -558,7 +558,7 @@ public static class ClassicPlugInDefaults
         }
 
         plugInConfiguration.IsActive = true;
-        plugInConfiguration.SetConfiguration(new ExcellentOptionRatesConfiguration(), referenceHandler);
+        plugInConfiguration.SetConfiguration(CreateExcellentOptionRatesConfiguration(), referenceHandler);
     }
 
     /// <summary>
@@ -830,6 +830,19 @@ public static class ClassicPlugInDefaults
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(configuration, referenceHandler);
     }
+
+    /// <summary>
+    /// Creates the excellent option rates of the drops and the Boxes of Kundun: the ones of the item exchange.
+    /// </summary>
+    /// <remarks>
+    /// The rates were lowered to 0.5 % and 5 % once, but then items with two and three options got too rare.
+    /// </remarks>
+    private static ExcellentOptionRatesConfiguration CreateExcellentOptionRatesConfiguration() => new()
+    {
+        ThreeOptionsChance = 5,
+        TwoOptionsChance = 25,
+        LuckChance = 50,
+    };
 
     private static void ApplyPvpClassBalance(PlugInConfiguration plugInConfiguration, ReferenceHandler referenceHandler)
     {

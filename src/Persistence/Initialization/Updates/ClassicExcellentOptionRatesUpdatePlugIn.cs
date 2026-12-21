@@ -10,12 +10,12 @@ using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Activates the excellent option rates (three options 0.5 %, two options 5 %, luck 50 %) for the excellent items which drop
+/// Activates the excellent option rates of the item exchange (three options 5 %, two options 25 %, luck 50 %) for the excellent items which drop
 /// from monsters and from the Boxes of Kundun in an existing classic (Season 1 content) database, see <see cref="ClassicPlugInDefaults.ActivateExcellentOptionRates"/>.
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
-/// Version 2 lowers the chances of three and two options from 5 % and 25 % to 0.5 % and 5 %.
+/// Version 2 lowered the chances of three and two options from 5 % and 25 % to 0.5 % and 5 %, version 3 raises them back.
 /// </remarks>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicExcellentOptionRatesUpdatePlugIn_Name), Description = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicExcellentOptionRatesUpdatePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources))]
@@ -38,10 +38,10 @@ public class ClassicExcellentOptionRatesUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 21, 14, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 2;
+    public override int Version => 3;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 21, 16, 0, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 21, 18, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
