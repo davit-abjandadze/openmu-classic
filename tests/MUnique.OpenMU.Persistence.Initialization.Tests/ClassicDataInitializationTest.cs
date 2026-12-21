@@ -3766,4 +3766,33 @@ internal class ClassicDataInitializationTest
 
         AssertSpeedLimits("updated data");
     }
+
+    /// <summary>
+    /// Tests that the Kalima entry items, the Symbol of Kundun and the Lost Map, don't drop in the classic data,
+    /// and that the <see cref="ClassicKalimaEntryDropsUpdatePlugIn"/> removes their drops from existing data.
+    /// </summary>
+    [Test]
+    public async ValueTask KalimaEntryItemsDontDropAsync()
+    {
+        bool IsKalimaEntryItem(ItemDefinition item) => item is { Group: 14, Number: 28 or 29 };
+
+        Assert.That(this._gameConfiguration.DropItemGroups.Where(g => g.PossibleItems.Any(IsKalimaEntryItem)), Is.Empty, "fresh data");
+
+        var symbolOfKundun = this._gameConfiguration.Items.Single(i => i is { Group: 14, Number: 29 });
+        var dropGroup = this._context.CreateNew<DropItemGroup>();
+        dropGroup.ItemLevel = 1;
+        dropGroup.Chance = 0.003;
+        dropGroup.PossibleItems.Add(symbolOfKundun);
+        this._gameConfiguration.DropItemGroups.Add(dropGroup);
+        var lorencia = this._gameConfiguration.Maps.First(m => m.Number == 0);
+        lorencia.DropItemGroups.Add(dropGroup);
+
+        var update = new ClassicKalimaEntryDropsUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(this._gameConfiguration.DropItemGroups.Where(g => g.PossibleItems.Any(IsKalimaEntryItem)), Is.Empty, "updated data");
+        Assert.That(lorencia.DropItemGroups, Does.Not.Contain(dropGroup));
+        Assert.That(this._gameConfiguration.Items, Does.Contain(symbolOfKundun), "the item itself stays");
+    }
 }

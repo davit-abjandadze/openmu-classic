@@ -1577,6 +1577,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicMultiShotUpdatePlugIn_Description text.</summary>
         public static string ClassicMultiShotUpdatePlugIn_Description => ResourceManager.GetString("ClassicMultiShotUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicKalimaEntryDropsUpdatePlugIn_Name text.</summary>
+        public static string ClassicKalimaEntryDropsUpdatePlugIn_Name => ResourceManager.GetString("ClassicKalimaEntryDropsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicKalimaEntryDropsUpdatePlugIn_Description text.</summary>
+        public static string ClassicKalimaEntryDropsUpdatePlugIn_Description => ResourceManager.GetString("ClassicKalimaEntryDropsUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicSpeedLimitUpdatePlugIn_Name text.</summary>
         public static string ClassicSpeedLimitUpdatePlugIn_Name => ResourceManager.GetString("ClassicSpeedLimitUpdatePlugIn_Name", resourceCulture)!;
 

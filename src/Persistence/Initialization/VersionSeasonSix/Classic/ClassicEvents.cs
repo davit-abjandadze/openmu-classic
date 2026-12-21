@@ -123,12 +123,15 @@ public static class ClassicEvents
     /// <summary>
     /// The parts of the event tickets (group, number) which don't drop from monsters, because the events are free:
     /// the Blood Bone of the Invisibility Cloak and the Devil's Eye and Devil's Key of the Devil's Invitation.
+    /// The entrance items of Kalima, the Symbol of Kundun and the Lost Map, don't drop either.
     /// </summary>
     public static readonly IReadOnlyList<(byte Group, short Number)> TicketPartsWithoutDrop =
     [
         (13, 17), // Blood Bone
         (14, 17), // Devil's Eye
         (14, 18), // Devil's Key
+        (14, 28), // Lost Map
+        (14, 29), // Symbol of Kundun
     ];
 
     /// <summary>
