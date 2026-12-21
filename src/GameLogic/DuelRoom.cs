@@ -195,6 +195,9 @@ public sealed class DuelRoom : AsyncDisposable
     /// <summary>Gets or sets the combat time limit for a timed match.</summary>
     internal TimeSpan? TimeLimit { get; set; }
 
+    /// <summary>Gets the player who left the match before its end, if any.</summary>
+    internal Player? Forfeited => this._forfeit;
+
     /// <summary>Gets or sets the match callback receiving the winner or null on a draw.</summary>
     internal Func<Player?, ValueTask>? ReportResultAsync { get; set; }
 
@@ -293,6 +296,7 @@ public sealed class DuelRoom : AsyncDisposable
 
             cancellationToken.ThrowIfCancellationRequested();
             this.State = DuelState.DuelStarted;
+            PvP.PvpWatcher.Current?.Duel(this, true);
             var started = TimeProvider.System.GetTimestamp();
 
             while (this.State is not (DuelState.DuelFinished or DuelState.DuelCancelled))
@@ -311,6 +315,7 @@ public sealed class DuelRoom : AsyncDisposable
 
             if (this.State is DuelState.DuelFinished)
             {
+                PvP.PvpWatcher.Current?.Duel(this, false);
                 if (this.ReportResultAsync is { } report)
                 {
                     var winner = this.ScoreRequester == this.ScoreOpponent ? null : this.ScoreRequester > this.ScoreOpponent ? this.Requester : this.Opponent;
@@ -336,6 +341,7 @@ public sealed class DuelRoom : AsyncDisposable
             {
                 var forfeited = this._forfeit;
                 this.State = DuelState.DuelCancelled;
+                PvP.PvpWatcher.Current?.Duel(this, false);
                 if (forfeited is not null && this.ReportResultAsync is { } report)
                 {
                     await report(forfeited == this.Requester ? this.Opponent : this.Requester).ConfigureAwait(false);

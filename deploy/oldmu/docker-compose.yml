@@ -38,6 +38,7 @@ services:
       OLDMU_ENABLE_OLYMPIAD: "true"
       # The restart button of the admin panel asks restart-helper.sh for the restart through this folder.
       AdminPanel__ServerRestart__RequestDirectory: /app/control
+      OLDMU_WATCHER: ${OLDMU_WATCHER:-false}
     volumes:
       - adminpanel-keys:/app/data-protection-keys
       # A named volume, because the server runs as a non-root user which can't write to a host folder of root.

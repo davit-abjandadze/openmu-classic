@@ -383,7 +383,13 @@ public static class AttackableExtensions
 
         var duration = target is Player ? skillEntry.PowerUpDurationPvp! : skillEntry.PowerUpDuration!;
         var powerUps = target is Player ? skillEntry.PowerUpsPvp! : skillEntry.PowerUps!;
-        return await target.ApplyMagicEffectAsync(attacker, skillEntry.Skill!.MagicEffectDef!, duration, hitInfo, powerUps).ConfigureAwait(false);
+        var applied = await target.ApplyMagicEffectAsync(attacker, skillEntry.Skill!.MagicEffectDef!, duration, hitInfo, powerUps).ConfigureAwait(false);
+        if (applied && target is Player recipient && attacker is Player && skillEntry.Skill.SkillType == SkillType.Buff)
+        {
+            PvpWatcher.Current?.Buff(recipient, skillEntry.Skill.MagicEffectDef!.Number, attacker != target);
+        }
+
+        return applied;
     }
 
     /// <summary>
@@ -409,9 +415,14 @@ public static class AttackableExtensions
             {
                 var regenerationValue = player.Attributes.CreateElement(powerUpDefinition);
                 var value = regenerationValue.Value + (skillEntry.Level == 0 ? 0 : regenerationValue.Value * skillEntry.CalculateValue() / 100);
+                var previous = target.Attributes[regeneration.CurrentAttribute];
                 target.Attributes[regeneration.CurrentAttribute] = Math.Min(
                     target.Attributes[regeneration.CurrentAttribute] + value,
                     target.Attributes[regeneration.MaximumAttribute]);
+                if (target is Player recipient && (regeneration.CurrentAttribute == Stats.CurrentHealth || regeneration.CurrentAttribute == Stats.CurrentShield))
+                {
+                    PvpWatcher.Current?.Recover(recipient, target.Attributes[regeneration.CurrentAttribute] - previous, regeneration.CurrentAttribute == Stats.CurrentShield, false, player != recipient);
+                }
             }
             else
             {

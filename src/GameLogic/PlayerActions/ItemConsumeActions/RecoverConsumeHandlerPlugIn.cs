@@ -65,7 +65,13 @@ public abstract class RecoverConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn, IS
         var delayReduction = configuration.RecoverDelayReductionByPotionLevel * item.Level;
         if (configuration.RecoverSteps.Count == 0 || delayReduction >= 1)
         {
+            var previous = player.Attributes[this.CurrentAttribute];
             player.Attributes[this.CurrentAttribute] = (uint)Math.Min(player.Attributes[this.MaximumAttribute], player.Attributes[this.CurrentAttribute] + totalRecoverAmount);
+            if (this.CurrentAttribute == Stats.CurrentHealth || this.CurrentAttribute == Stats.CurrentShield)
+            {
+                PvpWatcher.Current?.Recover(player, player.Attributes[this.CurrentAttribute] - previous, this.CurrentAttribute == Stats.CurrentShield, true, false);
+            }
+
             await this.OnAfterRecoverAsync(player).ConfigureAwait(false);
         }
         else
@@ -109,7 +115,13 @@ public abstract class RecoverConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn, IS
             }
 
             var recoverAmount = totalRecoverAmount * (step.RecoverPercentage / 100.0);
+            var previous = playerAttributes[this.CurrentAttribute];
             playerAttributes[this.CurrentAttribute] = (uint)Math.Min(playerAttributes[this.MaximumAttribute], playerAttributes[this.CurrentAttribute] + recoverAmount);
+            if (this.CurrentAttribute == Stats.CurrentHealth || this.CurrentAttribute == Stats.CurrentShield)
+            {
+                PvpWatcher.Current?.Recover(player, playerAttributes[this.CurrentAttribute] - previous, this.CurrentAttribute == Stats.CurrentShield, true, false);
+            }
+
             await this.OnAfterRecoverAsync(player).ConfigureAwait(false);
         }
     }

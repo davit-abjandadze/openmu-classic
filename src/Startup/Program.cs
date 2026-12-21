@@ -468,6 +468,7 @@ internal sealed class Program : IDisposable
                 return referenceHandler;
             })
             .AddSingleton<IDataSource<GameConfiguration>, GameConfigurationDataSource>()
+            .AddHostedService<PvpWatcherService>()
             .AddHostedService<ChatServerContainer>()
             .AddHostedService<GameServerContainer>()
             .AddHostedService(provider => provider.GetService<GameServerContainer>()!)

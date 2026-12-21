@@ -394,6 +394,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
             {
                 if (this._currentMap is { } oldMap)
                 {
+                    PvP.PvpWatcher.Current?.Leave(this, "map");
                     this.RaisePlayerLeftMap(oldMap);
                 }
 
@@ -866,6 +867,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
 
         if (hitInfo is { HealthDamage: 0, ShieldDamage: 0 })
         {
+            if (attacker is Player source)
+            {
+                PvP.PvpWatcher.Current?.Hit(source, this, hitInfo, skill?.Skill, this.Attributes[Stats.CurrentHealth], this.Attributes[Stats.CurrentShield], false);
+            }
+
             await this.InvokeViewPlugInAsync<IShowHitPlugIn>(p => p.ShowHitAsync(this, hitInfo)).ConfigureAwait(false);
             if (attacker is IWorldObserver observer)
             {
@@ -887,7 +893,9 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
 
         if (Rand.NextRandomBool(this.Attributes[Stats.FullyRecoverHealthAfterHitChance]))
         {
+            var beforeRecovery = this.Attributes[Stats.CurrentHealth];
             this.Attributes[Stats.CurrentHealth] = this.Attributes[Stats.MaximumHealth];
+            PvP.PvpWatcher.Current?.Recover(this, this.Attributes[Stats.CurrentHealth] - beforeRecovery, false, false, false);
         }
 
         var manaFullyRecovered = Rand.NextRandomBool(this.Attributes[Stats.FullyRecoverManaAfterHitChance]);
@@ -1140,6 +1148,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         await this.CloseTradeIfNeededAsync().ConfigureAwait(false);
         if (await this.PlayerState.TryAdvanceToAsync(GameLogic.PlayerState.Disconnected).ConfigureAwait(false))
         {
+            PvP.PvpWatcher.Current?.Leave(this, "disconnect");
             try
             {
                 try
@@ -1848,7 +1857,8 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     {
         this._summon.RegisterHit(attacker);
         var healthDamage = hitInfo.HealthDamage;
-        int oversd = (int)(this.Attributes![Stats.CurrentShield] - hitInfo.ShieldDamage);
+        var initialShield = this.Attributes![Stats.CurrentShield];
+        int oversd = (int)(initialShield - hitInfo.ShieldDamage);
         if (oversd < 0)
         {
             healthDamage += (uint)(oversd * (-1));
@@ -1867,7 +1877,12 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
             this.Attributes[Stats.CurrentShield] = oversd;
         }
 
-        this.Attributes[Stats.CurrentHealth] -= healthDamage;
+        var initialHealth = this.Attributes[Stats.CurrentHealth];
+        this.Attributes[Stats.CurrentHealth] = initialHealth - healthDamage;
+        if (attacker is Player source)
+        {
+            PvP.PvpWatcher.Current?.Hit(source, this, hitInfo, skill, initialHealth, initialShield, this.Attributes[Stats.CurrentHealth] < 1);
+        }
 
         if (isFinalStreakHit.HasValue)
         {
