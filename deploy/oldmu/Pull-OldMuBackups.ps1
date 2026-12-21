@@ -7,6 +7,8 @@
     This script keeps a second copy on another machine:
 
     * every database dump which isn't copied yet (the size is compared with the server),
+    * every archive of the Olympiad files (heroes, rankings, handed out rewards), which the server
+      writes next to the dumps,
     * a fresh archive of the website data (docker volume oldmu_website-data: donation orders and
       settings, registrations, keys), which the server doesn't back up itself.
 
@@ -31,6 +33,7 @@ $remoteBackups = 'openmu/deploy/oldmu/backups'
 $remoteWebsiteArchive = 'openmu/website-data-for-pc.tgz'
 $dbTarget = Join-Path $Target 'db'
 $websiteTarget = Join-Path $Target 'website-data'
+$olympiadTarget = Join-Path $Target 'olympiad'
 $log = Join-Path $Target 'backup.log'
 
 function Write-BackupLog([string] $Message) {
@@ -66,7 +69,7 @@ function Get-NameDate([string] $Name) {
     return $null
 }
 
-New-Item -ItemType Directory -Force -Path $dbTarget, $websiteTarget | Out-Null
+New-Item -ItemType Directory -Force -Path $dbTarget, $websiteTarget, $olympiadTarget | Out-Null
 
 try {
     # 1. Database dumps: "name size" of each dump on the server.
@@ -99,6 +102,30 @@ try {
         $copied++
     }
 
+    # 1b. Olympiad archives, written by the server's backup next to the dumps.
+    $olympiadCopied = 0
+    $remoteArchives = Invoke-Remote "cd $remoteBackups && stat -c '%n %s' olympiad-*.tgz 2>/dev/null || true"
+    foreach ($line in $remoteArchives) {
+        $name, $size = $line -split ' '
+        if ($name -notmatch '^olympiad-\d{8}-\d{6}\.tgz$') {
+            continue
+        }
+
+        $local = Join-Path $olympiadTarget $name
+        if ((Test-Path $local) -and (Get-Item $local).Length -eq [long]$size) {
+            continue
+        }
+
+        $partial = Copy-FromServer "$remoteBackups/$name" $local
+        if ((Get-Item $partial).Length -ne [long]$size) {
+            Remove-Item -Path $partial -Force
+            throw "the copy of $name has the wrong size"
+        }
+
+        Move-Item -Path $partial -Destination $local -Force
+        $olympiadCopied++
+    }
+
     # 2. Website data: an archive of the volume, written on the server and copied.
     $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')
     Invoke-Remote "docker run --rm --network none -v oldmu_website-data:/d:ro alpine tar czf - -C /d . > $remoteWebsiteArchive && test -s $remoteWebsiteArchive" | Out-Null
@@ -110,7 +137,7 @@ try {
     # 3. Old copies.
     $limit = (Get-Date).ToUniversalTime().AddDays(-$KeepDays)
     $removed = 0
-    foreach ($file in Get-ChildItem -Path $dbTarget, $websiteTarget -File) {
+    foreach ($file in Get-ChildItem -Path $dbTarget, $websiteTarget, $olympiadTarget -File) {
         $date = Get-NameDate $file.Name
         if ($null -ne $date -and $date -lt $limit) {
             Remove-Item -Path $file.FullName -Force
@@ -118,7 +145,7 @@ try {
         }
     }
 
-    $message = "OK: $copied new database dumps, website data $((Get-Item $websiteLocal).Length) bytes, $removed old copies removed"
+    $message = "OK: $copied new database dumps, $olympiadCopied new Olympiad archives, website data $((Get-Item $websiteLocal).Length) bytes, $removed old copies removed"
     if ($null -eq $newest -or $newest -lt (Get-Date).ToUniversalTime().AddHours(-12)) {
         $message += "; WARNING: the newest dump on the server is from $newest UTC, the server backup may have stopped"
     }
