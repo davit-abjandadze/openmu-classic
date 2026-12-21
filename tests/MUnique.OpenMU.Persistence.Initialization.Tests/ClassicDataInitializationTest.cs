@@ -1354,6 +1354,7 @@ internal class ClassicDataInitializationTest
     [TestCase(7)]
     [TestCase(8)]
     [TestCase(9)]
+    [TestCase(10)]
     public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
     {
         var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
@@ -1365,10 +1366,19 @@ internal class ClassicDataInitializationTest
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
         var previous = ClassicPvpClassBalance.CreateConfiguration();
 
-        // No version before the tenth reduced the second hit of the Wizard's Evil Spirit.
-        foreach (var evilSpirit in previous.RepeatedHits.Where(r => r.SkillNumber == (short)Skills.SkillNumber.EvilSpirit).ToList())
+        // No version before the eleventh had the weapon factor.
+        previous.WeaponFactorExponent = 0;
+        previous.WeaponFactorStartStage = 0;
+        previous.WeaponFactorFullStage = 0;
+        previous.WeaponReferences.Clear();
+
+        if (version < 10)
         {
-            previous.RepeatedHits.Remove(evilSpirit);
+            // No version before the tenth reduced the second hit of the Wizard's Evil Spirit.
+            foreach (var evilSpirit in previous.RepeatedHits.Where(r => r.SkillNumber == (short)Skills.SkillNumber.EvilSpirit).ToList())
+            {
+                previous.RepeatedHits.Remove(evilSpirit);
+            }
         }
 
         if (version < 9)
@@ -1433,7 +1443,7 @@ internal class ClassicDataInitializationTest
         for (var run = 0; run < 2; run++)
         {
             await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-            Assert.That(entry.Version, Is.EqualTo(10));
+            Assert.That(entry.Version, Is.EqualTo(11));
             this.AssertPvpClassBalance();
         }
     }
@@ -1456,6 +1466,44 @@ internal class ClassicDataInitializationTest
 
         Assert.That(update.DependsOn.Select(d => d.Key), Does.Contain(typeof(ClassicMultiShotUpdatePlugIn).GUID));
         this.AssertPvpClassBalance();
+    }
+
+    /// <summary>
+    /// Tests that the weapon references of the PvP weapon factor are the damage of the excellent +13 weapons
+    /// of the calibrated sets, so these weapons keep their full damage.
+    /// </summary>
+    /// <param name="group">The item group of the weapon.</param>
+    /// <param name="number">The item number of the weapon.</param>
+    /// <param name="expected">The expected weapon damage: the average physical damage, or 100 plus the staff rise.</param>
+    [TestCase(0, 20, ClassicPvpClassBalance.KnightWeaponDamage)]
+    [TestCase(4, 20, ClassicPvpClassBalance.ElfWeaponDamage)]
+    [TestCase(0, 21, ClassicPvpClassBalance.GladiatorWeaponDamage)]
+    [TestCase(5, 11, ClassicPvpClassBalance.StaffWeaponDamage)]
+    public void PvpWeaponReferencesAreTheExcellentWeaponsAtTheHighestLevel(byte group, short number, float expected)
+    {
+        var definition = this._gameConfiguration.Items.Single(i => i.Group == group && i.Number == number);
+        var item = this._context.CreateNew<Item>();
+        item.Definition = definition;
+        item.Level = ClassicContentRestriction.MaximumItemLevel;
+        item.Durability = definition.Durability;
+        item.ItemSlot = InventoryConstants.LeftHandSlot;
+        var excellent = this._context.CreateNew<ItemOptionLink>();
+        excellent.ItemOption = definition.PossibleItemOptions.SelectMany(o => o.PossibleOptions).First(o => o.OptionType == ItemOptionTypes.Excellent);
+        item.ItemOptions.Add(excellent);
+
+        using var attributes = new MUnique.OpenMU.AttributeSystem.AttributeSystem([], [], []);
+        var powerUps = new ItemPowerUpFactory(NullLogger<ItemPowerUpFactory>.Instance, this._gameConfiguration).GetPowerUps(item, attributes).ToList();
+        try
+        {
+            var damage = group == 5
+                ? 100 + attributes[Stats.StaffRise]
+                : (attributes[Stats.MinimumPhysBaseDmgByWeapon] + attributes[Stats.MaximumPhysBaseDmgByWeapon]) / 2;
+            Assert.That(damage, Is.EqualTo(expected));
+        }
+        finally
+        {
+            powerUps.ForEach(powerUp => powerUp.Dispose());
+        }
     }
 
     /// <summary>
@@ -3463,6 +3511,11 @@ internal class ClassicDataInitializationTest
                 ((short)Skills.SkillNumber.MultiShot, (byte?)null, string.Join(";", ClassicPvpClassBalance.MultiShotRepeatedHitFactors)),
                 ((short)Skills.SkillNumber.EvilSpirit, (byte?)0, string.Join(";", ClassicPvpClassBalance.EvilSpiritRepeatedHitFactors)),
             }));
+        Assert.That(configuration.WeaponFactorExponent, Is.EqualTo(0.3f));
+        Assert.That((configuration.WeaponFactorStartStage, configuration.WeaponFactorFullStage), Is.EqualTo((1100, 1900)));
+        Assert.That(
+            configuration.WeaponReferences.Select(r => (r.CharacterClass, r.PhysicalDamage, r.WizardryDamage)),
+            Is.EquivalentTo(new[] { ((byte)0, 0f, 217f), ((byte)4, 184f, 0f), ((byte)8, 262f, 0f), ((byte)12, 202.5f, 217f) }));
         Assert.That(
             configuration.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }).OrderBy(p => p.Stage).Select(p => p.PhysicalDamageFactor),
             Is.EqualTo(new[] { 1f, 1.00f, 1.03f, 1.03f, 0.95f, 0.97f, 0.99f, 1.04f }),

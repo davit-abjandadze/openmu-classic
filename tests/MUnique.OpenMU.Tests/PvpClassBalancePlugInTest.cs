@@ -6,8 +6,11 @@ namespace MUnique.OpenMU.Tests;
 
 using Moq;
 using MUnique.OpenMU.DataModel;
+using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.AttributeSystem;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PvP;
 using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
 
@@ -271,6 +274,83 @@ public class PvpClassBalancePlugInTest
         // 0.9 (class) * the equipment factor of seven slots: five armor pieces and two weapons.
         Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 0, CreateInventory(1, 0, 20, 9, true), null), Is.EqualTo(0.9f * 0.3f).Within(0.0001f));
         Assert.That(this._plugIn.GetDamageFactor(4, 250, true, 0, CreateInventory(1, 0, 20, 9), null), Is.EqualTo(0.9f * ((6 * 0.3f) + 1) / 7).Within(0.0001f));
+    }
+
+    /// <summary>
+    /// Checks that a weapon below the reference of its class line reduces the damage by the power of the exponent,
+    /// and that a weapon at or above the reference, another damage type and an unlisted class line keep their damage.
+    /// </summary>
+    [Test]
+    public void WeaponBelowTheReferenceReducesTheDamage()
+    {
+        var plugIn = CreateWeaponFactorPlugIn(startStage: 0, fullStage: 0);
+
+        Assert.That(plugIn.GetWeaponFactor(8, 1000, true, 160), Is.EqualTo(MathF.Pow(0.8f, 0.5f)).Within(0.0001f));
+        Assert.That(plugIn.GetWeaponFactor(9, 1000, true, 160), Is.EqualTo(MathF.Pow(0.8f, 0.5f)).Within(0.0001f), "a class of the class line");
+        Assert.That(plugIn.GetWeaponFactor(8, 1000, true, 200), Is.EqualTo(1f));
+        Assert.That(plugIn.GetWeaponFactor(8, 1000, true, 260), Is.EqualTo(1f), "above the reference");
+        Assert.That(plugIn.GetWeaponFactor(8, 1000, false, 50), Is.EqualTo(1f), "no wizardry reference");
+        Assert.That(plugIn.GetWeaponFactor(4, 1000, true, 50), Is.EqualTo(1f), "no reference for the class line");
+    }
+
+    /// <summary>
+    /// Checks that the exponent grows from 0 at the start stage to its full value at the full stage.
+    /// </summary>
+    /// <param name="stage">The stage.</param>
+    /// <param name="exponent">The expected exponent.</param>
+    [TestCase(500, 0f)]
+    [TestCase(1100, 0f)]
+    [TestCase(1500, 0.25f)]
+    [TestCase(1900, 0.5f)]
+    [TestCase(5900, 0.5f)]
+    public void WeaponFactorGrowsBetweenTheStages(float stage, float exponent)
+    {
+        var plugIn = CreateWeaponFactorPlugIn(startStage: 1100, fullStage: 1900);
+
+        Assert.That(plugIn.GetWeaponFactor(8, stage, true, 160), Is.EqualTo(MathF.Pow(0.8f, exponent)).Within(0.0001f));
+    }
+
+    /// <summary>
+    /// Checks that the weapon factor is off without an exponent, also with references.
+    /// </summary>
+    [Test]
+    public void WeaponFactorWithoutExponentKeepsTheDamage()
+    {
+        var plugIn = CreateWeaponFactorPlugIn(startStage: 0, fullStage: 0);
+        var configuration = plugIn.Configuration!;
+        configuration.WeaponFactorExponent = 0;
+        plugIn.Configuration = configuration;
+
+        Assert.That(plugIn.GetWeaponFactor(8, 1000, true, 10), Is.EqualTo(1f));
+        Assert.That(this._plugIn.GetWeaponFactor(8, 1000, true, 10), Is.EqualTo(1f), "a configuration without the weapon factor");
+    }
+
+    /// <summary>
+    /// Checks that the damage factor of a player includes the factor of the staff rise for wizardry damage only.
+    /// </summary>
+    [Test]
+    public async Task DamageFactorOfThePlayerIncludesTheStaffRiseAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var configuration = new PvpClassBalanceConfiguration { WeaponFactorExponent = 1 };
+        configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = 0, WizardryDamage = 200 });
+        player.GameContext.FeaturePlugIns.AddPlugIn(new PvpClassBalancePlugIn { Configuration = configuration }, true);
+        player.Attributes!.AddElement(new ConstantElement(50), Stats.StaffRise);
+
+        Assert.That(PvpClassBalancePlugIn.GetDamageFactor(player, DamageType.Wizardry), Is.EqualTo(0.75f).Within(0.0001f));
+        Assert.That(PvpClassBalancePlugIn.GetDamageFactor(player, DamageType.Physical), Is.EqualTo(1f));
+    }
+
+    private static PvpClassBalancePlugIn CreateWeaponFactorPlugIn(int startStage, int fullStage)
+    {
+        var configuration = new PvpClassBalanceConfiguration
+        {
+            WeaponFactorExponent = 0.5f,
+            WeaponFactorStartStage = startStage,
+            WeaponFactorFullStage = fullStage,
+        };
+        configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = 8, PhysicalDamage = 200 });
+        return new PvpClassBalancePlugIn { Configuration = configuration };
     }
 
     private static IInventoryStorage CreateInventory(short set, byte weaponGroup, short weaponNumber, byte level = 10, bool dualWield = false)

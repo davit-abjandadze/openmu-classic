@@ -74,4 +74,39 @@ public class PvpClassBalanceConfiguration
     [MemberOfAggregate]
     [ScaffoldColumn(true)]
     public ICollection<PvpRepeatedHitFactors> RepeatedHits { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the exponent of the weapon factor: a player whose weapon damage is below the one of the
+    /// <see cref="WeaponReferences"/> of the class line deals the damage times (weapon damage / reference) to the power of this value
+    /// to other players. 0 switches the weapon factor off.
+    /// </summary>
+    /// <remarks>
+    /// The damage of the characters grows with their stats much more than with their weapons, so at high resets
+    /// a weaker weapon of the same item level deals almost the damage of the best one. The weapon factor gives the weapon
+    /// more weight against players, while a weapon at or above the reference keeps the damage as it is.
+    /// </remarks>
+    [Display(Name = "Weapon factor exponent", Description = "A weapon with less damage than the reference of the class line deals the damage times (weapon damage / reference) to the power of this value against players. 0 switches the weapon factor off.")]
+    public float WeaponFactorExponent { get; set; }
+
+    /// <summary>
+    /// Gets or sets the stage from which on the weapon factor applies. Up to the <see cref="WeaponFactorFullStage"/>, the exponent grows from 0.
+    /// </summary>
+    [Display(Name = "Weapon factor start stage", Description = "The stage from which on the weapon factor applies. Up to the full stage, its exponent grows from 0 to the weapon factor exponent.")]
+    public int WeaponFactorStartStage { get; set; }
+
+    /// <summary>
+    /// Gets or sets the stage from which on the full <see cref="WeaponFactorExponent"/> applies.
+    /// When it isn't above the <see cref="WeaponFactorStartStage"/>, the full exponent applies from the start stage on.
+    /// </summary>
+    [Display(Name = "Weapon factor full stage", Description = "The stage from which on the full weapon factor exponent applies.")]
+    public int WeaponFactorFullStage { get; set; }
+
+    /// <summary>
+    /// Gets or sets the weapon damage of each class line which deals its full damage against players.
+    /// Class lines which aren't listed keep their damage, whatever weapon they use.
+    /// </summary>
+    [Display(Name = "Weapon references", Description = "The weapon damage of each class line which deals its full damage against players. Unlisted class lines keep their damage.")]
+    [MemberOfAggregate]
+    [ScaffoldColumn(true)]
+    public ICollection<PvpWeaponReference> WeaponReferences { get; set; } = [];
 }

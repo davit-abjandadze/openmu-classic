@@ -26,6 +26,7 @@ using MUnique.OpenMU.Persistence.Initialization.Skills;
 /// the second hit of the Wizard's Evil Spirit by <see cref="EvilSpiritRepeatedHitFactors"/>.
 /// The simulation uses healing and mana potions. In PvP, the healing potions recover as if the vitality were at most
 /// <see cref="PotionVitalityShare"/> of the stat points, so a vitality build doesn't get both more health and more recovery.
+/// A weapon weaker than the best excellent +13 weapon of the class deals less damage to players, see <see cref="WeaponFactorExponent"/>.
 /// Directional adjustments compensate for range and skill
 /// differences that a single class factor cannot cover, such as chasing a teleporting Wizard with a combo.
 /// </remarks>
@@ -48,6 +49,54 @@ public static class ClassicPvpClassBalance
     /// The seconds after the last attack of another player in which the <see cref="PotionVitalityShare"/> applies.
     /// </summary>
     internal const int PotionLimitSeconds = 10;
+
+    /// <summary>
+    /// The exponent of the weapon factor in PvP: a weapon with less damage than the reference of its class deals
+    /// the damage times (weapon damage / reference) to the power of this value.
+    /// </summary>
+    /// <remarks>
+    /// Without it, the stats outgrow the weapon: at 55 resets an Elf with the excellent Arrow Viper Bow +13 won only 57 %
+    /// of the duels against an Elf with the excellent Chaos Nature Bow +13 (96 % at reset 1), although the bow does 31 % less damage.
+    /// With this exponent, the Chaos Nature Bow deals 11 % less damage to players, and the Viper wins 72 to 79 % from reset 15 on.
+    /// An exponent of 0.5 made the better bow win 85 to 99 %, so that a weapon decided the duel alone.
+    /// The best weapons of the other classes differ by less than a few percent from the ones below them, so it hardly changes them.
+    /// The references are the best weapons, so the duels in complete sets of the factors stay as they are.
+    /// </remarks>
+    internal const float WeaponFactorExponent = 0.3f;
+
+    /// <summary>
+    /// The stage from which on the <see cref="WeaponFactorExponent"/> grows: 7 resets at level 400.
+    /// Below it, the weapon already matters, because the stats are low.
+    /// </summary>
+    internal const int WeaponFactorStartStage = 1100;
+
+    /// <summary>
+    /// The stage from which on the full <see cref="WeaponFactorExponent"/> applies: 15 resets at level 400.
+    /// </summary>
+    internal const int WeaponFactorFullStage = 1900;
+
+    /// <summary>
+    /// The average physical damage of an excellent Knight Blade +13 (180 to 188), the Knight's weapon in the calibrated sets.
+    /// </summary>
+    /// <remarks>
+    /// Some two-handed weapons, like the Dark Breaker, deal more. They keep the full damage, like every weapon above the reference.
+    /// </remarks>
+    internal const float KnightWeaponDamage = 184;
+
+    /// <summary>
+    /// The average physical damage of an excellent Arrow Viper Bow +13 (250 to 274).
+    /// </summary>
+    internal const float ElfWeaponDamage = 262;
+
+    /// <summary>
+    /// The average physical damage of an excellent Dark Reign Blade +13 (189 to 216).
+    /// </summary>
+    internal const float GladiatorWeaponDamage = 202.5f;
+
+    /// <summary>
+    /// 100 plus the staff rise of an excellent Staff of Kundun +13 (117 %), for the Wizard and the energy Gladiator.
+    /// </summary>
+    internal const float StaffWeaponDamage = 217;
 
     /// <summary>
     /// The damage factors of the arrows of one Multi-Shot which hit the same player, from the first arrow on.
@@ -94,7 +143,14 @@ public static class ClassicPvpClassBalance
             LevelsPerReset = LevelsPerReset,
             PotionVitalityShare = PotionVitalityShare,
             PotionLimitDuration = TimeSpan.FromSeconds(PotionLimitSeconds),
+            WeaponFactorExponent = WeaponFactorExponent,
+            WeaponFactorStartStage = WeaponFactorStartStage,
+            WeaponFactorFullStage = WeaponFactorFullStage,
         };
+        configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = (byte)CharacterClassNumber.DarkWizard, WizardryDamage = StaffWeaponDamage });
+        configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = (byte)CharacterClassNumber.DarkKnight, PhysicalDamage = KnightWeaponDamage });
+        configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = (byte)CharacterClassNumber.FairyElf, PhysicalDamage = ElfWeaponDamage });
+        configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = (byte)CharacterClassNumber.MagicGladiator, PhysicalDamage = GladiatorWeaponDamage, WizardryDamage = StaffWeaponDamage });
         foreach (var point in CreatePoints())
         {
             configuration.Points.Add(point);

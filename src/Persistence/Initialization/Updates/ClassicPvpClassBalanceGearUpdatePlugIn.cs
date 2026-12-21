@@ -12,7 +12,7 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// Updates the classic PvP class, matchup and equipment factors, the vitality limit of the healing potions in PvP,
 /// the separate Multi-Shot and Ice Arrow multipliers, the reduced damage of repeated Multi-Shot arrows on the same player
-/// and of the second hit of the Wizard's Evil Spirit (version 10).
+/// and of the second hit of the Wizard's Evil Spirit (version 10), and the weapon factor in PvP (version 11).
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
@@ -38,10 +38,10 @@ public class ClassicPvpClassBalanceGearUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 17, 22, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 10;
+    public override int Version => 11;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 21, 16, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     public override IEnumerable<UpdateDependency> DependsOn => [typeof(ClassicMultiShotUpdatePlugIn).GUID, typeof(AddDragonSlasherPveMultiplierPlugIn).GUID];

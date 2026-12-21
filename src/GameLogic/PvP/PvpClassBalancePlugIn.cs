@@ -27,6 +27,10 @@ using MUnique.OpenMU.PlugIns;
 /// and two players with sets of different levels or sources each keep the factors of their own set.
 /// </para>
 /// <para>
+/// The weapon factor reduces the damage of a weapon which is weaker than the reference of the class line, also between
+/// players of the same class line, see <see cref="PvpClassBalanceConfiguration.WeaponFactorExponent"/>.
+/// </para>
+/// <para>
 /// Players of the same class line only get equipment factors against each other when they use weapons of different
 /// groups, like the two builds of the Magic Gladiator. Otherwise, the duel is decided by their gear alone.
 /// </para>
@@ -43,6 +47,7 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     private IReadOnlyDictionary<(byte Attacker, byte Defender, byte Level, byte Group), PvpMatchupPoint[]> _equipmentMatchups = new Dictionary<(byte, byte, byte, byte), PvpMatchupPoint[]>();
     private IReadOnlyDictionary<byte, EquipmentSet[]> _sets = new Dictionary<byte, EquipmentSet[]>();
     private IReadOnlyDictionary<(short Skill, byte? ClassLine), float[]> _repeatedHits = new Dictionary<(short, byte?), float[]>();
+    private IReadOnlyDictionary<byte, PvpWeaponReference> _weaponReferences = new Dictionary<byte, PvpWeaponReference>();
 
     /// <inheritdoc />
     public PvpClassBalanceConfiguration? Configuration
@@ -70,6 +75,9 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
                 .Where(entry => entry.Factors is { Count: > 0 })
                 .GroupBy(entry => (entry.SkillNumber, entry.CharacterClass is { } classNumber ? GetClassLine(classNumber) : (byte?)null))
                 .ToDictionary(group => group.Key, group => group.Last().Factors.ToArray());
+            this._weaponReferences = (value?.WeaponReferences ?? [])
+                .GroupBy(reference => GetClassLine(reference.CharacterClass))
+                .ToDictionary(group => group.Key, group => group.Last());
         }
     }
 
@@ -114,7 +122,12 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
         var stage = attributes[Stats.Level] + (attributes[Stats.Resets] * (plugIn._configuration?.LevelsPerReset ?? 0));
         var defenderClass = defender?.SelectedCharacter?.CharacterClass;
         var isPhysical = damageType is not (DamageType.Wizardry or DamageType.Curse);
-        return plugIn.GetDamageFactor(GetClassLine(characterClass.Number), stage, isPhysical, defenderClass is null ? null : GetClassLine(defenderClass.Number), attacker.Inventory, defender?.Inventory);
+        var classLine = GetClassLine(characterClass.Number);
+        var weaponDamage = isPhysical
+            ? (attributes[Stats.MinimumPhysBaseDmgByWeapon] + attributes[Stats.MaximumPhysBaseDmgByWeapon]) / 2
+            : 100 + attributes[Stats.StaffRise];
+        return plugIn.GetDamageFactor(classLine, stage, isPhysical, defenderClass is null ? null : GetClassLine(defenderClass.Number), attacker.Inventory, defender?.Inventory)
+            * plugIn.GetWeaponFactor(classLine, stage, isPhysical, weaponDamage);
     }
 
     /// <summary>
@@ -249,6 +262,42 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
         }
 
         return factor;
+    }
+
+    /// <summary>
+    /// Gets the weapon factor of the damage which a player deals to another player,
+    /// see <see cref="PvpClassBalanceConfiguration.WeaponFactorExponent"/>.
+    /// </summary>
+    /// <param name="classLine">The attacker's class line.</param>
+    /// <param name="stage">The attacker's stage.</param>
+    /// <param name="isPhysical">Whether the attack deals physical damage.</param>
+    /// <param name="weaponDamage">
+    /// The weapon damage of the attacker: the average of the minimum and maximum physical damage of the weapons for physical damage,
+    /// 100 plus the staff rise for wizardry damage.
+    /// </param>
+    /// <returns>The factor, at most 1; 1, if the weapon factor is off or the class line has no reference for the damage type.</returns>
+    public float GetWeaponFactor(byte classLine, float stage, bool isPhysical, float weaponDamage)
+    {
+        if (this._configuration is not { WeaponFactorExponent: > 0 } configuration
+            || stage < configuration.WeaponFactorStartStage
+            || !this._weaponReferences.TryGetValue(GetClassLine(classLine), out var reference))
+        {
+            return 1;
+        }
+
+        var referenceDamage = isPhysical ? reference.PhysicalDamage : reference.WizardryDamage;
+        if (referenceDamage <= 0 || weaponDamage >= referenceDamage)
+        {
+            return 1;
+        }
+
+        var exponent = configuration.WeaponFactorExponent;
+        if (configuration.WeaponFactorFullStage > configuration.WeaponFactorStartStage && stage < configuration.WeaponFactorFullStage)
+        {
+            exponent *= (stage - configuration.WeaponFactorStartStage) / (configuration.WeaponFactorFullStage - configuration.WeaponFactorStartStage);
+        }
+
+        return MathF.Pow(Math.Max(weaponDamage, 1) / referenceDamage, exponent);
     }
 
     /// <inheritdoc />
