@@ -31,6 +31,11 @@ internal sealed class OlympiadRewards
     private readonly ConcurrentDictionary<Guid, Guid> _weapons = new();
     private volatile bool _loaded;
 
+    /// <summary>
+    /// Gets or sets the function which saves the progress of a player after a reward; tests replace it to let the save fail.
+    /// </summary>
+    internal Func<Player, ValueTask<bool>> SaveProgress { get; set; } = player => player.SaveProgressAsync();
+
     private OlympiadRewards(string path)
     {
         this._path = path;
@@ -86,15 +91,20 @@ internal sealed class OlympiadRewards
         {
             var before = this._grants.GetValueOrDefault(key);
             var after = before ?? new Grant(character.Id, monday, 0, null);
+            var given = new List<Item>();
             if (outdated && after.Weapon == keep)
             {
                 after = after with { Weapon = null };
             }
 
+            // The state without the items of this attempt: an exchanged weapon is already taken back and saved.
+            var start = after;
+
             if (RewardItems.FindDefinition(player, rules.HeroBox.ItemGroup, rules.HeroBox.ItemNumber) is { } box)
             {
-                while (after.Boxes < rules.HeroBoxCount && await RewardItems.TryGiveAsync(player, box, rules.HeroBox.ItemLevel).ConfigureAwait(false) is not null)
+                while (after.Boxes < rules.HeroBoxCount && await RewardItems.TryGiveAsync(player, box, rules.HeroBox.ItemLevel).ConfigureAwait(false) is { } givenBox)
                 {
+                    given.Add(givenBox);
                     after = after with { Boxes = after.Boxes + 1 };
                 }
             }
@@ -112,6 +122,7 @@ internal sealed class OlympiadRewards
                 }
                 else if (await RewardItems.TryGiveAsync(player, weapon.Definition!, weapon.Level, configure: i => ApplyTemplate(i, weapon)).ConfigureAwait(false) is { } item)
                 {
+                    given.Add(item);
                     after = after with { Weapon = item.GetId() };
                     this._weapons[item.GetId()] = character.Id;
                 }
@@ -123,14 +134,72 @@ internal sealed class OlympiadRewards
                 // The ledger is written first: a crash before the character is saved loses the reward instead of duplicating the weapon.
                 this._grants[key] = after;
                 await this.SaveAsync().ConfigureAwait(false);
-                await player.SaveProgressAsync().ConfigureAwait(false);
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyReward)).ConfigureAwait(false);
+                if (await this.TrySaveAsync(player).ConfigureAwait(false))
+                {
+                    await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyReward)).ConfigureAwait(false);
+                }
+                else
+                {
+                    // The character wasn't saved, so the reward is taken back and the ledger reset: it's given again
+                    // at the next attempt instead of being lost when the server stops before the next save.
+                    player.Logger.LogError("The Olympiad hero reward of {Character} couldn't be saved; it's taken back and given again later.", character.Name);
+                    await this.UndoAsync(player, given).ConfigureAwait(false);
+                    if (before is null && start == new Grant(character.Id, monday, 0, null))
+                    {
+                        this._grants.TryRemove(key, out _);
+                    }
+                    else
+                    {
+                        this._grants[key] = start;
+                    }
+
+                    await this.SaveAsync().ConfigureAwait(false);
+                    complete = false;
+                }
             }
         }
 
         if (!complete)
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyRewardPending)).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Saves the progress of the player, and returns <c>false</c> if it failed, also by an exception.</summary>
+    private async ValueTask<bool> TrySaveAsync(Player player)
+    {
+        try
+        {
+            return await this.SaveProgress(player).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            player.Logger.LogError(ex, "Saving the progress of {Character} failed.", player.SelectedCharacter?.Name);
+            return false;
+        }
+    }
+
+    /// <summary>Removes the items which were just given, but not saved, from the inventory again.</summary>
+    private async ValueTask UndoAsync(Player player, IReadOnlyCollection<Item> given)
+    {
+        if (given.Count == 0)
+        {
+            return;
+        }
+
+        await player.RunPersistenceExclusiveAsync(async () =>
+        {
+            foreach (var item in given)
+            {
+                await player.Inventory!.RemoveItemAsync(item).ConfigureAwait(false);
+                await player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
+            }
+        }).ConfigureAwait(false);
+
+        foreach (var item in given)
+        {
+            this._weapons.TryRemove(item.GetId(), out _);
+            await player.InvokeViewPlugInAsync<IItemRemovedPlugIn>(p => p.RemoveItemAsync(item.ItemSlot)).ConfigureAwait(false);
         }
     }
 

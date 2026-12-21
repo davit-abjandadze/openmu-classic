@@ -310,8 +310,17 @@ public class OlympiadTest
         var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
         await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._first, this._second, this._first.Id)).ConfigureAwait(false);
         var league = new OlympiadLeague(game, this._rules, clock.Object);
+
+        // A reward whose character can't be saved is taken back and the ledger reset, so it's given at the next attempt.
+        league.Rewards.SaveProgress = _ => throw new InvalidOperationException("database down");
         await league.TickAsync().ConfigureAwait(false);
         Assert.That(league.IsHero(player), Is.True);
+        Assert.That(player.Inventory!.Items, Is.Empty, "taken back after the failed save");
+        league.Rewards.SaveProgress = _ => ValueTask.FromResult(false);
+        await league.SettleAsync(player).ConfigureAwait(false);
+        Assert.That(player.Inventory.Items, Is.Empty, "also when the save returns false");
+        league.Rewards.SaveProgress = p => p.SaveProgressAsync();
+
         await league.SettleAsync(player).ConfigureAwait(false);
         var items = player.Inventory!.Items.ToList();
         Assert.That(items.Count(i => i.Definition == box && i.Level == 11), Is.EqualTo(5));
