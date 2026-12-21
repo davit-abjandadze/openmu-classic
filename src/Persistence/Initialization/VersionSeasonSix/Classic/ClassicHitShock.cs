@@ -24,12 +24,12 @@ public static class ClassicHitShock
     /// <summary>
     /// The seconds after a hit shock by a player in which hits of players can't shock again.
     /// </summary>
-    internal const float PlayerHitShockImmunitySeconds = 1.8f;
+    internal const float PlayerHitShockImmunitySeconds = 1.5f;
 
     /// <summary>
     /// The seconds after a push by a player in which hits of players can't push again.
     /// </summary>
-    internal const float PlayerKnockbackImmunitySeconds = 1.8f;
+    internal const float PlayerKnockbackImmunitySeconds = 1.5f;
 
     /// <summary>
     /// Sets the hit shock and push immunity of the players.
