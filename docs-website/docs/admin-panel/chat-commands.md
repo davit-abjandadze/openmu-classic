@@ -59,8 +59,9 @@ change limits or messages. It is the same mechanism as for the other
 ## Weekly Olympiad
 
 On Classic servers, type `/oly` to see your points, wins and losses. Register solo on
-server 0 between 20:00 and 23:00 Tbilisi time (UTC+4). Both players must be on
-the same map and meet the normal duel requirements, including the entrance fee.
+server 0 between 20:00 and 23:00 Tbilisi time (UTC+4). You can keep farming online
+on any map while queued. Once matched, both players warp to the arena even from
+different maps. The other duel requirements, including the entrance fee, still apply.
 
 | Command | What it does |
 |---|---|

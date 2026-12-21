@@ -201,7 +201,7 @@ public class DuelActions
     /// <param name="reportResultAsync">Reports a winner or a draw.</param>
     internal async ValueTask<bool> StartMatchedDuelAsync(Player first, Player second, TimeSpan duration, Func<Player?, ValueTask> reportResultAsync)
     {
-        if (!await CheckIfDuelCanBeStartedAsync(first, second).ConfigureAwait(false)
+        if (!await CheckIfDuelCanBeStartedAsync(first, second, allowDifferentMaps: true).ConfigureAwait(false)
             || await first.GameContext.DuelRoomManager.GetFreeDuelRoomAsync(first, second).ConfigureAwait(false) is not { } room)
         {
             return false;
@@ -222,7 +222,7 @@ public class DuelActions
         second.DuelRoom = room;
         try
         {
-            await StartDuelAsync(second, first, true, room).ConfigureAwait(false);
+            await StartDuelAsync(second, first, true, room, allowDifferentMaps: true).ConfigureAwait(false);
             return room.State == DuelState.DuelAccepted;
         }
         catch
@@ -232,7 +232,7 @@ public class DuelActions
         }
     }
 
-    private static async ValueTask StartDuelAsync(Player player, Player target, bool accepted, DuelRoom duelRoom)
+    private static async ValueTask StartDuelAsync(Player player, Player target, bool accepted, DuelRoom duelRoom, bool allowDifferentMaps = false)
     {
         if (duelRoom != target.DuelRoom || duelRoom.Requester != target || duelRoom.State != DuelState.DuelRequested || duelRoom.Opponent != player)
         {
@@ -240,7 +240,7 @@ public class DuelActions
             return;
         }
 
-        if (!await CheckIfDuelCanBeStartedAsync(player, target).ConfigureAwait(false))
+        if (!await CheckIfDuelCanBeStartedAsync(player, target, allowDifferentMaps).ConfigureAwait(false))
         {
             await duelRoom.ResetAndDisposeAsync(DuelStartResult.FailedByError).ConfigureAwait(false);
             return;
@@ -286,7 +286,7 @@ public class DuelActions
         _ = Task.Run(duelRoom.RunDuelAsync);
     }
 
-    private static async ValueTask<bool> CheckIfDuelCanBeStartedAsync(Player player, Player target)
+    private static async ValueTask<bool> CheckIfDuelCanBeStartedAsync(Player player, Player target, bool allowDifferentMaps = false)
     {
         if (player == target)
         {
@@ -306,7 +306,7 @@ public class DuelActions
             return false;
         }
 
-        if (player.CurrentMap != target.CurrentMap)
+        if (player.CurrentMap is null || target.CurrentMap is null || (!allowDifferentMaps && player.CurrentMap != target.CurrentMap))
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.DuelRequestMustBeOnSameMap)).ConfigureAwait(false);
             return false;

@@ -394,9 +394,11 @@ public class OlympiadTest
 
     /// <summary>Checks automatic pairing, forfeit and timed draw outcomes.</summary>
     /// <param name="forfeit">Whether the first player leaves.</param>
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task MatchmakingAsync(bool forfeit)
+    /// <param name="differentMaps">Whether the opponent queues from another map.</param>
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    public async Task MatchmakingAsync(bool forfeit, bool differentMaps)
     {
         var game = (GameContext)GameContextTestHelper.CreateGameContext();
         var first = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
@@ -424,6 +426,15 @@ public class OlympiadTest
         await league.TickAsync().ConfigureAwait(false);
         Assert.That(first.DuelRoom, Is.Null);
         Assert.That(second.DuelRoom, Is.Null);
+        if (differentMaps)
+        {
+            var devias = new BasicModel.GameMapDefinition { Number = 2, TerrainData = new byte[ushort.MaxValue + 3] };
+            game.Configuration.Maps.Add(devias);
+            await second.WarpToAsync(new ExitGate { Map = devias }).ConfigureAwait(false);
+            await second.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+            Assert.That(second.CurrentMap?.Definition, Is.SameAs(devias));
+        }
+
         await league.HandleAsync(first, "open").ConfigureAwait(false);
         clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 7, 16, 1, 0, TimeSpan.Zero));
         await league.HandleAsync(second, "open").ConfigureAwait(false);
@@ -436,6 +447,7 @@ public class OlympiadTest
         Assert.That(first.DuelRoom, Is.SameAs(second.DuelRoom));
         await first.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
         await second.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        Assert.That(second.CurrentMap?.Definition, Is.SameAs(map));
         Assert.That(() => first.DuelRoom?.State, Is.EqualTo(DuelState.DuelStarted).After(9000, 100));
         if (forfeit)
         {

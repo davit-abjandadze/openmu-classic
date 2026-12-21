@@ -155,8 +155,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             Random.Shared.Shuffle(ready);
             foreach (var ticket in ready)
             {
-                second = ready.FirstOrDefault(other => ticket.Player.CurrentMap == other.Player.CurrentMap
-                    && season.CanPair(ticket.Entry, other.Entry, day, this.Rules));
+                second = ready.FirstOrDefault(other => season.CanPair(ticket.Entry, other.Entry, day, this.Rules));
                 if (second is not null)
                 {
                     first = ticket;
