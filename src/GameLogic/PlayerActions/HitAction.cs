@@ -100,7 +100,7 @@ public class HitAction
 
         if (modifier == Stats.LightningResistance)
         {
-            await target.MoveRandomlyAsync().ConfigureAwait(false);
+            await target.MoveRandomlyAsync(player).ConfigureAwait(false);
         }
 
         return (skill, effectApplied);

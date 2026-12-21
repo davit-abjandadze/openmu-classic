@@ -481,7 +481,7 @@ public static class AttackableExtensions
 
         if (modifier == Stats.LightningResistance && !skipModifier)
         {
-            await target.MoveRandomlyAsync().ConfigureAwait(false);
+            await target.MoveRandomlyAsync(attacker).ConfigureAwait(false);
             applied = true;
         }
 
@@ -535,7 +535,7 @@ public static class AttackableExtensions
 
         if (modifier == Stats.LightningResistance)
         {
-            await target.MoveRandomlyAsync().ConfigureAwait(false);
+            await target.MoveRandomlyAsync(attacker).ConfigureAwait(false);
             applied = true;
         }
 
@@ -602,17 +602,46 @@ public static class AttackableExtensions
 
     /// <summary>Moves the target randomly.</summary>
     /// <param name="target">The target.</param>
-    public static async ValueTask MoveRandomlyAsync(this IAttackable target)
+    /// <param name="attacker">The attacker which causes the move, if known.</param>
+    /// <remarks>
+    /// A player which is pushed by another player moves to a neighbouring tile, at most once per
+    /// <see cref="Stats.PlayerKnockbackImmunitySeconds"/>. Every move stops the walk of the target and
+    /// the client cancels its current action, so a push on its own tile would only interrupt the player.
+    /// </remarks>
+    public static async ValueTask MoveRandomlyAsync(this IAttackable target, IAttacker? attacker = null)
     {
         if (target is IMovable movable && target.CurrentMap is { } map)
         {
             var terrain = map.Terrain;
-            var newX = target.Position.X + Rand.NextInt(-1, 2);
-            var newY = target.Position.Y + Rand.NextInt(-1, 2);
+            var playerTarget = target as Player;
+            var isPvp = playerTarget is not null && attacker is Player && attacker != target;
+            int offsetX;
+            int offsetY;
+            if (isPvp)
+            {
+                // One of the eight neighbouring tiles, never the own tile.
+                var neighbour = Rand.NextInt(0, 8);
+                neighbour += neighbour >= 4 ? 1 : 0;
+                offsetX = (neighbour % 3) - 1;
+                offsetY = (neighbour / 3) - 1;
+            }
+            else
+            {
+                offsetX = Rand.NextInt(-1, 2);
+                offsetY = Rand.NextInt(-1, 2);
+            }
+
+            var newX = target.Position.X + offsetX;
+            var newY = target.Position.Y + offsetY;
             var isNewXAllowed = newX is >= byte.MinValue and <= byte.MaxValue;
             var isNewYAllowed = newY is >= byte.MinValue and <= byte.MaxValue;
             if (isNewXAllowed && isNewYAllowed && terrain.AIgrid[newX, newY] == 1)
             {
+                if (isPvp && !playerTarget!.TryStartPlayerKnockback(TimeSpan.FromSeconds(target.Attributes[Stats.PlayerKnockbackImmunitySeconds])))
+                {
+                    return;
+                }
+
                 await movable.MoveAsync(new Point((byte)newX, (byte)newY)).ConfigureAwait(false);
             }
         }

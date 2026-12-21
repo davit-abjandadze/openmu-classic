@@ -3879,36 +3879,50 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that players are protected from chained hit shocks of players for 1.5 seconds,
+    /// Tests that players are protected from chained hit shocks and pushes of players for 2.5 seconds each,
     /// in fresh data and by the <see cref="ClassicHitShockImmunityUpdatePlugIn"/> in existing data.
     /// </summary>
     [Test]
     public async ValueTask PlayerHitShockImmunityIsConfiguredAsync()
     {
+        float?[] GetValues(AttributeSystem.AttributeDefinition attribute) => this._gameConfiguration.GlobalBaseAttributeValues
+            .Where(v => v.Definition?.Id == attribute.Id && v.AggregateType == AttributeSystem.AggregateType.AddRaw)
+            .Select(v => (float?)v.Value)
+            .ToArray();
+
         void AssertImmunity(string state)
         {
-            var values = this._gameConfiguration.GlobalBaseAttributeValues
-                .Where(v => v.Definition?.Id == Stats.PlayerHitShockImmunitySeconds.Id)
-                .ToList();
-            Assert.That(values.Select(v => (v.Value, v.AggregateType)), Is.EqualTo(new[] { (1.5f, AttributeSystem.AggregateType.AddRaw) }), state);
-            Assert.That(
-                this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == Stats.HitShockChance.Id).Value,
-                Is.EqualTo(0.25f),
-                state);
+            Assert.That(GetValues(Stats.PlayerHitShockImmunitySeconds), Is.EqualTo(new float?[] { 2.5f }), state);
+            Assert.That(GetValues(Stats.PlayerKnockbackImmunitySeconds), Is.EqualTo(new float?[] { 2.5f }), state);
+            Assert.That(GetValues(Stats.HitShockChance), Is.EqualTo(new float?[] { 0.25f }), state);
         }
 
         AssertImmunity("fresh data");
 
-        // Data from before the update has neither the value nor the attribute.
-        var existing = this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == Stats.PlayerHitShockImmunitySeconds.Id);
-        this._gameConfiguration.GlobalBaseAttributeValues.Remove(existing);
-        this._gameConfiguration.Attributes.Remove(this._gameConfiguration.Attributes.Single(a => a.Id == Stats.PlayerHitShockImmunitySeconds.Id));
+        // Data from before the update has neither the values nor the attributes.
+        foreach (var attribute in new[] { Stats.PlayerHitShockImmunitySeconds, Stats.PlayerKnockbackImmunitySeconds })
+        {
+            this._gameConfiguration.GlobalBaseAttributeValues.Remove(this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == attribute.Id));
+            this._gameConfiguration.Attributes.Remove(this._gameConfiguration.Attributes.Single(a => a.Id == attribute.Id));
+        }
+
         var update = new ClassicHitShockImmunityUpdatePlugIn();
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         AssertImmunity("updated data");
         Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == Stats.PlayerHitShockImmunitySeconds.Id), Is.EqualTo(1));
+        Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == Stats.PlayerKnockbackImmunitySeconds.Id), Is.EqualTo(1));
+
+        // Version 1 had 1.5 seconds of hit shock protection and no push protection.
+        var knockback = this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == Stats.PlayerKnockbackImmunitySeconds.Id);
+        this._gameConfiguration.GlobalBaseAttributeValues.Remove(knockback);
+        var hitShock = this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == Stats.PlayerHitShockImmunitySeconds.Id);
+        this._gameConfiguration.GlobalBaseAttributeValues.Remove(hitShock);
+        this._gameConfiguration.GlobalBaseAttributeValues.Add(this._context.CreateNew<AttributeSystem.ConstValueAttribute>(1.5f, hitShock.Definition!, AttributeSystem.AggregateType.AddRaw));
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        AssertImmunity("updated from version 1");
     }
 
     /// <summary>

@@ -124,6 +124,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// </summary>
     private long _playerHitShockImmuneUntilTicks;
 
+    /// <summary>
+    /// The UTC ticks until which hits of other players can't push this player again, see <see cref="TryStartPlayerKnockback"/>.
+    /// </summary>
+    private long _playerKnockbackImmuneUntilTicks;
+
     private SkillHitValidator? _skillHitValidator;
 
     private IPetCommandManager? _petCommandManager;
@@ -685,6 +690,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     public DateTime PlayerHitShockImmuneUntil => new(Interlocked.Read(ref this._playerHitShockImmuneUntilTicks), DateTimeKind.Utc);
 
     /// <summary>
+    /// Gets the UTC time until which hits of other players can't push this player again.
+    /// </summary>
+    public DateTime PlayerKnockbackImmuneUntil => new(Interlocked.Read(ref this._playerKnockbackImmuneUntilTicks), DateTimeKind.Utc);
+
+    /// <summary>
     /// Gets or sets the timestamp until the wizard teleport skill can't be used again.
     /// </summary>
     public DateTime TeleportCooldownUntil { get; set; } = DateTime.UtcNow;
@@ -739,7 +749,20 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// </remarks>
     /// <param name="immunityDuration">The time in which further hits of players can't hit-shock this player again.</param>
     /// <returns><c>true</c>, if the hit shock starts; <c>false</c>, if an earlier hit shock still protects this player.</returns>
-    public bool TryStartPlayerHitShock(TimeSpan immunityDuration)
+    public bool TryStartPlayerHitShock(TimeSpan immunityDuration) => TryStartImmunity(ref this._playerHitShockImmuneUntilTicks, immunityDuration);
+
+    /// <summary>
+    /// Starts a push to a neighbouring tile caused by another player (e.g. by Lightning), unless an earlier one still protects this player.
+    /// </summary>
+    /// <remarks>
+    /// A push stops the walk of the player and the client cancels the current action. Lightning pushes with every hit,
+    /// so without a protection, a fast caster resets the movement of the player several times per second.
+    /// </remarks>
+    /// <param name="immunityDuration">The time in which further hits of players can't push this player again.</param>
+    /// <returns><c>true</c>, if the push happens; <c>false</c>, if an earlier push still protects this player.</returns>
+    public bool TryStartPlayerKnockback(TimeSpan immunityDuration) => TryStartImmunity(ref this._playerKnockbackImmuneUntilTicks, immunityDuration);
+
+    private static bool TryStartImmunity(ref long immuneUntilTicks, TimeSpan immunityDuration)
     {
         if (immunityDuration <= TimeSpan.Zero)
         {
@@ -749,13 +772,13 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         var now = DateTime.UtcNow.Ticks;
         while (true)
         {
-            var immuneUntil = Interlocked.Read(ref this._playerHitShockImmuneUntilTicks);
+            var immuneUntil = Interlocked.Read(ref immuneUntilTicks);
             if (now < immuneUntil)
             {
                 return false;
             }
 
-            if (Interlocked.CompareExchange(ref this._playerHitShockImmuneUntilTicks, now + immunityDuration.Ticks, immuneUntil) == immuneUntil)
+            if (Interlocked.CompareExchange(ref immuneUntilTicks, now + immunityDuration.Ticks, immuneUntil) == immuneUntil)
             {
                 return true;
             }

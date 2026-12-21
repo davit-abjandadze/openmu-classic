@@ -119,7 +119,7 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
 
         if (skill.MovesTarget)
         {
-            await target.MoveRandomlyAsync().ConfigureAwait(false);
+            await target.MoveRandomlyAsync(player).ConfigureAwait(false);
         }
 
         (bool Success, Skill Skill, IAttackable Target) appliedSkill = (false, skill, target);

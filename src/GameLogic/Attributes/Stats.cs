@@ -1517,6 +1517,11 @@ public class Stats
     public static AttributeDefinition PlayerHitShockImmunitySeconds { get; } = new(new Guid("6C0B7E2A-2F5D-4B8E-9C1A-3D7E5F2B8A41"), "Player Hit Shock Immunity Seconds", "The seconds after a hit shock caused by a player in which further hits of players can't hit-shock again. 0 disables it.");
 
     /// <summary>
+    /// Gets the player knockback immunity attribute definition.
+    /// </summary>
+    public static AttributeDefinition PlayerKnockbackImmunitySeconds { get; } = new(new Guid("B8D4F1A7-5E3C-4A92-9F6B-2C8E7D1A4B53"), "Player Knockback Immunity Seconds", "The seconds after a push to a neighbouring tile caused by a player (e.g. Lightning) in which further hits of players can't push again. 0 disables it.");
+
+    /// <summary>
     /// Gets the shield ratio attribute definition.
     /// </summary>
     public static AttributeDefinition ShieldRatio { get; } = new(new Guid("7D2F9A1E-4C6B-48D3-A7F1-9E2C5B8D4A6F"), "Shield Ratio", "The ratio that defines how much of the hit damage goes to shield.")

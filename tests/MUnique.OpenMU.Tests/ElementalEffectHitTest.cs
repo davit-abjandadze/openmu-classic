@@ -13,6 +13,7 @@ using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.Persistence.InMemory;
 using MUnique.OpenMU.PlugIns;
 using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
@@ -155,6 +156,120 @@ public class ElementalEffectHitTest
         var hit = await target.TryApplyElementalEffectsAsync(monster, skill, powerUps, duration, new HitInfo(0, 10, DamageAttributes.Undefined)).ConfigureAwait(false);
         Assert.That(hit, Is.True);
         Assert.That(target.MagicEffectList.ContainsEffect(FreezeEffectNumber), Is.True);
+    }
+
+    /// <summary>
+    /// Lightning of a player pushes another player to a neighbouring tile, but not again while the push protection lasts,
+    /// also not by another player.
+    /// </summary>
+    [Test]
+    public async Task LightningPushesPlayerOncePerProtectionAsync()
+    {
+        var (attacker, target, _) = await this.CreateSetupAsync().ConfigureAwait(false);
+        var otherAttacker = await PlayerTestHelper.CreatePlayerAsync(target.GameContext).ConfigureAwait(false);
+        await PlaceOnMapAsync(target, 2.5f).ConfigureAwait(false);
+        var lightning = CreateLightningEntry();
+        var start = target.Position;
+
+        await target.TryApplyElementalEffectsAsync(attacker, lightning, new HitInfo(10, 0, DamageAttributes.Undefined)).ConfigureAwait(false);
+        var pushed = target.Position;
+        await target.TryApplyElementalEffectsAsync(attacker, lightning, new HitInfo(10, 0, DamageAttributes.Undefined)).ConfigureAwait(false);
+        await target.TryApplyElementalEffectsAsync(otherAttacker, lightning, new HitInfo(10, 0, DamageAttributes.Undefined)).ConfigureAwait(false);
+
+        Assert.That(pushed, Is.Not.EqualTo(start), "the first hit pushes to another tile");
+        Assert.That(Math.Max(Math.Abs(pushed.X - start.X), Math.Abs(pushed.Y - start.Y)), Is.EqualTo(1), "to a neighbouring tile");
+        Assert.That(target.Position, Is.EqualTo(pushed), "the next hits don't push while protected");
+        Assert.That(target.PlayerKnockbackImmuneUntil, Is.GreaterThan(DateTime.UtcNow.AddSeconds(2)));
+    }
+
+    /// <summary>
+    /// When the push protection ran out, Lightning of a player pushes again.
+    /// </summary>
+    [Test]
+    public async Task LightningPushesAgainAfterProtectionAsync()
+    {
+        var (attacker, target, _) = await this.CreateSetupAsync().ConfigureAwait(false);
+        await PlaceOnMapAsync(target, 0.1f).ConfigureAwait(false);
+        var lightning = CreateLightningEntry();
+
+        var start = target.Position;
+        await target.TryApplyElementalEffectsAsync(attacker, lightning, new HitInfo(10, 0, DamageAttributes.Undefined)).ConfigureAwait(false);
+        var pushed = target.Position;
+        await Task.Delay(TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
+        await target.TryApplyElementalEffectsAsync(attacker, lightning, new HitInfo(10, 0, DamageAttributes.Undefined)).ConfigureAwait(false);
+
+        Assert.That(pushed, Is.Not.EqualTo(start));
+        Assert.That(target.Position, Is.Not.EqualTo(pushed));
+    }
+
+    /// <summary>
+    /// Without a configured push protection, every Lightning hit of a player pushes.
+    /// </summary>
+    [Test]
+    public async Task LightningPushesEveryTimeWithoutProtectionAsync()
+    {
+        var (attacker, target, _) = await this.CreateSetupAsync().ConfigureAwait(false);
+        await PlaceOnMapAsync(target, 0).ConfigureAwait(false);
+        var lightning = CreateLightningEntry();
+
+        for (var i = 0; i < 5; i++)
+        {
+            var before = target.Position;
+            await target.TryApplyElementalEffectsAsync(attacker, lightning, new HitInfo(10, 0, DamageAttributes.Undefined)).ConfigureAwait(false);
+            Assert.That(target.Position, Is.Not.EqualTo(before), $"hit {i + 1}");
+        }
+    }
+
+    /// <summary>
+    /// The pushes of monsters don't start the push protection, and the protection doesn't stop them.
+    /// </summary>
+    [Test]
+    public async Task MonsterPushesAreNotAffectedByProtectionAsync()
+    {
+        var (attacker, target, monster) = await this.CreateSetupAsync().ConfigureAwait(false);
+        await PlaceOnMapAsync(target, 2.5f).ConfigureAwait(false);
+        var lightningSkill = CreateLightningEntry().Skill!;
+        var noPowerUps = Array.Empty<(AttributeDefinition Target, IElement Boost)>();
+
+        await target.TryApplyElementalEffectsAsync(monster, lightningSkill, noPowerUps, null, new HitInfo(10, 0, DamageAttributes.Undefined)).ConfigureAwait(false);
+        Assert.That(target.PlayerKnockbackImmuneUntil, Is.EqualTo(DateTime.MinValue), "a monster doesn't start the protection");
+
+        var beforePlayer = target.Position;
+        await target.TryApplyElementalEffectsAsync(attacker, CreateLightningEntry(), new HitInfo(10, 0, DamageAttributes.Undefined)).ConfigureAwait(false);
+        Assert.That(target.Position, Is.Not.EqualTo(beforePlayer), "a player still pushes after a monster");
+
+        // A monster push stays at its own tile in one of nine cases, so it's tried several times.
+        var protectedPosition = target.Position;
+        for (var i = 0; i < 30 && target.Position == protectedPosition; i++)
+        {
+            await target.TryApplyElementalEffectsAsync(monster, lightningSkill, noPowerUps, null, new HitInfo(10, 0, DamageAttributes.Undefined)).ConfigureAwait(false);
+        }
+
+        Assert.That(target.Position, Is.Not.EqualTo(protectedPosition), "a monster pushes during the protection");
+    }
+
+    private static async ValueTask PlaceOnMapAsync(Player player, float knockbackImmunitySeconds)
+    {
+        player.Attributes!.AddElement(new SimpleElement(knockbackImmunitySeconds, AggregateType.AddRaw), Stats.PlayerKnockbackImmunitySeconds);
+        var map = (await player.GameContext.GetMapAsync(0).ConfigureAwait(false))!;
+        player.Position = new Point(120, 120);
+        if (player.CurrentMap != map)
+        {
+            player.SetCurrentMapSilently(map);
+        }
+
+        await map.AddAsync(player).ConfigureAwait(false);
+    }
+
+    private static BasicModel.SkillEntry CreateLightningEntry()
+    {
+        var skill = new BasicModel.Skill
+        {
+            Number = 3,
+            ElementalModifierTarget = Stats.LightningResistance,
+        };
+
+        return new BasicModel.SkillEntry { Skill = skill };
     }
 
     private static BasicModel.SkillEntry CreateIceArrowEntry(float chancePvp)

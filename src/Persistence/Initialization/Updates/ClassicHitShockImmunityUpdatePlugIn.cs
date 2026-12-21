@@ -11,7 +11,7 @@ using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Protects players on the classic server from chained hit shocks of other players, see <see cref="ClassicHitShock"/>.
+/// Protects players on the classic server from chained hit shocks and pushes of other players, see <see cref="ClassicHitShock"/>.
 /// </summary>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicHitShockImmunityUpdatePlugIn_Name), Description = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicHitShockImmunityUpdatePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources))]
@@ -34,12 +34,22 @@ public class ClassicHitShockImmunityUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 21, 20, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
+    /// <remarks>Version 1 protected only from hit shocks, for 1.5 seconds.</remarks>
+    public override int Version => 2;
+
+    /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 12, 21, 22, 0, 0, DateTimeKind.Utc);
+
+    /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
     {
         // AddStatIfNotExists compares the instances, so it doesn't find an attribute which was loaded or added before.
-        if (gameConfiguration.Attributes.All(a => a.Id != Stats.PlayerHitShockImmunitySeconds.Id))
+        foreach (var attribute in new[] { Stats.PlayerHitShockImmunitySeconds, Stats.PlayerKnockbackImmunitySeconds })
         {
-            this.AddStatIfNotExists(context, gameConfiguration, Stats.PlayerHitShockImmunitySeconds);
+            if (gameConfiguration.Attributes.All(a => a.Id != attribute.Id))
+            {
+                this.AddStatIfNotExists(context, gameConfiguration, attribute);
+            }
         }
 
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
