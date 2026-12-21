@@ -3879,6 +3879,39 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that players are protected from chained hit shocks of players for 1.5 seconds,
+    /// in fresh data and by the <see cref="ClassicHitShockImmunityUpdatePlugIn"/> in existing data.
+    /// </summary>
+    [Test]
+    public async ValueTask PlayerHitShockImmunityIsConfiguredAsync()
+    {
+        void AssertImmunity(string state)
+        {
+            var values = this._gameConfiguration.GlobalBaseAttributeValues
+                .Where(v => v.Definition?.Id == Stats.PlayerHitShockImmunitySeconds.Id)
+                .ToList();
+            Assert.That(values.Select(v => (v.Value, v.AggregateType)), Is.EqualTo(new[] { (1.5f, AttributeSystem.AggregateType.AddRaw) }), state);
+            Assert.That(
+                this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == Stats.HitShockChance.Id).Value,
+                Is.EqualTo(0.25f),
+                state);
+        }
+
+        AssertImmunity("fresh data");
+
+        // Data from before the update has neither the value nor the attribute.
+        var existing = this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == Stats.PlayerHitShockImmunitySeconds.Id);
+        this._gameConfiguration.GlobalBaseAttributeValues.Remove(existing);
+        this._gameConfiguration.Attributes.Remove(this._gameConfiguration.Attributes.Single(a => a.Id == Stats.PlayerHitShockImmunitySeconds.Id));
+        var update = new ClassicHitShockImmunityUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        AssertImmunity("updated data");
+        Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == Stats.PlayerHitShockImmunitySeconds.Id), Is.EqualTo(1));
+    }
+
+    /// <summary>
     /// Tests that the players with resets deal less damage to the field bosses on their maps, from x1 up to 5 resets to the
     /// factor of 55 resets, in fresh data and by the <see cref="ClassicBossResetDamageUpdatePlugIn"/> in existing data.
     /// </summary>

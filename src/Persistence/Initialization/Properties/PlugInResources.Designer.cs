@@ -1589,6 +1589,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicExcellentOptionRatesUpdatePlugIn_Description text.</summary>
         public static string ClassicExcellentOptionRatesUpdatePlugIn_Description => ResourceManager.GetString("ClassicExcellentOptionRatesUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicHitShockImmunityUpdatePlugIn_Name text.</summary>
+        public static string ClassicHitShockImmunityUpdatePlugIn_Name => ResourceManager.GetString("ClassicHitShockImmunityUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicHitShockImmunityUpdatePlugIn_Description text.</summary>
+        public static string ClassicHitShockImmunityUpdatePlugIn_Description => ResourceManager.GetString("ClassicHitShockImmunityUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicKalimaEntryDropsUpdatePlugIn_Name text.</summary>
         public static string ClassicKalimaEntryDropsUpdatePlugIn_Name => ResourceManager.GetString("ClassicKalimaEntryDropsUpdatePlugIn_Name", resourceCulture)!;
 

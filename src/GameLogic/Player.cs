@@ -119,6 +119,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// </summary>
     private long _lastAliveReportTicks;
 
+    /// <summary>
+    /// The UTC ticks until which hits of other players can't hit-shock this player again, see <see cref="TryStartPlayerHitShock"/>.
+    /// </summary>
+    private long _playerHitShockImmuneUntilTicks;
+
     private SkillHitValidator? _skillHitValidator;
 
     private IPetCommandManager? _petCommandManager;
@@ -675,6 +680,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     public DateTime LastAttackByPlayer { get; set; } = DateTime.MinValue;
 
     /// <summary>
+    /// Gets the UTC time until which hits of other players can't hit-shock this player again.
+    /// </summary>
+    public DateTime PlayerHitShockImmuneUntil => new(Interlocked.Read(ref this._playerHitShockImmuneUntilTicks), DateTimeKind.Utc);
+
+    /// <summary>
     /// Gets or sets the timestamp until the wizard teleport skill can't be used again.
     /// </summary>
     public DateTime TeleportCooldownUntil { get; set; } = DateTime.UtcNow;
@@ -717,6 +727,39 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         }
 
         Interlocked.Exchange(ref this._lastAliveReportTicks, DateTime.UtcNow.Ticks);
+    }
+
+    /// <summary>
+    /// Starts a hit shock caused by another player, unless an earlier one still protects this player.
+    /// </summary>
+    /// <remarks>
+    /// The hit shock animation of the client plays for 0.7 seconds and a new hit shock during it doesn't restart it.
+    /// Without a protection, fast hits of another player chain shock after shock, so the player
+    /// can hardly move or strike back. The damage of the hits isn't affected.
+    /// </remarks>
+    /// <param name="immunityDuration">The time in which further hits of players can't hit-shock this player again.</param>
+    /// <returns><c>true</c>, if the hit shock starts; <c>false</c>, if an earlier hit shock still protects this player.</returns>
+    public bool TryStartPlayerHitShock(TimeSpan immunityDuration)
+    {
+        if (immunityDuration <= TimeSpan.Zero)
+        {
+            return true;
+        }
+
+        var now = DateTime.UtcNow.Ticks;
+        while (true)
+        {
+            var immuneUntil = Interlocked.Read(ref this._playerHitShockImmuneUntilTicks);
+            if (now < immuneUntil)
+            {
+                return false;
+            }
+
+            if (Interlocked.CompareExchange(ref this._playerHitShockImmuneUntilTicks, now + immunityDuration.Ticks, immuneUntil) == immuneUntil)
+            {
+                return true;
+            }
+        }
     }
 
     /// <summary>

@@ -340,7 +340,7 @@ public static class AttackableExtensions
     /// <returns>The calculated hit info.</returns>
     public static HitInfo GetHitInfo(this IAttackable defender, uint damage, DamageAttributes attributes, IAttacker attacker, uint manaToll = 0, SkillEntry? skill = null, uint petDamage = 0)
     {
-        var triggersHitShock = defender.GetsHitShocked(damage);
+        var triggersHitShock = defender.GetsHitShocked(damage, attacker);
 
         if (skill?.EnsureSkillAttributes(attacker.Attributes) is { } skillAttributes
             && Rand.NextRandomBool(skillAttributes[Stats.DragonSlasherShieldDamageChance]))
@@ -1135,10 +1135,15 @@ public static class AttackableExtensions
     /// </summary>
     /// <param name="defender">The defending player.</param>
     /// <param name="damage">The damage caused.</param>
+    /// <param name="attacker">The attacker.</param>
     /// <returns><c>true</c> if the hit should shock the defender; <c>false</c> otherwise.</returns>
-    private static bool GetsHitShocked(this IAttackable defender, float damage)
+    /// <remarks>
+    /// After a hit shock caused by a player, hits of players can't shock the defender again for
+    /// <see cref="Stats.PlayerHitShockImmunitySeconds"/>. Hits of monsters are not affected.
+    /// </remarks>
+    private static bool GetsHitShocked(this IAttackable defender, float damage, IAttacker attacker)
     {
-        if (defender is not Player
+        if (defender is not Player player
             || defender.Attributes[Stats.IsUniriaEquipped] > 0
             || defender.Attributes[Stats.IsDinorantEquipped] > 0
             || defender.Attributes[Stats.IsHorseEquipped] > 0)
@@ -1146,7 +1151,13 @@ public static class AttackableExtensions
             return false;
         }
 
-        return damage >= defender.Attributes[Stats.HitShockDamageThreshold]
-            && Rand.NextRandomBool(defender.Attributes[Stats.HitShockChance]);
+        if (damage < defender.Attributes[Stats.HitShockDamageThreshold]
+            || !Rand.NextRandomBool(defender.Attributes[Stats.HitShockChance]))
+        {
+            return false;
+        }
+
+        return attacker is not Player
+            || player.TryStartPlayerHitShock(TimeSpan.FromSeconds(defender.Attributes[Stats.PlayerHitShockImmunitySeconds]));
     }
 }

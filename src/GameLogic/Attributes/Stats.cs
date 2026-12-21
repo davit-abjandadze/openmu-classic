@@ -1512,6 +1512,11 @@ public class Stats
     public static AttributeDefinition HitShockDamageThreshold { get; } = new(new Guid("22F07E43-9A6A-4007-9EB4-D1B549F7FDC3"), "Hit Shock Damage Threshold", "The minimum damage required for a hit to cause hit shock.");
 
     /// <summary>
+    /// Gets the player hit shock immunity attribute definition.
+    /// </summary>
+    public static AttributeDefinition PlayerHitShockImmunitySeconds { get; } = new(new Guid("6C0B7E2A-2F5D-4B8E-9C1A-3D7E5F2B8A41"), "Player Hit Shock Immunity Seconds", "The seconds after a hit shock caused by a player in which further hits of players can't hit-shock again. 0 disables it.");
+
+    /// <summary>
     /// Gets the shield ratio attribute definition.
     /// </summary>
     public static AttributeDefinition ShieldRatio { get; } = new(new Guid("7D2F9A1E-4C6B-48D3-A7F1-9E2C5B8D4A6F"), "Shield Ratio", "The ratio that defines how much of the hit damage goes to shield.")
