@@ -240,6 +240,36 @@ public sealed class PvpWatcher
         return true;
     });
 
+    /// <summary>Records the end of a combo attempt, or a skill outside of one.</summary>
+    /// <remarks>
+    /// The skill is registered before it hits. The result counts when the player hits (or misses) the opponent
+    /// the next time, so combos on monsters after the last exchange of an open fight stay out of it.
+    /// </remarks>
+    /// <param name="player">Player who performed the skills.</param>
+    /// <param name="result">How the attempt ended.</param>
+    /// <param name="skillCount">Number of performed skills which belong to the result.</param>
+    internal void Combo(Player player, ComboResult result, int skillCount) => this.Observe(() =>
+    {
+        var id = player.SelectedCharacter?.Id;
+        foreach (var fight in this._active.Values)
+        {
+            if (fight.First != id && fight.Second != id)
+            {
+                continue;
+            }
+
+            var side = fight.Sides[fight.First == id ? 0 : 1];
+            var ofLastRound = side.NewRound && result == ComboResult.TooLate;
+            side.NewRound = false;
+            if (!ofLastRound)
+            {
+                (side.PendingCombo ??= new ComboTotals()).Count(result, skillCount);
+            }
+        }
+
+        return true;
+    });
+
     private static (Guid Low, Guid High) Key(Player a, Player b)
     {
         var x = a.SelectedCharacter!.Id;
@@ -266,6 +296,7 @@ public sealed class PvpWatcher
             MaxSd = attr[Stats.MaximumShield],
             Defense = attr[Stats.DefensePvp],
             Speed = attr[Stats.AttackSpeedAny],
+            CanCombo = attr[Stats.IsSkillComboAvailable] > 0,
             EffectIds = player.MagicEffectList.GetActiveEffectsSnapshot().Select(e => e.Id).ToArray(),
             Gear = player.Inventory?.Items.Where(i => i.ItemSlot <= InventoryConstants.LastEquippableItemSlotIndex).Select(i => new GearItem(
                 i.ItemSlot,
@@ -368,6 +399,12 @@ public sealed class PvpWatcher
         stats.Misses += hit.TotalDamage == 0 ? 1 : 0;
         stats.Critical += (hit.Attributes & DamageAttributes.Critical) != 0 ? 1 : 0;
         stats.Excellent += (hit.Attributes & DamageAttributes.Excellent) != 0 ? 1 : 0;
+        if (!reflected && side.PendingCombo is { } combo)
+        {
+            (side.Combo ??= new ComboTotals()).Add(combo);
+            side.PendingCombo = null;
+        }
+
         if (now - fight.Start <= TimeSpan.FromSeconds(2))
         {
             side.Burst += health + shield;
@@ -376,6 +413,12 @@ public sealed class PvpWatcher
         if (killed)
         {
             fight.Rounds.Add(new Round(now, index));
+            foreach (var each in fight.Sides)
+            {
+                // A combo which the kill cut off is not a failed one of the next round.
+                each.NewRound = true;
+            }
+
             if (fight.Mode == OpenMode)
             {
                 this.Close(fight, "kill", index);
@@ -544,6 +587,15 @@ public sealed class PvpWatcher
         public double RestoredSd { get; set; }
 
         public double Potion { get; set; }
+
+        /// <summary>Gets or sets the combo results, or null if the player performed no combo skill.</summary>
+        public ComboTotals? Combo { get; set; }
+
+        [JsonIgnore]
+        public ComboTotals? PendingCombo { get; set; }
+
+        [JsonIgnore]
+        public bool NewRound { get; set; }
     }
 
     private sealed class Profile
@@ -578,9 +630,48 @@ public sealed class PvpWatcher
 
         public float Speed { get; init; }
 
+        public bool CanCombo { get; init; }
+
         public BuffInfo[] Buffs { get; set; } = [];
 
         public GearItem[] Gear { get; init; } = [];
+    }
+
+    private sealed class ComboTotals
+    {
+        public int Completed { get; set; }
+
+        public int WrongSkill { get; set; }
+
+        public int Restarted { get; set; }
+
+        public int TooLate { get; set; }
+
+        /// <summary>Gets or sets the number of skills which were part of completed combos.</summary>
+        public int ComboSkills { get; set; }
+
+        /// <summary>Gets or sets the number of skills which were part of failed attempts or of none.</summary>
+        public int OtherSkills { get; set; }
+
+        public void Count(ComboResult result, int skillCount)
+        {
+            this.Completed += result == ComboResult.Completed ? 1 : 0;
+            this.WrongSkill += result == ComboResult.WrongSkill ? 1 : 0;
+            this.Restarted += result == ComboResult.Restarted ? 1 : 0;
+            this.TooLate += result == ComboResult.TooLate ? 1 : 0;
+            this.ComboSkills += result == ComboResult.Completed ? skillCount : 0;
+            this.OtherSkills += result == ComboResult.Completed ? 0 : skillCount;
+        }
+
+        public void Add(ComboTotals other)
+        {
+            this.Completed += other.Completed;
+            this.WrongSkill += other.WrongSkill;
+            this.Restarted += other.Restarted;
+            this.TooLate += other.TooLate;
+            this.ComboSkills += other.ComboSkills;
+            this.OtherSkills += other.OtherSkills;
+        }
     }
 
     private sealed class SkillTotals(string? name)

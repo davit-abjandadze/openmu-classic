@@ -28,6 +28,7 @@ td,th{padding:10px;border-bottom:1px solid #303b40}th{font-size:13px;font-weight
 <div class="grid"><section><h2>კლასების შედეგები</h2><div id="classes"></div></section>
 <section><h2>მოგებები წყვილებში</h2><div id="matrix"></div><small>სტრიქონი უპირისპირდება სვეტს. ფრჩხილებში მატჩების რაოდენობაა.</small></section></div>
 <section><h2>უნარები</h2><div id="skills"></div></section>
+<section><h2>DK-ის კომბო</h2><div id="combos"></div><small id="combonote"></small></section>
 <section><h2>ბოლო ბრძოლები</h2><div id="history"></div></section>
 <footer>მონაცემები · E:\OldMU\PvPWatcher · ბოლო 3 000 ბრძოლა · განახლება ყოველ 30 წამში<br>
 1v1 შერჩევა საცდელია. აღჭურვილობა შედარდება მხოლოდ იმ სლოტებით, რომლებიც ორივე მხარეს აქვს. ბაფებიდან შედარდება მხოლოდ სხვა მოთამაშისგან მიღებული. DPS = ზიანის ჯამი / წამების ჯამი, Reflect-ის გარეშე. კლასის სტილი განისაზღვრება ყველაზე მაღალი სტატით. გამორიცხული ბრძოლების მიზეზები ჩანს დეტალებში.</footer>
@@ -56,6 +57,7 @@ const tier=n=>ranges[[5,10,20,30,40,55,Infinity].findIndex(x=>n<=x)]
 for(const id of ['reset','other'])options(id,ranges)
 options('style',['STR','AGI','VIT','ENE','CMD'])
 function render(){
+ const combos=new Map(), nocombo=new Set(); let untracked=0
  const rows=[], fights=[], ids=new Set(), pairs=new Set(), stats=new Map(), excluded=new Map()
  const match=(id,n)=>!val(id)||val(id)===String(n)
  for(const f of data.fights){
@@ -75,6 +77,16 @@ function render(){
   pair.forEach(x=>ids.add(x));pairs.add(pair.join('/'))
   for(const i of valid){
    const a=f.sides[i],b=f.sides[1-i]
+   if(a.class==='BK'&&!a.profile.bot){
+    // records of older server versions don't have the field at all
+    if(a.profile.canCombo===undefined)untracked++
+    else if(!a.profile.canCombo)nocombo.add(a.profile.id)
+    else for(const key of ['ყველა','R '+tier(a.profile.reset)]){
+     if(!combos.has(key))combos.set(key,{key,ids:new Set(),f:0,ok:0,wrong:0,again:0,late:0,used:0,other:0})
+     const x=combos.get(key), c=a.combo||{}
+     x.ids.add(a.profile.id);x.f++;x.ok+=c.completed||0;x.wrong+=c.wrongSkill||0;x.again+=c.restarted||0;x.late+=c.tooLate||0;x.used+=c.comboSkills||0;x.other+=c.otherSkills||0
+    }
+   }
    rows.push({a:a.class,b:b.class,win:f.winner===i,done:f.winner!=null&&a.class!==b.class,dmg:a.damage,sec:f.seconds})
    for(const [k,s] of Object.entries(a.skills)){
     const key=a.class+' / '+(k==='-1'?'Reflect':k==='0'?'ჩვეულებრივი ან უცნობი':s.name||k)
@@ -95,6 +107,9 @@ function render(){
  }))
  $('matrix').innerHTML=table(['VS',...right],left.map(c=>[c,...right.map(b=>{const r=rows.filter(x=>x.done&&x.a===c&&x.b===b);return r.length?rate(r)+' ('+r.length+')':'—'})]))
  $('skills').innerHTML=table(['კლასი / Skill','მოხვდა','აცდა','HP','SD','Critical','Excellent','ზიანი / მოხვედრა'],[...stats.values()].sort((a,b)=>b.hp+b.sd-a.hp-a.sd).map(x=>[x.key,x.h,x.m,num(x.hp),num(x.sd),x.c,x.e,x.h?num((x.hp+x.sd)/x.h):'—']))
+ const order=['ყველა',...ranges.map(x=>'R '+x)]
+ $('combos').innerHTML=table(['Reset','DK','ბრძოლა','წარმატება','Skill-ები კომბოში','დასრულებული','არასწორი Skill','თავიდან დაწყებული','დაგვიანებული'],[...combos.values()].sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key)).map(x=>[x.key,x.ids.size,x.f,pct(x.ok,x.ok+x.wrong+x.again+x.late),pct(x.used,x.used+x.other),x.ok,x.wrong,x.again,x.late]))
+ $('combonote').textContent='წარმატება = დასრულებული / ყველა დასრულებული ან ჩაშლილი კომბო. „Skill-ები კომბოში“ შეადარეთ სიმულაციის ბოტებს: კარგი ≈ 75%, საშუალო ≈ 58%, სუსტი ≈ 33%.'+(nocombo.size?' კომბო ჯერ არ აქვს გახსნილი: '+nocombo.size+' DK.':'')+(untracked?' კომბოს აღრიცხვამდე ჩაწერილი: '+untracked+' ბრძოლა.':'')
  $('history').innerHTML=fights.slice(0,50).map(f=>'<details><summary>'+esc([new Date(f.end).toLocaleString(),f.mode,f.sides.map(s=>s.class+' '+s.style+' R'+s.profile.reset).join(' vs '),f.seconds.toFixed(1)+' წმ',f.winner==null?f.reason:'მოიგო '+f.sides[f.winner].class+(f.reason==='forfeit'?' (დანებება)':''),f.flags.map(x=>flags[x]).join(', ')||'1v1'].join(' · '))+'</summary><pre>'+esc(JSON.stringify(f,null,2))+'</pre></details>').join('')||'<small>მონაცემების მოლოდინი</small>'
 }
 async function refresh(){

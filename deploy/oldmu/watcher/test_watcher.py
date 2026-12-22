@@ -74,6 +74,18 @@ class TestReceiver(unittest.TestCase):
                          ["1|open", "3|2|2|5", "e:/oldmu/pvpwatcher/postgres"])
 
 
+    def test_combo_optional(self):
+        # Records of servers before the combo tracking lack the fields; both kinds pass and keep their flags.
+        f = sample()
+        f["sides"][0]["profile"]["canCombo"] = True
+        f["sides"][0]["combo"] = dict(completed=2, wrongSkill=1, restarted=0, tooLate=0, comboSkills=6, otherSkills=3)
+        f["sides"][1]["combo"] = None
+        for fight in (f, sample()):
+            batch = dict(session=str(uuid.uuid4()), items=[dict(seq=1, fight=fight)], lost=0, latest=1)
+            w.transaction(batch, w.EMPTY, 0, False)
+            self.assertEqual(w.classify(fight), [])
+        self.assertEqual(w.summarize(f)["sides"][0]["combo"]["completed"], 2)
+
     def test_retention(self):
         batch = dict(session=str(uuid.uuid4()), items=[dict(seq=1, fight=sample())], lost=0, latest=1)
         query, _, _ = w.transaction(batch, w.EMPTY, 0, False)

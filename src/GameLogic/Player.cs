@@ -2350,7 +2350,12 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         this.SetReclaimableAttributesBeforeEnterGame();
         if (this.DetermineComboDefinition() is { } comboDefinition)
         {
-            this._comboStateLazy = new Lazy<ComboStateMachine>(() => ComboStateMachine.Create(comboDefinition));
+            this._comboStateLazy = new Lazy<ComboStateMachine>(() =>
+            {
+                var comboState = ComboStateMachine.Create(comboDefinition);
+                comboState.AttemptEnded += (result, skillCount) => PvP.PvpWatcher.Current?.Combo(this, result, skillCount);
+                return comboState;
+            });
         }
 
         await this.InvokeViewPlugInAsync<IUpdateCharacterStatsPlugIn>(p => p.UpdateCharacterStatsAsync()).ConfigureAwait(false);

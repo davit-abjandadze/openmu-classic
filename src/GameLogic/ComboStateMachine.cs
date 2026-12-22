@@ -17,6 +17,7 @@ public sealed class ComboStateMachine : StateMachine
 
     private readonly TimeSpan _maximumCompletionTime;
     private DateTime _lastStartedCombo;
+    private int _performedSteps;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ComboStateMachine"/> class.
@@ -31,6 +32,12 @@ public sealed class ComboStateMachine : StateMachine
         this.InitialState = initial;
         this.FinalState = final;
     }
+
+    /// <summary>
+    /// Occurs when a combo attempt was completed or failed, or when a skill was performed outside of an attempt.
+    /// The second argument is the number of skills which belong to this result.
+    /// </summary>
+    public event Action<ComboResult, int>? AttemptEnded;
 
     /// <summary>
     /// Gets or sets the final state.
@@ -65,6 +72,11 @@ public sealed class ComboStateMachine : StateMachine
         if (DateTime.UtcNow - this._lastStartedCombo > this._maximumCompletionTime)
         {
             // If it took to long, reset to initial state.
+            if (this._performedSteps > 0)
+            {
+                this.EndAttempt(ComboResult.TooLate, this._performedSteps);
+            }
+
             await this.TryAdvanceToAsync(this.InitialState).ConfigureAwait(false);
         }
 
@@ -72,6 +84,9 @@ public sealed class ComboStateMachine : StateMachine
         if (nextPossibleSkillState is null)
         {
             // If it's the wrong skill, reset to initial state.
+            this.EndAttempt(
+                this._performedSteps == 0 ? ComboResult.None : this.CanStartWith(skill) ? ComboResult.Restarted : ComboResult.WrongSkill,
+                this._performedSteps + 1);
             await this.TryAdvanceToAsync(this.InitialState).ConfigureAwait(false);
             return false;
         }
@@ -82,11 +97,13 @@ public sealed class ComboStateMachine : StateMachine
         }
 
         await this.TryAdvanceToAsync(nextPossibleSkillState).ConfigureAwait(false);
+        this._performedSteps++;
 
         var canComplete = this.CurrentState?.PossibleTransitions?.Contains(this.FinalState) ?? false;
         if (canComplete && await this.TryAdvanceToAsync(this.FinalState).ConfigureAwait(false))
         {
             await this.TryAdvanceToAsync(this.InitialState).ConfigureAwait(false);
+            this.EndAttempt(ComboResult.Completed, this._performedSteps);
             return true;
         }
 
@@ -148,5 +165,16 @@ public sealed class ComboStateMachine : StateMachine
         }
 
         return (initialState, finalState);
+    }
+
+    private bool CanStartWith(Skill skill)
+    {
+        return this.InitialState.PossibleTransitions?.OfType<ComboState>().Any(t => t.RequiredSkill == skill.GetBaseSkill()) ?? false;
+    }
+
+    private void EndAttempt(ComboResult result, int skillCount)
+    {
+        this._performedSteps = 0;
+        this.AttemptEnded?.Invoke(result, skillCount);
     }
 }
