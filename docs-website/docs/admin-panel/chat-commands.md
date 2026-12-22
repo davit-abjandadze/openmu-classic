@@ -61,7 +61,8 @@ change limits or messages. It is the same mechanism as for the other
 On Classic servers, type `/oly` to see your points, wins and losses. Register solo on
 server 0 between 20:00 and 23:00 Tbilisi time (UTC+4). You can keep farming online
 on any map while queued. Dying or changing the map keeps your registration; the match
-starts once you are back in the game. Joining a party removes it. Once matched, both players warp to the arena even from
+starts once you are back in the game. Joining a party or an event removes it,
+and a message tells you so. Once matched, both players warp to the arena even from
 different maps. The other duel requirements, including the entrance fee, still apply.
 After a win, loss or draw, you return to the spot where you left for the arena.
 If MU Helper was running, it pauses for the match and resumes when you arrive

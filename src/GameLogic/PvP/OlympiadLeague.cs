@@ -134,6 +134,8 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
 
         Ticket? first = null;
         Ticket? second = null;
+        Ticket[] dropped;
+        string dropMessage;
         OlympiadSeason season;
         DateOnly day;
         using (await this._gate.LockAsync().ConfigureAwait(false))
@@ -146,7 +148,10 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             var local = this.LocalNow;
             season = term.Season;
             day = DateOnly.FromDateTime(local);
-            this._queue.RemoveAll(t => t.Day != day || !this.Rules.IsOpen(local) || this.CreateEntrant(t.Player) != t.Entry);
+            var isOpen = this.Rules.IsOpen(local);
+            dropMessage = isOpen ? nameof(PlayerMessage.OlyDropped) : nameof(PlayerMessage.OlyClosed);
+            dropped = this._queue.Where(t => t.Day != day || !isOpen || this.CreateEntrant(t.Player) != t.Entry).ToArray();
+            this._queue.RemoveAll(dropped.Contains);
 
             // Only registrations which waited the minimum time take part, in random order,
             // so typing the command at the same moment doesn't arrange an opponent.
@@ -163,13 +168,25 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 }
             }
 
-            if (first is null || second is null)
+            if (first is not null && second is not null)
             {
-                return;
+                this._queue.Remove(first);
+                this._queue.Remove(second);
             }
+        }
 
-            this._queue.Remove(first);
-            this._queue.Remove(second);
+        foreach (var ticket in dropped)
+        {
+            // Another character of the account may be in the game by now.
+            if (ticket.Player.SelectedCharacter?.Id == ticket.Entry.Id && !ticket.Player.PlayerState.CurrentState.IsDisconnectedOrFinished())
+            {
+                await ticket.Player.ShowLocalizedBlueMessageAsync(dropMessage, this.Rules.Opens, this.Rules.Closes).ConfigureAwait(false);
+            }
+        }
+
+        if (first is null || second is null)
+        {
+            return;
         }
 
         if (!await new DuelActions().StartMatchedDuelAsync(first.Player, second.Player, this.Rules.Duration, ReportAsync).ConfigureAwait(false))

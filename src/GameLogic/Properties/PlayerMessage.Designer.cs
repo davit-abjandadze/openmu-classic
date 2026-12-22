@@ -4082,6 +4082,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Olympiad: you were removed from the queue. Check duel requirements, leave party or event, then type /oly open..
+        /// </summary>
+        public static string OlyDropped {
+            get {
+                return ResourceManager.GetString("OlyDropped", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Olympiad: stay solo on this map. /oly leave to cancel..
         /// </summary>
         public static string OlyQueued {

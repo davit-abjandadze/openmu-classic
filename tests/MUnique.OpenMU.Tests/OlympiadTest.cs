@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Tests;
 
 using System.IO;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -16,6 +17,8 @@ using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PvP;
+using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 using static MUnique.OpenMU.GameLogic.PvP.OlympiadSeason;
@@ -463,6 +466,15 @@ public class OlympiadTest
             second.Money = 1000000;
             Assert.That(await second.MuHelper.TryStartAsync().ConfigureAwait(false), Is.True);
         }
+
+        // A registration which gets invalid is dropped once, with a message.
+        var messages = Mock.Get(second.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!);
+        await league.HandleAsync(second, "open").ConfigureAwait(false);
+        second.Party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
+        await league.TickAsync().ConfigureAwait(false);
+        await league.TickAsync().ConfigureAwait(false);
+        messages.Verify(v => v.ShowMessageAsync(It.Is<string>(m => m.Contains("removed from the queue")), MessageType.BlueNormal), Times.Once);
+        second.Party = null;
 
         var origin = second.CurrentMap;
         var position = second.Position;
