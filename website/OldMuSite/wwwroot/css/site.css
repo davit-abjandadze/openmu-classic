@@ -581,10 +581,10 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .fact:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
   .events-wrap { grid-template-columns: 1fr; }
   .top-boards { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin-inline: auto; }
-  .guide-layout { grid-template-columns: 1fr; }
+  .guide-layout { grid-template-columns: minmax(0, 1fr); }
   .guide-toc { position: static; flex-direction: row; flex-wrap: wrap; }
   .guide-toc b { width: 100%; }
-  .exchange-info { grid-template-columns: 1fr; }
+  .exchange-info { grid-template-columns: minmax(0, 1fr); }
   .events-art { min-height: 220px; }
   .register-page { grid-template-columns: 1fr; }
   .register-art { min-height: 260px; background-position: center 25%; }
@@ -639,7 +639,8 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .fact:nth-last-child(-n+2) { border-bottom: 0; }
   .card { padding: 26px 20px; }
   .ranking-card { padding: 14px 10px; }
-  .guide-section { padding: 20px 16px; }
+  .guide-section { padding: 20px 16px; overflow-x: auto; }
+  .info-card .cmd { white-space: normal; }
   .cmd-table td:first-child { white-space: normal; }
   .ranking-table td, .ranking-table th { padding: 10px 8px; }
   .ranking-table .class, .ranking-table th:nth-child(3) { display: none; }
@@ -893,6 +894,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .oly-layout, .top-boards.oly-boards { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
+  .page-hero .long-title { font-size: min(32px, 6.9vw); } /* a single word which can't wrap */
   /* All columns have to fit on a phone; a longer table scrolls inside its card. */
   .top-board { padding-inline: 10px; }
   .top-table { font-size: 13.5px; }
@@ -901,6 +903,14 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em
   .top-table .rank { width: 22px; }
   .top-table .name { max-width: 128px; }
   .oly-commands dl div { grid-template-columns: 1fr; gap: 3px; }
+}
+@media (max-width: 400px) {
+  .info-card { padding-inline: 18px; }
+  .chance-list b { white-space: normal; text-align: right; }
+  .cmd-table { font-size: 13.5px; }
+  .cmd-table th { font-size: 10.5px; letter-spacing: 0.02em; }
+  .cmd-table th, .cmd-table td { padding-inline: 5px; }
+  .cmd-table .cmd { white-space: normal; }
 }
 
 /* ---------- vote page ---------- */
