@@ -1472,7 +1472,7 @@ Extensões de inventário: {18}</value>
     <value>Olimpíada: retire a arma de herói antes de entrar.</value>
   </data>
   <data name="OlyQueued" xml:space="preserve">
-    <value>Olimpíada: fique sozinho neste mapa. Um oponente aleatório é sorteado após pelo menos {2} min. /oly leave para cancelar.</value>
+    <value>Olimpíada: continue a jogar sozinho em qualquer mapa. Um oponente aleatório é sorteado após pelo menos {2} min. /oly leave para cancelar.</value>
   </data>
   <data name="OlyHelp" xml:space="preserve">
     <value>/oly open | leave | rank | heroes | shop | chat &lt;texto&gt;</value>

@@ -151,7 +151,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             // Only registrations which waited the minimum time take part, in random order,
             // so typing the command at the same moment doesn't arrange an opponent.
             var now = clock.GetUtcNow();
-            var ready = this._queue.Where(t => now - t.Since >= this.Rules.QueueDelay).ToArray();
+            var ready = this._queue.Where(t => now - t.Since >= this.Rules.QueueDelay && IsAvailable(t.Player)).ToArray();
             Random.Shared.Shuffle(ready);
             foreach (var ticket in ready)
             {
@@ -290,7 +290,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 {
                     message = nameof(PlayerMessage.OlyHeroWeapon);
                 }
-                else if (this.CreateEntrant(player) is not { } entrant || term.Season.Played(entrant.Id, day) >= this.Rules.DailyLimit)
+                else if (!IsAvailable(player) || this.CreateEntrant(player) is not { } entrant || term.Season.Played(entrant.Id, day) >= this.Rules.DailyLimit)
                 {
                     message = nameof(PlayerMessage.OlyUnavailable);
                 }
@@ -377,10 +377,17 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     private static OlympiadHero[] Project(Standing[] rows)
         => rows.Select(s => new OlympiadHero(s.Player.Id, s.Player.Name, s.Player.ClassNumber, s.Points, s.Wins, s.Losses)).ToArray();
 
+    /// <summary>
+    /// Determines whether the player can be warped to the arena right now. A queued player who died,
+    /// changes the map or talks to an NPC keeps its registration and is drawn once it's available again.
+    /// </summary>
+    private static bool IsAvailable(Player player)
+        => player.CurrentMap is not null && player.IsAlive && player.PlayerState.CurrentState == PlayerState.EnteredWorld;
+
     private Entrant? CreateEntrant(Player player)
     {
         if (this.Rewards.WearsWeapon(player) || player.SelectedCharacter is not { CharacterClass: { } characterClass } character || player.Account is not { } account
-            || player.CurrentMap is null || player.PlayerState.CurrentState != PlayerState.EnteredWorld || !player.IsAlive
+            || player.PlayerState.CurrentState.IsDisconnectedOrFinished()
             || player.DuelRoom is not null || player.OlympiadReturn is not null || player.Party is not null || player.CurrentMiniGame is not null
             || player.GameContext.Configuration.DuelConfiguration is not { } duel || player.Level < duel.MinimumCharacterLevel
             || player.Money < duel.EntranceFee || player.GameContext.OfflinePlayerManager.IsActive(account.LoginName))
