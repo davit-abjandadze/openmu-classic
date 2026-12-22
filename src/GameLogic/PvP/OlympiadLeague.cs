@@ -53,7 +53,13 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     /// <param name="player">The player.</param>
     internal bool IsHero(Player player)
         => this._term is { } term && term.Season.Monday == StartOfWeek(this.LocalNow)
-            && player.SelectedCharacter is { } character && term.Heroes.Any(s => s.Player.Id == character.Id);
+            && player.SelectedCharacter is { } character && this.HasTitle(term, character.Id, true);
+
+    /// <summary>Checks eligibility for EXP and weekly items, excluding test appointments.</summary>
+    /// <param name="player">The player.</param>
+    internal bool HasHeroBenefits(Player player)
+        => this._term is { } term && term.Season.Monday == StartOfWeek(this.LocalNow)
+            && player.SelectedCharacter is { } character && this.HasTitle(term, character.Id, false);
 
     /// <summary>Shows the current holder without caching a character on the statue.</summary>
     /// <param name="player">The visitor.</param>
@@ -82,7 +88,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             await this.EnsureWeekAsync().ConfigureAwait(false);
             if (this._term is { } term && term.Season.Monday == StartOfWeek(this.LocalNow))
             {
-                await this.Rewards.SettleAsync(player, term.Season.Monday, this.IsHero(player), this.Rules).ConfigureAwait(false);
+                await this.Rewards.SettleAsync(player, term.Season.Monday, this.HasHeroBenefits(player), this.Rules).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
@@ -124,6 +130,11 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         await this.EnsureWeekAsync().ConfigureAwait(false);
         try
         {
+            if (this._term!.Manual.Any(a => a.Expires <= clock.GetUtcNow()))
+            {
+                await this.RefreshManualAsync().ConfigureAwait(false);
+            }
+
             await this.RefreshDisplaysAsync().ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -333,7 +344,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         await this.EnsureWeekAsync().ConfigureAwait(false);
         using var guard = await this._gate.LockAsync().ConfigureAwait(false);
         var term = this._term!;
-        return (term.Season.Monday, Project(term.Heroes), Project(term.Season.Heroes(this.Rules)));
+        return (term.Season.Monday, Project(term.Official), Project(term.Season.Heroes(this.Rules)));
     }
 
     /// <summary>Commits a confirmed snapshot without closing the season or clearing the queue.</summary>
@@ -347,7 +358,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         using (await this._gate.LockAsync().ConfigureAwait(false))
         {
             if (!this.IsHost || this._term is not { } term || term.Season.Monday != monday || StartOfWeek(this.LocalNow) != monday
-                || leaders.Length == 0 || !Project(term.Heroes).SequenceEqual(current))
+                || leaders.Length == 0 || !Project(term.Official).SequenceEqual(current))
             {
                 return false;
             }
@@ -361,9 +372,9 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             var path = this.DeclarationPath(monday);
             await File.WriteAllTextAsync(path + ".tmp", JsonSerializer.Serialize(heroes)).ConfigureAwait(false);
             File.Move(path + ".tmp", path, true);
-            retiring = term.Heroes;
-            this._term = term with { Heroes = heroes };
-            await this.PublishHeroesAsync(monday, heroes).ConfigureAwait(false);
+            retiring = term.Official;
+            this._term = new Term(term.Season, heroes, term.Manual);
+            await this.PublishHeroesAsync(monday, this._term.Heroes).ConfigureAwait(false);
         }
 
         await this.AnnounceAsync(retiring, heroes).ConfigureAwait(false);
@@ -384,11 +395,78 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             }
 
             heroes = await this.ReadDeclarationAsync(monday).ConfigureAwait(false) ?? throw new InvalidDataException();
-            retiring = term.Heroes;
-            this._term = term with { Heroes = heroes };
+            retiring = term.Official;
+            this._term = new Term(term.Season, heroes, term.Manual);
         }
 
         await this.AnnounceAsync(retiring, heroes).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads the titles which would be affected by an appointment.</summary>
+    /// <param name="family">The final class number.</param>
+    internal async ValueTask<OlympiadTitlePreview> PreviewTitleAsync(byte family)
+    {
+        await this.EnsureWeekAsync().ConfigureAwait(false);
+        using var guard = await this._gate.LockAsync().ConfigureAwait(false);
+        return this.Snapshot(this._term!, family);
+    }
+
+    /// <summary>Commits a manual title independently of matches and earned titles.</summary>
+    /// <param name="candidate">The selected character.</param>
+    /// <param name="preview">The confirmed class state.</param>
+    /// <param name="mode">test, real or remove.</param>
+    /// <param name="hours">One hour, 24 hours or zero for the remaining week.</param>
+    internal async ValueTask<bool> SetTitleAsync(Entrant candidate, OlympiadTitlePreview preview, string mode, int hours)
+    {
+        Standing[] retiring;
+        using (await this._gate.LockAsync().ConfigureAwait(false))
+        {
+            var now = clock.GetUtcNow();
+            if (!this.IsHost || this._term is not { } term || StartOfWeek(this.LocalNow) != preview.Monday
+                || this.Snapshot(term, candidate.ClassNumber) != preview || hours is not (0 or 1 or 24)
+                || mode is not ("test" or "real" or "remove")
+                || (mode == "remove" ? preview.Manual?.CharacterId != candidate.Id : preview.Official?.CharacterId == candidate.Id))
+            {
+                return false;
+            }
+
+            var manual = term.Manual.Where(a => a.Holder.Player.ClassNumber != candidate.ClassNumber && a.Expires > now).ToList();
+            if (mode != "remove")
+            {
+                var end = new DateTimeOffset(preview.Monday.AddDays(7).ToDateTime(TimeOnly.MinValue), this.Rules.UtcOffset);
+                var expires = hours == 0 || now.AddHours(hours) > end ? end : now.AddHours(hours);
+                var rank = term.Season.Ranking(this.Rules).FirstOrDefault(h => h.Player.Id == candidate.Id);
+                var holder = new Standing(candidate, rank?.Points ?? 0, rank?.Wins ?? 0, rank?.Losses ?? 0);
+                manual.Add(new Appointment(holder, mode == "test", expires, Guid.NewGuid()));
+            }
+
+            var path = this.ManualPath(preview.Monday);
+            await File.WriteAllTextAsync(path + ".tmp", JsonSerializer.Serialize(manual)).ConfigureAwait(false);
+            File.Move(path + ".tmp", path, true);
+            retiring = term.All;
+            this._term = new Term(term.Season, term.Official, manual.ToArray());
+        }
+
+        await this.SyncManualAsync(retiring).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Reloads appointments on other channels and retires expired titles.</summary>
+    internal async ValueTask RefreshManualAsync()
+    {
+        await this.EnsureWeekAsync().ConfigureAwait(false);
+        Standing[] retiring;
+        using (await this._gate.LockAsync().ConfigureAwait(false))
+        {
+            var term = this._term!;
+            var active = this.IsHost
+                ? term.Manual.Where(a => a.Expires > clock.GetUtcNow()).ToArray()
+                : await this.ReadManualAsync(term.Season.Monday).ConfigureAwait(false);
+            retiring = term.All;
+            this._term = new Term(term.Season, term.Official, active);
+        }
+
+        await this.SyncManualAsync(retiring).ConfigureAwait(false);
     }
 
     private static OlympiadHero[] Project(Standing[] rows)
@@ -400,6 +478,49 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     /// </summary>
     private static bool IsAvailable(Player player)
         => player.CurrentMap is not null && player.IsAlive && player.PlayerState.CurrentState == PlayerState.EnteredWorld;
+
+    private bool HasTitle(Term term, Guid id, bool includeTests)
+        => term.Official.Any(h => h.Player.Id == id)
+            || term.Manual.Any(a => a.Holder.Player.Id == id && (includeTests || !a.Test) && a.Expires > clock.GetUtcNow());
+
+    private async ValueTask SyncManualAsync(Standing[] retiring)
+    {
+        await this.AnnounceAsync(retiring, []).ConfigureAwait(false);
+        if (this.IsHost)
+        {
+            using var guard = await this._gate.LockAsync().ConfigureAwait(false);
+            var term = this._term!;
+            await this.PublishHeroesAsync(term.Season.Monday, term.Heroes).ConfigureAwait(false);
+        }
+    }
+
+    private OlympiadTitlePreview Snapshot(Term term, byte family)
+    {
+        var manual = term.Manual.FirstOrDefault(a => a.Holder.Player.ClassNumber == family && a.Expires > clock.GetUtcNow());
+        return new OlympiadTitlePreview(
+            term.Season.Monday,
+            family,
+            Project(term.Official).FirstOrDefault(h => h.ClassNumber == family),
+            manual is null ? null : Project([manual.Holder]).Single(),
+            manual?.Test,
+            manual?.Expires,
+            manual?.Revision);
+    }
+
+    private string ManualPath(DateOnly monday)
+        => Path.Combine(this.Rules.DirectoryPath, $"manual-{this.Rules.HostServerId}-{monday:yyyy-MM-dd}.json");
+
+    private async ValueTask<Appointment[]> ReadManualAsync(DateOnly monday)
+    {
+        var path = this.ManualPath(monday);
+        if (!File.Exists(path))
+        {
+            return [];
+        }
+
+        var rows = JsonSerializer.Deserialize<Appointment[]>(await File.ReadAllTextAsync(path).ConfigureAwait(false)) ?? throw new InvalidDataException(path);
+        return rows.Where(a => a.Expires > clock.GetUtcNow()).ToArray();
+    }
 
     private Entrant? CreateEntrant(Player player)
     {
@@ -434,7 +555,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             }
         }
 
-        if (stages.Count == 0)
+        if (stages.Count == 0 && (!this.IsHost || term.Heroes.Length == 0))
         {
             return;
         }
@@ -450,6 +571,11 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         this._statueMaps.UnionWith(stages.Select(stage => stage.Id));
         this._displayedHeroes = term.Heroes;
         var reload = changed || now >= this._nextSavedCheck;
+        if (!reload && stages.Count == 0)
+        {
+            return;
+        }
+
         var previous = stages.SelectMany(stage => stage.GetNpcsInRange(OlympiadStatue.Centers[stage.MapId], 16)).OfType<OlympiadStatue>().ToArray();
         var outfits = new Dictionary<byte, OlympiadOutfit>();
         foreach (var hero in term.Heroes)
@@ -481,6 +607,35 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
 
         if (reload)
         {
+            if (this.IsHost && term.Heroes.Length > 0)
+            {
+                var guilds = new Dictionary<byte, string>();
+                try
+                {
+                    using var context = game.PersistenceContextProvider.CreateNewGuildContext();
+                    foreach (var (family, outfit) in outfits)
+                    {
+                        if (await context.GetGuildMembershipAsync(outfit.Name).ConfigureAwait(false) is { } member
+                            && member.CharacterId == outfit.CharacterId
+                            && await context.GetByIdAsync<DataModel.Entities.Guild>(member.GuildId).ConfigureAwait(false) is { Name: { } name })
+                        {
+                            guilds[family] = name;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    game.LoggerFactory.CreateLogger<OlympiadLeague>().LogWarning(ex, "Unable to refresh public hero guild names.");
+                }
+
+                // A declaration may have replaced the title holders while the outfits loaded.
+                using var publication = await this._gate.LockAsync().ConfigureAwait(false);
+                if (this._term == term)
+                {
+                    await this.PublishBoardAsync("heroes", term.Season.Monday, term.Heroes, outfits, guilds).ConfigureAwait(false);
+                }
+            }
+
             this._nextSavedCheck = now.AddMinutes(2);
         }
     }
@@ -566,15 +721,15 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             }
 
             await previous.LoadAsync().ConfigureAwait(false);
-            retiring = this._term?.Heroes ?? [];
+            retiring = this._term?.All ?? [];
             heroes = await this.ReadDeclarationAsync(monday).ConfigureAwait(false) ?? previous.Heroes(this.Rules);
+            this._term = new Term(current, heroes, await this.ReadManualAsync(monday).ConfigureAwait(false));
             if (this.IsHost)
             {
-                await this.PublishHeroesAsync(monday, heroes).ConfigureAwait(false);
+                await this.PublishHeroesAsync(monday, this._term.Heroes).ConfigureAwait(false);
                 await this.PublishRankingAsync(current).ConfigureAwait(false);
             }
 
-            this._term = new Term(current, heroes);
             this._queue.Clear();
         }
 
@@ -621,7 +776,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         }
     }
 
-    private async ValueTask PublishBoardAsync(string board, DateOnly monday, Standing[] standings)
+    private async ValueTask PublishBoardAsync(string board, DateOnly monday, Standing[] standings, Dictionary<byte, OlympiadOutfit>? outfits = null, Dictionary<byte, string>? guilds = null)
     {
         // Only this projection is intended for the website. Keep account and character ids private.
         var directory = Directory.CreateDirectory(Path.Combine(this.Rules.DirectoryPath, "public"));
@@ -630,6 +785,10 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         {
             rank = index + 1,
             name = hero.Player.Name,
+            guild = guilds?.GetValueOrDefault(hero.Player.ClassNumber),
+            equipment = outfits?.GetValueOrDefault(hero.Player.ClassNumber)?.EquippedItems
+                .Where(item => item.ItemSlot <= InventoryConstants.WingsSlot && item.Definition is not null)
+                .Select(item => new { slot = item.ItemSlot, group = item.Definition!.Group, number = item.Definition.Number, level = item.Level }),
             characterClass = game.Configuration.CharacterClasses.FirstOrDefault(c => c.Number == hero.Player.ClassNumber)?.Name.GetTranslation(System.Globalization.CultureInfo.InvariantCulture),
             totalScore = hero.Points,
             wins = hero.Wins,
@@ -655,5 +814,13 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         }
     }
 
-    private sealed record Term(OlympiadSeason Season, Standing[] Heroes);
+    private sealed record Appointment(Standing Holder, bool Test, DateTimeOffset Expires, Guid Revision);
+
+    private sealed record Term(OlympiadSeason Season, Standing[] Official, Appointment[] Manual)
+    {
+        // Keep earned benefits while the class display is temporarily occupied.
+        internal Standing[] All { get; } = [.. Manual.Select(a => a.Holder), .. Official];
+
+        internal Standing[] Heroes { get; } = Manual.Select(a => a.Holder).Concat(Official).DistinctBy(h => h.Player.ClassNumber).OrderBy(h => h.Player.ClassNumber).ToArray();
+    }
 }

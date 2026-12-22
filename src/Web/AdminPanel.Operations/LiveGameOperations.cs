@@ -146,6 +146,77 @@ public sealed class LiveGameOperations(IServerProvider servers, IPersistenceCont
         return await AdminChangeExecution.RunAsync(executor, confirmations, actor, AdminRoles.Operator, "events_start", arguments, change, apply, confirmationToken, () => ExecuteLiveAsync(() => server.StartEventAsync(eventType, restart, expected, cancellationToken)), cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Previews or changes a temporary class title without changing the leaderboard.</summary>
+    /// <param name="characterName">Exact character name, online or offline.</param>
+    /// <param name="mode">test, real or remove.</param>
+    /// <param name="hours">One hour, 24 hours or zero for the rest of the week.</param>
+    /// <param name="apply">Whether to commit the confirmed preview.</param>
+    /// <param name="confirmationToken">Single-use preview token.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    [AdminOperation(AdminRole.Administrator, ReadOnly = false)]
+    [NotExposedToAgents("Only a panel administrator may bypass the standings to assign a character a title and rewards.")]
+    public async ValueTask<JsonObject> SetOlympiadHeroAsync(string characterName, string mode, int hours, bool apply, string? confirmationToken, CancellationToken cancellationToken)
+    {
+        var actor = await AdminChangeExecution.RequireAsync(executor, settings, AdminRoles.Administrator, cancellationToken).ConfigureAwait(false);
+        using var guard = await confirmations.Gate.LockAsync(cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(characterName) || mode is not ("test" or "real" or "remove") || hours is not (0 or 1 or 24))
+        {
+            throw new AdminOperationException("Invalid character, mode or duration.", AdminOperationErrorKind.InvalidInput);
+        }
+
+        var (host, olympiad, channels) = this.ResolveOlympiad();
+        using var context = persistence.CreateNewPlayerContext(host.Configuration);
+        var account = await context.GetAccountByCharacterNameAsync(characterName.Trim(), cancellationToken).ConfigureAwait(false);
+        var character = account?.Characters.SingleOrDefault(c => string.Equals(c.Name, characterName.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (account is null || character?.CharacterClass is null)
+        {
+            throw new AdminOperationException("Character not found.", AdminOperationErrorKind.InvalidInput);
+        }
+
+        var preview = await olympiad.PreviewTitleAsync(host, character.CharacterClass).ConfigureAwait(false);
+        if (mode == "remove" && preview.Manual?.CharacterId != character.Id)
+        {
+            throw new AdminOperationException("This character has no manual title to remove.", AdminOperationErrorKind.InvalidInput);
+        }
+
+        if (mode != "remove" && preview.Official?.CharacterId == character.Id)
+        {
+            throw new AdminOperationException("This character already holds the earned title.", AdminOperationErrorKind.InvalidInput);
+        }
+
+        var change = new JsonObject
+        {
+            ["name"] = character.Name,
+            ["className"] = host.Configuration.CharacterClasses.FirstOrDefault(c => c.Number == preview.Family)?.Name.ToString() ?? preview.Family.ToString(),
+            ["before"] = JsonSerializer.SerializeToNode(preview),
+            ["after"] = mode == "remove" ? preview.Official?.Name : character.Name,
+        };
+        var arguments = new { serverId = host.Id, character.Id, mode, hours };
+        var result = await AdminChangeExecution.RunAsync(executor, confirmations, actor, AdminRoles.Administrator, "olympiad_set_hero", arguments, change, apply, confirmationToken, ApplyAsync, cancellationToken).ConfigureAwait(false);
+        if (!apply)
+        {
+            result["restartRequired"] = false;
+            result["restartGuidance"] = null;
+        }
+
+        return result;
+
+        async ValueTask ApplyAsync()
+        {
+            try
+            {
+                if (!await olympiad.SetTitleAsync(host, channels, account.GetId(), character, preview, mode, hours).ConfigureAwait(false))
+                {
+                    throw new AdminOperationException("The title changed. Preview the character again.");
+                }
+            }
+            catch (Exception ex) when (ex is not AdminOperationException)
+            {
+                throw new AdminOperationException("Check /oly heroes before retrying the change.", AdminOperationErrorKind.Uncertain, ex);
+            }
+        }
+    }
+
     /// <summary>Previews or declares this week's Olympiad leaders until the next Monday.</summary>
     /// <param name="apply">Whether to apply the confirmed preview.</param>
     /// <param name="confirmationToken">Single-use preview token.</param>
@@ -156,18 +227,7 @@ public sealed class LiveGameOperations(IServerProvider servers, IPersistenceCont
     {
         var actor = await AdminChangeExecution.RequireAsync(executor, settings, AdminRoles.Administrator, cancellationToken).ConfigureAwait(false);
         using var guard = await confirmations.Gate.LockAsync(cancellationToken).ConfigureAwait(false);
-        var channels = servers.Servers.OfType<IGameServer>().Where(s => s.ServerState == ServerState.Started)
-            .OfType<IGameServerContextProvider>().Select(s => s.Context).ToArray();
-        var hosts = from channel in channels
-                    from plugin in channel.PlugInManager.GetActivePlugInsOf<IPeriodicTaskPlugIn>().OfType<OlympiadPlugIn>()
-                    where channel.Id == (plugin.Configuration ?? new OlympiadConfiguration()).HostServerId
-                    select (channel, plugin);
-        var (host, olympiad) = hosts.SingleOrDefault();
-        if (host is null || olympiad is null)
-        {
-            throw new AdminOperationException("Start the Olympiad host with the plugin enabled in the all-in-one server.", AdminOperationErrorKind.Unavailable);
-        }
-
+        var (host, olympiad, channels) = this.ResolveOlympiad();
         var preview = await olympiad.PreviewHeroesAsync(host).ConfigureAwait(false);
         if (preview.Leaders.Length == 0)
         {
@@ -244,6 +304,23 @@ public sealed class LiveGameOperations(IServerProvider servers, IPersistenceCont
         {
             throw new AdminOperationException(result.Error ?? "The owning game server refused the operation.");
         }
+    }
+
+    private (IGameServerContext Host, OlympiadPlugIn Olympiad, IGameServerContext[] Channels) ResolveOlympiad()
+    {
+        var channels = servers.Servers.OfType<IGameServer>().Where(s => s.ServerState == ServerState.Started)
+            .OfType<IGameServerContextProvider>().Select(s => s.Context).ToArray();
+        var hosts = from channel in channels
+                    from plugin in channel.PlugInManager.GetActivePlugInsOf<IPeriodicTaskPlugIn>().OfType<OlympiadPlugIn>()
+                    where channel.Id == (plugin.Configuration ?? new OlympiadConfiguration()).HostServerId
+                    select (channel, plugin);
+        var (host, olympiad) = hosts.SingleOrDefault();
+        if (host is null || olympiad is null)
+        {
+            throw new AdminOperationException("Start the Olympiad host with the plugin enabled in the all-in-one server.", AdminOperationErrorKind.Unavailable);
+        }
+
+        return (host, olympiad, channels);
     }
 
     private async ValueTask<JsonObject> ChangePlayerAsync(string operation, string characterName, object request, bool apply, string? token, Func<IGameServer, LivePlayerInfo, ValueTask<GameServerAdminResult>> action, CancellationToken cancellationToken)

@@ -32,7 +32,11 @@
   <link rel="stylesheet" href="/css/site.css?v=donate">
   <script src="/js/localization.js?v=ka" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/bosses.css?v=1">
+  <script src="/js/bosses.js?v=2" defer></script>
   <script src="/js/classes.js" defer></script>
+  <link rel="stylesheet" href="/css/hall.css?v=2">
+  <script src="/js/hall.js?v=3" defer></script>
   <script src="/js/home-ranking.js?v=oly-week" defer></script>
   <script src="/js/news.js?v=oly-scroll" defer></script>
 </head>
@@ -78,6 +82,7 @@
         <a class="btn btn-red" href="/ru/register.html">Создать аккаунт</a>
       </div>
       <div class="hero-side">
+        <section class="boss-board" data-boss-board hidden></section>
         <div class="countdown" data-countdown hidden>
           <b class="countdown-obt">OBT</b>
           <b class="countdown-title" data-countdown-title>Открытие сервера</b>
@@ -175,6 +180,7 @@
           <span class="ornament"></span>
           <p>Ежедневно · 20:00–23:00 · Тбилиси (UTC+4)</p>
         </div>
+        <section class="hall" id="heroes" aria-labelledby="hall-title"></section>
         <div class="oly-layout">
           <article class="oly-rules">
             <p>Зайди на сервер 0 без группы. Введи <code>/oly open</code> для боя с любым классом. В ожидании боя можно фармить онлайн на любой карте. Не раньше чем через 2 минуты сервер случайным образом подберёт соперника и перенесёт обоих игроков на арену даже с разных карт. Не вступай в группу и соблюдай обычные условия дуэли, включая оплату входа.</p>
@@ -246,50 +252,6 @@
             <p>Результаты за всё время.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Персонаж</th><th>Престиж</th><th>У</th><th>С</th><th>П</th></tr></thead><tbody></tbody></table>
             <a class="see-all" href="/ru/ranking.html#pvp-all"></a>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="classes">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>Выберите класс</h2>
-          <span class="ornament"></span>
-          <p>В игре доступны четыре классических класса.</p>
-        </div>
-        <div class="classes">
-          <article class="class-card dk">
-            <div class="class-art">
-              <img src="/img/class-dk.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Тёмный рыцарь</h3>
-            <div class="evo">→ Рыцарь клинка</div>
-            <p>Бесстрашный воин с мощными атаками ближнего боя и навыком Twisting Slash.</p>
-          </article>
-          <article class="class-card dw">
-            <div class="class-art">
-              <img src="/img/class-dw.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Тёмный маг</h3>
-            <div class="evo">→ Повелитель душ</div>
-            <p>Повелитель стихий. Использует Evil Spirit, телепортацию и щит маны.</p>
-          </article>
-          <article class="class-card elf">
-            <div class="class-art">
-              <img src="/img/class-elf.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Эльфийка</h3>
-            <div class="evo">→ Эльфийка-муза</div>
-            <p>Меткая лучница, которая может лечить и усиливать себя в бою.</p>
-          </article>
-          <article class="class-card mg">
-            <div class="class-art">
-              <img src="/img/class-mg.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Магический гладиатор</h3>
-            <div class="evo">Доступен с самого начала</div>
-            <p>Владеет мечом и магией. Для создания персонажа не нужно достигать определённого уровня.</p>
           </article>
         </div>
       </div>

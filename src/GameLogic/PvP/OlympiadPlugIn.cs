@@ -101,7 +101,7 @@ public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IO
     /// <inheritdoc />
     public ValueTask CalculateExperienceAsync(Player player, ExperienceCalculationArgs args)
     {
-        if (this._leagues.TryGetValue(player.GameContext, out var league) && league.IsHero(player))
+        if (this._leagues.TryGetValue(player.GameContext, out var league) && league.HasHeroBenefits(player))
         {
             args.Experience *= 1 + league.Rules.HeroExperienceBonus;
         }
@@ -175,6 +175,39 @@ public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IO
             if (channel.PlugInManager.GetStrategy<IChatCommandPlugIn>(Command) is OlympiadPlugIn plugin)
             {
                 await plugin.GetLeague(channel).RefreshHeroesAsync(preview.Monday).ConfigureAwait(false);
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Previews the earned and temporary holders of a character's class.</summary>
+    /// <param name="host">The active event host.</param>
+    /// <param name="characterClass">The character's class.</param>
+    public ValueTask<OlympiadTitlePreview> PreviewTitleAsync(IGameContext host, CharacterClass characterClass)
+        => this.GetLeague(host).PreviewTitleAsync(OlympiadSeason.GetFamily(characterClass).Number);
+
+    /// <summary>Updates a confirmed manual title across running channels.</summary>
+    /// <param name="host">The active event host.</param>
+    /// <param name="channels">All running channels.</param>
+    /// <param name="accountId">The owning account.</param>
+    /// <param name="character">The selected character.</param>
+    /// <param name="preview">The confirmed class state.</param>
+    /// <param name="mode">test, real or remove.</param>
+    /// <param name="hours">Duration, or zero until Monday.</param>
+    public async ValueTask<bool> SetTitleAsync(IGameContext host, IEnumerable<IGameContext> channels, Guid accountId, Character character, OlympiadTitlePreview preview, string mode, int hours)
+    {
+        var candidate = new OlympiadSeason.Entrant(character.Id, accountId, character.Name, OlympiadSeason.GetFamily(character.CharacterClass!).Number);
+        if (!await this.GetLeague(host).SetTitleAsync(candidate, preview, mode, hours).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        foreach (var channel in channels.Where(c => c != host))
+        {
+            if (channel.PlugInManager.GetStrategy<IChatCommandPlugIn>(Command) is OlympiadPlugIn plugin)
+            {
+                await plugin.GetLeague(channel).RefreshManualAsync().ConfigureAwait(false);
             }
         }
 

@@ -6,6 +6,8 @@ namespace MUnique.OpenMU.GameLogic.NPC;
 
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views.World;
@@ -20,7 +22,7 @@ using MUnique.OpenMU.PlugIns;
 [Guid("3F0C7A9E-6B21-4D5E-A8C4-92E1B7D06F35")]
 [PlugIn]
 [Display(Name = "Boss markers on the map", Description = "Shows the bosses of the current map on the map of the open source client, with the remaining time until a killed boss respawns.")]
-public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKilledPlugIn, ISupportCustomConfiguration<BossMapMarkersConfiguration>, ISupportDefaultCustomConfiguration
+public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKilledPlugIn, IPeriodicTaskPlugIn, ISupportCustomConfiguration<BossMapMarkersConfiguration>, ISupportDefaultCustomConfiguration
 {
     /// <summary>
     /// The additional delay after the respawn time, after which the respawned boss is sent, so that it's alive by then.
@@ -31,12 +33,10 @@ public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKille
     /// The killed bosses which are waiting for their respawn, with the time of the respawn.
     /// </summary>
     private readonly ConcurrentDictionary<Monster, DateTime> _respawnTimes = new();
+    private readonly ConditionalWeakTable<GameContext, BossStatusPublisher> _publishers = new();
 
     /// <inheritdoc />
     public BossMapMarkersConfiguration? Configuration { get; set; }
-
-    /// <inheritdoc />
-    public object CreateDefaultConfig() => new BossMapMarkersConfiguration();
 
     /// <summary>
     /// Gets the active instance of this plugin.
@@ -45,6 +45,28 @@ public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKille
     /// <returns>The active instance, or <see langword="null"/> if it's not active.</returns>
     public static BossMapMarkersPlugIn? GetActive(IGameContext gameContext)
         => gameContext.PlugInManager.GetActivePlugInsOf<IAttackableGotKilledPlugIn>().OfType<BossMapMarkersPlugIn>().FirstOrDefault();
+
+    /// <inheritdoc />
+    public object CreateDefaultConfig() => new BossMapMarkersConfiguration();
+
+    /// <inheritdoc />
+    public void ForceStart()
+    {
+        // Every server publishes automatically on its next scheduled tick.
+    }
+
+    /// <inheritdoc />
+    public ValueTask ExecuteTaskAsync(GameContext gameContext)
+    {
+        if (gameContext is not IGameServerContext server || GetActive(gameContext) is not { } markers)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        return this._publishers.GetValue(gameContext, static _ => new BossStatusPublisher(
+                Environment.GetEnvironmentVariable("OLDMU_BOSS_DIRECTORY") ?? Path.Combine("Olympiad", "public")))
+            .PublishAsync(server, markers);
+    }
 
     /// <inheritdoc />
     public async ValueTask ObjectAddedToMapAsync(GameMap map, ILocateable addedObject)

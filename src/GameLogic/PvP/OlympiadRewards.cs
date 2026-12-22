@@ -80,7 +80,7 @@ internal sealed class OlympiadRewards
         // A weapon handed out with other rules, e.g. before its options were configured, is exchanged.
         var outdated = keep is { } kept && player.Inventory.Items.FirstOrDefault(i => i.GetId() == kept) is { } current
             && (CreateWeapon(player, rules) is not { } template || !Matches(current, template));
-        await this.TakeBackAsync(player, outdated ? null : keep, !outdated).ConfigureAwait(false);
+        await this.TakeBackAsync(player, outdated ? null : keep, !outdated, hero ? null : grant).ConfigureAwait(false);
         if (!hero || (!outdated && grant is not null && grant.Boxes >= rules.HeroBoxCount && grant.Weapon is not null))
         {
             return;
@@ -240,7 +240,7 @@ internal sealed class OlympiadRewards
         => item.Definition == template.Definition && item.Level == template.Level && item.HasSkill == template.HasSkill
             && item.ItemOptions.Select(o => (o.ItemOption?.GetId(), o.Level)).ToHashSet().SetEquals(template.ItemOptions.Select(o => (o.ItemOption?.GetId(), o.Level)));
 
-    private async ValueTask TakeBackAsync(Player player, Guid? keep, bool notify)
+    private async ValueTask TakeBackAsync(Player player, Guid? keep, bool notify, Grant? retired)
     {
         if (this._weapons.IsEmpty)
         {
@@ -268,7 +268,17 @@ internal sealed class OlympiadRewards
             await player.InvokeViewPlugInAsync<IItemRemovedPlugIn>(p => p.RemoveItemAsync(item.ItemSlot)).ConfigureAwait(false);
         }
 
-        await player.SaveProgressAsync().ConfigureAwait(false);
+        var saved = await player.SaveProgressAsync().ConfigureAwait(false);
+        if (saved && retired?.Weapon is { } returned && expired.Any(item => item.GetId() == returned))
+        {
+            // A second appointment this week can lend another weapon, but never repeat the boxes.
+            using var guard = await this._lock.LockAsync().ConfigureAwait(false);
+            if (this._grants.TryUpdate((retired.Character, retired.Monday), retired with { Weapon = null }, retired))
+            {
+                await this.SaveAsync().ConfigureAwait(false);
+            }
+        }
+
         if (notify)
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyWeaponReturned)).ConfigureAwait(false);

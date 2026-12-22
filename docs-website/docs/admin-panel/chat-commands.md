@@ -56,7 +56,18 @@ Some commands have their own configuration behind the ⚙ button, for example to
 change limits or messages. It is the same mechanism as for the other
 [plugins](plugins.md).
 
+## World bosses
+
+Use `/bosses` to see which bosses are alive on your server and how long until
+defeated bosses return. The Old MU home page shows the same list for the selected
+server. When a timer reaches zero, the page waits for the game to confirm the spawn.
+The list folds into a button while you scroll down; click the button to open it.
+
 ## Weekly Olympiad
+
+The Old MU home page shows the current title holders in the Hall of Heroes.
+Each card shows class artwork, the Hero's name, guild, points, wins and losses.
+Unclaimed titles appear with a muted portrait.
 
 On Classic servers, type `/oly` to see your points, wins and losses. Register solo on
 server 0 between 20:00 and 23:00 Tbilisi time (UTC+4). You can keep farming online
@@ -132,6 +143,25 @@ victories lose their title. If no class has one, the current titles stay in plac
 The selection survives a restart. Matches continue to count, coins stay
 unchanged and Monday's automatic selection uses the full week's results.
 Use `/oly heroes` to check the active titles.
+
+### Set a temporary Hero
+
+Choose **Set Hero** beside **Declare Heroes**, enter the exact character name
+and choose **Find &amp; preview**. Offline characters are supported. Check the
+class, earned Hero and current manual Hero before confirming.
+
+- **Test Hero** defaults to one hour. It enables the aura, Hero chat, statue
+  and website display without EXP bonuses, a weapon or boxes.
+- **Real Hero** adds the usual EXP bonus and weekly rewards. The weapon is
+  on loan. Boxes already granted stay with the player and count toward the
+  weekly limit.
+- **Remove manual title** ends that character's appointment early.
+
+An appointment replaces the previous manual display for that class. Earned
+Heroes retain their benefits. The display returns to the earned Hero after
+one hour, 24 hours or at the weekly reset, whichever selected deadline comes
+first. All appointments expire by Monday at 00:00 in the event time zone.
+Neither action changes match results or requires a channel restart.
 
 ### Server setup
 

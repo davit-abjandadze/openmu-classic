@@ -32,7 +32,11 @@
   <link rel="stylesheet" href="/css/site.css?v=donate">
   <script src="/js/localization.js?v=ka" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/bosses.css?v=1">
+  <script src="/js/bosses.js?v=2" defer></script>
   <script src="/js/classes.js" defer></script>
+  <link rel="stylesheet" href="/css/hall.css?v=2">
+  <script src="/js/hall.js?v=3" defer></script>
   <script src="/js/home-ranking.js?v=oly-week" defer></script>
   <script src="/js/news.js?v=oly-scroll" defer></script>
 </head>
@@ -78,6 +82,7 @@
         <a class="btn btn-red" href="/ka/register.html">ანგარიშის შექმნა</a>
       </div>
       <div class="hero-side">
+        <section class="boss-board" data-boss-board hidden></section>
         <div class="countdown" data-countdown hidden>
           <b class="countdown-obt">OBT</b>
           <b class="countdown-title" data-countdown-title>სერვერის გახსნა</b>
@@ -175,6 +180,7 @@
           <span class="ornament"></span>
           <p>ყოველდღე · 20:00–23:00 · თბილისის დროით</p>
         </div>
+        <section class="hall" id="heroes" aria-labelledby="hall-title"></section>
         <div class="oly-layout">
           <article class="oly-rules">
             <p>შედი სერვერ 0-ზე პარტიის გარეშე. ჩატში ჩაწერე <code>/oly open</code> ნებისმიერ კლასთან საბრძოლველად. ლოდინისას შეგიძლია ონლაინ რეჟიმში ნებისმიერ რუკაზე ფარმავდე. მინიმუმ 2 წუთის შემდეგ სერვერი შემთხვევით შეგირჩევს მოწინააღმდეგეს და ორივეს არენაზე გადაგიყვანთ, თუნდაც სხვადასხვა რუკაზე იყოთ. დარჩი პარტიის გარეშე და დაიცავი დუელის პირობები, შესვლის საფასურის ჩათვლით.</p>
@@ -246,50 +252,6 @@
             <p>ყველა კვირა ერთად.</p>
             <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>პრესტიჟი</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
             <a class="see-all" href="/ka/ranking.html#pvp-all"></a>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="classes">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>აირჩიეთ კლასი</h2>
-          <span class="ornament"></span>
-          <p>მხოლოდ ოთხი კლასიკური გმირი.</p>
-        </div>
-        <div class="classes">
-          <article class="class-card dk">
-            <div class="class-art">
-              <img src="/img/class-dk.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Dark Knight</h3>
-            <div class="evo">→ Blade Knight</div>
-            <p>უშიშარი მეომარი ყველაზე ძლიერი ახლო შეტევებით და Twisting Slash-ით.</p>
-          </article>
-          <article class="class-card dw">
-            <div class="class-art">
-              <img src="/img/class-dw.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Dark Wizard</h3>
-            <div class="evo">→ Soul Master</div>
-            <p>სტიქიების ოსტატი. Evil Spirit, Teleport და მანის ფარი.</p>
-          </article>
-          <article class="class-card elf">
-            <div class="class-art">
-              <img src="/img/class-elf.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Fairy Elf</h3>
-            <div class="evo">→ Muse Elf</div>
-            <p>სასიკვდილო მშვილდოსანი, რომელიც ბრძოლაში საკუთარ თავს კურნავს და აძლიერებს.</p>
-          </article>
-          <article class="class-card mg">
-            <div class="class-art">
-              <img src="/img/class-mg.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Magic Gladiator</h3>
-            <div class="evo">ხელმისაწვდომია თავიდანვე</div>
-            <p>ხმალი და მაგია ერთ გმირში – შესაქმნელად დონე არ არის საჭირო.</p>
           </article>
         </div>
       </div>

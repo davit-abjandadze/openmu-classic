@@ -172,6 +172,32 @@
                                             @if (item.IsActive && item.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.OlympiadPlugIn).GUID)
                                             {
                                                 <button type="button" class="btn btn-sm btn-primary mt-2" disabled="@this._declaringHeroes" @onclick="this.DeclareHeroesAsync">@Resources.OlympiadDeclareHeroes</button>
+                                                <button type="button" class="btn btn-sm btn-outline-info mt-2" aria-expanded="@this._showHeroForm" @onclick="this.ToggleHeroForm">@HeroText("Set")</button>
+                                                @if (this._showHeroForm)
+                                                {
+                                                    <fieldset class="mt-2 border rounded p-2" disabled="@this._settingHero">
+                                                        <label class="d-block mb-2">
+                                                            @HeroText("Name")
+                                                            <input class="form-control form-control-sm" autocomplete="off" @bind="this._heroName" @bind:event="oninput" />
+                                                        </label>
+                                                        <select class="form-select form-select-sm mb-2" aria-label="@HeroText("Mode")" @bind="this._heroMode">
+                                                            <option value="test">@HeroText("test")</option>
+                                                            <option value="real">@HeroText("real")</option>
+                                                            <option value="remove">@HeroText("remove")</option>
+                                                        </select>
+                                                        @if (this._heroMode != "remove")
+                                                        {
+                                                            <select class="form-select form-select-sm mb-2" aria-label="@HeroText("Duration")" @bind="this._heroHours">
+                                                                <option value="1">@HeroText("1")</option>
+                                                                <option value="24">@HeroText("24")</option>
+                                                                <option value="0">@HeroText("0")</option>
+                                                            </select>
+                                                            <div class="small text-muted">@HeroText("Limit")</div>
+                                                        }
+                                                        <div class="small my-2 @(this._heroMode == "test" ? "text-info" : "text-warning")">@HeroText(this._heroMode + "Help")</div>
+                                                        <button type="button" class="btn btn-sm btn-primary" disabled="@string.IsNullOrWhiteSpace(this._heroName)" @onclick="this.SetHeroAsync">@HeroText("Find")</button>
+                                                    </fieldset>
+                                                }
                                             }
                                         </div>
                                         <div class="text-nowrap">

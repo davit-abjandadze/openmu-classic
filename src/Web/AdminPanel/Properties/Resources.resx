@@ -2904,11 +2904,59 @@
   <data name="ServerRestartFailedHostDidNotRestart" xml:space="preserve">
     <value>The last restart didn't happen: the server host took the request, but the server kept running.</value>
   </data>
+  <data name="OlympiadManualSet" xml:space="preserve">
+    <value>Set Hero</value>
+  </data>
+  <data name="OlympiadManualName" xml:space="preserve">
+    <value>Exact character name (online or offline)</value>
+  </data>
+  <data name="OlympiadManualMode" xml:space="preserve">
+    <value>Title action</value>
+  </data>
+  <data name="OlympiadManualtest" xml:space="preserve">
+    <value>Test Hero</value>
+  </data>
+  <data name="OlympiadManualreal" xml:space="preserve">
+    <value>Real Hero</value>
+  </data>
+  <data name="OlympiadManualremove" xml:space="preserve">
+    <value>Remove manual title</value>
+  </data>
+  <data name="OlympiadManualDuration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="OlympiadManual1" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="OlympiadManual24" xml:space="preserve">
+    <value>24 hours</value>
+  </data>
+  <data name="OlympiadManual0" xml:space="preserve">
+    <value>Until Monday</value>
+  </data>
+  <data name="OlympiadManualLimit" xml:space="preserve">
+    <value>All titles end by Monday at 00:00 server time.</value>
+  </data>
+  <data name="OlympiadManualtestHelp" xml:space="preserve">
+    <value>Aura, statue, website and Hero chat only. No bonus EXP, weapon or boxes.</value>
+  </data>
+  <data name="OlympiadManualrealHelp" xml:space="preserve">
+    <value>Grants bonus EXP, a loan weapon and weekly boxes. Awarded boxes cannot be recalled.</value>
+  </data>
+  <data name="OlympiadManualremoveHelp" xml:space="preserve">
+    <value>Ends the manual title and restores the earned display. Awarded boxes are kept.</value>
+  </data>
+  <data name="OlympiadManualFind" xml:space="preserve">
+    <value>Find &amp; preview</value>
+  </data>
+  <data name="OlympiadManualConfirm" xml:space="preserve">
+    <value>Character — {0} ({1}). Earned Hero — {2}. Manual Hero — {3}. {4} {5} Apply this change?</value>
+  </data>
   <data name="OlympiadDeclareHeroes" xml:space="preserve">
     <value>Declare Heroes</value>
   </data>
   <data name="OlympiadConfirm" xml:space="preserve">
-    <value>Current Heroes (class, points) — {0}. This week's leaders — {1}. Replace all current Heroes with these leaders until Monday and announce them in game? Classes without a win will have no Hero. Points and coins are unchanged.</value>
+    <value>Current Heroes (class, points) — {0}. This week's leaders — {1}. Replace all current Heroes with these leaders until Monday and announce them in game? Classes without a win will have no Hero. Points, coins and manual titles are unchanged.</value>
   </data>
   <data name="OlympiadNoHeroes" xml:space="preserve">
     <value>None</value>

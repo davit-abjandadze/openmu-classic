@@ -85,6 +85,12 @@ with `OLDMU_TAG=previous docker compose up -d openmu-startup`.
 
 ## Website and registration
 
+The home page reads boss timers from `/api/bosses`. The active boss markers plugin
+writes `bosses-<channel>.json` about every five seconds to the existing
+`Olympiad/public` share. The site ignores snapshots older than 25 seconds.
+If the share is mounted elsewhere, set `OLDMU_BOSS_DIRECTORY` on the game server
+and `Site__BossDirectory` on the website to their respective mount paths.
+
 The header language switch opens the same page in English or Russian. The Russian pages live
 under `/ru/` and keep that language as visitors follow links within the site.
 

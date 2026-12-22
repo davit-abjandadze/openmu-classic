@@ -4,6 +4,8 @@
 
 namespace MUnique.OpenMU.Tests;
 
+using System.IO;
+using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.AttributeSystem;
@@ -128,6 +130,70 @@ public class BossMapMarkersPlugInTest
         var killed = (await plugIn.GetBossStatusesAsync(killer.GameContext).ConfigureAwait(false)).Single();
         Assert.That(killed.IsAlive, Is.False);
         Assert.That(killed.RespawnIn, Is.GreaterThan(RespawnDelay - TimeSpan.FromMinutes(1)).And.LessThanOrEqualTo(RespawnDelay));
+    }
+
+    /// <summary>Checks the timer can publish an actual kill from the map markers.</summary>
+    [Test]
+    public async Task PublishKilledBossAsync()
+    {
+        var (markers, monster, killer) = await this.CreateSetupAsync(HydraNumber).ConfigureAwait(false);
+        monster.CurrentMap.Definition.MonsterSpawns.Add(monster.SpawnArea);
+        monster.CurrentMap.Definition.Name = "Atlans";
+        await monster.ApplyPoisonDamageAsync(killer, 10).ConfigureAwait(false);
+        await markers.AttackableGotKilledAsync(monster, killer).ConfigureAwait(false);
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var publisher = new BossStatusPublisher(directory.FullName);
+            await publisher.PublishAsync((IGameServerContext)killer.GameContext, markers).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(directory.FullName, "bosses-1.json")).ConfigureAwait(false));
+            var boss = doc.RootElement.GetProperty("bosses")[0];
+            Assert.That(boss.GetProperty("name").GetString(), Is.EqualTo("Hydra"));
+            Assert.That(boss.GetProperty("map").GetString(), Is.EqualTo("Atlans"));
+            Assert.That(boss.GetProperty("alive").GetBoolean(), Is.False);
+            Assert.That(boss.GetProperty("respawn").GetInt64(), Is.GreaterThan(doc.RootElement.GetProperty("updated").GetInt64()));
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    /// <summary>Checks that channels publish independently and a respawn clears the deadline.</summary>
+    [Test]
+    public async Task PublishBossStatusAsync()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var dead = new BossStatus("Hydra", "Atlans", false, TimeSpan.FromMinutes(5));
+            var alive = dead with { IsAlive = true, RespawnIn = TimeSpan.Zero };
+            await BossStatusPublisher.WriteAsync(directory.FullName, 0, [dead]).ConfigureAwait(false);
+            await BossStatusPublisher.WriteAsync(directory.FullName, 1, [dead]).ConfigureAwait(false);
+            await BossStatusPublisher.WriteAsync(directory.FullName, 0, [alive]).ConfigureAwait(false);
+            foreach (var file in directory.GetFiles("*.json"))
+            {
+                using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(file.FullName).ConfigureAwait(false));
+                var channel = doc.RootElement.GetProperty("channel").GetInt32();
+                var boss = doc.RootElement.GetProperty("bosses")[0];
+                Assert.That(file.Name, Is.EqualTo($"bosses-{channel}.json"));
+                Assert.That(boss.GetProperty("alive").GetBoolean(), Is.EqualTo(channel == 0));
+                if (channel == 0)
+                {
+                    Assert.That(boss.GetProperty("respawn").ValueKind, Is.EqualTo(JsonValueKind.Null));
+                }
+                else
+                {
+                    Assert.That(boss.GetProperty("respawn").GetInt64() - doc.RootElement.GetProperty("updated").GetInt64(), Is.EqualTo(300000));
+                }
+            }
+
+            Assert.That(directory.GetFiles(), Has.Length.EqualTo(2));
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
     }
 
     /// <summary>

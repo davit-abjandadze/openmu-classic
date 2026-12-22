@@ -32,7 +32,11 @@
   <link rel="stylesheet" href="/css/site.css?v=donate">
   <script src="/js/localization.js?v=ka" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/bosses.css?v=1">
+  <script src="/js/bosses.js?v=2" defer></script>
   <script src="/js/classes.js" defer></script>
+  <link rel="stylesheet" href="/css/hall.css?v=2">
+  <script src="/js/hall.js?v=3" defer></script>
   <script src="/js/home-ranking.js?v=oly-week" defer></script>
   <script src="/js/news.js?v=oly-scroll" defer></script>
 </head>
@@ -78,6 +82,7 @@
         <a class="btn btn-red" href="/register.html">Create account</a>
       </div>
       <div class="hero-side">
+        <section class="boss-board" data-boss-board hidden></section>
         <div class="countdown" data-countdown hidden>
           <b class="countdown-obt">OBT</b>
           <b class="countdown-title" data-countdown-title>Grand Opening</b>
@@ -175,6 +180,7 @@
           <span class="ornament"></span>
           <p>Daily · 20:00–23:00 · Tbilisi (UTC+4)</p>
         </div>
+        <section class="hall" id="heroes" aria-labelledby="hall-title"></section>
         <div class="oly-layout">
           <article class="oly-rules">
             <p>Play solo on Server 0. Type <code>/oly open</code> to face any class. You can keep farming online on any map while you wait. After at least 2 minutes, the server picks a random eligible opponent and teleports both players to the arena, even from different maps. Stay solo and meet the usual duel requirements, including the entry fee.</p>
@@ -246,50 +252,6 @@
             <p>All weeks combined.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Prestige</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
             <a class="see-all" href="/ranking.html#pvp-all"></a>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="classes">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>Choose Your Class</h2>
-          <span class="ornament"></span>
-          <p>Only the four classic heroes.</p>
-        </div>
-        <div class="classes">
-          <article class="class-card dk">
-            <div class="class-art">
-              <img src="/img/class-dk.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Dark Knight</h3>
-            <div class="evo">→ Blade Knight</div>
-            <p>A fearless warrior with the strongest melee attacks and the Twisting Slash.</p>
-          </article>
-          <article class="class-card dw">
-            <div class="class-art">
-              <img src="/img/class-dw.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Dark Wizard</h3>
-            <div class="evo">→ Soul Master</div>
-            <p>Master of the elements. Evil Spirit, Teleport and the mana shield.</p>
-          </article>
-          <article class="class-card elf">
-            <div class="class-art">
-              <img src="/img/class-elf.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Fairy Elf</h3>
-            <div class="evo">→ Muse Elf</div>
-            <p>A deadly archer who heals and strengthens herself in battle.</p>
-          </article>
-          <article class="class-card mg">
-            <div class="class-art">
-              <img src="/img/class-mg.webp" alt="" width="883" height="439" loading="lazy" decoding="async">
-            </div>
-            <h3>Magic Gladiator</h3>
-            <div class="evo">Available from the start</div>
-            <p>Sword and magic in one hero – no level requirement to create one.</p>
           </article>
         </div>
       </div>

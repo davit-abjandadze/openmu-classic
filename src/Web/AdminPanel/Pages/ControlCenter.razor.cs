@@ -71,6 +71,11 @@ public partial class ControlCenter : ComponentBase, IDisposable
     private List<(FeatureGroup Group, List<PlugInConfigurationViewItem> Items)> _features = [];
     private bool _isSaving;
     private bool _declaringHeroes;
+    private bool _showHeroForm;
+    private bool _settingHero;
+    private string _heroName = string.Empty;
+    private string _heroMode = "test";
+    private int _heroHours = 1;
 
     [Inject]
     private LiveGameOperations LiveOperations { get; set; } = null!;
@@ -137,6 +142,9 @@ public partial class ControlCenter : ComponentBase, IDisposable
         await this.LoadSettingsAsync().ConfigureAwait(true);
         await this.LoadFeaturesAsync().ConfigureAwait(true);
     }
+
+    private static string HeroText(string key)
+        => Resources.ResourceManager.GetString("OlympiadManual" + key, CultureInfo.CurrentUICulture) ?? key;
 
     private static string Caption(string propertyName) => typeof(GameConfiguration).GetPropertyCaption(propertyName);
 
@@ -244,6 +252,61 @@ public partial class ControlCenter : ComponentBase, IDisposable
         {
             this.Logger.LogError(ex, "Couldn't load the features: {Message}", ex.Message);
             this.ToastService.ShowError(string.Format(CultureInfo.CurrentCulture, Resources.UnexpectedErrorOccurred, ex.Message));
+        }
+    }
+
+    private void ToggleHeroForm()
+    {
+        this._showHeroForm = !this._showHeroForm;
+        this._heroMode = "test";
+        this._heroHours = 1;
+        this._heroName = string.Empty;
+    }
+
+    private async Task SetHeroAsync()
+    {
+        if (this._settingHero)
+        {
+            return;
+        }
+
+        this._settingHero = true;
+        var name = this._heroName.Trim();
+        var mode = this._heroMode;
+        var hours = mode == "remove" ? 0 : this._heroHours;
+        try
+        {
+            var result = await this.LiveOperations.SetOlympiadHeroAsync(name, mode, hours, false, null, default).ConfigureAwait(true);
+            var change = result["change"]!;
+            var before = change["before"]!;
+            var question = string.Format(
+                CultureInfo.CurrentCulture,
+                HeroText("Confirm"),
+                change["name"],
+                change["className"],
+                before["Official"]?["Name"]?.ToString() ?? Resources.OlympiadNoHeroes,
+                before["Manual"]?["Name"]?.ToString() ?? Resources.OlympiadNoHeroes,
+                mode == "remove" ? string.Empty : HeroText(hours.ToString(CultureInfo.InvariantCulture)) + ". " + HeroText("Limit"),
+                HeroText(mode + "Help"));
+            if (await this.ModalService.ShowQuestionAsync(HeroText(mode), question).ConfigureAwait(true))
+            {
+                await this.LiveOperations.SetOlympiadHeroAsync(name, mode, hours, true, result["confirmationToken"]!.GetValue<string>(), default).ConfigureAwait(true);
+                this.ToastService.ShowSuccess(Resources.SavedChanges);
+                this._showHeroForm = false;
+            }
+        }
+        catch (AdminOperationException ex)
+        {
+            this.ToastService.ShowError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            this.Logger.LogError(ex, "Failed to update an Olympiad title.");
+            this.ToastService.ShowError(Resources.OlympiadCheckHeroes);
+        }
+        finally
+        {
+            this._settingHero = false;
         }
     }
 

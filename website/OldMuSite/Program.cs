@@ -11,6 +11,7 @@ using OldMu.Site;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection("Site"));
 builder.Services.AddSingleton<ChallengeService>();
+builder.Services.AddSingleton<BossBoard>();
 builder.Services.AddSingleton<RegistrationLimiter>();
 builder.Services.AddHttpClient<GameServerApi>(client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
@@ -144,7 +145,7 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = context =>
     {
         var path = context.Context.Request.Path;
-        if (path.StartsWithSegments("/img") || path.Equals("/favicon.ico"))
+        if (path.StartsWithSegments("/img") || path.StartsWithSegments("/hall") || path.Equals("/favicon.ico"))
         {
             context.Context.Response.Headers.CacheControl = "public, max-age=604800";
         }
@@ -164,6 +165,13 @@ app.UseAuthorization();
 app.MapDonationEndpoints();
 app.MapNewsEndpoints();
 app.MapCrashReportEndpoints();
+
+app.MapGet("/api/bosses", async (BossBoard board, HttpResponse response, CancellationToken token) =>
+{
+    response.Headers.CacheControl = "no-store";
+    var channels = await board.ReadAsync(token);
+    return Results.Ok(new { now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), channels });
+});
 
 app.MapGet("/api/status", async (GameServerApi api, IOptionsMonitor<SiteOptions> options, CancellationToken cancellationToken) =>
 {
@@ -231,6 +239,16 @@ app.MapGet("/api/rankings/{board}", async (string board, GameServerApi api, Canc
             rank = (int?)entry["rank"] ?? 0,
             name,
             characterClass = (string?)(entry["characterClass"] ?? entry["className"]) ?? string.Empty,
+            guild = path == "heroes" ? (string?)entry["guild"] : null,
+            equipment = path == "heroes" && entry["equipment"] is JsonArray gear
+                ? gear.OfType<JsonObject>().Take(8).Select(item => new
+                {
+                    slot = (int?)item["slot"],
+                    group = (int?)item["group"],
+                    number = (int?)item["number"],
+                    level = (int?)item["level"],
+                }).ToArray()
+                : null,
             level = (int?)entry["level"],
             resets = (int?)entry["resets"],
             wins = (int?)entry["wins"],

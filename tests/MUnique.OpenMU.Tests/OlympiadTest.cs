@@ -155,6 +155,49 @@ public class OlympiadTest
         Assert.That(next.Leaders, Is.Empty);
     }
 
+    /// <summary>Checks manual titles without wins, stale confirmation, removal and expiry.</summary>
+    [Test]
+    public async Task ManualTitlesAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var player = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        var candidate = this._second with { Id = player.SelectedCharacter!.Id };
+        var clock = new Mock<TimeProvider>();
+        var now = new DateTimeOffset(2026, 12, 7, 16, 0, 0, TimeSpan.Zero);
+        clock.Setup(c => c.GetUtcNow()).Returns(() => now);
+        var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._first, this._second, this._first.Id)).ConfigureAwait(false);
+        var league = new OlympiadLeague(game, this._rules, clock.Object);
+        var leaders = await league.PreviewAsync().ConfigureAwait(false);
+        Assert.That(await league.DeclareAsync(leaders.Monday, leaders.Current, leaders.Leaders).ConfigureAwait(false), Is.True);
+        var initial = await league.PreviewTitleAsync(1).ConfigureAwait(false);
+        Assert.That(await league.SetTitleAsync(candidate, initial, "test", 1).ConfigureAwait(false), Is.True);
+        Assert.That(await league.SetTitleAsync(candidate, initial, "real", 24).ConfigureAwait(false), Is.False);
+        var path = Path.Combine(this._rules.DirectoryPath, "public", "heroes-0.json");
+        var board = await File.ReadAllTextAsync(path).ConfigureAwait(false);
+        Assert.That(board, Does.Contain(candidate.Name).And.Not.Contain(candidate.Account.ToString()).And.Not.Contain(candidate.Id.ToString()));
+        league = new OlympiadLeague(game, this._rules, clock.Object);
+        var active = await league.PreviewTitleAsync(1).ConfigureAwait(false);
+        Assert.That(active.Manual?.Wins, Is.Zero);
+        Assert.That(league.IsHero(player), Is.True);
+        Assert.That(league.HasHeroBenefits(player), Is.False);
+        Assert.That(await league.SetTitleAsync(this._first, active, "remove", 0).ConfigureAwait(false), Is.False);
+        now = now.AddHours(1);
+        Assert.That(league.IsHero(player), Is.False);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(await File.ReadAllTextAsync(path).ConfigureAwait(false), Does.Contain(this._first.Name).And.Not.Contain(candidate.Name));
+        Assert.That(await league.SetTitleAsync(candidate, initial, "real", 24).ConfigureAwait(false), Is.True);
+        Assert.That(league.HasHeroBenefits(player), Is.True);
+        var real = await league.PreviewTitleAsync(1).ConfigureAwait(false);
+        Assert.That(real.Expires, Is.EqualTo(now.AddDays(1)));
+        Assert.That(await league.SetTitleAsync(candidate, real, "remove", 0).ConfigureAwait(false), Is.True);
+        Assert.That(league.HasHeroBenefits(player), Is.False);
+        Assert.That(await league.PreviewTitleAsync(1).ConfigureAwait(false), Is.EqualTo(initial));
+        now = now.AddDays(6);
+        Assert.That(await league.SetTitleAsync(candidate, initial, "test", 24).ConfigureAwait(false), Is.True);
+        Assert.That((await league.PreviewTitleAsync(1).ConfigureAwait(false)).Expires, Is.EqualTo(new DateTimeOffset(2026, 12, 13, 20, 0, 0, TimeSpan.Zero)));
+    }
+
     /// <summary>Tests stage placement, promotion grouping and duplicate prevention.</summary>
     [Test]
     public async Task LorenciaStatuesAsync()
@@ -211,6 +254,16 @@ public class OlympiadTest
         var character = context.CreateNew<Character>();
         character.Name = "Offline";
         character.CharacterClass = family;
+        character.Inventory = context.CreateNew<ItemStorage>();
+        var sword = context.CreateNew<Item>();
+        sword.Definition = new BasicModel.ItemDefinition { Group = 0, Number = 19 };
+        sword.ItemSlot = InventoryConstants.LeftHandSlot;
+        sword.Level = 9;
+        character.Inventory.Items.Add(sword);
+        var bagItem = context.CreateNew<Item>();
+        bagItem.Definition = sword.Definition;
+        bagItem.ItemSlot = InventoryConstants.EquippableSlotsCount;
+        character.Inventory.Items.Add(bagItem);
         account.Characters.Add(character);
         var winner = this._first with { Account = account.GetId(), Id = character.Id, Name = character.Name };
         var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
@@ -220,6 +273,15 @@ public class OlympiadTest
         clock.Setup(c => c.GetUtcNow()).Returns(() => now);
         var league = new OlympiadLeague(game, this._rules, clock.Object);
         await league.TickAsync().ConfigureAwait(false);
+        var hall = await File.ReadAllTextAsync(Path.Combine(this._rules.DirectoryPath, "public", "heroes-0.json")).ConfigureAwait(false);
+        using var heroes = JsonDocument.Parse(hall);
+        var row = heroes.RootElement.GetProperty("rows")[0];
+        Assert.That(row.GetProperty("name").GetString(), Is.EqualTo(character.Name));
+        var equipment = row.GetProperty("equipment").EnumerateArray().Single();
+        Assert.That(equipment.GetProperty("slot").GetByte(), Is.EqualTo(InventoryConstants.LeftHandSlot));
+        Assert.That(equipment.GetProperty("number").GetInt32(), Is.EqualTo(19));
+        Assert.That(equipment.GetProperty("level").GetInt32(), Is.EqualTo(9));
+        Assert.That(hall, Does.Not.Contain(winner.Id.ToString()).And.Not.Contain(winner.Account.ToString()));
         Assert.That(map.GetNpcsInRange(new(139, 126), 2).OfType<OlympiadStatue>().Single().HeroName, Is.EqualTo(character.Name));
         Assert.That(devias.GetNpcsInRange(new(206, 43), 2).OfType<OlympiadStatue>().Single().HeroName, Is.EqualTo(character.Name));
         var tarkan = (await game.GetMapAsync(8).ConfigureAwait(false))!;
@@ -339,6 +401,12 @@ public class OlympiadTest
         league = new OlympiadLeague(game, this._rules, clock.Object);
         await league.SettleAsync(player).ConfigureAwait(false);
         Assert.That(player.Inventory.Items.Count(), Is.EqualTo(6));
+
+        await league.Rewards.SettleAsync(player, this._monday.AddDays(7), false, this._rules).ConfigureAwait(false);
+        Assert.That(player.Inventory.Items.Contains(weapon), Is.False);
+        await league.SettleAsync(player).ConfigureAwait(false);
+        Assert.That(player.Inventory.Items.Count(i => i.Definition == box), Is.EqualTo(5));
+        weapon = player.Inventory.Items.Single(i => i.Definition == sword);
 
         // Changed rules exchange the weapon which was already handed out. Like a staff, it may have no skill.
         sword.Skill = null;
