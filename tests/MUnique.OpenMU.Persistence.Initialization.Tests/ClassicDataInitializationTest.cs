@@ -1317,6 +1317,42 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that Flame Strike deals less damage to players, see <see cref="ClassicMagicGladiatorSkills"/>,
+    /// in fresh data and by the <see cref="ClassicPvpClassBalanceGearUpdatePlugIn"/> in existing data.
+    /// Monsters keep its damage.
+    /// </summary>
+    [Test]
+    public async Task FlameStrikeDealsLessDamageToPlayersAsync()
+    {
+        var flameStrike = this._gameConfiguration.Skills.Single(s => s.Number == (short)Skills.SkillNumber.FlameStrike);
+
+        void AssertMultipliers(string state)
+        {
+            var relationships = flameStrike.AttributeRelationships;
+            var pvp = relationships.Single(r => r.TargetAttribute == Stats.SkillFinalMultiplier);
+            var pvm = relationships.Single(r => r.TargetAttribute == Stats.SkillFinalMultiplierPvm);
+            Assert.That(pvp.InputAttribute, Is.EqualTo(Stats.SkillMultiplier), state);
+            Assert.That(pvp.InputOperand, Is.EqualTo(ClassicMagicGladiatorSkills.FlameStrikePvpMultiplier), state);
+            Assert.That(pvm.InputAttribute, Is.EqualTo(Stats.SkillMultiplier), state);
+            Assert.That(pvm.InputOperand, Is.EqualTo(1f), state);
+        }
+
+        AssertMultipliers("fresh data");
+
+        // Data from before the twelfth version of the balance update has no multipliers for this skill.
+        foreach (var relationship in flameStrike.AttributeRelationships.Where(r => r.TargetAttribute == Stats.SkillFinalMultiplier || r.TargetAttribute == Stats.SkillFinalMultiplierPvm).ToList())
+        {
+            flameStrike.AttributeRelationships.Remove(relationship);
+        }
+
+        var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        AssertMultipliers("updated data");
+    }
+
+    /// <summary>
     /// Checks that the vitality limit of the potions in PvP finds the health of every classic class:
     /// a base value and relationships which add the level and the total vitality times a factor to the maximum health.
     /// </summary>
@@ -1355,6 +1391,7 @@ internal class ClassicDataInitializationTest
     [TestCase(8)]
     [TestCase(9)]
     [TestCase(10)]
+    [TestCase(11)]
     public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
     {
         var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
@@ -1366,11 +1403,14 @@ internal class ClassicDataInitializationTest
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
         var previous = ClassicPvpClassBalance.CreateConfiguration();
 
-        // No version before the eleventh had the weapon factor.
-        previous.WeaponFactorExponent = 0;
-        previous.WeaponFactorStartStage = 0;
-        previous.WeaponFactorFullStage = 0;
-        previous.WeaponReferences.Clear();
+        if (version < 11)
+        {
+            // No version before the eleventh had the weapon factor.
+            previous.WeaponFactorExponent = 0;
+            previous.WeaponFactorStartStage = 0;
+            previous.WeaponFactorFullStage = 0;
+            previous.WeaponReferences.Clear();
+        }
 
         if (version < 10)
         {
@@ -1443,7 +1483,7 @@ internal class ClassicDataInitializationTest
         for (var run = 0; run < 2; run++)
         {
             await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-            Assert.That(entry.Version, Is.EqualTo(11));
+            Assert.That(entry.Version, Is.EqualTo(12));
             this.AssertPvpClassBalance();
         }
     }
@@ -3518,7 +3558,7 @@ internal class ClassicDataInitializationTest
             Is.EquivalentTo(new[] { ((byte)0, 0f, 217f), ((byte)4, 184f, 0f), ((byte)8, 262f, 0f), ((byte)12, 202.5f, 217f) }));
         Assert.That(
             configuration.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }).OrderBy(p => p.Stage).Select(p => p.PhysicalDamageFactor),
-            Is.EqualTo(new[] { 1f, 1.00f, 1.03f, 1.03f, 0.95f, 0.97f, 0.99f, 1.04f }),
+            Is.EqualTo(new[] { 1f, 1.08f, 1.08f, 1.07f, 0.95f, 0.97f, 0.99f, 1.04f }),
             "the Elf against the Knight, calibrated with the reduced Multi-Shot arrows");
         Assert.That(configuration.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)), Is.EquivalentTo(expected.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
         Assert.That(configuration.Points.Select(p => p.CharacterClass).Distinct(), Is.EquivalentTo(new byte[] { 0, 4, 8, 12 }));
@@ -3876,6 +3916,48 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         AssertRates("updated data");
+    }
+
+    /// <summary>
+    /// Tests that Ice and Ice Storm slow players with a lower chance and for a shorter time, see <see cref="ClassicIceSlow"/>,
+    /// in fresh data and by the <see cref="ClassicPvpClassBalanceGearUpdatePlugIn"/> in existing data.
+    /// Monsters keep the original slow.
+    /// </summary>
+    [Test]
+    public async ValueTask IceSpellsSlowPlayersShorterAsync()
+    {
+        var effects = this._gameConfiguration.Skills
+            .Where(s => s.Number is (short)Skills.SkillNumber.Ice or (short)Skills.SkillNumber.IceStorm)
+            .Select(s => s.MagicEffectDef!)
+            .Distinct()
+            .ToList();
+
+        void AssertSlow(string state)
+        {
+            foreach (var effect in effects)
+            {
+                Assert.That(effect.ChancePvp?.ConstantValue.Value, Is.EqualTo(ClassicIceSlow.SlowChancePvp), state);
+                Assert.That(effect.DurationPvp?.ConstantValue.Value, Is.EqualTo(ClassicIceSlow.SlowSecondsPvp), state);
+                Assert.That(effect.Duration?.ConstantValue.Value, Is.EqualTo(10), state);
+                Assert.That(effect.Chance, Is.Null, state);
+            }
+        }
+
+        Assert.That(effects, Is.Not.Empty);
+        AssertSlow("fresh data");
+
+        // Data from before the twelfth version of the balance update has no values for players.
+        foreach (var effect in effects)
+        {
+            effect.ChancePvp = null;
+            effect.DurationPvp = null;
+        }
+
+        var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        AssertSlow("updated data");
     }
 
     /// <summary>

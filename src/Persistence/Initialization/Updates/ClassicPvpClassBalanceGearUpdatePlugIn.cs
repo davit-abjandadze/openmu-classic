@@ -12,7 +12,9 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// Updates the classic PvP class, matchup and equipment factors, the vitality limit of the healing potions in PvP,
 /// the separate Multi-Shot and Ice Arrow multipliers, the reduced damage of repeated Multi-Shot arrows on the same player
-/// and of the second hit of the Wizard's Evil Spirit (version 10), and the weapon factor in PvP (version 11).
+/// and of the second hit of the Wizard's Evil Spirit (version 10), the weapon factor in PvP (version 11),
+/// and the shorter, less likely slow of Ice and Ice Storm and the reduced damage of Flame Strike on players
+/// with recalibrated matchup factors (version 12).
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
@@ -38,10 +40,10 @@ public class ClassicPvpClassBalanceGearUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 17, 22, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 11;
+    public override int Version => 12;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 21, 16, 0, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     public override IEnumerable<UpdateDependency> DependsOn => [typeof(ClassicMultiShotUpdatePlugIn).GUID, typeof(AddDragonSlasherPveMultiplierPlugIn).GUID];
@@ -52,6 +54,8 @@ public class ClassicPvpClassBalanceGearUpdatePlugIn : UpdatePlugInBase
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
         {
             ClassicElfSkills.ApplyPvpBalance(context, gameConfiguration);
+            ClassicMagicGladiatorSkills.ApplyPvpBalance(context, gameConfiguration);
+            ClassicIceSlow.Apply(context, gameConfiguration);
             ClassicPlugInDefaults.ActivatePvpClassBalance(gameConfiguration, context, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         }
 

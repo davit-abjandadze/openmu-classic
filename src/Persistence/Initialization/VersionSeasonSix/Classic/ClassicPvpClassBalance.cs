@@ -20,7 +20,10 @@ using MUnique.OpenMU.Persistence.Initialization.Skills;
 /// The equipment factors are calibrated with both players in complete sets of the same level and source; in other
 /// duels each attacker gets the factors of its own pieces, see <see cref="PvpClassBalancePlugIn"/>.
 /// The Knight uses the weapon combo, the Wizard teleports away from melee attacks and the strength Gladiator
-/// uses Power Slash. The wizardry factor covers the energy Gladiator separately. The Elf's two ranged skills
+/// uses Flame Strike at 0 and 1 resets and Power Slash from then on. Flame Strike deals less damage to players, see
+/// <see cref="ClassicMagicGladiatorSkills.FlameStrikePvpMultiplier"/>, so both skills are usable at low resets.
+/// The Elf keeps a melee opponent at range and walks up to a caster, so her Multi-Shot hits with more arrows.
+/// The wizardry factor covers the energy Gladiator separately. The Elf's two ranged skills
 /// have independent PvP multipliers in <see cref="ClassicElfSkills"/> because Ice Arrow can also stop a pursuit.
 /// The repeated arrows of one Multi-Shot on the same player are reduced by <see cref="MultiShotRepeatedHitFactors"/>,
 /// the second hit of the Wizard's Evil Spirit by <see cref="EvilSpiritRepeatedHitFactors"/>.
@@ -223,16 +226,22 @@ public static class ClassicPvpClassBalance
         // with 0, 1, 3, 7, 15, 30 and 55 resets, with equal weight for each equipment profile.
         // The Gladiator needs a larger adjustment against the Knight before the first reset.
         int[] stages = [300, 400, 500, 700, 1100, 1900, 3400, 5900];
-        Add(CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1.07f, 1.05f, 1.04f, 1.10f, 1.19f, 1.33f, 1.45f]);
-        Add(CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1.27f, 1.25f, 1.25f, 1.29f, 1.34f, 1.27f, 1.25f]);
-        Add(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 1.00f, 1.03f, 1.03f, 0.95f, 0.97f, 0.99f, 1.04f]);
-        Add(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 0.98f, 0.99f, 1.01f, 1.03f, 1.03f, 1.12f, 1.16f]);
+        Add(CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1.28f, 1.05f, 1.14f, 1.12f, 1.26f, 1.41f, 1.38f]);
+        Add(CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1.18f, 1.19f, 1.20f, 1.29f, 1.34f, 1.27f, 1.25f]);
+        Add(CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1.16f, 1.11f, 1.03f, 0.96f, 1.09f, 1f, 1f]);
+        Add(CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 0.84f, 1f, 0.91f, 0.98f, 0.94f, 0.94f, 1.05f]);
+        Add(CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1f, 1f, 0.93f, 0.95f, 1f, 1f, 1f, 1f]);
+        Add(CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 0.93f, 0.94f, 0.84f, 0.91f, 0.94f, 1f, 1f]);
+        Add(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 1.08f, 1.08f, 1.07f, 0.95f, 0.97f, 0.99f, 1.04f]);
+        Add(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 0.98f, 1.06f, 1.06f, 1.03f, 1.03f, 1.12f, 1.16f]);
+        Add(CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1f, 0.90f, 1f, 1.09f, 1.05f, 1.03f, 1f, 1.09f]);
 
         // Adjust the Gladiator's outgoing damage so physical skills and spells can be tuned separately
         // without guessing the opponent's build from equipment or stat thresholds.
-        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1.76f, 1.44f, 1.29f, 1.28f, 1.35f, 1.40f, 1.43f], [1f, 1.34f, 1.16f, 1.03f, 1.05f, 1.10f, 1.16f, 1.21f]);
-        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 0.94f, 0.94f, 0.95f, 0.99f, 0.95f, 0.89f, 0.81f], [1f, 1f, 0.99f, 1f, 0.97f, 0.93f, 0.93f, 0.93f]);
-        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 0.86f, 0.88f, 0.89f, 0.90f, 0.90f, 0.95f, 1.05f], [1f, 0.89f, 0.89f, 0.90f, 0.90f, 0.90f, 0.89f, 0.92f]);
+        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1.61f, 1.52f, 1.29f, 1.33f, 1.53f, 1.40f, 1.43f], [1f, 1.29f, 1.16f, 1f, 1.05f, 1.01f, 1.16f, 1.34f]);
+        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1.16f, 1.26f, 1.13f, 1.08f, 1.01f, 0.89f, 0.81f], [1f, 1.09f, 0.97f, 0.88f, 0.86f, 0.88f, 0.93f, 0.93f]);
+        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 0.94f, 1.04f, 0.97f, 0.90f, 0.94f, 0.95f, 1.14f], [1f, 0.99f, 0.89f, 0.83f, 0.85f, 0.79f, 0.80f, 0.84f]);
+        Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1.08f, 1.18f, 1.10f, 1.16f, 1f, 1f, 1f], [1f, 1.09f, 1f, 0.91f, 0.86f, 1f, 1f, 1f]);
 
         // Only physical Gladiator attacks receive the +9 adjustment. At low resets
         // a Knight with exchange armor needs less incoming damage than at high resets.

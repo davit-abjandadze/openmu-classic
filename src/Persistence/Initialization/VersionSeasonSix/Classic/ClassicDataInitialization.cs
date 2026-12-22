@@ -74,8 +74,10 @@ public class ClassicDataInitialization : DataInitialization
         ClassicAmmunition.Apply(this.GameConfiguration);
         ClassicAmmunition.ApplyManaCost(this.Context, this.GameConfiguration);
         ClassicIceArrow.Apply(this.Context, this.GameConfiguration);
+        ClassicIceSlow.Apply(this.Context, this.GameConfiguration);
         ClassicDecay.Apply(this.Context, this.GameConfiguration);
         ClassicMagicGladiatorSkills.Apply(this.GameConfiguration);
+        ClassicMagicGladiatorSkills.ApplyPvpBalance(this.Context, this.GameConfiguration);
         ClassicElfSkills.Apply(this.GameConfiguration);
         ClassicElfSkills.ApplyPvpBalance(this.Context, this.GameConfiguration);
         await ClassicMerchantStores.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
