@@ -22,4 +22,13 @@ public class BossMapMarkersConfiguration
         77, // Dark Phoenix
         309, // Hell Maine
     ];
+
+    /// <summary>
+    /// Gets or sets the path of the directory where the respawn times of the killed bosses are saved.
+    /// </summary>
+    /// <remarks>
+    /// It's next to the files of the Olympiad by default, because this folder is kept over updates and backed up.
+    /// </remarks>
+    [Display(Name = "Respawn times directory", Description = "The directory where the respawn times of the killed bosses are saved, so that they stay dead over a restart of the server. If it's empty, all bosses are alive after a restart. A change applies after the next restart.")]
+    public string RespawnTimesDirectoryPath { get; set; } = "Olympiad";
 }

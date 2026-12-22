@@ -35,6 +35,11 @@ public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKille
     private readonly ConcurrentDictionary<Monster, DateTime> _respawnTimes = new();
     private readonly ConditionalWeakTable<GameContext, BossStatusPublisher> _publishers = new();
 
+    /// <summary>
+    /// The saved respawn times of each game server, see <see cref="GetRespawnStore"/>.
+    /// </summary>
+    private readonly ConditionalWeakTable<IGameContext, BossRespawnStore> _respawnStores = new();
+
     /// <inheritdoc />
     public BossMapMarkersConfiguration? Configuration { get; set; }
 
@@ -75,6 +80,17 @@ public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKille
         {
             await ShowAsync(player, map, this.GetMarkers(map)).ConfigureAwait(false);
         }
+        else if (addedObject is Monster { IsAlive: false } monster
+                 && this.IsBoss(monster)
+                 && map.BossRespawns?.GetRemainingTime(monster.SpawnArea, monster.SpawnIndex) is { } remaining)
+        {
+            // It was killed before the restart of the server.
+            this.TrackRespawn(monster, map, remaining);
+        }
+        else
+        {
+            // Nothing to show or to track.
+        }
     }
 
     /// <inheritdoc />
@@ -85,22 +101,26 @@ public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKille
             return;
         }
 
-        var respawnDelay = monster.Definition.RespawnDelay;
-        this._respawnTimes[monster] = DateTime.UtcNow + respawnDelay;
+        this.TrackRespawn(monster, map, monster.Definition.RespawnDelay);
         await this.ShowToPlayersOfMapAsync(map).ConfigureAwait(false);
+    }
 
-        _ = Task.Run(async () =>
+    /// <summary>
+    /// Gets the saved respawn times of the killed bosses of a game server.
+    /// </summary>
+    /// <param name="gameContext">The game context of the server.</param>
+    /// <returns>The saved respawn times, or <see langword="null"/> if they aren't saved.</returns>
+    internal BossRespawnStore? GetRespawnStore(IGameContext gameContext)
+    {
+        var configuration = this.Configuration ??= new BossMapMarkersConfiguration();
+        if (string.IsNullOrWhiteSpace(configuration.RespawnTimesDirectoryPath))
         {
-            try
-            {
-                await Task.Delay(respawnDelay + RespawnNotificationDelay).ConfigureAwait(false);
-                await this.ShowToPlayersOfMapAsync(map).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                Debug.Fail($"Unexpected error when showing the respawned boss {monster}: {ex}", ex.StackTrace);
-            }
-        });
+            return null;
+        }
+
+        return this._respawnStores.GetValue(gameContext, context => new BossRespawnStore(
+            Path.Combine(configuration.RespawnTimesDirectoryPath, $"boss-respawns-{(context as IGameServerContext)?.Id ?? 0}.json"),
+            context.LoggerFactory.CreateLogger<BossRespawnStore>()));
     }
 
     /// <summary>
@@ -146,12 +166,14 @@ public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKille
     /// <returns>The states of the bosses.</returns>
     /// <remarks>
     /// A map which wasn't created yet has no spawned monsters. Its bosses spawn as soon as the map gets
-    /// created by the first player entering it, so they are reported as alive.
+    /// created by the first player entering it, so they are reported as alive, unless they were killed
+    /// before the restart of the server and still wait for their respawn.
     /// Inactive maps are skipped: they can't be created, so their bosses never spawn.
     /// </remarks>
     internal async ValueTask<IReadOnlyList<BossStatus>> GetBossStatusesAsync(IGameContext gameContext)
     {
         var configuration = this.Configuration ??= new BossMapMarkersConfiguration();
+        var respawnStore = this.GetRespawnStore(gameContext);
         var statuses = new List<BossStatus>();
         foreach (var mapDefinition in gameContext.Configuration.Maps.Where(m => m.IsActive).OrderBy(m => m.Number))
         {
@@ -175,7 +197,11 @@ public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKille
             foreach (var spawn in bossSpawns)
             {
                 var name = spawn.MonsterDefinition!.Designation.ValueInNeutralLanguage;
-                statuses.AddRange(Enumerable.Repeat(new BossStatus(name, mapName, true, TimeSpan.Zero), spawn.Quantity));
+                for (var i = 0; i < spawn.Quantity; i++)
+                {
+                    var remaining = respawnStore?.GetRemainingTime(spawn, i);
+                    statuses.Add(new BossStatus(name, mapName, remaining is null, remaining ?? TimeSpan.Zero));
+                }
             }
         }
 
@@ -187,6 +213,26 @@ public class BossMapMarkersPlugIn : IObjectAddedToMapPlugIn, IAttackableGotKille
     private static async ValueTask ShowAsync(Player player, GameMap map, IReadOnlyCollection<BossMapMarker> markers)
     {
         await player.InvokeViewPlugInAsync<IShowBossMapMarkersPlugIn>(p => p.ShowBossMapMarkersAsync(map.Definition.Number, markers)).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Remembers the respawn time of a killed boss, and shows the boss to the players of the map again when it respawned.
+    /// </summary>
+    private void TrackRespawn(Monster monster, GameMap map, TimeSpan respawnDelay)
+    {
+        this._respawnTimes[monster] = DateTime.UtcNow + respawnDelay;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(respawnDelay + RespawnNotificationDelay).ConfigureAwait(false);
+                await this.ShowToPlayersOfMapAsync(map).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Debug.Fail($"Unexpected error when showing the respawned boss {monster}: {ex}", ex.StackTrace);
+            }
+        });
     }
 
     private async ValueTask ShowToPlayersOfMapAsync(GameMap map)

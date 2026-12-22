@@ -115,6 +115,12 @@ public class GameMap
     public double SpawnQuantityFactor { get; set; } = 1;
 
     /// <summary>
+    /// Gets or sets the saved respawn times of the killed bosses, which are kept over a restart of the server.
+    /// It's <see langword="null"/> on maps which don't keep them, e.g. the ones of mini games.
+    /// </summary>
+    internal BossRespawnStore? BossRespawns { get; set; }
+
+    /// <summary>
     /// Gets the number of monsters which spawn in the event spawn area on this map,
     /// considering the <see cref="SpawnQuantityFactor"/>.
     /// </summary>

@@ -246,6 +246,15 @@ public class MapInitializer : IMapInitializer
         {
             npc.SpawnIndex = spawnIndex;
             npc.Initialize();
+
+            // A boss which was killed before the restart of the server stays dead until its respawn time.
+            var killedNpc = npc as AttackableNpcBase;
+            var remainingRespawnTime = killedNpc is null ? null : gameMap.BossRespawns?.GetRemainingTime(spawnArea, spawnIndex);
+            if (remainingRespawnTime is not null)
+            {
+                killedNpc!.SetKilled();
+            }
+
             await gameMap.AddAsync(npc).ConfigureAwait(false);
             if (gameMap.IsTornDown)
             {
@@ -254,7 +263,15 @@ public class MapInitializer : IMapInitializer
                 return null;
             }
 
-            npc.OnSpawn();
+            if (remainingRespawnTime is { } respawnDelay)
+            {
+                killedNpc!.RespawnAfter(respawnDelay);
+            }
+            else
+            {
+                npc.OnSpawn();
+            }
+
             if (spawnArea.SpawnTrigger is SpawnTrigger.Automatic or SpawnTrigger.Wandering)
             {
                 this.RegisterForConfigChanges(gameMap, spawnArea, npc);

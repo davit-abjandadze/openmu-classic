@@ -12,6 +12,7 @@ using System.Threading;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.MiniGames.Kanturu;
+using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.Interfaces;
@@ -322,6 +323,7 @@ public class GameContext : AsyncDisposable, IGameContext
                 return null;
             }
 
+            createdMap.BossRespawns = BossMapMarkersPlugIn.GetActive(this)?.GetRespawnStore(this);
             this._mapList.Add(mapId, createdMap);
             createdMap.ObjectAdded += async args =>
             {

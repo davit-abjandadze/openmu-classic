@@ -194,6 +194,36 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         (this.Attributes as MonsterAttributeHolder)?.ApplyChanges();
     }
 
+    /// <summary>
+    /// Sets this initialized instance to the state of a killed one, without a killer and rewards,
+    /// e.g. for a boss which was killed before the restart of the server.
+    /// </summary>
+    internal void SetKilled()
+    {
+        this.IsAlive = false;
+        this.Health = 0;
+    }
+
+    /// <summary>
+    /// Respawns this killed instance after the specified delay.
+    /// </summary>
+    /// <param name="delay">The delay.</param>
+    internal void RespawnAfter(TimeSpan delay)
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(delay).ConfigureAwait(false);
+                await this.RespawnAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Debug.Fail($"Unexpected error during respawning the attackable npc {this}: {ex}", ex.StackTrace);
+            }
+        });
+    }
+
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
@@ -330,18 +360,11 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
     {
         if (this.ShouldRespawn)
         {
-            _ = Task.Run(async () =>
+            this.RespawnAfter(this.Definition.RespawnDelay);
+            if (this.CurrentMap.BossRespawns is { } bossRespawns)
             {
-                try
-                {
-                    await Task.Delay(this.Definition.RespawnDelay).ConfigureAwait(false);
-                    await this.RespawnAsync().ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    Debug.Fail($"Unexpected error during respawning the attackable npc {this}: {ex}", ex.StackTrace);
-                }
-            });
+                await bossRespawns.SaveAsync(this).ConfigureAwait(false);
+            }
         }
 
         await this.ForEachWorldObserverAsync<IObjectGotKilledPlugIn>(p => p.ObjectGotKilledAsync(this, attacker), true).ConfigureAwait(false);
