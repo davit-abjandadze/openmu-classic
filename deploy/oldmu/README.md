@@ -61,6 +61,9 @@ ssh -L 8080:127.0.0.1:8080 user@your-server
 and then browse to <http://localhost:8080>. Log in with `OPENMU_ADMIN_USER` /
 `OPENMU_ADMIN_PASSWORD`.
 
+To change the password, run `ops/set-panel-password.sh` on the server (`ssh -t`, so that it can ask for it).
+The new one works after the next restart of the server, e.g. with *Servers → Server restart* in the panel.
+
 ### Restart button
 
 *Servers → Server restart* announces a restart to all players (5, 3 and 1
