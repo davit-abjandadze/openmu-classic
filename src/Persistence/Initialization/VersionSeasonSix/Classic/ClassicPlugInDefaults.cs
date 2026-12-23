@@ -729,6 +729,30 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
+    /// Removes an item from all tiers of the <see cref="ItemExchangeChatCommandPlugIn"/>.
+    /// The tiers, the other items and the chances are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    /// <param name="itemName">The name of the item, e.g. 'Dragon Shield'.</param>
+    public static void RemoveItemExchangeTarget(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler, string itemName)
+    {
+        if (Find<ItemExchangeChatCommandPlugIn>(gameConfiguration) is not { } plugInConfiguration
+            || plugInConfiguration.GetConfiguration<ItemExchangeConfiguration>(referenceHandler) is not { } configuration
+            || configuration.FindTier(itemName) is null)
+        {
+            return;
+        }
+
+        foreach (var tier in configuration.Tiers)
+        {
+            tier.TargetItems = tier.TargetItems.Where(name => !string.Equals(name, itemName, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
     /// Deactivates the <see cref="RaklionPlugIn"/>, because the maps of the event (La Cleon and its hatchery) are removed.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>

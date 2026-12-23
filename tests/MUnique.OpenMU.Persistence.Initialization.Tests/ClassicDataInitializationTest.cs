@@ -752,6 +752,35 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the new classic data doesn't give the Dragon Shield in the item exchange, and that the update of an existing
+    /// classic database removes it, and keeps the other items and the chances of the options.
+    /// </summary>
+    [Test]
+    public async Task UpdateRemovesDragonShieldFromItemExchangeAsync()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn).GUID);
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var initial = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(referenceHandler)!;
+        Assert.That(initial.FindTier("Dragon Shield"), Is.Null);
+
+        var withShield = new MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration { TwoOptionsChance = 30 };
+        withShield.Tiers.ElementAt(2).TargetItems.Add("Dragon Shield");
+        withShield.Tiers.ElementAt(0).TargetItems.Remove("Pad Armor");
+        var expected = withShield.Tiers.Select(t => t.TargetItems.Where(name => name != "Dragon Shield").ToList()).ToList();
+        plugIn.SetConfiguration(withShield, referenceHandler);
+
+        var update = new ClassicItemExchangeDragonShieldUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(referenceHandler)!;
+        Assert.That(configuration.TwoOptionsChance, Is.EqualTo(30));
+        Assert.That(configuration.Tiers.Select(t => t.TargetItems), Is.EqualTo(expected));
+        Assert.That(configuration.FindTier("Dragon Slayer Shield"), Is.Not.Null);
+        Assert.That(configuration.FindTier("Dragon Armor"), Is.Not.Null);
+    }
+
+    /// <summary>
     /// Tests that every target item of the item exchange exists and is active in the classic data.
     /// </summary>
     [Test]

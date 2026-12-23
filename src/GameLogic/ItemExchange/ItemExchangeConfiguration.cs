@@ -118,7 +118,7 @@ public class ItemExchangeConfiguration
                 "Serpent Spear", "Great Scythe",
                 "Serpent Crossbow", "Silver Bow",
                 "Gorgon Staff", "Legendary Staff",
-                "Serpent Shield", "Legendary Shield", "Bronze Shield", "Dragon Shield",
+                "Serpent Shield", "Legendary Shield", "Bronze Shield",
             ],
         },
     ];
