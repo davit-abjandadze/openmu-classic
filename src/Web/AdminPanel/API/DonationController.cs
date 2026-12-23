@@ -36,6 +36,17 @@ public sealed class DonationController(AccountWriteOperations operations) : Cont
     public ValueTask<JsonObject> GrantVipAsync([FromBody] DonationVipRequest request, CancellationToken cancellationToken)
         => operations.GrantDonationVipAsync(request.CharacterName ?? string.Empty, request.Days, request.Reference ?? string.Empty, cancellationToken);
 
+    /// <summary>Gives the account of a character the Legend status for some days, or extends it, optionally together with VIP days.</summary>
+    /// <param name="request">The character, the days and the order of the donation.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// The login name and the ends of the statuses; <c>400</c> if the character doesn't exist,
+    /// <c>409</c> if its account is online (the reward can be sent again later).
+    /// </returns>
+    [HttpPost("legend")]
+    public ValueTask<JsonObject> GrantLegendAsync([FromBody] DonationLegendRequest request, CancellationToken cancellationToken)
+        => operations.GrantDonationLegendAsync(request.CharacterName ?? string.Empty, request.Days, request.VipDays, request.Reference ?? string.Empty, cancellationToken);
+
     /// <summary>Unlocks inventory extensions of a character, as if it used that many Magic Backpacks.</summary>
     /// <param name="request">The character, the number of extensions and the order of the donation.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

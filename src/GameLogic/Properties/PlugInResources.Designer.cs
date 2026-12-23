@@ -9240,5 +9240,23 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("PartyPersistencePlugInConfiguration_MaximumDowntime_Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Legend status (/legend).
+        /// </summary>
+        public static string LegendPlugIn_Name {
+            get {
+                return ResourceManager.GetString("LegendPlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Gives accounts with the Legend status an aura, a chat to all servers, fireworks in the town and an announcement when they enter the game. It gives no strength, items or experience.
+        /// </summary>
+        public static string LegendPlugIn_Description {
+            get {
+                return ResourceManager.GetString("LegendPlugIn_Description", resourceCulture);
+            }
+        }
     }
 }

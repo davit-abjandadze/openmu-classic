@@ -1510,4 +1510,31 @@ Extensões de inventário: {18}</value>
   <data name="NewPartyMaster" xml:space="preserve">
     <value>{0} é o novo líder da party.</value>
   </data>
+  <data name="LegendRequired" xml:space="preserve">
+    <value>Apenas uma Lenda pode usar este comando. O status é dado por uma doação no site.</value>
+  </data>
+  <data name="LegendUntil" xml:space="preserve">
+    <value>Seu status de Lenda dura até {0} (UTC).</value>
+  </data>
+  <data name="LegendHelp" xml:space="preserve">
+    <value>/legend texto: escreve para todos os servidores. /legend aura: oculta ou mostra sua aura. /legend fire: fogos de artifício em uma cidade.</value>
+  </data>
+  <data name="LegendChat" xml:space="preserve">
+    <value>[Lenda] {0}</value>
+  </data>
+  <data name="LegendArrived" xml:space="preserve">
+    <value>A Lenda {0} entrou no jogo.</value>
+  </data>
+  <data name="LegendAuraOn" xml:space="preserve">
+    <value>Sua aura de Lenda está visível.</value>
+  </data>
+  <data name="LegendAuraOff" xml:space="preserve">
+    <value>Sua aura de Lenda está oculta, e ninguém é avisado quando você entra no jogo.</value>
+  </data>
+  <data name="LegendFireworksInTown" xml:space="preserve">
+    <value>Os fogos de artifício só podem ser lançados em uma zona segura.</value>
+  </data>
+  <data name="LegendWait" xml:space="preserve">
+    <value>Você poderá fazer isso novamente em {0} segundos.</value>
+  </data>
 </root>

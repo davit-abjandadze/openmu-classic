@@ -12,6 +12,7 @@ using MUnique.OpenMU.GameLogic.CastleSiege;
 using MUnique.OpenMU.GameLogic.Crywolf;
 using MUnique.OpenMU.GameLogic.HuntingRewards;
 using MUnique.OpenMU.GameLogic.ItemExchange;
+using MUnique.OpenMU.GameLogic.Legend;
 using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.MiniGames.Medals;
 using MUnique.OpenMU.GameLogic.NPC;
@@ -178,6 +179,12 @@ public static class ClassicPlugInDefaults
         {
             olympiad.IsActive = true;
             olympiad.SetConfiguration(new OlympiadConfiguration(), referenceHandler);
+        }
+
+        if (Find<LegendPlugIn>(gameConfiguration) is { } legend)
+        {
+            legend.IsActive = true;
+            legend.SetConfiguration(new LegendConfiguration(), referenceHandler);
         }
 
         if (Find<PvpSpotsPlugIn>(gameConfiguration) is { } pvp)

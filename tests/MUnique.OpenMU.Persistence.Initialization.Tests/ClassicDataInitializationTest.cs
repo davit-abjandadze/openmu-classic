@@ -1782,6 +1782,30 @@ internal class ClassicDataInitializationTest
         }
     }
 
+    /// <summary>The Legend status exists in fresh classic data without a configured effect of its aura, and existing data gets it by the update.</summary>
+    [Test]
+    public async Task LegendStatusAsync()
+    {
+        var key = typeof(MUnique.OpenMU.GameLogic.Legend.LegendPlugIn).GUID;
+        var statusId = MUnique.OpenMU.GameLogic.Legend.LegendPlugIn.Status.Id;
+        var configs = this._gameConfiguration.PlugInConfigurations;
+        var initial = configs.Single(c => c.TypeId == key);
+        Assert.That(initial.IsActive, Is.True);
+        Assert.That(this._gameConfiguration.MagicEffects.Any(e => e.Number == MUnique.OpenMU.GameLogic.Legend.LegendPlugIn.AuraNumber), Is.False);
+        this._gameConfiguration.Attributes.Remove(this._gameConfiguration.Attributes.Single(a => a.Id == statusId));
+        configs.Remove(initial);
+
+        var update = new ClassicLegendUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        var repaired = configs.Single(c => c.TypeId == key);
+        Assert.That(repaired.IsActive, Is.True);
+        Assert.That(repaired.CustomConfiguration, Is.EqualTo(initial.CustomConfiguration));
+
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        Assert.That(configs.Single(c => c.TypeId == key), Is.SameAs(repaired));
+        Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == statusId), Is.EqualTo(1));
+    }
+
     /// <summary>
     /// Tests that area skills hit (enemy) players.
     /// </summary>

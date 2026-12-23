@@ -15,6 +15,7 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Discord;
 using MUnique.OpenMU.GameLogic.ItemFormulas;
+using MUnique.OpenMU.GameLogic.Legend;
 using MUnique.OpenMU.GameLogic.Properties;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Guild;
@@ -554,6 +555,12 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
             && player.ViewPlugIns.GetPlugIn<IDiscordIntegrationViewPlugIn>() is { } discordView
             && await discordView.TryShowExternalChatMessageAsync(ExternalChatScope.World, BridgedChatSender.GetName(sender), message).ConfigureAwait(false))
         {
+            return;
+        }
+
+        if (LegendChatSender.IsLegend(sender))
+        {
+            await LegendPlugIn.ShowChatMessageAsync(player, sender, message).ConfigureAwait(false);
             return;
         }
 

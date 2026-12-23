@@ -170,6 +170,14 @@ than their login. It answers `409` while the account is online; the website
 sends it again later. The website keeps track of which donations it already
 rewarded, so it must not send the same donation twice.
 
+`POST /api/donations/legend` (`characterName`, `days`, `vipDays`, `reference`)
+does the same for the [Legend status](chat-commands.md#legend-legend), which has
+only visible benefits. A package can contain VIP days as well (`vipDays`, `0` for
+none); both are given at once or not at all. The rankings
+(`GET /api/rankings/characters` and `GET /api/rankings/pvp`) mark the characters
+of such accounts with `legend`. To end the status early, change the end of the
+**Is Legend** grant of the account.
+
 `POST /api/donations/inventory-extensions` (`characterName`, `count`,
 `reference`) rewards a donation like that many used Magic Backpacks: it unlocks
 inventory extensions of the character, up to the maximum of four. A character

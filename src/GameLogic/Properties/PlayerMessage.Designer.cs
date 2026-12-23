@@ -4206,5 +4206,86 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("NewPartyMaster", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Only a Legend can use this command. The status is given for a donation on the website.
+        /// </summary>
+        public static string LegendRequired {
+            get {
+                return ResourceManager.GetString("LegendRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your Legend status lasts until {0} (UTC).
+        /// </summary>
+        public static string LegendUntil {
+            get {
+                return ResourceManager.GetString("LegendUntil", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to /legend text: write to all servers. /legend aura: hide or show your aura. /legend fire: fireworks in a town.
+        /// </summary>
+        public static string LegendHelp {
+            get {
+                return ResourceManager.GetString("LegendHelp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to [Legend] {0}.
+        /// </summary>
+        public static string LegendChat {
+            get {
+                return ResourceManager.GetString("LegendChat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The Legend {0} has entered the game.
+        /// </summary>
+        public static string LegendArrived {
+            get {
+                return ResourceManager.GetString("LegendArrived", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your Legend aura is shown.
+        /// </summary>
+        public static string LegendAuraOn {
+            get {
+                return ResourceManager.GetString("LegendAuraOn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your Legend aura is hidden, and nobody is told when you enter the game.
+        /// </summary>
+        public static string LegendAuraOff {
+            get {
+                return ResourceManager.GetString("LegendAuraOff", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Fireworks can only be shot in a safe zone.
+        /// </summary>
+        public static string LegendFireworksInTown {
+            get {
+                return ResourceManager.GetString("LegendFireworksInTown", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You can do that again in {0} seconds.
+        /// </summary>
+        public static string LegendWait {
+            get {
+                return ResourceManager.GetString("LegendWait", resourceCulture);
+            }
+        }
     }
 }

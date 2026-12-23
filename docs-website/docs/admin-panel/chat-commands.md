@@ -178,3 +178,28 @@ the public subdirectory read-only on the website. For other deployments,
 point `Site__OlympiadHeroesFile` at `Olympiad/public/heroes-0.json`, replacing
 0 with the host server ID. Keep the private match files outside the web root.
 The Weekly Heroes tab is available at `/ranking.html#heroes`.
+
+## Legend (/legend)
+
+The Legend status is a cosmetic thank you for donors. It belongs to the account,
+ends by itself like the VIP status, and gives no strength, items or experience.
+The Hero title of the Olympiad stays separate and can't be bought.
+
+| Command | Purpose |
+|---|---|
+| `/legend` | Show until when the status lasts, and the commands. |
+| `/legend text` | Write to the players of all servers, marked with `[Legend]`. |
+| `/legend aura` | Hide or show the aura and the announcement on arrival. It's kept until the server restarts. |
+| `/legend fire` | Shoot fireworks, only in a safe zone. |
+
+The game also announces when a Legend enters, and the character has the same
+golden aura as a Hero. The color of the name, the Hero chat and the statue stay
+with the title. A chat ban applies to the Legend chat, too.
+
+Fresh Classic installations enable **Legend status (/legend)**; the configuration
+update **Classic: Legend status with aura and chat** adds it to existing Classic
+databases. The plugin settings contain the waiting times of the chat, the
+fireworks and the announcement. The status itself is the account attribute **Is
+Legend** with an end date. A donation website grants it, see
+[Accounts](accounts.md); an administrator can also add the grant in the account
+editor.

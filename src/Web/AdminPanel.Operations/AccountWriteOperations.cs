@@ -7,10 +7,12 @@ namespace MUnique.OpenMU.Web.AdminPanel.Operations;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Nodes;
 using System.Threading;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Legend;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
@@ -250,6 +252,48 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
             cancellationToken);
 
     /// <summary>
+    /// Gives the offline account of a character the Legend status for some days, or extends it, as the reward of a donation.
+    /// VIP days can be given together with it.
+    /// </summary>
+    /// <param name="characterName">The exact name of a character of the account, which the donor entered.</param>
+    /// <param name="days">The number of days of the Legend status, 1 to <see cref="MaximumVipDays"/>.</param>
+    /// <param name="vipDays">The number of VIP days, 0 to <see cref="MaximumVipDays"/>.</param>
+    /// <param name="reference">The order of the donation, for the audit trail.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The login name and the timestamps (UTC) until which the account is a Legend and a VIP.</returns>
+    /// <remarks>
+    /// It needs only the <see cref="AdminRoles.CashShop"/> role, like <see cref="GrantDonationVipAsync"/>. Both statuses of a
+    /// package are saved at once, so that an order is either rewarded completely or not at all.
+    /// </remarks>
+    [AdminOperation("CashShop", ReadOnly = false)]
+    [NotExposedToAgents("It rewards payments which the donation website has received.")]
+    public ValueTask<JsonObject> GrantDonationLegendAsync(string characterName, int days, int vipDays, string reference, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.CashShop,
+            "donations_grant_legend",
+            new { characterName, days, vipDays, reference },
+            async _ =>
+            {
+                ValidateDonationReference(reference);
+                if (days is < 1 or > MaximumVipDays || vipDays is < 0 or > MaximumVipDays)
+                {
+                    throw new AdminOperationException($"The {nameof(days)} must be between 1 and {MaximumVipDays}, and the {nameof(vipDays)} between 0 and {MaximumVipDays}.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                var config = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                using var context = persistence.CreateNewPlayerContext(config);
+                var account = await context.GetAccountByCharacterNameAsync(characterName, cancellationToken).ConfigureAwait(false)
+                    ?? throw new AdminOperationException("Account not found.", AdminOperationErrorKind.InvalidInput);
+                await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
+
+                var legend = ExtendGrant(context, config, account, LegendPlugIn.Status, days);
+                var vip = vipDays > 0 ? ExtendGrant(context, config, account, Stats.IsVip, vipDays) : null;
+                await SaveAsync(context, cancellationToken).ConfigureAwait(false);
+                return AdminReadResult.From(new { loginName = account.LoginName, legendUntil = legend.ValidUntil, vipUntil = vip?.ValidUntil });
+            },
+            cancellationToken);
+
+    /// <summary>
     /// Unlocks inventory extensions of an offline character as the reward of a donation, like the same number
     /// of Magic Backpacks which the character used.
     /// </summary>
@@ -356,6 +400,39 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
 
     private static IEnumerable<AccountAttributeGrant> GetVipGrants(Account account) => account.AttributeGrants.Where(g => g.Attribute == Stats.IsVip);
 
+    /// <summary>Extends the grant of a status by some days, or adds it, without saving it.</summary>
+    /// <param name="context">The context which loaded the account.</param>
+    /// <param name="config">The game configuration.</param>
+    /// <param name="account">The offline account.</param>
+    /// <param name="status">The attribute of the status, e.g. <see cref="Stats.IsVip"/>.</param>
+    /// <param name="days">The number of days.</param>
+    /// <returns>The extended grant.</returns>
+    private static AccountAttributeGrant ExtendGrant(IContext context, GameConfiguration config, Account account, AttributeDefinition status, int days)
+    {
+        var attribute = config.Attributes.FirstOrDefault(a => a == status)
+            ?? throw new AdminOperationException($"The game configuration has no attribute '{status.Designation}'.");
+        var now = DateTime.UtcNow;
+        var grant = account.AttributeGrants.Where(g => g.Attribute == status).OrderByDescending(g => g.ValidUntil ?? DateTime.MaxValue).FirstOrDefault();
+        if (grant is null)
+        {
+            grant = context.CreateNew<AccountAttributeGrant>();
+            grant.Attribute = attribute;
+            grant.Value = 1;
+            grant.ValidUntil = now;
+            account.AttributeGrants.Add(grant);
+        }
+
+        if (grant.ValidUntil is { } validUntil)
+        {
+            // A loaded grant may come back with a local timestamp, which PostgreSQL refuses to save
+            // and which would be compared with the wrong offset.
+            validUntil = validUntil.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(validUntil, DateTimeKind.Utc) : validUntil.ToUniversalTime();
+            grant.ValidUntil = (validUntil > now ? validUntil : now).AddDays(days);
+        }
+
+        return grant;
+    }
+
     private static bool IsPrivileged(AccountState state) => state is not (AccountState.Normal or AccountState.Banned or AccountState.TemporarilyBanned);
 
     private static async ValueTask SaveAsync(IContext context, CancellationToken cancellationToken)
@@ -379,32 +456,12 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
         }
 
         var config = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        var vipAttribute = config.Attributes.FirstOrDefault(a => a == Stats.IsVip)
-            ?? throw new AdminOperationException("The game configuration has no VIP attribute.");
         using var context = persistence.CreateNewPlayerContext(config);
         var account = await loadAccount(context).ConfigureAwait(false)
             ?? throw new AdminOperationException("Account not found.", AdminOperationErrorKind.InvalidInput);
         await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
 
-        var now = DateTime.UtcNow;
-        var grant = GetVipGrants(account).OrderByDescending(g => g.ValidUntil ?? DateTime.MaxValue).FirstOrDefault();
-        if (grant is null)
-        {
-            grant = context.CreateNew<AccountAttributeGrant>();
-            grant.Attribute = vipAttribute;
-            grant.Value = 1;
-            grant.ValidUntil = now;
-            account.AttributeGrants.Add(grant);
-        }
-
-        if (grant.ValidUntil is { } validUntil)
-        {
-            // A loaded grant may come back with a local timestamp, which PostgreSQL refuses to save
-            // and which would be compared with the wrong offset.
-            validUntil = validUntil.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(validUntil, DateTimeKind.Utc) : validUntil.ToUniversalTime();
-            grant.ValidUntil = (validUntil > now ? validUntil : now).AddDays(days);
-        }
-
+        var grant = ExtendGrant(context, config, account, Stats.IsVip, days);
         await SaveAsync(context, cancellationToken).ConfigureAwait(false);
         return AdminReadResult.From(new { loginName = account.LoginName, vipUntil = grant.ValidUntil, permanent = grant.ValidUntil is null });
     }

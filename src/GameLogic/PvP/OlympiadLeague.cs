@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.PvP;
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
+using MUnique.OpenMU.GameLogic.Legend;
 using MUnique.OpenMU.GameLogic.PlayerActions.Chat;
 using MUnique.OpenMU.GameLogic.PlayerActions.Duel;
 using MUnique.OpenMU.GameLogic.PlugIns;
@@ -82,7 +83,18 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     /// <param name="player">The character being displayed.</param>
     internal async ValueTask SettleAsync(Player player)
     {
-        await this.UpdateAuraAsync(player).ConfigureAwait(false);
+        // A Hero and a Legend have the same effect, so the one which ends has to be removed before the other one is added.
+        if (this.IsHero(player))
+        {
+            await LegendPlugIn.RefreshAuraAsync(player).ConfigureAwait(false);
+            await this.UpdateAuraAsync(player).ConfigureAwait(false);
+        }
+        else
+        {
+            await this.UpdateAuraAsync(player).ConfigureAwait(false);
+            await LegendPlugIn.RefreshAuraAsync(player).ConfigureAwait(false);
+        }
+
         try
         {
             await this.EnsureWeekAsync().ConfigureAwait(false);

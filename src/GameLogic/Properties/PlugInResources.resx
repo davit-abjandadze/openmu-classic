@@ -2343,4 +2343,10 @@
   <data name="PartyPersistencePlugInConfiguration_MaximumDowntime_Description" xml:space="preserve">
     <value>Parties which were saved longer ago than this when the game server starts are not restored.</value>
   </data>
+  <data name="LegendPlugIn_Name" xml:space="preserve">
+    <value>Legend status (/legend)</value>
+  </data>
+  <data name="LegendPlugIn_Description" xml:space="preserve">
+    <value>Gives accounts with the Legend status an aura, a chat to all servers, fireworks in the town and an announcement when they enter the game. It gives no strength, items or experience.</value>
+  </data>
 </root>
