@@ -5,6 +5,8 @@
 namespace MUnique.OpenMU.GameLogic.PlugIns;
 
 using System.Runtime.InteropServices;
+using MUnique.OpenMU.GameLogic.Bots;
+using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.PlugIns;
 
@@ -21,6 +23,12 @@ public class ShowMessageToAllWhenPlayerEnteredWorldPlugIn : IPlayerStateChangedP
     {
         if (previousState != PlayerState.CharacterSelection || currentState != PlayerState.EnteredWorld || player.SelectedCharacter is not { } selectedCharacter)
         {
+            return;
+        }
+
+        if (player is OfflinePlayer and not BotPlayer)
+        {
+            // Its player just left the game, only the character stays there.
             return;
         }
 
