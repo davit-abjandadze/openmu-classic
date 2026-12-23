@@ -201,7 +201,7 @@ public sealed class DuelRoom : AsyncDisposable
     /// <summary>Gets or sets the match callback receiving the winner or null on a draw.</summary>
     internal Func<Player?, ValueTask>? ReportResultAsync { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether outside buffs and healing potions are blocked.</summary>
+    /// <summary>Gets or sets a value indicating whether buffs and healing by other players are blocked.</summary>
     internal bool RestrictAssistance { get; set; }
 
     /// <summary>

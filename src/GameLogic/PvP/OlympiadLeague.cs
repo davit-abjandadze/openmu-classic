@@ -303,7 +303,9 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             game.PlugInManager.GetPlugInPoint<IChatMessageReceivedPlugIn>()?.ChatMessageReceived(player, argument[5..], cancel);
             if (!cancel.Cancel)
             {
+                // The system messages fade out soon, so the chat window shows the message as well.
                 await game.ShowGlobalLocalizedMessageAsync(MessageType.BlueNormal, nameof(PlayerMessage.OlyChat), player.Name, argument[5..]).ConfigureAwait(false);
+                await game.ForEachPlayerAsync(receiver => receiver.ShowTaggedChatMessageAsync(player.Name, nameof(PlayerMessage.OlyChatWindow), argument[5..]).AsTask()).ConfigureAwait(false);
                 await player.NotifyChatMessageSentAsync(argument[5..], ChatMessageType.World).ConfigureAwait(false);
             }
 

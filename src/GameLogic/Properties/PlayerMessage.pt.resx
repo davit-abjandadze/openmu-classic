@@ -1450,6 +1450,9 @@ Extensões de inventário: {18}</value>
   <data name="OlyChat" xml:space="preserve">
     <value>[Herói] {0}: {1}</value>
   </data>
+  <data name="OlyChatWindow" xml:space="preserve">
+    <value>[Herói] {0}</value>
+  </data>
   <data name="OlyLeft" xml:space="preserve">
     <value>Você saiu da fila da Olimpíada.</value>
   </data>

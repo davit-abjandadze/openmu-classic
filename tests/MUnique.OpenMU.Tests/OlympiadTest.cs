@@ -14,6 +14,8 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Legend;
+using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PvP;
@@ -108,6 +110,8 @@ public class OlympiadTest
         Assert.That(season.CanPair(this._first, this._second with { Account = this._first.Account }, this._monday, this._rules), Is.False);
         await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._first, this._second, null)).ConfigureAwait(false);
         Assert.That(season.Heroes(this._rules), Is.Empty);
+        Assert.That(season.CanPair(this._second, this._first, this._monday, this._rules), Is.True);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._second, this._first, null)).ConfigureAwait(false);
         Assert.That(season.CanPair(this._second, this._first, this._monday, this._rules), Is.False);
         Assert.That(season.CanPair(this._second, this._first, this._monday.AddDays(1), this._rules), Is.True);
         this._rules.DailyLimit = 1;
@@ -153,6 +157,64 @@ public class OlympiadTest
         var next = await league.PreviewAsync().ConfigureAwait(false);
         Assert.That(next.Current.Single().CharacterId, Is.EqualTo(this._second.Id));
         Assert.That(next.Leaders, Is.Empty);
+    }
+
+    /// <summary>A Legend has the aura of a Hero, and keeps it without a gap when the title is won and when it ends.</summary>
+    [Test]
+    public async Task LegendAuraIsHeroAuraAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext(
+        [
+            new PlugInConfiguration { TypeId = typeof(OlympiadPlugIn).GUID, IsActive = true },
+            new PlugInConfiguration { TypeId = typeof(LegendPlugIn).GUID, IsActive = true },
+        ]);
+        var plugIn = (OlympiadPlugIn)game.PlugInManager.GetStrategy<IChatCommandPlugIn>("/oly")!;
+        plugIn.Configuration = this._rules;
+        var league = plugIn.GetLeague(game);
+        var player = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        player.Account!.LoginName = nameof(this.LegendAuraIsHeroAuraAsync);
+        Mock.Get(player.Account).Setup(a => a.AttributeGrants).Returns([new BasicModel.AccountAttributeGrant { Attribute = LegendPlugIn.Status, Value = 1 }]);
+        var candidate = this._first with { Id = player.SelectedCharacter!.Id };
+        string? GetAura() => player.MagicEffectList.TryGetEffect(OlympiadPlugIn.HeroAuraNumber, out var aura) ? aura.Definition.Name.ToString() : null;
+
+        await league.SettleAsync(player).ConfigureAwait(false);
+        Assert.That(GetAura(), Is.EqualTo("Legend"));
+
+        Assert.That(await league.SetTitleAsync(candidate, await league.PreviewTitleAsync(1).ConfigureAwait(false), "real", 1).ConfigureAwait(false), Is.True);
+        await league.SettleAsync(player).ConfigureAwait(false);
+        Assert.That(GetAura(), Is.EqualTo("Olympiad Hero"));
+
+        Assert.That(await league.SetTitleAsync(candidate, await league.PreviewTitleAsync(1).ConfigureAwait(false), "remove", 0).ConfigureAwait(false), Is.True);
+        await league.SettleAsync(player).ConfigureAwait(false);
+        Assert.That(GetAura(), Is.EqualTo("Legend"));
+    }
+
+    /// <summary>The message of a Hero is shown to everyone as system message and in the chat window; of others, it isn't sent.</summary>
+    [Test]
+    public async Task HeroChatAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var hero = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        var reader = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        hero.SelectedCharacter!.Name = "Winner";
+        reader.SelectedCharacter!.Name = "Reader";
+        reader.SelectedCharacter.Id = Guid.NewGuid();
+        await game.AddPlayerAsync(hero).ConfigureAwait(false);
+        await game.AddPlayerAsync(reader).ConfigureAwait(false);
+        var league = new OlympiadLeague(game, this._rules, TimeProvider.System);
+        var candidate = this._first with { Id = hero.SelectedCharacter.Id };
+        Assert.That(await league.SetTitleAsync(candidate, await league.PreviewTitleAsync(1).ConfigureAwait(false), "real", 1).ConfigureAwait(false), Is.True);
+
+        await league.HandleAsync(hero, "chat Costs {0}").ConfigureAwait(false);
+        await league.HandleAsync(reader, "chat Not a Hero").ConfigureAwait(false);
+
+        foreach (var receiver in new[] { hero, reader })
+        {
+            Mock.Get(receiver.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(p => p.ShowMessageAsync($"[Hero] {hero.Name}: Costs {{0}}", MessageType.BlueNormal), Times.Once);
+            var chat = Mock.Get(receiver.ViewPlugIns.GetPlugIn<IChatViewPlugIn>()!);
+            chat.Verify(p => p.ChatMessageAsync("$[Hero] Costs {0}", hero.Name, ChatMessageType.Gens), Times.Once);
+            chat.Verify(p => p.ChatMessageAsync(It.IsAny<string>(), reader.Name, It.IsAny<ChatMessageType>()), Times.Never);
+        }
     }
 
     /// <summary>Checks manual titles without wins, stale confirmation, removal and expiry.</summary>
@@ -462,6 +524,37 @@ public class OlympiadTest
         await league.HandleAsync(player, $"buy {offer.Key}").ConfigureAwait(false);
         Assert.That(player.Attributes[OlympiadPlugIn.Coins], Is.Zero);
         Assert.That(player.Inventory!.Items.Count(i => i.Definition == reward), Is.EqualTo(1));
+    }
+
+    /// <summary>Checks that all healing potions can be used in a match.</summary>
+    /// <param name="number">The number of the potion in the item group 14.</param>
+    [TestCase(0)] // Apple
+    [TestCase(3)] // Large Healing Potion
+    [TestCase(38)] // Small Complex Potion
+    [TestCase(70)] // Elite Healing Potion
+    [TestCase(94)] // Medium Elite Healing Potion
+    public async Task PotionsWorkInMatchAsync(short number)
+    {
+        await using var game = (GameContext)GameContextTestHelper.CreateGameContext([new PlugInConfiguration
+        {
+            TypeId = typeof(OlympiadPlugIn).GUID,
+            IsActive = true,
+            CustomConfiguration = JsonSerializer.Serialize(new { this._rules.DirectoryPath }),
+        }]);
+        var player = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        var opponent = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        player.DuelRoom = new DuelRoom(new DuelArea(), player, opponent) { RestrictAssistance = true };
+        var potion = new BasicModel.Item
+        {
+            Definition = new BasicModel.ItemDefinition { Group = 14, Number = number, Width = 1, Height = 1, Durability = 3 },
+            Durability = 3,
+        };
+        var slot = (byte)(InventoryConstants.LastEquippableItemSlotIndex + 1);
+        Assert.That(await player.Inventory!.AddItemAsync(slot, potion).ConfigureAwait(false), Is.True);
+
+        await new ItemConsumeAction().HandleConsumeRequestAsync(player, slot, 0, FruitUsage.Undefined).ConfigureAwait(false);
+
+        Assert.That(potion.Durability, Is.EqualTo(2));
     }
 
     /// <summary>Checks a match ending while the losing character is waiting to respawn.</summary>

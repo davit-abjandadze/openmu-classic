@@ -9,7 +9,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.NPC;
-using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.Pathfinding;
@@ -22,7 +21,7 @@ using MUnique.OpenMU.PlugIns;
 [PlugIn]
 [Display(Name = nameof(PlugInResources.Olympiad_Name), Description = nameof(PlugInResources.Olympiad_Description), ResourceType = typeof(PlugInResources))]
 [ChatCommandHelp(Command)]
-public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, IPlayerTalkToNpcPlugIn, IItemConsumingPlugIn, IItemMovingPlugIn, IItemDropPlugIn, IItemSellingToMerchantPlugIn, IExperienceCalculationPlugIn, ISupportCustomConfiguration<OlympiadConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
+public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, IPlayerTalkToNpcPlugIn, IItemMovingPlugIn, IItemDropPlugIn, IItemSellingToMerchantPlugIn, IExperienceCalculationPlugIn, ISupportCustomConfiguration<OlympiadConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
 {
     /// <summary>The Season 6 orbit effect shared by the title holder and their display.</summary>
     public const byte HeroAuraNumber = 43;
@@ -107,18 +106,6 @@ public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IO
         }
 
         return ValueTask.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public void ItemConsuming(Player player, Item item, Item? targetItem, CancelEventArgs eventArgs)
-    {
-        if (player.DuelRoom is { RestrictAssistance: true } room && room.IsDuelist(player)
-            && item.Definition is { } definition
-            && player.GameContext.PlugInManager.GetStrategy<ItemIdentifier, IItemConsumeHandlerPlugIn>(new ItemIdentifier(definition.Number, definition.Group))
-                is HealthPotionConsumeHandlerPlugIn or ComplexPotionConsumeHandlerPlugIn or EliteHealingPotionConsumeHandlerPlugIn or MediumEliteHealingPotionConsumeHandlerPlugIn)
-        {
-            eventArgs.Cancel = true;
-        }
     }
 
     /// <inheritdoc />

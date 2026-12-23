@@ -3983,6 +3983,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to [Hero] {0}.
+        /// </summary>
+        public static string OlyChatWindow {
+            get {
+                return ResourceManager.GetString("OlyChatWindow", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Olympiad registration: {0:hh\:mm} - {1:hh\:mm} (server time)..
         /// </summary>
         public static string OlyClosed {

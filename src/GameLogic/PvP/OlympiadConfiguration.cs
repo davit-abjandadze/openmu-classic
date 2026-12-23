@@ -43,7 +43,7 @@ public sealed class OlympiadConfiguration
     public int DailyLimit { get; set; } = 10;
 
     /// <summary>Gets or sets the daily match limit per pair of accounts.</summary>
-    public int PairLimit { get; set; } = 1;
+    public int PairLimit { get; set; } = 2;
 
     /// <summary>Gets or sets the victories of the week a class leader needs to become its Hero.</summary>
     public int MinimumHeroWins { get; set; } = 5;

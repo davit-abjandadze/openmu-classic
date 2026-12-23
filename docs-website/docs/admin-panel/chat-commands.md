@@ -86,7 +86,7 @@ safe zone and the helper stays off.
 | `/oly leave` | Cancel registration before pairing. |
 | `/oly rank` | Show this week's leaders by class. |
 | `/oly heroes` | Show the Heroes who hold the titles this week. |
-| `/oly chat message` | Send a Hero announcement on the current server. |
+| `/oly chat message` | Send a Hero announcement on the current server. It appears with the system messages and in the chat window. |
 | `/oly shop` | Check your Olympiad Coins and available rewards. |
 | `/oly buy chaos` | Buy the reward with key `chaos`. See the shop for other keys. |
 
