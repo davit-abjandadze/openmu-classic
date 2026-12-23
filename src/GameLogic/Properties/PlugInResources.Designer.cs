@@ -9258,5 +9258,77 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("LegendPlugIn_Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Trade log.
+        /// </summary>
+        public static string TradeLogPlugIn_Name {
+            get {
+                return ResourceManager.GetString("TradeLogPlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Writes every finished trade and every sale in a personal store into a text file per day (trades-*.txt), with both players and everything they gave. The log files page of the admin panel shows the files. Old files are deleted automatically..
+        /// </summary>
+        public static string TradeLogPlugIn_Description {
+            get {
+                return ResourceManager.GetString("TradeLogPlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Directory.
+        /// </summary>
+        public static string TradeLogConfiguration_DirectoryPath_Name {
+            get {
+                return ResourceManager.GetString("TradeLogConfiguration_DirectoryPath_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The directory of the files. A relative path is relative to the working directory of the server. The admin panel only shows the files of the directory 'logs'..
+        /// </summary>
+        public static string TradeLogConfiguration_DirectoryPath_Description {
+            get {
+                return ResourceManager.GetString("TradeLogConfiguration_DirectoryPath_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Days to keep.
+        /// </summary>
+        public static string TradeLogConfiguration_DaysToKeep_Name {
+            get {
+                return ResourceManager.GetString("TradeLogConfiguration_DaysToKeep_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The files of older days are deleted..
+        /// </summary>
+        public static string TradeLogConfiguration_DaysToKeep_Description {
+            get {
+                return ResourceManager.GetString("TradeLogConfiguration_DaysToKeep_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum size (MB).
+        /// </summary>
+        public static string TradeLogConfiguration_MaximumSizeInMegabytes_Name {
+            get {
+                return ResourceManager.GetString("TradeLogConfiguration_MaximumSizeInMegabytes_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The maximum size of all files together. When it's exceeded, the oldest files are deleted, even if they are younger than the days to keep..
+        /// </summary>
+        public static string TradeLogConfiguration_MaximumSizeInMegabytes_Description {
+            get {
+                return ResourceManager.GetString("TradeLogConfiguration_MaximumSizeInMegabytes_Description", resourceCulture);
+            }
+        }
     }
 }

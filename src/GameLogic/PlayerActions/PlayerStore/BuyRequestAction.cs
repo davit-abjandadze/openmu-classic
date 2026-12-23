@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.PlayerStore;
 
 using MUnique.OpenMU.GameLogic.PlayerShopCurrencies;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.TradeLog;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.Interfaces;
@@ -101,7 +102,7 @@ public class BuyRequestAction
             return;
         }
 
-        bool itemSold = false;
+        PlayerDeal? sale = null;
         using (await requestedPlayer.ShopStorage.StoreLock.LockAsync().ConfigureAwait(false))
         {
             if (!requestedPlayer.ShopStorage.StoreOpen)
@@ -159,13 +160,26 @@ public class BuyRequestAction
 
             await player.InvokeViewPlugInAsync<IPlayerShopBuyRequestResultPlugIn>(p => p.ShowResultAsync(requestedPlayer, ItemBuyResult.Success, item)).ConfigureAwait(false);
             await exchange.NotifyBuyerAsync(purchase).ConfigureAwait(false);
-            itemSold = true;
+            sale = new PlayerDeal(
+                true,
+                new PlayerDealShare(requestedPlayer, [item], 0),
+                new PlayerDealShare(
+                    player,
+                    purchase.PaymentItems.Select(payment => payment.Item).ToList(),
+                    price.Kind == ShopPriceKind.Zen ? price.Amount : 0,
+                    price.Kind == ShopPriceKind.AccountCoin ? price.Amount : 0,
+                    price.CoinType));
 
             player.GameContext.PlugInManager.GetPlugInPoint<IItemSoldToOtherPlayerPlugIn>()?.ItemSold(requestedPlayer, item, player);
         }
 
-        if (itemSold)
+        if (sale is not null)
         {
+            if (player.GameContext.PlugInManager.GetPlugInPoint<IPlayerDealPlugIn>() is { } dealPlugIn)
+            {
+                await dealPlugIn.DealFinishedAsync(sale).ConfigureAwait(false);
+            }
+
             if (requestedPlayer.ShopStorage.Items.Any())
             {
                 // this update may be sent to other players as well which are currently looking at the store

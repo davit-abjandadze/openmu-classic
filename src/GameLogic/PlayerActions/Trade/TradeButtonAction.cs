@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.PlayerActions.Trade;
 
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.TradeLog;
 using MUnique.OpenMU.GameLogic.Views.Trade;
 using MUnique.OpenMU.Persistence;
 
@@ -81,6 +82,11 @@ public class TradeButtonAction : BaseTradeAction
         var traderItems = trader.TemporaryStorage!.Items.ToList();
         var tradePartnerItems = tradingPartner.TemporaryStorage!.Items.ToList();
 
+        // The items and the money of the trade are gone when it's finished, so they are kept here.
+        var deal = trader is Player player && tradingPartner is Player partner
+            ? new PlayerDeal(false, new PlayerDealShare(player, traderItems, player.TradingMoney), new PlayerDealShare(partner, tradePartnerItems, partner.TradingMoney))
+            : null;
+
         // Checked here, and not only when an item is moved into the trade: the temporary storage
         // is shared with other windows (e.g. the chaos machine), so it may already contain items.
         // Both are checked, so that each trader gets the message about their own items.
@@ -129,6 +135,7 @@ public class TradeButtonAction : BaseTradeAction
             this.CallPlugIn(traderItems, trader, tradingPartner);
             this.CallPlugIn(tradePartnerItems, tradingPartner, trader);
             FinishedTrades.Add(1);
+            await this.CallPlugInAsync(deal).ConfigureAwait(false);
             return TradeResult.Success;
         }
         catch (Exception exception)
@@ -147,6 +154,7 @@ public class TradeButtonAction : BaseTradeAction
                 this.ResetTradeState(tradingPartner);
                 this.ResetTradeState(trader);
                 FinishedTrades.Add(1);
+                await this.CallPlugInAsync(deal).ConfigureAwait(false);
                 return TradeResult.Success;
             }
 
@@ -188,6 +196,9 @@ public class TradeButtonAction : BaseTradeAction
             point.ItemTraded(source, target, item);
         }
     }
+
+    private ValueTask CallPlugInAsync(PlayerDeal? deal)
+        => deal?.First.Player.GameContext.PlugInManager.GetPlugInPoint<IPlayerDealPlugIn>()?.DealFinishedAsync(deal) ?? ValueTask.CompletedTask;
 
     private void AttachItemsToPersistenceContext(IEnumerable<Item> items, IContext itemContext)
     {

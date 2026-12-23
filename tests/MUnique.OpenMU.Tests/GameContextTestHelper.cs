@@ -9,6 +9,7 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PvP;
+using MUnique.OpenMU.GameLogic.TradeLog;
 using MUnique.OpenMU.Persistence.InMemory;
 using MUnique.OpenMU.PlugIns;
 
@@ -76,7 +77,7 @@ public static class GameContextTestHelper
     /// <remarks>
     /// The <see cref="OlympiadPlugIn"/> is disabled by default. If it was active, the periodic tasks of all game contexts
     /// of the tests, which run in parallel, would write the same files. For the same reason, the
-    /// <see cref="BossMapMarkersPlugIn"/> doesn't save the respawn times of killed bosses.
+    /// <see cref="BossMapMarkersPlugIn"/> doesn't save the respawn times of killed bosses, and there's no trade log.
     /// </remarks>
     /// <param name="plugInConfigurations">The plugin configurations which should be applied, e.g. to deactivate specific plugins.</param>
     /// <returns>The plugin manager.</returns>
@@ -89,6 +90,7 @@ public static class GameContextTestHelper
             IsActive = true,
             CustomConfiguration = $$"""{"{{nameof(BossMapMarkersConfiguration.RespawnTimesDirectoryPath)}}":""}""",
         };
-        return new PlugInManager([olympiad, bosses, .. plugInConfigurations], new NullLoggerFactory(), null, null);
+        var tradeLog = new PlugInConfiguration { TypeId = typeof(TradeLogPlugIn).GUID, IsActive = false };
+        return new PlugInManager([olympiad, bosses, tradeLog, .. plugInConfigurations], new NullLoggerFactory(), null, null);
     }
 }

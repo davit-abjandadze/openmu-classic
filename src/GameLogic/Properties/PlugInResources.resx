@@ -2349,4 +2349,28 @@
   <data name="LegendPlugIn_Description" xml:space="preserve">
     <value>Gives accounts with the Legend status an aura, a chat to all servers, fireworks in the town and an announcement when they enter the game. It gives no strength, items or experience.</value>
   </data>
+  <data name="TradeLogPlugIn_Name" xml:space="preserve">
+    <value>Trade log</value>
+  </data>
+  <data name="TradeLogPlugIn_Description" xml:space="preserve">
+    <value>Writes every finished trade and every sale in a personal store into a text file per day (trades-*.txt), with both players and everything they gave. The log files page of the admin panel shows the files. Old files are deleted automatically.</value>
+  </data>
+  <data name="TradeLogConfiguration_DirectoryPath_Name" xml:space="preserve">
+    <value>Directory</value>
+  </data>
+  <data name="TradeLogConfiguration_DirectoryPath_Description" xml:space="preserve">
+    <value>The directory of the files. A relative path is relative to the working directory of the server. The admin panel only shows the files of the directory 'logs'.</value>
+  </data>
+  <data name="TradeLogConfiguration_DaysToKeep_Name" xml:space="preserve">
+    <value>Days to keep</value>
+  </data>
+  <data name="TradeLogConfiguration_DaysToKeep_Description" xml:space="preserve">
+    <value>The files of older days are deleted.</value>
+  </data>
+  <data name="TradeLogConfiguration_MaximumSizeInMegabytes_Name" xml:space="preserve">
+    <value>Maximum size (MB)</value>
+  </data>
+  <data name="TradeLogConfiguration_MaximumSizeInMegabytes_Description" xml:space="preserve">
+    <value>The maximum size of all files together. When it's exceeded, the oldest files are deleted, even if they are younger than the days to keep.</value>
+  </data>
 </root>

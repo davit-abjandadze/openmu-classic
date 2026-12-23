@@ -40,6 +40,28 @@ Log levels are colour-coded, and the footer shows how many lines are displayed
 out of how many were read — the viewer reads the tail of the file, not the whole
 file, so a very large log stays fast.
 
+### Trades and sales between players
+
+When a player complains about a trade, look it up in the trade log. Every
+finished trade and every sale in a personal store is one line in a file per day,
+`trades-2026-12-24.txt` for example, in the same list:
+
+```text
+2026-12-24 20:08:42.123 +04:00 [Trade] Knight (account knight01) gave Dragon Armor+11+Luck [0b6e…], 5,000,000 zen | Elf (account elf77) gave 10 x Jewel of Bless | server 0, Lorencia (135, 122)
+2026-12-24 20:15:03.480 +04:00 [Store] Elf (account elf77) gave Dragon Helm+9 [77c1…] | Knight (account knight01) gave 3,000,000 zen | server 0, Lorencia (140, 118)
+```
+
+Open the file of the day and type the name of a character, an account or an item
+into the filter. *Gave nothing* means that this player added nothing to the
+trade, so it was a gift, or a promise outside of the trade window. Wearable items
+have their ID, so you can find out who has the item now. The time is in the time
+zone of the server.
+
+The files are kept for 90 days and never use more than 200 MB together. Change
+that, or the directory, in the configuration of the
+[plugin](plugins.md) *Trade log*. Deactivate the plugin if you don't want this
+log.
+
 ### Configuring what is logged
 
 **Navigation:** *Inspect → Logging Configuration* — route
