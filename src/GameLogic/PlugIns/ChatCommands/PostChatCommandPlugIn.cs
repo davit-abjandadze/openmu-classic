@@ -44,6 +44,13 @@ public class PostChatCommandPlugIn : IChatCommandPlugIn
             return;
         }
 
+        var remainingChatBan = (player.Account?.ChatBanUntil ?? default) - DateTime.UtcNow;
+        if (remainingChatBan > TimeSpan.Zero)
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ChatBanMinutesRemaining), (int)Math.Ceiling(remainingChatBan.TotalMinutes)).ConfigureAwait(false);
+            return;
+        }
+
         await player.GameContext.SendGlobalChatMessageAsync(name, FormatPost(message), ChatMessageType.Gens).ConfigureAwait(false);
         if (player.GameContext.PlugInManager.GetPlugInPoint<IPostMessageSentPlugIn>() is { } plugInPoint)
         {
