@@ -3,6 +3,7 @@ import base64
 import datetime as dt
 import http.server
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -17,6 +18,23 @@ APP = Path(__file__).resolve().parent
 PORT = 17862
 STATUS = "waiting"
 EMPTY = str(uuid.UUID(int=0))
+# Per item and class: base damage, staff rise or defense compared to the best item of the Kundun boxes the class can wear;
+# for wings their generation. Exported from the game configuration of the server.
+ITEMS = json.loads((APP / "items.json").read_text(encoding="utf-8"))
+AMMUNITION = {(4, 7), (4, 15)}
+LEVEL_BONUS = (0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 31, 36, 42, 49, 57, 66)
+# Stat points per class line: at level 1, per level and per reset.
+POINTS = {0: (62, 5, 500), 4: (83, 5, 500), 8: (82, 5, 500), 12: (104, 7, 600)}
+# Damage dealt / damage taken with a Guardian Angel or an Imp.
+PETS = {0: 1/0.8, 1: 1.3}
+# What an advantage is worth in logits: 33 series of 200 duels between equal classes in the V15.1 simulator (2026-12-23), where only one
+# side was changed. The pairs are the values at up to 7 and at 55 resets. Real players differ in skill, too, so their results are less
+# certain than these chances.
+WORTH = dict(progress=15, damage=5, start=5, weapon=(0.018, 0), armor=(0.03, 0), weapon_options=(0.38, 0.26), options=(0.09, 0.06))
+# The largest chance of a fight which counts as equal.
+FAIR = 0.6
+# An advantage which would give a larger chance on its own is a big one.
+BIG = 0.75
 CLASSES = {0: "SM", 4: "BK", 8: "ELF", 12: "MG", 16: "DL", 20: "SUM", 24: "RF"}
 # Only cursor bytes traverse stdin to the socket. Nothing is stored on the game host.
 RELAY = """
@@ -79,7 +97,7 @@ def sql(query):
         raise RuntimeError("Unexpected storage path")
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PG")}
     env.update(PGPASSWORD=(ROOT / "local.pw").read_text().strip(), PGCLIENTENCODING="UTF8",
-               PGCONNECT_TIMEOUT="3", PGTZ="UTC")
+               PGCONNECT_TIMEOUT="10", PGTZ="UTC")
     check = """DO $$ BEGIN
       IF lower(replace(current_setting('data_directory'),chr(92),'/')) <> 'e:/oldmu/pvpwatcher/postgres'
       THEN RAISE EXCEPTION 'Incorrect data directory'; END IF; END $$;
@@ -161,6 +179,8 @@ def collect():
         delay = 10
         try:
             if not initialized:
+                # Here and not at the start of the program: a disk which is busy after the logon must not end it.
+                sql(SCHEMA)
                 session, pos = cursor()
                 outage = session != EMPTY and sql("SELECT max(seen)<now()-interval '45 seconds' FROM stream") == "t"
                 initialized = True
@@ -190,9 +210,89 @@ def collect():
         time.sleep(delay)
 
 
-def gear_scores(p):
-    """Provisional score per equipment slot, not an estimate of class-specific power."""
-    return {i["slot"]: 1+i["level"]+len(i["excellent"])+2*int(i["ancient"]) for i in p["gear"]}
+def ratio(share):
+    """The logarithm of a share, so that advantages can be added up. Limited, because nothing is worth more than everything."""
+    return math.log(min(max(share, 0.05), 1))
+
+
+def progress(p):
+    """Stage of the character, and the share of its stat points which are spent."""
+    stage = max(p["level"] + 100*p["reset"], 1)
+    base, per_level, per_reset = POINTS.get(p["line"], POINTS[4])
+    return stage, min(sum(p["build"]) / (base + per_level*(p["level"]-1) + per_reset*p["reset"]), 1)
+
+
+def rating(p, item):
+    """The item compared to the best one of the class; None if it's not in the table."""
+    return ITEMS.get(f"{item['group']}-{item['number']}", {}).get(str(p["line"]))
+
+
+def is_weapon(item):
+    return item["slot"] < 2 and item["group"] in range(6) and (item["group"], item["number"]) not in AMMUNITION
+
+
+def is_known(p):
+    """Whether the strength of everything the fighter wears can be told."""
+    gear = p["gear"]
+    return bool(gear) and all(i["number"] is not None for i in gear) \
+        and all(rating(p, i) is not None for i in gear if is_weapon(i) or 2 <= i["slot"] <= 6) \
+        and all(f"12-{i['number']}" in ITEMS for i in gear if i["slot"] == 7)
+
+
+def wings(item):
+    """Damage dealt / damage taken with these wings at their level."""
+    generation = ITEMS.get(f"12-{item['number']}") if item else None
+    if generation is None:
+        return 1
+    deal, take = ((1.12, 0.88), (1.32, 0.75))[generation-1]
+    return (deal + (0.02, 0.01)[generation-1]*item["level"]) / (take - 0.02*item["level"])
+
+
+def equipment(p):
+    """
+    Weapon and armor in points of damage and defense below the best ones of the class, and the number of excellent options.
+    An armor piece counts by the average, because the MG has no helmet, and so does a weapon of two.
+    """
+    slots = {i["slot"]: i for i in p["gear"]}
+
+    def piece(item):
+        return (rating(p, item) or 0) + LEVEL_BONUS[min(item["level"], 15)]
+
+    def options(items):
+        return sum(len(i["excellent"]) for i in items if i) / max(len(items), 1)
+
+    weapons = [i for i in p["gear"] if is_weapon(i)]
+    armor = [slots.get(s) for s in range(2, 7) if s != 2 or p["line"] != 12]
+    return dict(weapon=max(map(piece, weapons), default=-100),
+                armor=sum(piece(i) if i else -45 for i in armor)/len(armor),
+                weapon_options=options(weapons), options=5*options(armor) + 3*options([slots.get(s) for s in (9, 10, 11)]))
+
+
+def endurance(p):
+    """Share of its full life with which a fighter starts. The shield takes 90 % of the damage while it lasts."""
+    def life(hp, sd):
+        return hp/0.1 if hp/0.1 <= sd/0.9 else hp + sd
+    return life(p["hp"], p["sd"]) / life(p["maxHp"], p["maxSd"]) if p["maxHp"] > 0 else 0
+
+
+def edges(a, b):
+    """What the first fighter is ahead of the second one before the fight, per cause, in logits. The class doesn't count."""
+    (stage_a, spent_a), (stage_b, spent_b) = progress(a), progress(b)
+    x, y = equipment(a), equipment(b)
+    # Points of weapon and armor matter less, the more stats the fighters have.
+    late = min(max(math.log(math.sqrt(stage_a*stage_b)/1100) / math.log(5900/1100), 0), 1)
+    slot = [{i["slot"]: i for i in p["gear"]} for p in (a, b)]
+    pet = [PETS.get(s[8]["number"], 1) if 8 in s else 1 for s in slot]
+    result = dict(
+        progress=WORTH["progress"] * math.log(stage_a/stage_b),
+        points=WORTH["progress"] * (ratio(spent_a)-ratio(spent_b)),
+        wings=WORTH["damage"] * math.log(wings(slot[0].get(7))/wings(slot[1].get(7))),
+        pet=WORTH["damage"] * math.log(pet[0]/pet[1]),
+        start=WORTH["start"] * (ratio(endurance(a))-ratio(endurance(b))))
+    for key in ("weapon", "weapon_options", "armor", "options"):
+        early, end = WORTH[key]
+        result[key] = (early + (end-early)*late) * (x[key]-y[key])
+    return {k: round(v, 3) for k, v in result.items()}
 
 
 def external_buffs(p):
@@ -201,7 +301,7 @@ def external_buffs(p):
             if not isinstance(x, dict) or x.get("external")}
 
 
-def classify(f):
+def classify(f, chance):
     a, b = [x["profile"] for x in f["sides"]]
     reasons = []
     if f["group"] or f["assisted"]:
@@ -214,31 +314,25 @@ def classify(f):
         reasons.append("partial")
     if f["reason"] not in ("kill", "score") or f["winner"] not in (0, 1):
         reasons.append("incomplete")
-    if abs(a["reset"] - b["reset"]) > 1 or abs(a["level"] - b["level"]) > 40:
-        reasons.append("progress")
-    if any(p["maxHp"] <= 0 or p["hp"] < 0.9*p["maxHp"] or
-           (p["maxSd"] > 0 and p["sd"] < 0.9*p["maxSd"]) for p in (a, b)):
+    if min(endurance(a), endurance(b)) < 0.5:
         reasons.append("start")
     # Both sides agreed to an official match, so a one-sided win there is a real result.
     if f["mode"] == "open" and any(
             not any(int(k) >= 0 and v["hits"]+v["misses"] > 0 for k, v in side["skills"].items())
             for side in f["sides"]):
         reasons.append("oneway")
-    if any(not p["gear"] or any(i["number"] is None for i in p["gear"]) for p in (a, b)):
+    if not (is_known(a) and is_known(b)):
         reasons.append("unknown")
-    else:
-        # Classes have different slots (no helmet for MG, no shield with two-handed weapons),
-        # so only the slots both sides use are compared, by their average.
-        x, y = gear_scores(a), gear_scores(b)
-        common = x.keys() & y.keys()
-        if not common:
-            reasons.append("unknown")
-        else:
-            mx, my = (sum(g[s] for s in common) / len(common) for g in (x, y))
-            if min(mx, my) < 0.8 * max(mx, my):
-                reasons.append("gear")
+    if abs(sum(i["ancient"] for i in a["gear"]) - sum(i["ancient"] for i in b["gear"])) > 1:
+        # The bonus of an ancient set isn't measured.
+        reasons.append("ancient")
     if external_buffs(a) != external_buffs(b):
         reasons.append("buffs")
+    if max(chance, 1-chance) > FAIR:
+        reasons.append("unequal")
+    if max(chance, 1-chance) <= BIG and max(map(abs, f["edges"].values())) > math.log(BIG/(1-BIG)):
+        # Big advantages on both sides cancel each other out, where the chance was up to 14 points off in the simulator.
+        reasons.append("offset")
     return reasons
 
 
@@ -255,7 +349,10 @@ def summarize(f):
         side["damage"] = sum(x["hp"]+x["sd"] for k, x in side["skills"].items() if k != "-1")
         side["reflect"] = sum(x["hp"]+x["sd"] for k, x in side["skills"].items() if k == "-1")
     f["seconds"] = max(0, (stamp(f["end"]) - stamp(f["start"])).total_seconds())
-    f["flags"] = classify(f)
+    f["edges"] = edges(*(s["profile"] for s in f["sides"]))
+    # Win chance of the first side if both classes were equally strong.
+    f["chance"] = round(1 / (1+math.exp(-sum(f["edges"].values()))), 3)
+    f["flags"] = classify(f, f["chance"])
     return f
 
 
@@ -296,8 +393,12 @@ class Panel(http.server.BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if APP != ROOT / "app":
         sys.exit("Install in E:/OldMU/PvPWatcher/app")
-    with http.server.HTTPServer(("127.0.0.1", PORT), Panel) as httpd:
-        sql(SCHEMA)
-        if "--local" not in sys.argv:
+    # Windows would let a second receiver share the port otherwise.
+    http.server.ThreadingHTTPServer.allow_reuse_address = False
+    # Browsers keep spare connections open, which would block a server with a single thread.
+    with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Panel) as httpd:
+        if "--local" in sys.argv:
+            sql(SCHEMA)
+        else:
             threading.Thread(target=collect, daemon=True).start()
         httpd.serve_forever()

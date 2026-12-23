@@ -11,27 +11,27 @@ article{flex:1;min-width:140px;margin:0}strong{display:block;font-size:26px;font
 table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td,th{padding:10px;border-bottom:1px solid #303b40}th{font-size:13px;font-weight:500;color:#afc1c2}td:first-child,th:first-child{text-align:left}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}section,details,pre{overflow:auto}summary{cursor:pointer}pre{font-size:13px;max-height:380px;background:#11181a;padding:14px}
-@media(max-width:960px){.grid{display:block}body{padding:18px}h1{font-size:23px}}
+@media(max-width:1150px){.grid{display:block}body{padding:18px}h1{font-size:23px}}
 </style>
 <header><div><b>OLD MU &nbsp; / &nbsp; SEASON 1</b><h1>PvP Watcher</h1></div><div><div id="status" class="warn">კავშირის შემოწმება…</div><small id="seen"></small></div></header>
 <div class="filters">
 <label>პერიოდი<select id="days"><option value="30">30 დღე</option><option value="7">7 დღე</option><option value="1">24 საათი</option></select></label>
 <label>რეჟიმი<select id="mode"><option value="">ყველა რეჟიმი</option><option value="open">ღია PvP</option><option value="duel">დუელი</option><option value="olympiad">ოლიმპიადა</option></select></label>
-<label>შერჩევა<select id="scope"><option value="fair">მსგავსი 1v1</option><option value="oneway">მსგავსი 1v1 + ცალმხრივი ღია PvP</option><option value="all">ყველა ბრძოლა</option><option value="excluded">გამორიცხული</option></select></label>
-<label>სერვერი<select id="server"></select></label><label>ვერსია<select id="version"></select></label>
+<label>შერჩევა<select id="scope"><option value="fair">თანაბარი (60 : 40-მდე)</option><option value="near">თითქმის თანაბარი (75 : 25-მდე)</option><option value="any">ყველა სუფთა 1v1</option><option value="oneway">თანაბარი + ცალმხრივი ღია PvP</option><option value="all">ყველა ბრძოლა</option><option value="excluded">გამორიცხული</option></select></label>
+<label>სერვერი<select id="server"></select></label><label>ბალანსი<select id="version"></select></label>
 <label>კლასი<select id="who"></select></label><label>მეტოქე<select id="vs"></select></label>
 <label>ეკიპირება<select id="equip"><option value="">ყველა</option><option value="excellent">Excellent</option><option value="ancient">Ancient</option><option value="normal">ჩვეულებრივი</option></select></label><label>მთავარი სტატისტიკა<select id="style"></select></label>
 <label>Reset<select id="reset"></select></label><label>მეტოქის Reset<select id="other"></select></label>
 </div>
 <div class="row" id="cards"></div>
 <p class="muted" id="quality"></p>
-<div class="grid"><section><h2>კლასების შედეგები</h2><div id="classes"></div></section>
+<div class="grid"><section><h2>კლასების შედეგები</h2><div id="classes"></div><small>„მოსალოდნელი“ გვიჩვენებს, რამდენს მოიგებდა კლასი მხოლოდ ნივთების, Reset-ისა და დაწყების მდგომარეობის გამო. ბალანსზე „სხვაობა“ მიუთითებს: ნულთან ახლოს ნიშნავს, რომ კლასი არც ძლიერია და არც სუსტი.</small></section>
 <section><h2>მოგებები წყვილებში</h2><div id="matrix"></div><small>სტრიქონი უპირისპირდება სვეტს. ფრჩხილებში მატჩების რაოდენობაა.</small></section></div>
 <section><h2>უნარები</h2><div id="skills"></div></section>
 <section><h2>DK-ის კომბო</h2><div id="combos"></div><small id="combonote"></small></section>
 <section><h2>ბოლო ბრძოლები</h2><div id="history"></div></section>
 <footer>მონაცემები · E:\OldMU\PvPWatcher · ბოლო 3 000 ბრძოლა · განახლება ყოველ 30 წამში<br>
-1v1 შერჩევა საცდელია. აღჭურვილობა შედარდება მხოლოდ იმ სლოტებით, რომლებიც ორივე მხარეს აქვს. ბაფებიდან შედარდება მხოლოდ სხვა მოთამაშისგან მიღებული. DPS = ზიანის ჯამი / წამების ჯამი, Reflect-ის გარეშე. კლასის სტილი განისაზღვრება ყველაზე მაღალი სტატით. გამორიცხული ბრძოლების მიზეზები ჩანს დეტალებში.</footer>
+ყველა ბრძოლა ინახება. „შანსი“ ბრძოლამდე ითვლება ნივთებით, Reset-ით, ფრთებით, Pet-ითა და საწყისი HP/SD-ით, კლასის გაუთვალისწინებლად. ზღვრები სიმულატორშია გაზომილი, ამიტომ შეფასება მიახლოებითია. სხვა მოთამაშისგან მიღებული ბაფი ბრძოლას გამორიცხავს, თუ მხოლოდ ერთ მხარეს აქვს. DPS = ზიანის ჯამი / წამების ჯამი, Reflect-ის გარეშე. კლასის სტილი განისაზღვრება ყველაზე მაღალი სტატით. გამორიცხული ბრძოლების მიზეზები ჩანს დეტალებში.</footer>
 <script>
 const $=id=>document.getElementById(id), val=id=>$(id).value
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -51,7 +51,17 @@ function table(headers,rows){
  return rows.length?'<table>'+tr(headers,'th')+rows.map(r=>tr(r,'td')).join('')+'</table>':'<p class="muted">შერჩეული ბრძოლები ჯერ არ არის.</p>'
 }
 let data
-const flags={partial:'არასრული აღრიცხვა',group:'ჯგუფი ან დახმარება',bot:'ბოტი',version:'შეცვლილი ვერსია',incomplete:'შედეგის გარეშე',progress:'პროგრესის სხვაობა',start:'საწყისი HP/SD',oneway:'ცალმხრივი',unknown:'უცნობი ნივთები',gear:'ეკიპირება',buffs:'სხვისგან მიღებული ბაფები'}
+// The chance before the fight, and what gave the stronger side its advantage.
+function odds(f){
+ const side=f.chance>=.5?0:1, best=Math.round(100*Math.max(f.chance,1-f.chance))
+ const why=Object.entries(f.edges).map(([k,v])=>[k,side?-v:v]).filter(x=>x[1]>=.1).sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>edges[x[0]])
+ return 'შანსი '+(side?100-best:best)+' : '+(side?best:100-best)+(why.length&&best>=55?' ('+f.sides[side].class+': '+why.join(', ')+')':'')
+}
+const flags={partial:'არასრული აღრიცხვა',group:'ჯგუფი ან დახმარება',bot:'ბოტი',version:'შეცვლილი ვერსია',incomplete:'შედეგის გარეშე',unequal:'უთანასწორო',offset:'დიდი სხვაობა ორივე მხარეს',start:'დაწყებისას ნახევარზე ნაკლები HP/SD',oneway:'ცალმხრივი',unknown:'უცნობი ნივთები',ancient:'Ancient სეტი',buffs:'სხვისგან მიღებული ბაფები'}
+const edges={progress:'Reset/დონე',points:'გაუნაწილებელი ქულები',weapon:'იარაღი',weapon_options:'იარაღის Excellent',armor:'სეტი',wings:'ფრთები',options:'სეტის Excellent',pet:'Pet',start:'HP/SD დაწყებისას'}
+// The part behind the dash belongs to the balance configuration, the one before it changes with every build of the server.
+const balances={'1CE907F0A97C0D5D':'V13','6351A1978F69F88A':'V12'}
+const balance=f=>{const id=f.version.split('-')[1];return balances[id]||id}
 const ranges=['0–5','6–10','11–20','21–30','31–40','41–55','56+']
 const tier=n=>ranges[[5,10,20,30,40,55,Infinity].findIndex(x=>n<=x)]
 for(const id of ['reset','other'])options(id,ranges)
@@ -61,7 +71,7 @@ function render(){
  const rows=[], fights=[], ids=new Set(), pairs=new Set(), stats=new Map(), excluded=new Map()
  const match=(id,n)=>!val(id)||val(id)===String(n)
  for(const f of data.fights){
-  if(Date.now()-Date.parse(f.end)>86400000*Number(val('days'))||!match('mode',f.mode)||!match('server',f.server)||!match('version',f.version))continue
+  if(Date.now()-Date.parse(f.end)>86400000*Number(val('days'))||!match('mode',f.mode)||!match('server',f.server)||!match('version',balance(f)))continue
   const valid=[0,1].filter(i=>{
    const a=f.sides[i],b=f.sides[1-i]
    const gear=a.profile.gear||[], kind=val('equip')
@@ -71,7 +81,8 @@ function render(){
   if(!valid.length)continue
   for(const k of f.flags)excluded.set(k,(excluded.get(k)||0)+1)
   const scope=val('scope')
-  if(scope==='fair'&&f.flags.length||scope==='oneway'&&f.flags.some(x=>x!=='oneway')||scope==='excluded'&&!f.flags.length)continue
+  const best=Math.max(f.chance,1-f.chance), other=f.flags.filter(x=>x!=='unequal'&&x!=='offset')
+  if(scope==='fair'&&f.flags.length||scope==='near'&&(other.length||best>.75||f.flags.includes('offset'))||scope==='any'&&other.length||scope==='oneway'&&f.flags.some(x=>x!=='oneway')||scope==='excluded'&&!f.flags.length)continue
   fights.push(f)
   const pair=f.sides.map(s=>s.profile.id).sort()
   pair.forEach(x=>ids.add(x));pairs.add(pair.join('/'))
@@ -87,7 +98,7 @@ function render(){
      x.ids.add(a.profile.id);x.f++;x.ok+=c.completed||0;x.wrong+=c.wrongSkill||0;x.again+=c.restarted||0;x.late+=c.tooLate||0;x.used+=c.comboSkills||0;x.other+=c.otherSkills||0
     }
    }
-   rows.push({a:a.class,b:b.class,win:f.winner===i,done:f.winner!=null&&a.class!==b.class,dmg:a.damage,sec:f.seconds})
+   rows.push({a:a.class,b:b.class,win:f.winner===i,done:f.winner!=null&&a.class!==b.class,chance:i?1-f.chance:f.chance,dmg:a.damage,sec:f.seconds})
    for(const [k,s] of Object.entries(a.skills)){
     const key=a.class+' / '+(k==='-1'?'Reflect':k==='0'?'ჩვეულებრივი ან უცნობი':s.name||k)
     if(!stats.has(key))stats.set(key,{key,h:0,m:0,hp:0,sd:0,c:0,e:0})
@@ -101,23 +112,24 @@ function render(){
  $('quality').textContent='ბაზაში '+data.total+cut+' · დაკვირვების შეცდომები '+(data.errors??'—')+' · დაკარგული ბრძოლები '+data.lost+' · ნომრების წყვეტით გამოტოვებული '+data.gaps+' · კავშირის წყვეტა ან რესტარტი '+data.breaks+' | '+Array.from(excluded,([k,v])=>flags[k]+' '+v).join(' · ')
  const left=[...new Set(rows.map(r=>r.a))].sort(), right=[...new Set(rows.map(r=>r.b))].sort()
  const rate=r=>pct(r.filter(x=>x.win).length,r.length)
- $('classes').innerHTML=table(['კლასი','შედეგი','მოგება','DPS'],left.map(c=>{
+ $('classes').innerHTML=table(['კლასი','ბრძოლა','მოგება','მოსალოდნელი','სხვაობა','DPS'],left.map(c=>{
  const r=rows.filter(x=>x.a===c), d=r.filter(x=>x.done)
- return [c,d.length,rate(d),dps(r)]
+ const won=100*d.filter(x=>x.win).length/d.length, due=100*sum(d.map(x=>x.chance))/d.length
+ return d.length?[c,d.length,rate(d),Math.round(due)+'%',(won>due?'+':'')+Math.round(won-due),dps(r)]:[c,0,'—','—','—',dps(r)]
  }))
  $('matrix').innerHTML=table(['VS',...right],left.map(c=>[c,...right.map(b=>{const r=rows.filter(x=>x.done&&x.a===c&&x.b===b);return r.length?rate(r)+' ('+r.length+')':'—'})]))
  $('skills').innerHTML=table(['კლასი / Skill','მოხვდა','აცდა','HP','SD','Critical','Excellent','ზიანი / მოხვედრა'],[...stats.values()].sort((a,b)=>b.hp+b.sd-a.hp-a.sd).map(x=>[x.key,x.h,x.m,num(x.hp),num(x.sd),x.c,x.e,x.h?num((x.hp+x.sd)/x.h):'—']))
  const order=['ყველა',...ranges.map(x=>'R '+x)]
  $('combos').innerHTML=table(['Reset','DK','ბრძოლა','წარმატება','Skill-ები კომბოში','დასრულებული','არასწორი Skill','თავიდან დაწყებული','დაგვიანებული'],[...combos.values()].sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key)).map(x=>[x.key,x.ids.size,x.f,pct(x.ok,x.ok+x.wrong+x.again+x.late),pct(x.used,x.used+x.other),x.ok,x.wrong,x.again,x.late]))
  $('combonote').textContent='წარმატება = დასრულებული / ყველა დასრულებული ან ჩაშლილი კომბო. „Skill-ები კომბოში“ შეადარეთ სიმულაციის ბოტებს: კარგი ≈ 75%, საშუალო ≈ 58%, სუსტი ≈ 33%.'+(nocombo.size?' კომბო ჯერ არ აქვს გახსნილი: '+nocombo.size+' DK.':'')+(untracked?' კომბოს აღრიცხვამდე ჩაწერილი: '+untracked+' ბრძოლა.':'')
- $('history').innerHTML=fights.slice(0,50).map(f=>'<details><summary>'+esc([new Date(f.end).toLocaleString(),f.mode,f.sides.map(s=>s.class+' '+s.style+' R'+s.profile.reset).join(' vs '),f.seconds.toFixed(1)+' წმ',f.winner==null?f.reason:'მოიგო '+f.sides[f.winner].class+(f.reason==='forfeit'?' (დანებება)':''),f.flags.map(x=>flags[x]).join(', ')||'1v1'].join(' · '))+'</summary><pre>'+esc(JSON.stringify(f,null,2))+'</pre></details>').join('')||'<small>მონაცემების მოლოდინი</small>'
+ $('history').innerHTML=fights.slice(0,50).map(f=>'<details><summary>'+esc([new Date(f.end).toLocaleString(),f.mode,f.sides.map(s=>s.class+' '+s.style+' R'+s.profile.reset).join(' vs '),f.seconds.toFixed(1)+' წმ',f.winner==null?f.reason:'მოიგო '+f.sides[f.winner].class+(f.reason==='forfeit'?' (დანებება)':''),odds(f),f.flags.map(x=>flags[x]).join(', ')||'თანაბარი 1v1'].join(' · '))+'</summary><pre>'+esc(JSON.stringify(f,null,2))+'</pre></details>').join('')||'<small>მონაცემების მოლოდინი</small>'
 }
 async function refresh(){
  try{
   data=await (await fetch('/data',{cache:'no-store'})).json()
   const names=[...new Set(data.fights.flatMap(f=>f.sides.map(s=>s.class)))].sort()
   for(const id of ['who','vs'])options(id,names)
-  for(const id of ['server','version'])options(id,data.fights.map(f=>f[id]))
+  options('server',data.fights.map(f=>f.server));options('version',data.fights.map(balance))
   $('seen').textContent=data.seen?'ბოლო მიღება · '+new Date(data.seen).toLocaleString():'ჯერ არ არის მიღებული მონაცემები'
   $('status').className=data.status==='online'?'good':'warn'
   $('status').textContent=({waiting:'ლოკალური რეჟიმი',disabled:'სერვერზე Watcher არ არის ჩართული',offline:'SSH კავშირი არ არის',storage:'შეამოწმეთ E: დისკი და ბაზა',invalid:'არასწორი მონაცემები',online:'დაკავშირებულია'})[data.status]
