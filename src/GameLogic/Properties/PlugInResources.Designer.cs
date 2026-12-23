@@ -9330,5 +9330,59 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("TradeLogConfiguration_MaximumSizeInMegabytes_Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Offline store (/offtrade).
+        /// </summary>
+        public static string OfflineStorePlugIn_Name {
+            get {
+                return ResourceManager.GetString("OfflineStorePlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Players with an open personal store can leave the game with /offtrade. The character stays in the safe zone and keeps selling until everything is sold, the time is over or the player logs in again. The stores open again after a restart of the server..
+        /// </summary>
+        public static string OfflineStorePlugIn_Description {
+            get {
+                return ResourceManager.GetString("OfflineStorePlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum duration.
+        /// </summary>
+        public static string OfflineStoreConfiguration_MaximumDuration_Name {
+            get {
+                return ResourceManager.GetString("OfflineStoreConfiguration_MaximumDuration_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to How long a store stays open without its owner. 0 means unlimited..
+        /// </summary>
+        public static string OfflineStoreConfiguration_MaximumDuration_Description {
+            get {
+                return ResourceManager.GetString("OfflineStoreConfiguration_MaximumDuration_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Directory.
+        /// </summary>
+        public static string OfflineStoreConfiguration_DirectoryPath_Name {
+            get {
+                return ResourceManager.GetString("OfflineStoreConfiguration_DirectoryPath_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The directory where the open stores are saved, so that they open again after a restart of the server. If it's empty, they end with the restart..
+        /// </summary>
+        public static string OfflineStoreConfiguration_DirectoryPath_Description {
+            get {
+                return ResourceManager.GetString("OfflineStoreConfiguration_DirectoryPath_Description", resourceCulture);
+            }
+        }
     }
 }

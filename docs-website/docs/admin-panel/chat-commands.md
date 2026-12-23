@@ -56,6 +56,31 @@ Some commands have their own configuration behind the ⚙ button, for example to
 change limits or messages. It is the same mechanism as for the other
 [plugins](plugins.md).
 
+## Offline store
+
+With `/offtrade`, a player leaves the game while the personal store stays open.
+The player opens the store in a safe zone as usual and then types the command. The
+character stays where it is and sells until one of these happens:
+
+- everything is sold,
+- the owner logs in again, and plays on with the open store,
+- the *Maximum duration* is over, 3 days by default.
+
+The zen goes into the inventory of the character, and what wasn't sold stays in its
+store. The open stores are saved in a file, so they open again after a restart of
+the server.
+
+The character leaves its party. Whoever invites it, wants to trade or duel with it
+or whispers to it gets the answer that its owner is offline. The session counts as a
+connection of its IP address, like `/offlevel`.
+
+You find the open offline stores on the [Online accounts page](online-accounts.md),
+where you can also stop them, and what they sold in the
+[trade log](logs-and-monitoring.md#trades-and-sales-between-players). Change
+*Maximum duration* and *Directory* of the saved file in the configuration of the
+command. On a server in a container, the directory has to be on a volume, otherwise
+the file is lost with an update.
+
 ## World bosses
 
 Use `/bosses` to see which bosses are alive on your server and how long until

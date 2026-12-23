@@ -1540,4 +1540,19 @@ Extensões de inventário: {18}</value>
   <data name="LegendWait" xml:space="preserve">
     <value>Você poderá fazer isso novamente em {0} segundos.</value>
   </data>
+  <data name="OfflineStoreStarted" xml:space="preserve">
+    <value>Sua loja fica aberta enquanto você está offline.</value>
+  </data>
+  <data name="OfflineStoreNotOpen" xml:space="preserve">
+    <value>Primeiro abra sua loja pessoal com pelo menos um item, depois digite /offtrade.</value>
+  </data>
+  <data name="OfflineStoreOnlyInSafezone" xml:space="preserve">
+    <value>Sua loja só pode ficar aberta em uma zona segura, e não durante um evento ou duelo.</value>
+  </data>
+  <data name="OfflineStoreFailed" xml:space="preserve">
+    <value>Não foi possível manter sua loja aberta. Tente novamente.</value>
+  </data>
+  <data name="OfflineStoreOwnerIsAway" xml:space="preserve">
+    <value>{0} está offline, apenas a loja está aberta.</value>
+  </data>
 </root>

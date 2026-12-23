@@ -4296,5 +4296,50 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("LegendWait", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your store stays open while you are offline..
+        /// </summary>
+        public static string OfflineStoreStarted {
+            get {
+                return ResourceManager.GetString("OfflineStoreStarted", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Open your personal store with at least one item first, then type /offtrade..
+        /// </summary>
+        public static string OfflineStoreNotOpen {
+            get {
+                return ResourceManager.GetString("OfflineStoreNotOpen", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your store can only stay open in a safe zone, and not during an event or a duel..
+        /// </summary>
+        public static string OfflineStoreOnlyInSafezone {
+            get {
+                return ResourceManager.GetString("OfflineStoreOnlyInSafezone", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your store could not stay open. Please try again..
+        /// </summary>
+        public static string OfflineStoreFailed {
+            get {
+                return ResourceManager.GetString("OfflineStoreFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is offline, only the store is open..
+        /// </summary>
+        public static string OfflineStoreOwnerIsAway {
+            get {
+                return ResourceManager.GetString("OfflineStoreOwnerIsAway", resourceCulture);
+            }
+        }
     }
 }

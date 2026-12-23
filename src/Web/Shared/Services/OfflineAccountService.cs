@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.Web.Shared.Services;
 
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.Interfaces;
 
@@ -46,13 +47,14 @@ public class OfflineAccountService : IDataService<OfflineAccount>, ISupportDataC
     }
 
     /// <summary>
-    /// Determines whether the <c>/offlevel</c> chat command plugin is active on any in-process game server.
+    /// Determines whether the plugin of <c>/offlevel</c> or of the offline store is active on any in-process game server.
     /// </summary>
     public bool IsOfflevelFeatureAvailable()
     {
         return this._serverProvider.Servers
             .OfType<IGameServerContextProvider>()
-            .Any(s => s.Context.PlugInManager.IsPlugInActive(typeof(OfflineLevelingChatCommandPlugIn)));
+            .Any(s => s.Context.PlugInManager.IsPlugInActive(typeof(OfflineLevelingChatCommandPlugIn))
+                || s.Context.PlugInManager.IsPlugInActive(typeof(OfflineStorePlugIn)));
     }
 
     /// <inheritdoc />

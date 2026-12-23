@@ -232,6 +232,12 @@ public class OfflinePlayer : Player
                 return false;
             }
 
+            if (account.State is AccountState.Banned or AccountState.TemporarilyBanned)
+            {
+                this.Logger.LogWarning("The offline session of account {LoginName} doesn't start, because the account is banned.", loginName);
+                return false;
+            }
+
             var character = account.Characters?.FirstOrDefault(c => c.Name == characterName);
             if (character is null)
             {

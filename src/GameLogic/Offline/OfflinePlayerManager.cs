@@ -27,8 +27,9 @@ public sealed class OfflinePlayerManager
     /// </summary>
     /// <param name="realPlayer">The real player who typed the command.</param>
     /// <param name="loginName">The pre-validated account login name.</param>
+    /// <param name="onlyStore">If set to <c>true</c>, the copy doesn't level. It only keeps the open personal store open, which is free.</param>
     /// <returns><c>true</c> if the offline session was started successfully.</returns>
-    public async ValueTask<bool> StartAsync(Player realPlayer, string loginName)
+    public async ValueTask<bool> StartAsync(Player realPlayer, string loginName, bool onlyStore = false)
     {
         var characterName = realPlayer.SelectedCharacter?.Name;
 
@@ -37,10 +38,10 @@ public sealed class OfflinePlayerManager
             return false;
         }
 
-        var sentinel = new OfflinePlayer(realPlayer.GameContext)
-        {
-            ClientIpAddress = (realPlayer as IHasIpAddress)?.IpAddress,
-        };
+        var ipAddress = (realPlayer as IHasIpAddress)?.IpAddress;
+        var sentinel = onlyStore
+            ? new OfflineStorePlayer(realPlayer.GameContext) { ClientIpAddress = ipAddress }
+            : new OfflinePlayer(realPlayer.GameContext) { ClientIpAddress = ipAddress };
 
         // Atomically claim the slot to prevent racing during initialization.
         if (!this._activePlayers.TryAdd(loginName, sentinel))
@@ -49,7 +50,7 @@ public sealed class OfflinePlayerManager
             return false;
         }
 
-        if (!this.TryChargeInitialZenCost(realPlayer))
+        if (!onlyStore && !this.TryChargeInitialZenCost(realPlayer))
         {
             await this.RemoveAndDisposeAsync(loginName, sentinel).ConfigureAwait(false);
             return false;
@@ -115,6 +116,48 @@ public sealed class OfflinePlayerManager
     /// <returns><c>true</c> if an active session exists; otherwise <c>false</c>.</returns>
     public bool TryGetPlayer(string loginName, out OfflinePlayer? player)
         => this._activePlayers.TryGetValue(loginName, out player);
+
+    /// <summary>
+    /// Opens an offline store again after a restart of the server.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <param name="store">The saved store.</param>
+    /// <returns><c>true</c> if the character of the store is in the game again.</returns>
+    internal async ValueTask<bool> RestoreStoreAsync(IGameContext gameContext, OfflineStorePlugIn.SavedStore store)
+    {
+        var player = new OfflineStorePlayer(gameContext) { ClientIpAddress = store.ClientIpAddress };
+        if (!this._activePlayers.TryAdd(store.LoginName, player))
+        {
+            await player.DisposeAsync().ConfigureAwait(false);
+            return false;
+        }
+
+        var isRestored = false;
+        try
+        {
+            if (gameContext is IGameServerContext gameServerContext)
+            {
+                if (!await gameServerContext.LoginServer.TryLoginAsync(store.LoginName, gameServerContext.Id).ConfigureAwait(false))
+                {
+                    // The owner was faster and plays already.
+                    return false;
+                }
+
+                player.SetLoginServerRegistration(store.LoginName);
+            }
+
+            isRestored = await player.InitializeAsync(store.LoginName, store.CharacterName).ConfigureAwait(false);
+            player.StartTimestamp = store.StartedAtUtc;
+            return isRestored;
+        }
+        finally
+        {
+            if (!isRestored)
+            {
+                await this.RemoveAndDisposeAsync(store.LoginName, player).ConfigureAwait(false);
+            }
+        }
+    }
 
     /// <summary>
     /// Adds an offline player session which was started outside of the manager.

@@ -1540,4 +1540,19 @@ Inventory Extensions: {18}</value>
   <data name="LegendWait" xml:space="preserve">
     <value>You can do that again in {0} seconds.</value>
   </data>
+  <data name="OfflineStoreStarted" xml:space="preserve">
+    <value>Your store stays open while you are offline.</value>
+  </data>
+  <data name="OfflineStoreNotOpen" xml:space="preserve">
+    <value>Open your personal store with at least one item first, then type /offtrade.</value>
+  </data>
+  <data name="OfflineStoreOnlyInSafezone" xml:space="preserve">
+    <value>Your store can only stay open in a safe zone, and not during an event or a duel.</value>
+  </data>
+  <data name="OfflineStoreFailed" xml:space="preserve">
+    <value>Your store could not stay open. Please try again.</value>
+  </data>
+  <data name="OfflineStoreOwnerIsAway" xml:space="preserve">
+    <value>{0} is offline, only the store is open.</value>
+  </data>
 </root>

@@ -2373,4 +2373,22 @@
   <data name="TradeLogConfiguration_MaximumSizeInMegabytes_Description" xml:space="preserve">
     <value>The maximum size of all files together. When it's exceeded, the oldest files are deleted, even if they are younger than the days to keep.</value>
   </data>
+  <data name="OfflineStorePlugIn_Name" xml:space="preserve">
+    <value>Offline store (/offtrade)</value>
+  </data>
+  <data name="OfflineStorePlugIn_Description" xml:space="preserve">
+    <value>Players with an open personal store can leave the game with /offtrade. The character stays in the safe zone and keeps selling until everything is sold, the time is over or the player logs in again. The stores open again after a restart of the server.</value>
+  </data>
+  <data name="OfflineStoreConfiguration_MaximumDuration_Name" xml:space="preserve">
+    <value>Maximum duration</value>
+  </data>
+  <data name="OfflineStoreConfiguration_MaximumDuration_Description" xml:space="preserve">
+    <value>How long a store stays open without its owner. 0 means unlimited.</value>
+  </data>
+  <data name="OfflineStoreConfiguration_DirectoryPath_Name" xml:space="preserve">
+    <value>Directory</value>
+  </data>
+  <data name="OfflineStoreConfiguration_DirectoryPath_Description" xml:space="preserve">
+    <value>The directory where the open stores are saved, so that they open again after a restart of the server. If it's empty, they end with the restart.</value>
+  </data>
 </root>
