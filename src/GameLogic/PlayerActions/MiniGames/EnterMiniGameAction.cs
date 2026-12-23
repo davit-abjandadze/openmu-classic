@@ -131,7 +131,7 @@ public class EnterMiniGameAction
             }
         }
 
-        // Mini games whose entry day is persisted with the character (see MiniGameEntryStats) can be entered once per day.
+        // Mini games whose entry day is persisted with the character (see MiniGameEntryStats) can be entered once per day and account.
         var utcNow = DateTime.UtcNow;
         var isLimitedPerDay = MiniGameDailyEntry.IsTracked(player, miniGameType);
         if (isLimitedPerDay && MiniGameDailyEntry.HasEnteredToday(player, miniGameType, utcNow))

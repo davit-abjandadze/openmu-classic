@@ -22,8 +22,9 @@ event works as before.
 * `/joinds` enters the Devil Square, `/joinbc` the Blood Castle, from anywhere,
   while the entrance of a slot is open. At other times, the command tells when
   the next entrance opens.
-* Each character enters each event **once per day**, in any slot. The attempt
-  is used up when entering — leaving, dying or a disconnect don't give it back.
+* Each account enters each event **once per day**, in any slot and with any of its
+  characters. The attempt is used up when entering — leaving, dying, a disconnect
+  or deleting the character (while the account has another one) don't give it back.
   The day ends at midnight in the time zone of the server. Until its instance
   ends, a player may enter it again, e.g. after dying.
 * **Solo:** only the player enters, into the tier of its level.
@@ -93,6 +94,7 @@ Guardsman, no entrance fee) and starts it at 14:00, 17:00 and 21:00, announced
 5 and 2 minutes before, with an entrance of 5 minutes. It has 6 tiers with the same level windows as the Devil
 Square; the seventh Chaos Castle requires a master class and is deactivated.
 Players join with `/joincc` or at the entrance NPC, **once per day** (stored as
-*Chaos Castle Entry Day*; without this attribute, a character isn't limited).
+*Chaos Castle Entry Day*; without this attribute, a character isn't limited),
+counted for the whole account like above.
 The winner gets 3 silver medals in addition to the usual jewel reward, of which
 the Jewel of Creation is removed. There is no ancient item reward.

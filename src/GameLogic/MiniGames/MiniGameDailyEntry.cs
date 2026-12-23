@@ -4,13 +4,16 @@
 
 namespace MUnique.OpenMU.GameLogic.MiniGames;
 
+using MUnique.OpenMU.AttributeSystem;
+
 /// <summary>
-/// The daily limit of the instanced mini games: a character enters each of them once per day.
+/// The daily limit of the mini games: an account enters each of them once per day, with any of its characters.
 /// </summary>
 /// <remarks>
 /// The day is the calendar day in the time zone of the server, so the limit resets at its midnight.
 /// The character keeps the day of its last entry (see <see cref="MiniGameEntryStats"/>), so no job
-/// has to reset anything: an entry is possible when the stored day differs from the current one.
+/// has to reset anything: an entry is possible when the stored day of every character of the account
+/// differs from the current one.
 /// </remarks>
 public static class MiniGameDailyEntry
 {
@@ -29,21 +32,46 @@ public static class MiniGameDailyEntry
     }
 
     /// <summary>
-    /// Determines whether the player already entered the mini game of the specified type on the current day.
+    /// Determines whether the account of the player already entered the mini game of the specified type on the
+    /// current day, with the selected or any other of its characters.
     /// </summary>
     /// <param name="player">The player.</param>
     /// <param name="type">The type of the mini game.</param>
     /// <param name="utcNow">The current point in time, in UTC.</param>
-    /// <returns><c>true</c>, if the player entered it already; otherwise, <c>false</c>.</returns>
+    /// <returns><c>true</c>, if a character of the account entered it already; otherwise, <c>false</c>.</returns>
     public static bool HasEnteredToday(Player player, MiniGameType type, DateTime utcNow)
     {
-        if (MiniGameEntryStats.GetEntryDayAttribute(type) is not { } attribute
-            || player.Attributes is not { } attributes)
+        if (MiniGameEntryStats.GetEntryDayAttribute(type) is not { } attribute)
         {
             return false;
         }
 
-        return HasEnteredOnDay(attributes[attribute], GetDay(player.GameContext.ServerTimeZone, utcNow));
+        var day = GetDay(player.GameContext.ServerTimeZone, utcNow);
+        return (player.Attributes is { } attributes && HasEnteredOnDay(attributes[attribute], day))
+            || player.Account?.Characters?.Any(c => HasEnteredOnDay(GetStoredEntryDay(c, attribute), day)) is true;
+    }
+
+    /// <summary>
+    /// Hands the entry days of a character which gets deleted over to another character of the account,
+    /// so that deleting the character doesn't give the attempts of the day back.
+    /// </summary>
+    /// <param name="account">The account.</param>
+    /// <param name="deletedCharacter">The character which gets deleted.</param>
+    public static void KeepEntriesOfDeletedCharacter(Account account, Character deletedCharacter)
+    {
+        foreach (var attribute in MiniGameEntryStats.All)
+        {
+            var entryDay = GetStoredEntryDay(deletedCharacter, attribute);
+            var heir = account.Characters
+                .Where(c => c != deletedCharacter)
+                .Select(c => c.Attributes?.FirstOrDefault(a => a.Definition == attribute))
+                .OfType<StatAttribute>()
+                .MaxBy(a => a.Value);
+            if (heir is not null && heir.Value < entryDay)
+            {
+                heir.Value = entryDay;
+            }
+        }
     }
 
     /// <summary>
@@ -83,4 +111,7 @@ public static class MiniGameDailyEntry
         return MiniGameEntryStats.GetEntryDayAttribute(type) is { } attribute
             && player.SelectedCharacter?.CharacterClass?.StatAttributes.Any(a => a.Attribute == attribute) is true;
     }
+
+    private static float GetStoredEntryDay(Character character, AttributeDefinition attribute)
+        => character.Attributes?.FirstOrDefault(a => a.Definition == attribute)?.Value ?? 0;
 }

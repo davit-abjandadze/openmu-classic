@@ -544,7 +544,7 @@
     <value>You need a ticket to enter this event.</value>
   </data>
   <data name="MiniGameAlreadyEnteredTodayFormat" xml:space="preserve">
-    <value>You already entered {0} today. It can be entered once per day, until midnight.</value>
+    <value>Your account already entered {0} today. It can be entered once per day and account, until midnight.</value>
   </data>
   <data name="MiniGameEntranceFeeRequiredFormat" xml:space="preserve">
     <value>You need {0} zen to enter this event.</value>
@@ -1391,7 +1391,7 @@ Inventory Extensions: {18}</value>
     <value>is a player killer</value>
   </data>
   <data name="InstancedEventReasonAlreadyEnteredToday" xml:space="preserve">
-    <value>already entered today (once per day, until midnight)</value>
+    <value>already entered today with this account (once per day, until midnight)</value>
   </data>
   <data name="InstancedEventReasonLevelTooLow" xml:space="preserve">
     <value>is below the minimum level of the event</value>

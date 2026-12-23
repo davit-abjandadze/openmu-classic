@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.PlayerActions.Character;
 
+using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views.Character;
 using MUnique.OpenMU.GameLogic.WaitingItems;
@@ -75,6 +76,7 @@ public class DeleteCharacterAction
             return CharacterDeleteResult.Unsuccessful;
         }
 
+        MiniGameDailyEntry.KeepEntriesOfDeletedCharacter(player.Account, character);
         player.Account.Characters.Remove(character);
         player.GameContext.PlugInManager.GetPlugInPoint<ICharacterDeletedPlugIn>()?.CharacterDeleted(player, character);
         await player.PersistenceContext.DeleteAsync(character).ConfigureAwait(false);

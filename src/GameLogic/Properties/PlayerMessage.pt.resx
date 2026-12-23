@@ -1172,7 +1172,7 @@ Extensões de inventário: {18}</value>
     <value>Jogadores PK não podem entrar!</value>
   </data>
   <data name="MiniGameAlreadyEnteredTodayFormat" xml:space="preserve">
-    <value>Você já entrou em {0} hoje. Só é possível entrar uma vez por dia, até a meia-noite.</value>
+    <value>Sua conta já entrou em {0} hoje. Só é possível entrar uma vez por dia por conta, até a meia-noite.</value>
   </data>
   <data name="MiniGameTicketRequired" xml:space="preserve">
     <value>Você precisa de um ingresso para entrar neste evento.</value>
@@ -1391,7 +1391,7 @@ Extensões de inventário: {18}</value>
     <value>é um player killer</value>
   </data>
   <data name="InstancedEventReasonAlreadyEnteredToday" xml:space="preserve">
-    <value>já entrou hoje (uma vez por dia, até a meia-noite)</value>
+    <value>já entrou hoje com esta conta (uma vez por dia, até a meia-noite)</value>
   </data>
   <data name="InstancedEventReasonLevelTooLow" xml:space="preserve">
     <value>está abaixo do nível mínimo do evento</value>

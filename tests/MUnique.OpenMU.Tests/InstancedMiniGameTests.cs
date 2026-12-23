@@ -9,9 +9,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MiniGames;
+using MUnique.OpenMU.GameLogic.PlayerActions.Character;
 using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
 using MUnique.OpenMU.Interfaces;
 
@@ -60,6 +62,78 @@ public class InstancedMiniGameTests
 
         // A character which never entered has no stored day.
         Assert.That(MiniGameDailyEntry.HasEnteredOnDay(0, storedEntryDay), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the entry of one character uses up the attempt of the whole account for this event and day,
+    /// but neither the one of the other events nor the one of the next day.
+    /// </summary>
+    /// <param name="type">The type of the entered mini game.</param>
+    [TestCase(MiniGameType.DevilSquare)]
+    [TestCase(MiniGameType.BloodCastle)]
+    [TestCase(MiniGameType.ChaosCastle)]
+    public async ValueTask EntryOfOtherCharacterCountsForAccountAsync(MiniGameType type)
+    {
+        var utcNow = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var other = CreateCharacterWithEntryDays();
+        Mock.Get(player.Account!).Setup(a => a.Characters).Returns(new List<Character> { player.SelectedCharacter!, other });
+        Assert.That(MiniGameDailyEntry.HasEnteredToday(player, type, utcNow), Is.False);
+
+        SetEntryDay(other, type, MiniGameDailyEntry.GetDay(player.GameContext.ServerTimeZone, utcNow));
+
+        foreach (var limitedType in new[] { MiniGameType.DevilSquare, MiniGameType.BloodCastle, MiniGameType.ChaosCastle })
+        {
+            Assert.That(MiniGameDailyEntry.HasEnteredToday(player, limitedType, utcNow), Is.EqualTo(limitedType == type), limitedType.ToString());
+        }
+
+        Assert.That(MiniGameDailyEntry.HasEnteredToday(player, type, utcNow.AddDays(1)), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that a character of another account doesn't use up the attempt.
+    /// </summary>
+    [Test]
+    public async ValueTask EntryOfOtherAccountDoesNotCountAsync()
+    {
+        var utcNow = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var otherPlayer = await PlayerTestHelper.CreatePlayerAsync(player.GameContext).ConfigureAwait(false);
+        var otherCharacter = CreateCharacterWithEntryDays();
+        SetEntryDay(otherCharacter, MiniGameType.DevilSquare, MiniGameDailyEntry.GetDay(player.GameContext.ServerTimeZone, utcNow));
+        Mock.Get(player.Account!).Setup(a => a.Characters).Returns(new List<Character> { player.SelectedCharacter! });
+        Mock.Get(otherPlayer.Account!).Setup(a => a.Characters).Returns(new List<Character> { otherCharacter });
+
+        Assert.That(MiniGameDailyEntry.HasEnteredToday(otherPlayer, MiniGameType.DevilSquare, utcNow), Is.True);
+        Assert.That(MiniGameDailyEntry.HasEnteredToday(player, MiniGameType.DevilSquare, utcNow), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that deleting the character which entered the event doesn't give the attempt back,
+    /// and that an older entry of the deleted character doesn't replace a newer one.
+    /// </summary>
+    [Test]
+    public async ValueTask DeletedCharacterKeepsAttemptUsedUpAsync()
+    {
+        var utcNow = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var today = MiniGameDailyEntry.GetDay(player.GameContext.ServerTimeZone, utcNow);
+        var deleted = CreateCharacterWithEntryDays();
+        deleted.Name = "Deleted";
+        var remaining = CreateCharacterWithEntryDays();
+        SetEntryDay(deleted, MiniGameType.DevilSquare, today);
+        SetEntryDay(deleted, MiniGameType.BloodCastle, today - 1);
+        SetEntryDay(remaining, MiniGameType.BloodCastle, today);
+        Mock.Get(player.Account!).Setup(a => a.Characters).Returns(new List<Character> { deleted, remaining });
+        player.Account!.SecurityCode = "1234";
+        await player.PlayerState.TryAdvanceToAsync(PlayerState.CharacterSelection).ConfigureAwait(false);
+
+        await new DeleteCharacterAction().DeleteCharacterAsync(player, deleted.Name, "1234").ConfigureAwait(false);
+
+        Assert.That(player.Account.Characters, Is.EqualTo(new[] { remaining }));
+        Assert.That(MiniGameDailyEntry.HasEnteredToday(player, MiniGameType.DevilSquare, utcNow), Is.True);
+        Assert.That(MiniGameDailyEntry.HasEnteredToday(player, MiniGameType.BloodCastle, utcNow), Is.True);
+        Assert.That(MiniGameDailyEntry.HasEnteredToday(player, MiniGameType.ChaosCastle, utcNow), Is.False);
     }
 
     /// <summary>
@@ -346,6 +420,17 @@ public class InstancedMiniGameTests
         Assert.That(settings.IsShared, Is.True);
         Assert.That(settings.MemberIds, Is.EquivalentTo(new[] { first, second }));
     }
+
+    private static Character CreateCharacterWithEntryDays()
+    {
+        var characterMock = new Mock<Character>();
+        characterMock.SetupAllProperties();
+        characterMock.Setup(c => c.Attributes).Returns(MiniGameEntryStats.All.Select(a => new StatAttribute(a, 0)).ToList());
+        return characterMock.Object;
+    }
+
+    private static void SetEntryDay(Character character, MiniGameType type, int day)
+        => character.Attributes.First(a => a.Definition == MiniGameEntryStats.GetEntryDayAttribute(type)).Value = day;
 
     private static IReadOnlyList<MiniGameDefinition> CreateTiers()
     {

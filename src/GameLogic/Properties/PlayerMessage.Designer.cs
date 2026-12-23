@@ -2885,7 +2885,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to You already entered {0} today. It can be entered once per day, until midnight..
+        ///   Looks up a localized string similar to Your account already entered {0} today. It can be entered once per day and account, until midnight..
         /// </summary>
         public static string MiniGameAlreadyEnteredTodayFormat {
             get {
@@ -3848,7 +3848,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to already entered today (once per day, until midnight).
+        ///   Looks up a localized string similar to already entered today with this account (once per day, until midnight).
         /// </summary>
         public static string InstancedEventReasonAlreadyEnteredToday {
             get {

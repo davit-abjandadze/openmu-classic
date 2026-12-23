@@ -14,7 +14,7 @@ namespace MUnique.OpenMU.GameLogic.MiniGames;
 /// <param name="IsNearLeader">If set to <c>true</c>, the player is near the party leader, or is the leader.</param>
 /// <param name="IsInOtherEvent">If set to <c>true</c>, the player is in another event, a duel or a guild war.</param>
 /// <param name="IsPlayerKiller">If set to <c>true</c>, the player is a player killer who isn't allowed to enter.</param>
-/// <param name="HasEnteredToday">If set to <c>true</c>, the player entered the mini game already on this day.</param>
+/// <param name="HasEnteredToday">If set to <c>true</c>, a character of the account of the player entered the mini game already on this day.</param>
 /// <param name="IsDailyLimitTracked">If set to <c>true</c>, the character persists its daily entries.</param>
 /// <param name="Tier">The tier of the character by its level; or <c>null</c>, if its level is below every tier.</param>
 public sealed record InstancedEntryCandidate(
