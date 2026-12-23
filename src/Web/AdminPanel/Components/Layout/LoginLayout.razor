@@ -10,8 +10,9 @@
 
 <ToastContainer />
 
-<div id="blazor-error-ui" data-nosnippet>
+@* The styles of the error bar in the MainLayout are scoped to it, so they do not apply here. Blazor shows the bar by setting its display style. *@
+<div id="blazor-error-ui" class="alert alert-warning fixed-bottom rounded-0 mb-0" style="display: none" data-nosnippet>
     @Resources.UnhandledErrorOccurred
     <a href="." class="reload">@Resources.Reload</a>
-    <span class="dismiss">🗙</span>
+    <span class="dismiss float-end" role="button">🗙</span>
 </div>

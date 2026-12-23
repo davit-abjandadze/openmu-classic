@@ -1,0 +1,29 @@
+<Project>
+  <!--
+    The SDK derives the scope of a scoped css file (the b-xxxxxxxxxx attribute) from its relative path, including the
+    directory separators. So the same file gets another scope on Windows than on Linux. When an assembly which was
+    built on Windows is put on top of an image which was built on Linux, the attributes in its markup don't match the
+    *.styles.css of the image anymore, and none of the scoped styles apply. One symptom is the hidden
+    "An unhandled error has occurred" bar of the admin panel, which is visible on every page then.
+
+    Here, the scopes are determined with forward slashes on Windows, too. That gives the same scopes as on Linux.
+    Scopes which are defined explicitly in a project are kept, and builds on Linux are not affected.
+
+    Note: this uses the ComputeCssScope task and the ScopedCssInput items of the SDK. If the SDK renames them, look here.
+  -->
+  <Target Name="_ComputePortableCssScopes" BeforeTargets="ComputeCssScope" DependsOnTargets="ResolveScopedCssInputs" Condition="'$(OS)' == 'Windows_NT'">
+    <ItemGroup>
+      <ScopedCssInput>
+        <_SourcePath>%(Identity)</_SourcePath>
+      </ScopedCssInput>
+      <_PortableScopedCssInput Include="@(ScopedCssInput->Replace('\', '/'))" />
+    </ItemGroup>
+    <ComputeCssScope ScopedCssInput="@(_PortableScopedCssInput)" TargetName="$(TargetName)" Condition="'@(_PortableScopedCssInput)' != ''">
+      <Output TaskParameter="ScopedCss" ItemName="_PortableScopedCss" />
+    </ComputeCssScope>
+    <ItemGroup Condition="'@(_PortableScopedCss)' != ''">
+      <ScopedCssInput Remove="@(ScopedCssInput)" />
+      <ScopedCssInput Include="@(_PortableScopedCss->'%(_SourcePath)')" />
+    </ItemGroup>
+  </Target>
+</Project>
