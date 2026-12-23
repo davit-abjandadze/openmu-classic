@@ -165,6 +165,43 @@ public class CastleSiegeEconomyTests
     }
 
     /// <summary>
+    /// Verifies that a player can enter the world while the siege data isn't loaded yet, i.e. in the first moments
+    /// after the start of the server, and gets the tax rates as soon as it's loaded.
+    /// </summary>
+    [Test]
+    public async ValueTask PlayerWhoEntersBeforeTheSiegeIsLoadedGetsTheTaxRatesLaterAsync()
+    {
+        var fixture = await CreateFixtureAsync().ConfigureAwait(false);
+        var visitorView = Mock.Get(fixture.Visitor.ViewPlugIns.GetPlugIn<ICastleSiegeTaxChangeResultPlugIn>()!);
+        var isFirstCall = true;
+        var timeProvider = new Mock<TimeProvider>();
+        timeProvider
+            .Setup(provider => provider.GetUtcNow())
+            .Returns(() =>
+            {
+                if (isFirstCall)
+                {
+                    // It's requested after the siege context was created, and before its data is loaded.
+                    isFirstCall = false;
+                    throw new InvalidOperationException("Interrupted before the siege data is loaded.");
+                }
+
+                return new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero);
+            });
+        var plugIn = new CastleSiegePlugIn(timeProvider.Object);
+        await plugIn.ExecuteTaskAsync(fixture.GameServerContext).ConfigureAwait(false);
+        Assert.That(plugIn.GetContext(fixture.GameServerContext), Has.Property(nameof(CastleSiegeContext.IsInitialized)).False);
+
+        await plugIn.ObjectAddedToMapAsync(fixture.Visitor.CurrentMap!, fixture.Visitor).ConfigureAwait(false);
+        await plugIn.PlayerStateChangedAsync(fixture.Visitor, PlayerState.CharacterSelection, PlayerState.EnteredWorld).ConfigureAwait(false);
+        visitorView.Verify(view => view.ShowTaxRateUpdateAsync(It.IsAny<CastleSiegeTaxType>(), It.IsAny<byte>()), Times.Never);
+
+        await plugIn.ExecuteTaskAsync(fixture.GameServerContext).ConfigureAwait(false);
+        visitorView.Verify(view => view.ShowTaxRateUpdateAsync(CastleSiegeTaxType.Store, It.IsAny<byte>()), Times.Once);
+        visitorView.Verify(view => view.ShowTaxRateUpdateAsync(CastleSiegeTaxType.ChaosMachine, It.IsAny<byte>()), Times.Once);
+    }
+
+    /// <summary>
     /// Verifies owner-only rate changes, valid limits, public-access changes, and treasury withdrawals.
     /// </summary>
     [Test]

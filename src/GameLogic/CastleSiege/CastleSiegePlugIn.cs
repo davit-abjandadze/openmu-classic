@@ -398,6 +398,13 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
         GameMap map,
         CastleSiegeContext context)
     {
+        if (!context.IsInitialized)
+        {
+            // Right after the start of the server, the siege data is still being loaded. After that,
+            // everyone who is in the world gets the tax rates, and others when they enter it.
+            return;
+        }
+
         await CastleSiegeEconomyNotifier.SynchronizePlayerAsync(context, player).ConfigureAwait(false);
         if (context.CurrentState is not (CastleSiegeState.Ready or CastleSiegeState.Start)
             || context.Configuration.CastleSiegeMapDefinition?.Number != map.Definition.Number)
