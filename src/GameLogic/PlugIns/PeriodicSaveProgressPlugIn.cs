@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.PlugIns;
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.PlugIns;
 
@@ -15,7 +16,11 @@ using MUnique.OpenMU.PlugIns;
 [Guid("CEBBD5BD-B0DF-4768-816D-AF8DF78888B2")]
 public class PeriodicSaveProgressPlugIn : IPeriodicTaskPlugIn, ISupportCustomConfiguration<PeriodicSaveProgressPlugInConfiguration>, ISupportDefaultCustomConfiguration
 {
-    private DateTime _nextRunUtc = DateTime.UtcNow;
+    /// <summary>
+    /// The time of the next run for each game server. The servers of a process share this plugin,
+    /// so with one common time, they would take turns and save less often than configured.
+    /// </summary>
+    private readonly ConditionalWeakTable<GameContext, StrongBox<DateTime>> _nextRunsUtc = new();
 
     /// <inheritdoc />
     public PeriodicSaveProgressPlugInConfiguration? Configuration { get; set; }
@@ -23,13 +28,13 @@ public class PeriodicSaveProgressPlugIn : IPeriodicTaskPlugIn, ISupportCustomCon
     /// <inheritdoc />
     public async ValueTask ExecuteTaskAsync(GameContext gameContext)
     {
-        if (DateTime.UtcNow < this._nextRunUtc)
+        if (this._nextRunsUtc.TryGetValue(gameContext, out var nextRunUtc) && DateTime.UtcNow < nextRunUtc.Value)
         {
             return;
         }
 
         var configuration = this.Configuration ??= CreateDefaultConfiguration();
-        this._nextRunUtc = DateTime.UtcNow + configuration.Interval;
+        this._nextRunsUtc.AddOrUpdate(gameContext, new StrongBox<DateTime>(DateTime.UtcNow + configuration.Interval));
 
         var logger = gameContext.LoggerFactory.CreateLogger(this.GetType().Name);
         using var scope = logger.BeginScope(gameContext);
@@ -70,7 +75,7 @@ public class PeriodicSaveProgressPlugIn : IPeriodicTaskPlugIn, ISupportCustomCon
     /// <inheritdoc />
     public void ForceStart()
     {
-        this._nextRunUtc = DateTime.UtcNow;
+        this._nextRunsUtc.Clear();
     }
 
     /// <inheritdoc />
