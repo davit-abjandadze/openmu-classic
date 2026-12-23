@@ -3,11 +3,14 @@ namespace OldMu.Site;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 
-/// <summary>The news of the home page and the date of the opening, which the admin page edits.</summary>
+/// <summary>The news of the home page, the date of the opening and the Twitch channel, which the admin page edits.</summary>
 public sealed class NewsContent
 {
     /// <summary>Gets or sets the time (UTC) of the opening of the server; the home page counts down to it while it's ahead.</summary>
     public DateTime? OpeningUtc { get; set; }
+
+    /// <summary>Gets or sets the Twitch channel, which the site shows while it's live; empty for none.</summary>
+    public string TwitchChannel { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the posts.</summary>
     public List<NewsPost> Posts { get; set; } = [];
@@ -102,7 +105,7 @@ public sealed class NewsStore
     }
 }
 
-/// <summary>The endpoints of the news: <c>GET /api/news</c> for the home page, and <c>/api/admin/news</c> for the admin page.</summary>
+/// <summary>The endpoints of the news: <c>GET /api/news</c> for the home page, <c>GET /api/stream</c> for all pages, and <c>/api/admin/news</c> for the admin page.</summary>
 public static class NewsEndpoints
 {
     /// <summary>Posts which the home page shows at most.</summary>
@@ -120,6 +123,13 @@ public static class NewsEndpoints
         {
             var content = store.Get();
             return Results.Ok(new { content.OpeningUtc, posts = content.Posts.Take(PublicPostCount) });
+        });
+
+        // Not a part of the news: they must not wait for the answer of Twitch.
+        app.MapGet("/api/stream", async (NewsStore store, TwitchStream twitch, CancellationToken cancellationToken) =>
+        {
+            var channel = store.Get().TwitchChannel ?? string.Empty;
+            return Results.Ok(new { channel, live = await twitch.IsLiveAsync(channel, cancellationToken).ConfigureAwait(false) });
         });
 
         var admin = app.MapGroup("/api/admin/news").RequireAuthorization();
@@ -149,6 +159,12 @@ public static class NewsEndpoints
             content.OpeningUtc = opening.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(opening, DateTimeKind.Utc) : opening.ToUniversalTime();
         }
 
+        if (TwitchStream.ParseChannel(content.TwitchChannel) is not { } channel)
+        {
+            return "This is not a Twitch channel. Enter its name or its address, e.g. twitch.tv/name.";
+        }
+
+        content.TwitchChannel = channel;
         foreach (var post in content.Posts)
         {
             post.TitleEn = post.TitleEn?.Trim() ?? string.Empty;

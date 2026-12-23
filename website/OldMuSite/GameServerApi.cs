@@ -66,7 +66,8 @@ public enum RewardStatus
 /// <param name="LoginName">The account which got the reward.</param>
 /// <param name="VipUntil">The new end of the VIP status (UTC), for a VIP reward.</param>
 /// <param name="InventoryExtensions">The inventory extensions of the character, for a Magic Backpack reward.</param>
-public sealed record RewardResult(RewardStatus Status, string? Error, string? LoginName = null, DateTime? VipUntil = null, int? InventoryExtensions = null);
+/// <param name="LegendUntil">The new end of the Legend status (UTC), for a Legend reward.</param>
+public sealed record RewardResult(RewardStatus Status, string? Error, string? LoginName = null, DateTime? VipUntil = null, int? InventoryExtensions = null, DateTime? LegendUntil = null);
 
 /// <summary>A character which the server found.</summary>
 /// <param name="Name">The exact name.</param>
@@ -88,6 +89,9 @@ public sealed record ServerStatus(bool Online, int Players, IReadOnlySet<string>
 /// </summary>
 public sealed class GameServerApi
 {
+    /// <summary>The path of the ranking of the characters which are in the game right now.</summary>
+    public const string OnlineRankingPath = "characters/online?limit=100";
+
     private static readonly TimeSpan StatusCacheDuration = TimeSpan.FromSeconds(30);
 
     /// <summary>The rankings change slowly and their queries are expensive.</summary>
@@ -248,7 +252,9 @@ public sealed class GameServerApi
     /// <returns>The <c>entries</c> of the ranking; <c>null</c> if the server couldn't deliver it.</returns>
     public async Task<JsonArray?> GetRankingAsync(string path, CancellationToken cancellationToken)
     {
-        if (RankingCache.TryGetValue(path, out var cached) && DateTime.UtcNow - cached.Time < RankingCacheDuration)
+        // Who is online changes quickly, and the server doesn't need the expensive query for it.
+        var cacheDuration = path == OnlineRankingPath ? StatusCacheDuration : RankingCacheDuration;
+        if (RankingCache.TryGetValue(path, out var cached) && DateTime.UtcNow - cached.Time < cacheDuration)
         {
             return cached.Entries;
         }
@@ -343,16 +349,19 @@ public sealed class GameServerApi
     }
 
     /// <summary>
-    /// Gives the reward of a donation: VIP days to the account of the character, or Magic Backpacks as inventory extensions of the character.
+    /// Gives the reward of a donation: VIP and Legend days to the account of the character, or Magic Backpacks as inventory extensions of the character.
     /// </summary>
     /// <param name="order">The paid order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The result.</returns>
     public async Task<RewardResult> GrantDonationRewardAsync(DonationOrder order, CancellationToken cancellationToken)
     {
-        var (path, body) = order.Backpacks > 0
-            ? ("api/donations/inventory-extensions", (object)new { characterName = order.Character, count = order.Backpacks, reference = order.Code })
-            : ("api/donations/vip", new { characterName = order.Character, days = order.VipDays, reference = order.Code });
+        var (path, body) = order switch
+        {
+            { Backpacks: > 0 } => ("api/donations/inventory-extensions", (object)new { characterName = order.Character, count = order.Backpacks, reference = order.Code }),
+            { LegendDays: > 0 } => ("api/donations/legend", new { characterName = order.Character, days = order.LegendDays, vipDays = order.VipDays, reference = order.Code }),
+            _ => ("api/donations/vip", new { characterName = order.Character, days = order.VipDays, reference = order.Code }),
+        };
         HttpResponseMessage response;
         try
         {
@@ -391,7 +400,7 @@ public sealed class GameServerApi
             switch (response.StatusCode)
             {
                 case HttpStatusCode.OK:
-                    return new(RewardStatus.Granted, null, (string?)node?["loginName"], (DateTime?)node?["vipUntil"], (int?)node?["inventoryExtensions"]);
+                    return new(RewardStatus.Granted, null, (string?)node?["loginName"], (DateTime?)node?["vipUntil"], (int?)node?["inventoryExtensions"], (DateTime?)node?["legendUntil"]);
                 case HttpStatusCode.Conflict when error.Contains("online", StringComparison.OrdinalIgnoreCase):
                     return new(RewardStatus.Online, "The account is online; the reward is given after the player logs out.");
                 case HttpStatusCode.BadRequest:

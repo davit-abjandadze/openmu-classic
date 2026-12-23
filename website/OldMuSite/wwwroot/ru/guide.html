@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Гайд – Old MU</title>
   <meta name="description" content="Руководство по Old MU: начало игры, характеристики, ресеты, события, медали, боссы, PvP, обмен предметов и команды чата.">
-  <link rel="canonical" href="https://oldmu.evote.ge/ru/guide.html">
-  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide.html">
-  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide.html">
-  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide.html">
-  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide.html">
+  <link rel="canonical" href="https://oldmu.evote.ge/ru/guide">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide">
   <meta name="theme-color" content="#090a10">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="Гайд – Old MU">
   <meta property="og:description" content="Руководство по Old MU: начало игры, характеристики, ресеты, события, медали, боссы, PvP, обмен предметов и команды чата.">
-  <meta property="og:url" content="https://oldmu.evote.ge/ru/guide.html">
+  <meta property="og:url" content="https://oldmu.evote.ge/ru/guide">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -28,31 +28,33 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=phones">
-  <script src="/js/localization.js?v=ka" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=flags">
+  <script src="/js/localization.js?v=legend" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <script src="/js/stream.js?v=popup5" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/ru/" aria-label="Главная страница Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
       <div class="language-switch" role="group" aria-label="Сменить язык">
-        <a lang="en" hreflang="en" aria-label="English" href="/guide.html" data-language-link>EN</a>
+        <a lang="en" hreflang="en" aria-label="English" href="/guide" data-language-link>EN</a>
         <span lang="ru" aria-current="true" aria-label="Русский">RU</span>
-        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/guide.html" data-language-link>GE</a>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/guide" data-language-link>GE</a>
       </div>
       <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="/ru/#info">Сервер</a>
-        <a href="/ru/guide.html" aria-current="page">Гайд</a>
+        <a href="/ru/guide" aria-current="page">Гайд</a>
         <a href="/ru/#events">События</a>
         <a href="/ru/#olympiad">Олимпиада</a>
-        <a href="/ru/ranking.html">Рейтинг</a>
-        <a href="/ru/vote.html">Голосовать</a>
-        <a href="/ru/donate.html">Донат</a>
+        <a href="/ru/ranking">Рейтинг</a>
+        <a href="/ru/vote">Голосовать</a>
+        <a href="/ru/donate">Донат</a>
         <a href="/ru/#start">Скачать</a>
-        <a class="status-pill" href="/ru/ranking.html" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></a>
-        <a class="btn btn-red btn-small" href="/ru/register.html">Регистрация</a>
+        <a class="status-pill" href="/ru/ranking" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></a>
+        <a class="btn btn-red btn-small" href="/ru/register">Регистрация</a>
       </nav>
     </div>
   </header>
@@ -76,6 +78,7 @@
         <a href="#medals">Серебряные медали</a>
         <a href="#bosses">Боссы</a>
         <a href="#pvp">PvP</a>
+        <a href="#olympiad">Олимпиада</a>
         <a href="#siege">Осада замка</a>
         <a href="#exchange">Обмен предметов</a>
         <a href="#offline">Прокачка офлайн</a>
@@ -88,8 +91,8 @@
         <section class="guide-section" id="start">
           <h2>Начало игры</h2>
           <ol class="guide-steps">
-            <li><b>Создайте аккаунт</b> на <a href="/ru/register.html">странице регистрации</a>. Достаточно логина и пароля, электронная почта не нужна.</li>
-            <li><b>Скачайте игру</b>, распакуйте архив в любую папку и запустите <b>OldMuLauncher.exe</b>.</li>
+            <li><b>Создайте аккаунт</b> на <a href="/ru/register">странице регистрации</a>. Достаточно логина и пароля, электронная почта не нужна.</li>
+            <li><b>Скачайте игру</b> для <a href="/ru/#start">Windows или Android</a>. На Windows распакуйте архив в любую папку и запустите <b>OldMuLauncher.exe</b>, на Android установите <b>OldMu.apk</b> и откройте приложение Old MU.</li>
             <li>Нажмите <b>Start Game</b>, войдите в аккаунт и создайте персонажа: <b>Тёмного рыцаря</b>, <b>Тёмного мага</b>, <b>Эльфийку</b> или <b>Магического гладиатора</b>. Магический гладиатор доступен сразу.</li>
             <li>Вы начнёте в Лоренсии, а эльфийки — в Нории. Охотьтесь, повышайте уровень и включите <b>MU Helper</b>, чтобы автоматизировать охоту.</li>
           </ol>
@@ -106,7 +109,7 @@
             <tr><td><span class="cmd">/addvit 100</span></td><td>Выносливость.</td></tr>
             <tr><td><span class="cmd">/addene 100</span></td><td>Энергия.</td></tr>
           </table>
-          <p>Ошиблись с распределением? <span class="cmd">/resetstats</span> возвращает все очки, вложенные в характеристики, чтобы распределить их заново. Стоит 1 000 000 000 зен, работает с 50 уровня и только в безопасной зоне (в городе).</p>
+          <p>Ошиблись с распределением? <span class="cmd">/resetstats</span> возвращает все очки, вложенные в характеристики, чтобы распределить их заново. Стоит 1 000 000 000 зен, работает с 50 уровня и только в безопасной зоне (в городе). После этого вы вернётесь к выбору персонажа.</p>
         </section>
 
         <section class="guide-section" id="resets">
@@ -114,7 +117,7 @@
           <p>Когда персонаж достигнет нужного уровня, сделайте ресет, чтобы стать сильнее.</p>
           <ul>
             <li>Введите <span class="cmd">/reset</span> начиная с <b>350-го уровня</b>. Для каждого следующего ресета требуется на 10 уровней больше, максимум до 400-го.</li>
-            <li>Ресет <b>бесплатный</b>. Персонаж возвращается на <b>10-й уровень</b>, его характеристики сбрасываются, а вы получаете <b>500 очков за каждый сделанный ресет</b> (5 ресетов = 2 500 очков; Magic Gladiator получает 600 очков за ресет). Персонаж перемещается в город, после чего происходит выход из игры.</li>
+            <li>Ресет <b>бесплатный</b>. Персонаж возвращается на <b>1-й уровень</b>, его характеристики сбрасываются, а вы получаете <b>500 очков за каждый сделанный ресет</b> (5 ресетов = 2 500 очков; Magic Gladiator получает 600 очков за ресет). Персонаж перемещается в город, после чего происходит выход из игры.</li>
             <li>Максимум — <b>55 ресетов</b>. Чем больше ресетов, тем меньше опыта вы получаете.</li>
             <li><span class="cmd">/resetinfo</span> показывает условия и награду следующего ресета.</li>
           </ul>
@@ -131,8 +134,9 @@
             <tr><td>Золотое вторжение</td><td>23:00</td><td>На картах появляются золотые монстры.</td></tr>
             <tr><td>Команда против команды</td><td>23:30</td><td><span class="cmd">/jointvt</span></td></tr>
           </table>
-          <p>На Площадь Дьявола и в Кровавый замок можно войти <b>раз в день</b> на каждое событие. Вы попадёте в зал с игроками вашего уровня и будете получать двойной опыт. Лучшие игроки получают <a href="#medals">серебряные медали</a>.</p>
-          <p>В <b>Замке Хаоса</b> каждый сам за себя: все игроки вашего уровня входят в один замок (до 70) без группы, и все сражаются со всеми – с монстрами и с игроками. Если вы погибли, игра для вас окончена. По мере гибели монстров замок сужается, а взрыв монстра может сбросить вас с края. Побеждает последний выживший или лучший по очкам через 10 минут (монстр – 2 очка, игрок – 1). Войти можно <b>раз в день</b>; ездовые животные (Uniria, Dinorant, Fenrir) и кольца превращения запрещены. Победитель получает камень и 3 <a href="#medals">серебряные медали</a>.</p>
+          <p>На Площадь Дьявола и в Кровавый замок можно войти <b>раз в день</b> на каждое событие; лимит считается на весь аккаунт, а не на персонажа. Вы попадёте в зал с игроками вашего уровня и будете получать двойной опыт. Лучшие игроки получают <a href="#medals">серебряные медали</a>.</p>
+          <p><b>Олимпиада</b>: бои один на один каждый день с 20:00 до 23:00. Чтобы встать в очередь, введите <span class="cmd">/oly open</span>. <a href="#olympiad">Правила и награды Героев →</a></p>
+          <p>В <b>Замке Хаоса</b> каждый сам за себя: все игроки вашего уровня входят в один замок (до 70) без группы, и все сражаются со всеми – с монстрами и с игроками. Если вы погибли, игра для вас окончена. По мере гибели монстров замок сужается, а взрыв монстра может сбросить вас с края. Побеждает последний выживший или лучший по очкам через 10 минут (монстр – 2 очка, игрок – 1). Войти можно <b>раз в день</b> с одного аккаунта; ездовые животные (Uniria, Dinorant, Fenrir) и кольца превращения запрещены. Победитель получает камень и 3 <a href="#medals">серебряные медали</a>.</p>
         </section>
 
         <section class="guide-section" id="medals">
@@ -146,12 +150,14 @@
             <li><b>Команда против команды</b>: 3 медали лучшему игроку, по 1 игрокам команды-победителя.</li>
             <li><b>Боссы</b>: 1 серебряная медаль за босса, по 2 за Зайкана и Рыцаря Луча Смерти, по 6 за Тёмного Феникса и Хелл Мейна (см. <a href="#bosses">список боссов</a>).</li>
           </ul>
-          <p><b>Торговец Томпсон</b> стоит возле фонтана в Лоренсии и обменивает медали на ящики:</p>
+          <p><b>Торговец Томпсон</b> стоит возле фонтана в Лоренсии, а также в Девиасе и Нории. Он обменивает медали на предметы:</p>
           <table class="cmd-table">
             <tr><td>Ящик Кундуна +3</td><td>5 серебряных медалей</td></tr>
             <tr><td>Ящик Кундуна +4</td><td>10 серебряных медалей</td></tr>
             <tr><td>Ящик Кундуна +5</td><td>15 серебряных медалей</td></tr>
+            <tr><td>Magic Backpack</td><td>30 серебряных медалей</td></tr>
           </table>
+          <p><b>Magic Backpack</b> расширяет инвентарь, не более 4 раз. Новое место появится, когда вы заново выберете персонажа.</p>
         </section>
 
         <section class="guide-section" id="bosses">
@@ -175,14 +181,62 @@
             <li>В <b>PvP-зонах</b> за убийство других игроков начисляется <b>престиж</b>, а статус убийцы не присваивается. Список зон показывает команда <span class="cmd">/zones</span>.</li>
             <li>При входе в PvP-зону появляется синее системное сообщение.</li>
             <li>За победу в <b>дуэли</b> также начисляется престиж.</li>
-            <li><span class="cmd">/ranking</span> показывает рейтинг за неделю, а <span class="cmd">/ranking all</span> — за всё время. Оба доступны на <a href="/ru/ranking.html">странице рейтинга</a>.</li>
-            <li>Статус убийцы (PK), полученный вне PvP-зон, можно снять командой <span class="cmd">/pkclear</span>. Стоимость — 2 000 000 000 зен, независимо от числа убийств.</li>
+            <li><span class="cmd">/ranking</span> показывает рейтинг за неделю, а <span class="cmd">/ranking all</span> — за всё время. Оба доступны на <a href="/ru/ranking">странице рейтинга</a>.</li>
+            <li>Статус убийцы (PK), полученный вне PvP-зон, можно снять командой <span class="cmd">/pkclear</span>. Стоимость — 1 000 000 000 зен, независимо от числа убийств.</li>
           </ul>
+        </section>
+
+        <section class="guide-section" id="olympiad">
+          <h2>Олимпиада <a class="list-link" href="/ru/ranking#olympiad">(рейтинг)</a></h2>
+          <p>Рейтинговые дуэли один на один каждый день с <b>20:00 до 23:00</b> по Тбилиси. Лучший игрок каждого класса на неделю становится <b>Героем</b>.</p>
+          <ol class="guide-steps">
+            <li>Зайдите на сервер <b>Goddard</b> (не Goddard – VIP) без группы. Нужен 30-й уровень, каждый бой стоит 30 000 зен.</li>
+            <li>Введите <span class="cmd">/oly open</span>, чтобы встать в очередь. В ожидании можно охотиться на любой карте. Если вы вступите в группу или войдёте на событие, вас уберут из очереди.</li>
+            <li>Не раньше чем через 2 минуты сервер случайно выберет соперника любого класса и перенесёт вас обоих на арену.</li>
+            <li>После боя вы вернётесь туда, где были, а MU Helper продолжит работу, если был включён. Для следующего боя снова введите <span class="cmd">/oly open</span>.</li>
+          </ol>
+          <table class="cmd-table">
+            <tr><th>Результат</th><th>Очки</th><th>Монеты Олимпиады</th></tr>
+            <tr><td>Победа</td><td>+10</td><td>3</td></tr>
+            <tr><td>Ничья</td><td>0</td><td>1</td></tr>
+            <tr><td>Поражение</td><td>−10</td><td>1</td></tr>
+            <tr><td>Выход из боя</td><td>−10</td><td>0</td></tr>
+          </table>
+          <p>Если из боя вышел соперник, вы получите 10 очков, но не монеты. Очки Олимпиады считаются отдельно от престижа <a href="#pvp">PvP</a>.</p>
+          <p><b>Правила боя</b></p>
+          <ul>
+            <li>Бой длится до <b>3 минут</b>. Побеждает тот, кто первым сделает <b>10 убийств</b> или у кого их больше, когда время выйдет. При равном счёте – ничья.</li>
+            <li>Перед началом все усиления снимаются. Свои можно наложить снова, а усиления и лечение от других игроков заблокированы.</li>
+            <li>Можно использовать <b>любые зелья</b>.</li>
+            <li>Не более <b>10 боёв в день</b> на персонажа и не более <b>2 боёв в день</b> с одним и тем же аккаунтом.</li>
+            <li>Каждый начинает неделю со <b>100 очками</b>.</li>
+            <li>Нельзя участвовать со статусом убийцы (PK) 2-й ступени и во время войны гильдий.</li>
+          </ul>
+          <p><b>Как стать Героем:</b> каждый понедельник в 00:00 игрок с наибольшим числом очков в каждом классе получает титул на неделю, если за прошедшую неделю у него не меньше <b>5 побед</b>. Все ступени класса учитываются вместе. При равенстве очков решают сначала больше побед, затем меньше поражений. Герой получает:</p>
+          <ul>
+            <li><b>+5% опыта</b>, золотую ауру и чат Героев: <span class="cmd">/oly chat текст</span> отправляет сообщение всему серверу.</li>
+            <li><b>5 ящиков Кундуна +4</b>.</li>
+            <li><b>Оружие Divine Archangel +9</b> с +16 дополнительного урона на неделю: меч для Тёмного рыцаря, посох для Тёмного мага и Магического гладиатора, арбалет для Эльфийки. Его нельзя выбросить, продать, вынести из инвентаря или использовать на Олимпиаде. Когда титул заканчивается, оружие забирают.</li>
+            <li><b>Статую</b> в Лоренсии (141, 128), Девиасе (208, 45) и Таркане (196, 60).</li>
+          </ul>
+          <p>Предметы приходят при следующем входе на карту, поэтому оставьте место в инвентаре. Действующие Герои указаны на <a href="/ru/ranking#heroes">странице рейтинга</a>.</p>
+          <p><b>Монеты Олимпиады:</b> <span class="cmd">/oly shop</span> показывает ваши монеты и список наград. В конце недели монеты не сгорают.</p>
+          <table class="cmd-table">
+            <tr><th>Команда</th><th>Награда</th><th>Монеты</th></tr>
+            <tr><td><span class="cmd">/oly buy chaos</span></td><td>Jewel of Chaos</td><td>15</td></tr>
+            <tr><td><span class="cmd">/oly buy bless</span></td><td>Jewel of Bless</td><td>30</td></tr>
+            <tr><td><span class="cmd">/oly buy soul</span></td><td>Jewel of Soul</td><td>30</td></tr>
+            <tr><td><span class="cmd">/oly buy life</span></td><td>Jewel of Life</td><td>45</td></tr>
+            <tr><td><span class="cmd">/oly buy creation</span></td><td>Jewel of Creation</td><td>45</td></tr>
+            <tr><td><span class="cmd">/oly buy box1</span></td><td>Ящик Кундуна +1</td><td>60</td></tr>
+            <tr><td><span class="cmd">/oly buy box2</span></td><td>Ящик Кундуна +2</td><td>120</td></tr>
+          </table>
+          <p><a href="#commands">Все команды /oly →</a></p>
         </section>
 
         <section class="guide-section" id="siege">
           <h2>Осада замка</h2>
-          <p>Каждую неделю гильдии сражаются за замок в долине Лорен. Время указано по Тбилиси.</p>
+          <p>Каждую неделю гильдии сражаются за замок в долине Лорен на сервере <b>Goddard</b>. Время указано по Тбилиси.</p>
           <ul>
             <li><b>Понедельник</b>: главы гильдий регистрируют свои гильдии у стражника на мосту в долине Лорен. Глава должен достичь 200-го уровня, а в гильдии должно быть не менее 20 участников.</li>
             <li><b>Среда</b>: зарегистрированные гильдии сдают <b>Знаки лорда</b> (Rena +3, выпадают с монстров от 50-го уровня). В атаку идут до трёх гильдий с наибольшим числом знаков и участников.</li>
@@ -192,7 +246,7 @@
         </section>
 
         <section class="guide-section" id="exchange">
-          <h2>Обмен предметов <a class="list-link" href="/ru/exchange.html">(список)</a></h2>
+          <h2>Обмен предметов <a class="list-link" href="/ru/exchange">(список)</a></h2>
           <p>Обменяйте ненужные предметы Excellent на один предмет Excellent на выбор. Команда <span class="cmd">/exchange</span> принимает <b data-exchange="requiredItems">3</b> предмета Excellent. Простые, средние и высокие предметы меняются на Excellent не ниже своего уровня выпадения, так что пригодятся и простые предметы Excellent, а высоким можно получить и простой предмет.</p>
           <ol class="guide-steps">
             <li>Положите предметы для обмена в инвентарь, сняв их с персонажа. Самые дешёвые предметы забираются первыми. Чтобы сохранить нужные предметы, уберите их на склад.</li>
@@ -200,7 +254,7 @@
             <li>Введите <span class="cmd">/exchange Dragon Armor</span>. Игра покажет, какие предметы будут сданы.</li>
             <li>Подтвердите обмен командой <span class="cmd">/exchange Dragon Armor yes</span>. Новый предмет появится в инвентаре.</li>
           </ol>
-          <p>Новый предмет будет уровня <b>+0</b> как минимум с одной опцией Excellent. Остальные опции определяются случайно. <a href="/ru/exchange.html">Посмотреть, какие предметы можно сдать и получить →</a></p>
+          <p>Новый предмет будет уровня <b>+0</b> как минимум с одной опцией Excellent. Остальные опции определяются случайно. <a href="/ru/exchange">Посмотреть, какие предметы можно сдать и получить →</a></p>
         </section>
 
         <section class="guide-section" id="offline">
@@ -209,7 +263,7 @@
           <ol class="guide-steps">
             <li>Отправляйтесь в место охоты и включите <b>MU Helper</b>.</li>
             <li>Введите <span class="cmd">/offlevel</span>. Игра закроется, а персонаж продолжит охотиться с вашими настройками MU Helper.</li>
-            <li>Войдите в игру снова, чтобы остановить охоту.</li>
+            <li>Войдите в игру снова, чтобы остановить охоту. Через 9 часов (с VIP — через 24 часа) она остановится сама.</li>
           </ol>
           <p>Офлайн-прокачка недоступна во время событий, и персонаж должен быть жив. Офлайн-персонаж занимает одно из двух мест, доступных с вашего IP-адреса.</p>
         </section>
@@ -218,7 +272,8 @@
           <h2>Чат и гильдии</h2>
           <table class="cmd-table">
             <tr><td><span class="cmd">/world text</span></td><td>Пишет всем игрокам на всех серверах. Обычный чат видят только игроки поблизости.</td></tr>
-            <tr><td><span class="cmd">/post text</span></td><td>Отправляет всем игрокам сообщение синим цветом.</td></tr>
+            <tr><td><span class="cmd">/post text</span></td><td>Отправляет сообщение синим цветом всем игрокам вашего сервера.</td></tr>
+            <tr><td><span class="cmd">/legend текст</span></td><td>Пишет всем игрокам на всех серверах с меткой [Legend], если у аккаунта есть <a href="/ru/donate">статус Legend</a>.</td></tr>
             <tr><td><span class="cmd">/war guild</span></td><td>Предлагает главе другой гильдии начать войну.</td></tr>
             <tr><td><span class="cmd">/battlesoccer guild</span></td><td>Предлагает другой гильдии сыграть в боевой футбол.</td></tr>
           </table>
@@ -256,16 +311,20 @@
             <tr><td><span class="cmd">/bosses</span></td><td>Показывает всех боссов и время их возрождения.</td></tr>
             <tr><td><span class="cmd">/zones</span></td><td>Показывает список PvP-зон.</td></tr>
             <tr><td><span class="cmd">/ranking</span> <span class="cmd">/ranking all</span></td><td>Рейтинг PvP за неделю или за всё время.</td></tr>
-            <tr><td><span class="cmd">/pkclear</span></td><td>Снимает статус убийцы за 2 000 000 000 зен.</td></tr>
-            <tr><td><span class="cmd">/exchange</span></td><td>Обменивает предметы Excellent. См. <a href="/ru/exchange.html">список предметов</a>.</td></tr>
+            <tr><td><span class="cmd">/pkclear</span></td><td>Снимает статус убийцы за 1 000 000 000 зен.</td></tr>
+            <tr><td><span class="cmd">/exchange</span></td><td>Обменивает предметы Excellent. См. <a href="/ru/exchange">список предметов</a>.</td></tr>
             <tr><td><span class="cmd">/offlevel</span></td><td>Оставляет персонажа охотиться с MU Helper после выхода из игры.</td></tr>
             <tr><td><span class="cmd">/openware</span></td><td>Открывает склад из любой точки.</td></tr>
             <tr><td><span class="cmd">/move map</span></td><td>Перемещает на другую карту, как в окне перемещения (M). Например, <span class="cmd">/move devias</span>.</td></tr>
             <tr><td><span class="cmd">/waiting</span></td><td>Показывает награды, ожидающие свободного места в инвентаре.</td></tr>
-            <tr><td><span class="cmd">/world text</span> <span class="cmd">/post text</span></td><td>Пишет всем игрокам.</td></tr>
+            <tr><td><span class="cmd">/world text</span> <span class="cmd">/post text</span></td><td>Пишет всем игрокам: /world – на всех серверах, /post – на вашем сервере.</td></tr>
+            <tr><td><span class="cmd">/legend</span></td><td>Показывает, до какого числа действует статус Legend.</td></tr>
+            <tr><td><span class="cmd">/legend текст</span></td><td>Пишет всем игрокам на всех серверах с меткой [Legend], если у аккаунта есть <a href="/ru/donate">статус Legend</a>.</td></tr>
+            <tr><td><span class="cmd">/legend aura</span> <span class="cmd">/legend fire</span></td><td>Скрывает или показывает ауру Legend; фейерверк в безопасной зоне.</td></tr>
             <tr><td><span class="cmd">/war guild</span> <span class="cmd">/battlesoccer guild</span></td><td>Война гильдий и боевой футбол.</td></tr>
+            <tr><td><span class="cmd">/partyleader name</span></td><td>Передаёт лидерство в группе другому участнику.</td></tr>
             <tr><td><span class="cmd">/language code</span></td><td>Меняет язык игровых сообщений.</td></tr>
-            <tr><td><span class="cmd">/discord link</span></td><td>Привязывает аккаунт к Discord.</td></tr>
+            <tr><td><span class="cmd">/discord link</span></td><td>Привязывает аккаунт к Discord. Игра даст код, отправьте его на нашем Discord-сервере командой /link в течение 10 минут.</td></tr>
           </table>
         </section>
       </div>
@@ -275,7 +334,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online — товарный знак Webzen. Это частный некоммерческий сервер.</span>
-      <span><a href="/ru/register.html">Регистрация</a> · <a href="/ru/ranking.html">Рейтинг</a> · <a href="/ru/vote.html">Голосовать</a> · <a href="/ru/">Главная</a> · <a href="/ru/terms.html">Условия</a> · <a href="/ru/privacy.html">Конфиденциальность</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/ru/register">Регистрация</a> · <a href="/ru/ranking">Рейтинг</a> · <a href="/ru/vote">Голосовать</a> · <a href="/ru/">Главная</a> · <a href="/ru/terms">Условия</a> · <a href="/ru/privacy">Конфиденциальность</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

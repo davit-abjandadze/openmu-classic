@@ -29,15 +29,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=phones">
-  <script src="/js/localization.js?v=ka" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=flags">
+  <script src="/js/localization.js?v=legend" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <script src="/js/stream.js?v=popup5" defer></script>
   <link rel="stylesheet" href="/css/bosses.css?v=1">
-  <script src="/js/bosses.js?v=2" defer></script>
+  <script src="/js/bosses.js?v=3" defer></script>
   <script src="/js/classes.js" defer></script>
   <link rel="stylesheet" href="/css/hall.css?v=2">
   <script src="/js/hall.js?v=3" defer></script>
-  <script src="/js/home-ranking.js?v=oly-week" defer></script>
+  <script src="/js/home-ranking.js?v=legend" defer></script>
   <script src="/js/news.js?v=oly-scroll" defer></script>
 </head>
 <body>
@@ -52,15 +54,15 @@
       <button class="menu-toggle" type="button" aria-label="მენიუ" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="#info">სერვერი</a>
-        <a href="/ka/guide.html">გზამკვლევი</a>
+        <a href="/ka/guide">გზამკვლევი</a>
         <a href="#events">ივენთები</a>
         <a href="#olympiad">ოლიმპიადა</a>
         <a href="#ranking">რეიტინგი</a>
-        <a href="/ka/vote.html">ხმის მიცემა</a>
-        <a href="/ka/donate.html">დონაცია</a>
+        <a href="/ka/vote">ხმის მიცემა</a>
+        <a href="/ka/donate">დონაცია</a>
         <a href="#start">ჩამოტვირთვა</a>
-        <a class="status-pill" href="/ka/ranking.html" data-status><span class="dot"></span><span data-status-text>მოწმდება…</span></a>
-        <a class="btn btn-red btn-small" href="/ka/register.html">რეგისტრაცია</a>
+        <a class="status-pill" href="/ka/ranking" data-status><span class="dot"></span><span data-status-text>მოწმდება…</span></a>
+        <a class="btn btn-red btn-small" href="/ka/register">რეგისტრაცია</a>
       </nav>
     </div>
   </header>
@@ -79,7 +81,7 @@
             <a class="btn platform-link android-apk" href="/updates/OldMu.apk" data-android-apk><img src="/img/platform-android.svg" width="24" height="24" alt=""><span><small>ჩამოტვირთვა</small>Android</span></a>
           </div>
         </section>
-        <a class="btn btn-red" href="/ka/register.html">ანგარიშის შექმნა</a>
+        <a class="btn btn-red" href="/ka/register">ანგარიშის შექმნა</a>
       </div>
       <div class="hero-side">
         <section class="boss-board" data-boss-board hidden></section>
@@ -95,7 +97,7 @@
           </div>
         </div>
         <div class="hero-badges">
-          <a class="online-badge" href="/ka/ranking.html" data-online-badge hidden>
+          <a class="online-badge" href="/ka/ranking" data-online-badge hidden>
             <span class="dot"></span><b data-online-count>0</b> <span data-online-label>მოთამაშე ონლაინ</span>
           </a>
           <a class="discord-badge" href="#" data-discord hidden rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>შემოგვიერთდით Discord-ზე</a>
@@ -108,7 +110,7 @@
       <div class="wrap">
         <div class="facts-grid">
           <div class="fact"><b>100x</b><span>გამოცდილება</span></div>
-          <div class="fact"><b>არ არის</b><span>მაღაზია</span></div>
+          <div class="fact"><b>არ არის</b><span>ნივთების მაღაზია</span></div>
           <div class="fact"><b>+11</b><span>ნივთის მაქს. დონე</span></div>
           <div class="fact"><b>350–400</b><span>რესეტის დონე</span></div>
           <div class="fact"><b>55</b><span>მაქს. რესეტი</span></div>
@@ -139,7 +141,7 @@
               <li>დაადასტურეთ: <span class="cmd">/exchange Dragon Armor yes</span></li>
             </ol>
             <p class="xp-rule"><b>მაღალი Excellent ნივთები დაბალისთვისაც გამოდგება</b> – დაბალი ნივთი ნებისმიერ Excellent-ს იღებს, მაღალი კი მხოლოდ 44+ დროპის დონის Excellent ნივთებს.</p>
-            <a class="btn btn-red" href="/ka/exchange.html">ყველა ნივთი →</a>
+            <a class="btn btn-red" href="/ka/exchange">ყველა ნივთი →</a>
           </div>
           <div class="xp-visual" aria-hidden="true">
             <div class="xp-inputs">
@@ -160,12 +162,12 @@
         <div class="section-head">
           <h2>სერვერი</h2>
           <span class="ornament"></span>
-          <p>Lorencia, Devias, Noria, Dungeon, Lost Tower, Atlans, Tarkan და Icarus – არც მეტი, არც ნაკლები.</p>
+          <p>Lorencia, Devias, Noria, Dungeon, Lost Tower, Atlans, Tarkan და Icarus, ასევე Arena და Valley of Loren, სადაც Castle Siege იმართება.</p>
         </div>
         <div class="features">
-          <article class="feature"><h3>უფასო Devil Square, Blood Castle და Chaos Castle</h3><p>დღეში სამჯერ, ბილეთების გარეშე. თქვენი დონის ოთახში შედიხართ, ასე რომ, საკუთარი დონის მოთამაშეებს ეთამაშებით.</p></article>
+          <article class="feature"><h3>უფასო Devil Square, Blood Castle და Chaos Castle</h3><p>იხსნება დღეში სამჯერ, ბილეთების გარეშე; თითო ივენთში ერთი ანგარიშიდან დღეში ერთხელ შედიხართ. თქვენი დონის ოთახში შედიხართ, ასე რომ, საკუთარი დონის მოთამაშეებს ეთამაშებით.</p></article>
           <article class="feature"><h3>ვერცხლის მედლები</h3><p>მოიგეთ ივენთები და მოკალით ბოსები ვერცხლის მედლებისთვის, შემდეგ კი Thompson-თან გაცვალეთ ისინი Box of Kundun-ებზე.</p></article>
-          <article class="feature"><h3>ბოსები რუკაზე</h3><p>Hydra, Balrog, Zaikan, Death Beam Knight და Dark Phoenix – Tab რუკაზე ხედავთ მათ და მათი გაჩენის დროს.</p></article>
+          <article class="feature"><h3>ბოსები რუკაზე</h3><p>Hydra, Balrog, Zaikan, Death Beam Knight, Dark Phoenix და Hell Maine – Tab რუკაზე ხედავთ მათ და მათი გაჩენის დროს.</p></article>
           <article class="feature"><h3>PvP ზონები და პრესტიჟი</h3><p>იბრძოლეთ PvP ზონებისთვის, მოიგეთ დუელები და აიწიეთ კვირის პრესტიჟის რეიტინგში.</p></article>
           <article class="feature"><h3>რესეტები</h3><p>რესეტი 350-ე დონიდან, თითო რესეტზე 500 ქულა (Magic Gladiator-ს 600). რაც მეტი რესეტი გაქვთ, მით ნაკლებ გამოცდილებას იღებთ.</p></article>
           <article class="feature"><h3>სამართლიანი თამაში</h3><p>ერთ IP-ზე მაქსიმუმ ორი ანგარიში, თითოეულ ივენთში კი ერთ IP-ზე – ერთი ანგარიში.</p></article>
@@ -183,9 +185,9 @@
         <section class="hall" id="heroes" aria-labelledby="hall-title"></section>
         <div class="oly-layout">
           <article class="oly-rules">
-            <p>შედი სერვერ 0-ზე პარტიის გარეშე. ჩატში ჩაწერე <code>/oly open</code> ნებისმიერ კლასთან საბრძოლველად. ლოდინისას შეგიძლია ონლაინ რეჟიმში ნებისმიერ რუკაზე ფარმავდე. მინიმუმ 2 წუთის შემდეგ სერვერი შემთხვევით შეგირჩევს მოწინააღმდეგეს და ორივეს არენაზე გადაგიყვანთ, თუნდაც სხვადასხვა რუკაზე იყოთ. დარჩი პარტიის გარეშე და დაიცავი დუელის პირობები, შესვლის საფასურის ჩათვლით.</p>
-            <h3>არენის წესები</h3><p>დუელი მაქსიმუმ 3 წუთს გრძელდება. იმარჯვებს ის, ვინც პირველი მიაღწევს საჭირო ანგარიშს ან დროის ამოწურვისას წინ იქნება. გასვლა წაგებად ითვლება. სხვისი ბაფები და მკურნალობა, HP, Complex და Elite Healing წამლები დაბლოკილია.</p>
-            <h3>ქულები და ლიმიტები</h3><p>კვირას 100 ქულით იწყებ. მოგება +10, წაგება −10, ფრე 0. ოლიმპიადის ქულები და PvP Prestige ცალ-ცალკე ითვლება. ერთ პერსონაჟს დღეში 10 ბრძოლის ჩატარება შეუძლია. ერთი და იგივე ორი ანგარიში დღეში მხოლოდ ერთხელ ხვდება ერთმანეთს.</p>
+            <p>შედი სერვერ Goddard-ზე (არა Goddard – VIP-ზე) პარტიის გარეშე. ჩატში ჩაწერე <code>/oly open</code> ნებისმიერ კლასთან საბრძოლველად. ლოდინისას შეგიძლია ონლაინ რეჟიმში ნებისმიერ რუკაზე ფარმავდე. მინიმუმ 2 წუთის შემდეგ სერვერი შემთხვევით შეგირჩევს მოწინააღმდეგეს და ორივეს არენაზე გადაგიყვანთ, თუნდაც სხვადასხვა რუკაზე იყოთ. დარჩი პარტიის გარეშე და დაიცავი დუელის პირობები, შესვლის საფასურის ჩათვლით.</p>
+            <h3>არენის წესები</h3><p>დუელი მაქსიმუმ 3 წუთს გრძელდება. იმარჯვებს ის, ვინც პირველი მიაღწევს საჭირო ანგარიშს ან დროის ამოწურვისას წინ იქნება. გასვლა წაგებად ითვლება. სხვისი ბაფები და მკურნალობა დაბლოკილია. ყველა წამლის გამოყენება შეიძლება.</p>
+            <h3>ქულები და ლიმიტები</h3><p>კვირას 100 ქულით იწყებ. მოგება +10, წაგება −10, ფრე 0. ოლიმპიადის ქულები და PvP Prestige ცალ-ცალკე ითვლება. ერთ პერსონაჟს დღეში 10 ბრძოლის ჩატარება შეუძლია. ერთი და იგივე ორი ანგარიში ერთმანეთს დღეში მაქსიმუმ ორჯერ ხვდება.</p>
             <h3>ოლიმპიადის მონეტები</h3><p>დასრულებულ ბრძოლაში მოგებისთვის მიიღებ 3 მონეტას, ფრის ან წაგებისთვის — 1-ს. ბრძოლის მიტოვებისას მონეტებს ვერ მიიღებ. დაგროვილი მონეტები შემდეგ კვირაშიც გრჩება.</p>
             <h3>როგორ გახდე Hero</h3><p>ყოველ ორშაბათს, თბილისის დროით 00:00-ზე, თითოეულ კლასში საუკეთესო მოთამაშე, რომელსაც იმ კვირაში მინიმუმ ხუთი მოგება აქვს, ერთი კვირით ხდება Hero. კლასის ყველა საფეხური ერთად ითვლება. თანაბარი ქულებისას უპირატესობა აქვს მეტ მოგებას, შემდეგ ნაკლებ წაგებას. Hero იღებს +5% EXP-ს, ოქროსფერ აურას და Hero ჩატს.</p>
             <h3>Hero-ს ჯილდოები</h3><p>თითოეული Hero იღებს ხუთ Box of Kundun +4-ს და დროებით +9 Divine Archangel იარაღს +16 დამატებითი დაზიანებით: Dark Wizard-ს და Magic Gladiator-ს — კვერთხს, Dark Knight-ს — ხმალს, Elf-ს — არბალეტს. ჯილდოები მოდის შემდეგ ჯერზე რუკაზე შესვლისას, ამიტომ ინვენტარში ადგილი დაიტოვე. იარაღს ვერ დააგდებ, ვერ გაყიდი და ინვენტარიდან ვერ გაიტან, ოლიმპიადის ბრძოლებში ვერ გამოიყენებ და ტიტულის დასრულებისას უკან გამოგერთმევა.</p>
@@ -205,8 +207,8 @@
               <div><dt><code>/oly chat ტექსტი</code></dt><dd>როგორც Hero-მ, გაუგზავნე შეტყობინება მთელ სერვერს.</dd></div>
             </dl>
             <div class="oly-links">
-              <a class="btn btn-red btn-small" href="/ka/ranking.html#olympiad">ოლიმპიადის რეიტინგი</a>
-              <a class="btn btn-small" href="/ka/ranking.html#heroes">კვირის გმირები</a>
+              <a class="btn btn-red btn-small" href="/ka/ranking#olympiad">ოლიმპიადის რეიტინგი</a>
+              <a class="btn btn-small" href="/ka/ranking#heroes">კვირის გმირები</a>
             </div>
           </div>
         </div>
@@ -225,13 +227,13 @@
             <h3>ოლიმპიადის რეიტინგი</h3>
             <p>მიმდინარე კვირის შედეგები.</p>
             <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>ქულა</th><th>მოგება</th><th>წაგება</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ka/ranking.html#olympiad"></a>
+            <a class="see-all" href="/ka/ranking#olympiad"></a>
           </article>
           <article class="top-board" data-top-board="heroes">
             <h3>კვირის გმირები</h3>
             <p>მოქმედი Hero-ები თითოეული კლასიდან.</p>
             <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>ქულა</th><th>მოგება</th><th>წაგება</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ka/ranking.html#heroes"></a>
+            <a class="see-all" href="/ka/ranking#heroes"></a>
           </article>
         </div>
         <div class="top-boards">
@@ -239,19 +241,19 @@
             <h3>რესეტები</h3>
             <p>რესეტების, შემდეგ კი დონის მიხედვით.</p>
             <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>რესეტი</th><th>დონე</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ka/ranking.html#characters"></a>
+            <a class="see-all" href="/ka/ranking#characters"></a>
           </article>
           <article class="top-board" data-top-board="pvp-week">
             <h3>PvP ამ კვირაში</h3>
             <p>ყოველ კვირას თავიდან იწყება.</p>
             <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>პრესტიჟი</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ka/ranking.html#pvp-week"></a>
+            <a class="see-all" href="/ka/ranking#pvp-week"></a>
           </article>
           <article class="top-board" data-top-board="pvp-all">
             <h3>PvP ლეგენდები</h3>
             <p>ყველა კვირა ერთად.</p>
             <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>პრესტიჟი</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ka/ranking.html#pvp-all"></a>
+            <a class="see-all" href="/ka/ranking#pvp-all"></a>
           </article>
         </div>
       </div>
@@ -300,10 +302,10 @@
           <div class="cmd-card"><div class="cmds"><span class="cmd">/move map</span></div><p>რუკაზე გადასვლა, ისევე როგორც გადაადგილების ფანჯრით (M), მაგ. <b>/move devias</b>.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/openware</span></div><p>საწყობის გახსნა ნებისმიერ ადგილას.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/bosses</span></div><p>ყველა ბოსი და მათი დაბრუნების დრო.</p></div>
-          <div class="cmd-card"><div class="cmds"><span class="cmd">/exchange</span></div><p>Excellent ნივთების გაცვლა, იხილეთ <a href="/ka/exchange.html">სია</a>.</p></div>
-          <div class="cmd-card"><div class="cmds"><span class="cmd">/pkclear</span></div><p>მკვლელის (PK) სტატუსის მოხსნა 2 000 000 000 ზენად.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/exchange</span></div><p>Excellent ნივთების გაცვლა, იხილეთ <a href="/ka/exchange">სია</a>.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/pkclear</span></div><p>მკვლელის (PK) სტატუსის მოხსნა 1 000 000 000 ზენად.</p></div>
         </div>
-        <p class="cmd-more"><span class="cmd">/list</span> თამაშში ყველა ბრძანებას აჩვენებს · <a href="/ka/guide.html#commands">ყველა ბრძანება გზამკვლევში</a></p>
+        <p class="cmd-more"><span class="cmd">/list</span> თამაშში ყველა ბრძანებას აჩვენებს · <a href="/ka/guide#commands">ყველა ბრძანება გზამკვლევში</a></p>
       </div>
     </section>
 
@@ -314,7 +316,7 @@
           <span class="ornament"></span>
         </div>
         <div class="steps">
-          <div class="step"><h3>შექმენით ანგარიში</h3><p>მხოლოდ ლოგინი და პაროლი – ელფოსტა საჭირო არ არის.</p><a class="btn btn-small" href="/ka/register.html">რეგისტრაცია</a></div>
+          <div class="step"><h3>შექმენით ანგარიში</h3><p>მხოლოდ ლოგინი და პაროლი – ელფოსტა საჭირო არ არის.</p><a class="btn btn-small" href="/ka/register">რეგისტრაცია</a></div>
           <div class="step">
             <h3>ჩამოტვირთვა Windows-ისთვის ან Android-ისთვის</h3>
             <div class="platform-grid">
@@ -340,7 +342,7 @@
       <div class="wrap">
         <h2>ლეგენდა არასდროს კვდება</h2>
         <p>თქვენი ძველი მეგობრები უკვე Lorencia-ში არიან.</p>
-        <a class="btn btn-red" href="/ka/register.html">ანგარიშის შექმნა</a>
+        <a class="btn btn-red" href="/ka/register">ანგარიშის შექმნა</a>
       </div>
     </section>
   </main>
@@ -348,7 +350,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online არის Webzen-ის სავაჭრო ნიშანი. ეს არის კერძო, არაკომერციული სერვერი.</span>
-      <span><a href="/ka/register.html">რეგისტრაცია</a> · <a href="/ka/password.html">პაროლის შეცვლა</a> · <a href="/ka/ranking.html">რეიტინგი</a> · <a href="/ka/vote.html">ხმის მიცემა</a> · <a href="#start" data-download>ჩამოტვირთვა</a> · <a href="/ka/terms.html">წესები</a> · <a href="/ka/privacy.html">კონფიდენციალურობა</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/ka/register">რეგისტრაცია</a> · <a href="/ka/password">პაროლის შეცვლა</a> · <a href="/ka/ranking">რეიტინგი</a> · <a href="/ka/vote">ხმის მიცემა</a> · <a href="#start" data-download>ჩამოტვირთვა</a> · <a href="/ka/terms">წესები</a> · <a href="/ka/privacy">კონფიდენციალურობა</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

@@ -50,7 +50,9 @@
   const Classes = window.OldMuClasses;
   const classTabs = document.querySelector('[data-class-tabs]');
   let current = null;
+  const onlineButton = document.querySelector('[data-online-only]');
   let family = 'all';
+  let onlineOnly = false;
   let entries = [];
   let request = 0;
 
@@ -60,6 +62,14 @@
     td.textContent = text;
     row.append(td);
     return td;
+  }
+
+  // The account of the character has the Legend status, a reward of a donation.
+  function legendBadge() {
+    const badge = document.createElement('span');
+    badge.className = 'legend-badge';
+    badge.textContent = 'Legend';
+    return badge;
   }
 
   function renderHead(board) {
@@ -72,22 +82,27 @@
     head.replaceChildren(row);
   }
 
+  function emptyText(filter) {
+    if (filter || family !== 'all') return 'No character found.';
+    return onlineOnly ? 'None of these characters is online now.' : 'Nobody is ranked here yet.';
+  }
+
   function renderBody() {
     const columns = boards[current].columns;
     const filter = search.value.trim().toLowerCase();
-    const matching = entries.filter((e) => Classes.matches(e.characterClass, family));
+    const matching = entries.filter((e) => Classes.matches(e.characterClass, family) && (!onlineOnly || e.online));
     const shown = matching.filter((e) => !filter || e.name.toLowerCase().includes(filter));
     if (shown.length === 0) {
       const row = document.createElement('tr');
-      const td = cell(row, t(filter || family !== 'all' ? 'No character found.' : 'Nobody is ranked here yet.'), 'empty');
+      const td = cell(row, t(emptyText(filter)), 'empty');
       td.colSpan = 3 + columns.length;
       body.replaceChildren(row);
       return;
     }
 
-    // With a class filter, the places are counted within the class.
+    // With a filter, the places are counted within the shown class or the online characters.
     body.replaceChildren(...shown.map((entry) => {
-      const place = family === 'all' ? entry.rank : matching.indexOf(entry) + 1;
+      const place = family === 'all' && !onlineOnly ? entry.rank : matching.indexOf(entry) + 1;
       const row = document.createElement('tr');
       if (place <= 3) row.className = `top top-${place}`;
       cell(row, place, 'rank');
@@ -96,6 +111,7 @@
       dot.className = entry.online ? 'dot online' : 'dot';
       dot.title = t(entry.online ? 'Online now' : 'Offline');
       name.append(dot, entry.name);
+      if (entry.legend) name.append(legendBadge());
       cell(row, t(entry.characterClass), 'class');
       for (const [, value] of columns) cell(row, value(entry), 'num');
       return row;
@@ -112,7 +128,9 @@
     if (!boards[board]) board = 'characters';
     current = board;
     tabs.forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.board === board)));
-    note.textContent = t(boards[board].note);
+    // The best characters are only the first 100, so the online ones have their own list.
+    const source = board === 'characters' && onlineOnly ? 'online' : board;
+    note.textContent = t(source === 'online' ? 'The characters which are online now, by resets, then level.' : boards[board].note);
     renderHead(board);
     const row = document.createElement('tr');
     cell(row, t('Loading…'), 'empty').colSpan = 3 + boards[board].columns.length;
@@ -120,7 +138,7 @@
 
     const id = ++request;
     try {
-      const response = await fetch(`/api/rankings/${board}`, { cache: 'no-store' });
+      const response = await fetch(`/api/rankings/${source}`, { cache: 'no-store' });
       const result = await response.json();
       if (id !== request) return; // another tab was chosen meanwhile
       if (!response.ok) throw new Error();
@@ -136,11 +154,18 @@
     }
   }
 
-  // The hash is "#board" or "#board/family", e.g. #pvp-week/elf.
-  const updateHash = () => history.replaceState(null, '', `#${current}${family === 'all' ? '' : '/' + family}`);
+  // The hash is "#board", then the class family and "online" if they are chosen, e.g. #pvp-week/elf/online.
+  const updateHash = () => history.replaceState(null, '', `#${current}${family === 'all' ? '' : '/' + family}${onlineOnly ? '/online' : ''}`);
+
+  function setOnlineOnly(value) {
+    onlineOnly = value;
+    onlineButton.setAttribute('aria-pressed', String(value));
+  }
 
   function fromHash() {
-    const [board, wanted] = location.hash.slice(1).split('/');
+    const [board, ...filters] = location.hash.slice(1).split('/');
+    const wanted = filters[0];
+    setOnlineOnly(filters.includes('online'));
     family = Classes.isFamily(wanted) ? wanted : 'all';
     Classes.renderTabs(classTabs, family, (chosen) => {
       family = chosen;
@@ -154,6 +179,12 @@
     load(tab.dataset.board);
     updateHash();
   }));
+  onlineButton.addEventListener('click', () => {
+    setOnlineOnly(!onlineOnly);
+    updateHash();
+    if (current === 'characters') load(current);
+    else renderBody();
+  });
   search.addEventListener('input', () => { if (current) renderBody(); });
   window.addEventListener('hashchange', fromHash);
 

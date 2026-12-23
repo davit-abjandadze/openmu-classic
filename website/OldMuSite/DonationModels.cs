@@ -55,11 +55,17 @@ public sealed class DonationPackage
     /// <summary>Gets or sets the name which donors see.</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the days of VIP status which the package gives; <c>0</c> for a Magic Backpack package.</summary>
+    /// <summary>Gets or sets the days of VIP status which the package gives; <c>0</c> for none.</summary>
     public int VipDays { get; set; }
 
     /// <summary>
-    /// Gets or sets the number of Magic Backpacks which the package gives; <c>0</c> for a VIP package.
+    /// Gets or sets the days of Legend status (aura and chat, no strength) which the package gives; <c>0</c> for none.
+    /// A package can give VIP and Legend days together.
+    /// </summary>
+    public int LegendDays { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of Magic Backpacks which the package gives; <c>0</c> for a VIP or Legend package.
     /// Each unlocks one inventory extension of the character.
     /// </summary>
     public int Backpacks { get; set; }
@@ -144,6 +150,7 @@ public sealed class DonationSettings
             new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceGel = 15, PriceUsd = 5 },
             new() { Id = "vip90", Name = "VIP 90 days", VipDays = 90, PriceGel = 35, PriceUsd = 12 },
             new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceGel = 10, PriceUsd = 3 },
+            new() { Id = "legend30", Name = "Legend 30 days", LegendDays = 30, PriceGel = 15, PriceUsd = 10 },
         ],
     };
 }
@@ -168,6 +175,9 @@ public sealed class DonationOrder
 
     /// <summary>Gets or sets the VIP days at the time of the order.</summary>
     public int VipDays { get; set; }
+
+    /// <summary>Gets or sets the Legend days at the time of the order.</summary>
+    public int LegendDays { get; set; }
 
     /// <summary>Gets or sets the Magic Backpacks at the time of the order.</summary>
     public int Backpacks { get; set; }
@@ -195,6 +205,9 @@ public sealed class DonationOrder
 
     /// <summary>Gets or sets the end of the VIP status after the reward (UTC).</summary>
     public DateTime? VipUntilUtc { get; set; }
+
+    /// <summary>Gets or sets the end of the Legend status after the reward (UTC).</summary>
+    public DateTime? LegendUntilUtc { get; set; }
 
     /// <summary>Gets or sets the inventory extensions of the character after the reward.</summary>
     public int? InventoryExtensions { get; set; }

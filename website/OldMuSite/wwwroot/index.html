@@ -29,15 +29,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=phones">
-  <script src="/js/localization.js?v=ka" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=flags">
+  <script src="/js/localization.js?v=legend" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <script src="/js/stream.js?v=popup5" defer></script>
   <link rel="stylesheet" href="/css/bosses.css?v=1">
-  <script src="/js/bosses.js?v=2" defer></script>
+  <script src="/js/bosses.js?v=3" defer></script>
   <script src="/js/classes.js" defer></script>
   <link rel="stylesheet" href="/css/hall.css?v=2">
   <script src="/js/hall.js?v=3" defer></script>
-  <script src="/js/home-ranking.js?v=oly-week" defer></script>
+  <script src="/js/home-ranking.js?v=legend" defer></script>
   <script src="/js/news.js?v=oly-scroll" defer></script>
 </head>
 <body>
@@ -52,15 +54,15 @@
       <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="#info">Server</a>
-        <a href="/guide.html">Guide</a>
+        <a href="/guide">Guide</a>
         <a href="#events">Events</a>
         <a href="#olympiad">Olympiad</a>
         <a href="#ranking">Ranking</a>
-        <a href="/vote.html">Vote</a>
-        <a href="/donate.html">Donate</a>
+        <a href="/vote">Vote</a>
+        <a href="/donate">Donate</a>
         <a href="#start">Download</a>
-        <a class="status-pill" href="/ranking.html" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
-        <a class="btn btn-red btn-small" href="/register.html">Register</a>
+        <a class="status-pill" href="/ranking" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
+        <a class="btn btn-red btn-small" href="/register">Register</a>
       </nav>
     </div>
   </header>
@@ -79,7 +81,7 @@
             <a class="btn platform-link android-apk" href="/updates/OldMu.apk" data-android-apk><img src="/img/platform-android.svg" width="24" height="24" alt=""><span><small>Download</small>Android</span></a>
           </div>
         </section>
-        <a class="btn btn-red" href="/register.html">Create account</a>
+        <a class="btn btn-red" href="/register">Create account</a>
       </div>
       <div class="hero-side">
         <section class="boss-board" data-boss-board hidden></section>
@@ -95,7 +97,7 @@
           </div>
         </div>
         <div class="hero-badges">
-          <a class="online-badge" href="/ranking.html" data-online-badge hidden>
+          <a class="online-badge" href="/ranking" data-online-badge hidden>
             <span class="dot"></span><b data-online-count>0</b> <span data-online-label>players online</span>
           </a>
           <a class="discord-badge" href="#" data-discord hidden rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Join our Discord</a>
@@ -108,7 +110,7 @@
       <div class="wrap">
         <div class="facts-grid">
           <div class="fact"><b>100x</b><span>Experience</span></div>
-          <div class="fact"><b>No</b><span>Shop</span></div>
+          <div class="fact"><b>No</b><span>Item shop</span></div>
           <div class="fact"><b>+11</b><span>Max item level</span></div>
           <div class="fact"><b>350–400</b><span>Reset level</span></div>
           <div class="fact"><b>55</b><span>Max resets</span></div>
@@ -139,7 +141,7 @@
               <li>Confirm with <span class="cmd">/exchange Dragon Armor yes</span></li>
             </ol>
             <p class="xp-rule"><b>Higher Excellent items count for lower ones</b> – a low item takes any Excellent, a high item only Excellent items of drop level 44+.</p>
-            <a class="btn btn-red" href="/exchange.html">See all items →</a>
+            <a class="btn btn-red" href="/exchange">See all items →</a>
           </div>
           <div class="xp-visual" aria-hidden="true">
             <div class="xp-inputs">
@@ -160,12 +162,12 @@
         <div class="section-head">
           <h2>The Server</h2>
           <span class="ornament"></span>
-          <p>Lorencia, Devias, Noria, Dungeon, Lost Tower, Atlans, Tarkan and Icarus – nothing more, nothing less.</p>
+          <p>Lorencia, Devias, Noria, Dungeon, Lost Tower, Atlans, Tarkan and Icarus – plus the Arena, and the Valley of Loren for the Castle Siege.</p>
         </div>
         <div class="features">
-          <article class="feature"><h3>Free Devil Square, Blood Castle &amp; Chaos Castle</h3><p>Three times a day, no tickets. You enter the room of your level tier, so you play against your own level.</p></article>
+          <article class="feature"><h3>Free Devil Square, Blood Castle &amp; Chaos Castle</h3><p>Open three times a day, no tickets – one entry per event, day and account. You enter the room of your level tier, so you play against your own level.</p></article>
           <article class="feature"><h3>Silver medals</h3><p>Win events and kill bosses for Silver Medals, then trade them at Thompson for Boxes of Kundun.</p></article>
-          <article class="feature"><h3>Bosses on the map</h3><p>Hydra, Balrog, Zaikan, Death Beam Knight and Dark Phoenix – see them and their respawn timer on the Tab map.</p></article>
+          <article class="feature"><h3>Bosses on the map</h3><p>Hydra, Balrog, Zaikan, Death Beam Knight, Dark Phoenix and Hell Maine – see them and their respawn timer on the Tab map.</p></article>
           <article class="feature"><h3>PvP spots &amp; prestige</h3><p>Fight for the PvP spots, win duels and climb the weekly prestige ranking.</p></article>
           <article class="feature"><h3>Resets</h3><p>Reset from level 350, 500 points per reset (Magic Gladiator 600). The experience goes down the more resets you have.</p></article>
           <article class="feature"><h3>Fair play</h3><p>At most two accounts per IP, and one account per IP in each event.</p></article>
@@ -183,9 +185,9 @@
         <section class="hall" id="heroes" aria-labelledby="hall-title"></section>
         <div class="oly-layout">
           <article class="oly-rules">
-            <p>Play solo on Server 0. Type <code>/oly open</code> to face any class. You can keep farming online on any map while you wait. After at least 2 minutes, the server picks a random eligible opponent and teleports both players to the arena, even from different maps. Stay solo and meet the usual duel requirements, including the entry fee.</p>
-            <h3>Arena rules</h3><p>Each duel lasts up to 3 minutes. Reach the score limit first or lead when time runs out. Leaving counts as a loss. Outside buffs and healing, HP potions, complex potions and elite healing potions are blocked.</p>
-            <h3>Points and limits</h3><p>Start each week with 100 points. Win +10, loss −10, draw 0. Olympiad points are separate from PvP Prestige. Play up to 10 matches per character daily, with at most one match between the same two accounts per day.</p>
+            <p>Play solo on the server Goddard (not Goddard – VIP). Type <code>/oly open</code> to face any class. You can keep farming online on any map while you wait. After at least 2 minutes, the server picks a random eligible opponent and teleports both players to the arena, even from different maps. Stay solo and meet the usual duel requirements, including the entry fee.</p>
+            <h3>Arena rules</h3><p>Each duel lasts up to 3 minutes. Reach the score limit first or lead when time runs out. Leaving counts as a loss. Buffs and healing from other players are blocked. All potions are allowed.</p>
+            <h3>Points and limits</h3><p>Start each week with 100 points. Win +10, loss −10, draw 0. Olympiad points are separate from PvP Prestige. Play up to 10 matches per character daily, with at most two matches between the same two accounts per day.</p>
             <h3>Olympiad Coins</h3><p>Finish a match to earn 3 coins for a win or 1 for a draw or loss. Forfeits earn none. Coins carry over to the next week.</p>
             <h3>How to become a Hero</h3><p>Every Monday at 00:00 in Tbilisi, the highest-ranked player with at least five wins that week in each class becomes Hero for a week. Promotions count together. Ties favor more wins, then fewer losses. Heroes get +5% EXP, a golden aura and Hero chat.</p>
             <h3>Hero rewards</h3><p>Each Hero receives five Boxes of Kundun +4 and a borrowed +9 Divine Archangel weapon with +16 additional damage: a staff for Dark Wizards and Magic Gladiators, a sword for Dark Knights, a crossbow for Elves. The rewards arrive when you next enter a map, so keep space in your inventory. The weapon cannot be dropped, sold or moved out of the inventory, cannot be used in Olympiad matches and is taken back when the title ends.</p>
@@ -205,8 +207,8 @@
               <div><dt><code>/oly chat message</code></dt><dd>Send a server-wide message as a Hero.</dd></div>
             </dl>
             <div class="oly-links">
-              <a class="btn btn-red btn-small" href="/ranking.html#olympiad">Weekly Olympiad</a>
-              <a class="btn btn-small" href="/ranking.html#heroes">Weekly Heroes</a>
+              <a class="btn btn-red btn-small" href="/ranking#olympiad">Weekly Olympiad</a>
+              <a class="btn btn-small" href="/ranking#heroes">Weekly Heroes</a>
             </div>
           </div>
         </div>
@@ -225,13 +227,13 @@
             <h3>Weekly Olympiad</h3>
             <p>This week’s Olympiad results.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Points</th><th>Wins</th><th>Losses</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ranking.html#olympiad"></a>
+            <a class="see-all" href="/ranking#olympiad"></a>
           </article>
           <article class="top-board" data-top-board="heroes">
             <h3>Weekly Heroes</h3>
             <p>Current title holders, one per class.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Points</th><th>Wins</th><th>Losses</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ranking.html#heroes"></a>
+            <a class="see-all" href="/ranking#heroes"></a>
           </article>
         </div>
         <div class="top-boards">
@@ -239,19 +241,19 @@
             <h3>Resets</h3>
             <p>By resets, then by level.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Resets</th><th>Level</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ranking.html#characters"></a>
+            <a class="see-all" href="/ranking#characters"></a>
           </article>
           <article class="top-board" data-top-board="pvp-week">
             <h3>This week in PvP</h3>
             <p>Starts over every week.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Prestige</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ranking.html#pvp-week"></a>
+            <a class="see-all" href="/ranking#pvp-week"></a>
           </article>
           <article class="top-board" data-top-board="pvp-all">
             <h3>PvP legends</h3>
             <p>All weeks combined.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Prestige</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ranking.html#pvp-all"></a>
+            <a class="see-all" href="/ranking#pvp-all"></a>
           </article>
         </div>
       </div>
@@ -300,10 +302,10 @@
           <div class="cmd-card"><div class="cmds"><span class="cmd">/move map</span></div><p>Moves you to a map, like the move window (M), e.g. <b>/move devias</b>.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/openware</span></div><p>Opens your warehouse anywhere.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/bosses</span></div><p>Shows all bosses and when they come back.</p></div>
-          <div class="cmd-card"><div class="cmds"><span class="cmd">/exchange</span></div><p>Exchanges excellent items, see <a href="/exchange.html">the list</a>.</p></div>
-          <div class="cmd-card"><div class="cmds"><span class="cmd">/pkclear</span></div><p>Clears the killer status for 2,000,000,000 zen.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/exchange</span></div><p>Exchanges excellent items, see <a href="/exchange">the list</a>.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/pkclear</span></div><p>Clears the killer status for 1,000,000,000 zen.</p></div>
         </div>
-        <p class="cmd-more"><span class="cmd">/list</span> shows all commands in the game · <a href="/guide.html#commands">All commands in the guide</a></p>
+        <p class="cmd-more"><span class="cmd">/list</span> shows all commands in the game · <a href="/guide#commands">All commands in the guide</a></p>
       </div>
     </section>
 
@@ -314,7 +316,7 @@
           <span class="ornament"></span>
         </div>
         <div class="steps">
-          <div class="step"><h3>Create an account</h3><p>Just a login and a password – no e-mail needed.</p><a class="btn btn-small" href="/register.html">Register</a></div>
+          <div class="step"><h3>Create an account</h3><p>Just a login and a password – no e-mail needed.</p><a class="btn btn-small" href="/register">Register</a></div>
           <div class="step">
             <h3>Download for Windows or Android</h3>
             <div class="platform-grid">
@@ -340,7 +342,7 @@
       <div class="wrap">
         <h2>The Legend Never Dies</h2>
         <p>Your old friends are already in Lorencia.</p>
-        <a class="btn btn-red" href="/register.html">Create account</a>
+        <a class="btn btn-red" href="/register">Create account</a>
       </div>
     </section>
   </main>
@@ -348,7 +350,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online is a trademark of Webzen. This is a private, non-commercial server.</span>
-      <span><a href="/register.html">Register</a> · <a href="/password.html">Change password</a> · <a href="/ranking.html">Ranking</a> · <a href="/vote.html">Vote</a> · <a href="#start" data-download>Download</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/register">Register</a> · <a href="/password">Change password</a> · <a href="/ranking">Ranking</a> · <a href="/vote">Vote</a> · <a href="#start" data-download>Download</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

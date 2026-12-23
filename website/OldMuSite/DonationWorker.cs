@@ -252,6 +252,7 @@ public sealed class DonationWorker : BackgroundService
                         o.DeliveredUtc = DateTime.UtcNow;
                         o.LoginName = result.LoginName;
                         o.VipUntilUtc = result.VipUntil;
+                        o.LegendUntilUtc = result.LegendUntil;
                         o.InventoryExtensions = result.InventoryExtensions;
                         break;
                     case RewardStatus.Uncertain:
@@ -278,7 +279,7 @@ public sealed class DonationWorker : BackgroundService
             }
             else if (result.Status == RewardStatus.Granted)
             {
-                this._logger.LogInformation("Order {Code}: {Days} VIP days given to {Login} ({Character}).", order.Code, order.VipDays, result.LoginName, order.Character);
+                this._logger.LogInformation("Order {Code}: {Days} VIP days and {LegendDays} Legend days given to {Login} ({Character}).", order.Code, order.VipDays, order.LegendDays, result.LoginName, order.Character);
             }
             else if (result.Status is RewardStatus.Refused or RewardStatus.Uncertain)
             {

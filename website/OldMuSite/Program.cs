@@ -19,6 +19,9 @@ builder.Services.AddHttpClient<CryptoBotClient>(client => client.Timeout = TimeS
 builder.Services.AddHttpClient<NowPaymentsClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<DonationStore>();
 builder.Services.AddSingleton<NewsStore>();
+builder.Services.AddSingleton<TwitchStream>();
+builder.Services.AddHttpClient(nameof(TwitchStream), client => client.Timeout = TimeSpan.FromSeconds(5))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<CrashReportStore>();
 builder.Services.AddSingleton<DonationWorker>();
 builder.Services.AddHttpClient(nameof(TelegramNotifier), client => client.Timeout = TimeSpan.FromSeconds(15));
@@ -128,11 +131,47 @@ app.Use(async (context, next) =>
     headers["X-Content-Type-Options"] = "nosniff";
     headers["X-Frame-Options"] = "DENY";
     headers["Referrer-Policy"] = "same-origin";
-    headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: https://servera-mu.online https://mmotop.ru https://bestgames.to https://www.arena-top100.com https://www.top100arena.com https://nostalgic.gg https://muonline.net https://topservers200.com https://forum.ragezone.com https://muonline.io https://gamehot.net https://www.mutop100.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; worker-src 'self'; frame-ancestors 'none'";
+    headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: https://servera-mu.online https://mmotop.ru https://bestgames.to https://www.arena-top100.com https://www.top100arena.com https://nostalgic.gg https://muonline.net https://topservers200.com https://forum.ragezone.com https://muonline.io https://gamehot.net https://www.mutop100.com https://static-cdn.jtvnw.net; script-src 'self' https://player.twitch.tv; frame-src https://player.twitch.tv; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; worker-src 'self'; frame-ancestors 'none'";
     await next(context).ConfigureAwait(false);
 });
 
 app.UseRateLimiter();
+// Only route site pages. Verification files and downloads keep their original URLs.
+var pages = new Dictionary<string, string>(StringComparer.Ordinal);
+foreach (var prefix in new[] { "/", "/ka/", "/ru/" })
+{
+    foreach (var file in app.Environment.WebRootFileProvider.GetDirectoryContents(prefix))
+    {
+        if (!file.IsDirectory && file.Name.EndsWith(".html", StringComparison.Ordinal)
+            && !file.Name.StartsWith("yandex_", StringComparison.Ordinal))
+        {
+            pages[prefix + Path.GetFileNameWithoutExtension(file.Name)] = prefix + file.Name;
+        }
+    }
+}
+
+app.Use(async (context, next) =>
+{
+    var request = context.Request;
+    if ((HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
+        && request.Path.Value is { } path)
+    {
+        if (path.EndsWith(".html", StringComparison.Ordinal) && pages.ContainsKey(path[..^5]))
+        {
+            var target = path.EndsWith("/index.html", StringComparison.Ordinal) ? path[..^10] : path[..^5];
+            context.Response.Redirect(request.PathBase + new PathString(target) + request.QueryString, permanent: true);
+            return;
+        }
+
+        if (pages.TryGetValue(path, out var file))
+        {
+            request.Path = file;
+        }
+    }
+
+    await next(context).ConfigureAwait(false);
+});
+
 app.UseDefaultFiles();
 // The Android app below /updates/ (publish-android-update.py): not a type ASP.NET serves by itself.
 var contentTypes = new FileExtensionContentTypeProvider();
@@ -202,6 +241,7 @@ static async Task<JsonArray?> ReadOlympiadBoardAsync(string path, CancellationTo
 var rankingBoards = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 {
     ["characters"] = "characters?limit=100",
+    ["online"] = GameServerApi.OnlineRankingPath,
     ["heroes"] = "heroes",
     ["olympiad"] = "olympiad",
     ["pvp-week"] = "pvp?allTime=false&limit=50",
@@ -259,7 +299,8 @@ app.MapGet("/api/rankings/{board}", async (string board, GameServerApi api, Canc
             assists = (int?)entry["assists"],
             score = (long?)entry["totalScore"],
             games = (int?)entry["gameCount"],
-            online = status.Names.Contains(name),
+            online = path == GameServerApi.OnlineRankingPath || status.Names.Contains(name),
+            legend = (bool?)entry["legend"] ?? false,
         };
     }).ToList();
     return Results.Ok(new { board, players = status.Players, serverOnline = status.Online, entries = rows });

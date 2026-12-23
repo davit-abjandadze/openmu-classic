@@ -86,14 +86,19 @@
     refreshTimer = setInterval(() => { if (!document.hidden && !document.querySelector('[data-panel="orders"]').hidden) loadOrders(); }, 30000);
   }
 
+  // What an order gives: Magic Backpacks, or VIP and Legend days.
+  const contents = (order) => order.backpacks
+    ? `${order.backpacks} Magic Backpack`
+    : [order.vipDays && `${order.vipDays} დღე VIP`, order.legendDays && `${order.legendDays} დღე Legend`].filter(Boolean).join(' + ');
+
   async function runAction(order, action) {
-    const reward = order.backpacks ? `${order.character}-ს ${order.backpacks} Magic Backpack` : `${order.character}-ის ანგარიშს ${order.vipDays} დღე VIP`;
+    const reward = order.backpacks ? `${order.character}-ს ${contents(order)}` : `${order.character}-ის ანგარიშს ${contents(order)}`;
     const seen = isCrypto(order.method)
       ? `${methodNames[order.method]}-ის კაბინეტში ნამდვილად ჩანს ${money(order.amount, order.currency)}-ის გადახდა შეკვეთაზე ${order.code}?`
       : `ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?`;
     if (action === 'confirm' && !confirm(`${seen}\n\nამის შემდეგ ${reward} ჩაერიცხება.`)) return;
     if (action === 'cancel' && !confirm(`გავაუქმო შეკვეთა ${order.code}? არაფერი ჩაირიცხება.`)) return;
-    if (action === 'delivered' && !confirm(`${order.backpacks ? 'Magic Backpack' : 'ანგარიშზე VIP'} ნამდვილად ჩაირიცხა (შეამოწმე ადმინ პანელში)? შეკვეთა ${order.code} მოინიშნება ჩარიცხულად ხელახლა გაგზავნის გარეშე.`)) return;
+    if (action === 'delivered' && !confirm(`${contents(order)} ნამდვილად ჩაირიცხა (შეამოწმე ადმინ პანელში)? შეკვეთა ${order.code} მოინიშნება ჩარიცხულად ხელახლა გაგზავნის გარეშე.`)) return;
     try {
       await api(`/api/admin/orders/${order.id}/${action}`, { method: 'POST' });
       showMessage(`${order.code}: შესრულდა.`, true);
@@ -123,6 +128,7 @@
       const status = element('td', 'nowrap');
       status.append(element('span', `badge ${order.status.toLowerCase()}`, statusNames[order.status] || order.status));
       if (order.vipUntilUtc) status.append(element('small', '', `VIP ${date(order.vipUntilUtc)}-მდე`));
+      if (order.legendUntilUtc) status.append(element('small', '', `Legend ${date(order.legendUntilUtc)}-მდე`));
       if (order.inventoryExtensions != null) status.append(element('small', '', `ინვენტარის გაფართოება: ${order.inventoryExtensions}/4`));
       const buttons = element('td');
       const box = element('div', 'actions');
@@ -137,7 +143,7 @@
         code,
         cell(date(order.createdUtc), order.paidUtc && `გადახდა: ${date(order.paidUtc)}`),
         cell(order.character, order.loginName && `ანგარიში: ${order.loginName}`),
-        cell(order.packageName, order.backpacks ? `${order.backpacks} Magic Backpack` : `${order.vipDays} დღე`),
+        cell(order.packageName, contents(order)),
         cell(money(order.amount, order.currency), methodNames[order.method] || order.method, order.paymentStatus && `გადახდის სტატუსი: ${order.paymentStatus}`),
         status,
         buttons,
@@ -170,19 +176,36 @@
       field.type = type;
       if (type === 'checkbox') field.checked = value;
       else field.value = value ?? '';
-      if (type === 'number') { field.min = '0'; field.step = name === 'vipDays' || name === 'backpacks' ? '1' : '0.01'; }
+      if (type === 'number') { field.min = '0'; field.step = name.startsWith('price') ? '0.01' : '1'; }
       td.append(field);
       return td;
     };
     const remove = element('button', 'mini-btn bad', 'წაშლა');
     remove.type = 'button';
     remove.addEventListener('click', () => tr.remove());
-    const last = element('td');
-    last.append(remove);
+    // The donation page shows the packages in the order of the rows.
+    const move = (arrow, label, action) => {
+      const button = element('button', 'mini-btn', arrow);
+      button.type = 'button';
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.addEventListener('click', () => {
+        action();
+        button.focus();
+      });
+      return button;
+    };
+    const last = element('td', 'nowrap');
+    last.append(
+      move('↑', 'ზემოთ', () => tr.previousElementSibling?.before(tr)), ' ',
+      move('↓', 'ქვემოთ', () => tr.nextElementSibling?.after(tr)), ' ',
+      remove,
+    );
     tr.append(
       input('id', p.id),
       input('name', p.name),
       input('vipDays', p.vipDays, 'number'),
+      input('legendDays', p.legendDays, 'number'),
       input('backpacks', p.backpacks, 'number'),
       input('priceGel', p.priceGel, 'number'),
       input('priceUsd', p.priceUsd, 'number'),
@@ -231,6 +254,7 @@
         id: get('id').value.trim(),
         name: get('name').value.trim(),
         vipDays: Number(get('vipDays').value),
+        legendDays: Number(get('legendDays').value),
         backpacks: Number(get('backpacks').value),
         priceGel: Number(get('priceGel').value),
         priceUsd: Number(get('priceUsd').value),
@@ -253,8 +277,9 @@
 
   // A new package starts as the kind of the button, so that a backpack package doesn't keep the name of a VIP one.
   const newPackages = {
-    vip: { id: '', name: 'VIP 30 days', vipDays: 30, backpacks: 0 },
-    backpack: { id: '', name: 'Magic Backpack', vipDays: 0, backpacks: 1 },
+    vip: { id: '', name: 'VIP 30 days', vipDays: 30, legendDays: 0, backpacks: 0 },
+    legend: { id: '', name: 'Legend 30 days', vipDays: 0, legendDays: 30, backpacks: 0 },
+    backpack: { id: '', name: 'Magic Backpack', vipDays: 0, legendDays: 0, backpacks: 1 },
   };
   document.querySelectorAll('[data-add-package]').forEach((button) => button.addEventListener('click', () => {
     packagesBody.append(packageRow({ ...newPackages[button.dataset.addPackage], priceGel: 0, priceUsd: 0, active: true }));
@@ -265,6 +290,7 @@
   const newsForm = document.querySelector('[data-news]');
   const postsBox = document.querySelector('[data-posts]');
   const openingInput = document.querySelector('[data-opening]');
+  const twitchInput = document.querySelector('[data-twitch]');
 
   // The admin types Tbilisi time (UTC+4, no daylight saving time), whatever the time zone of the browser is.
   const tbilisiOffsetMs = 4 * 60 * 60 * 1000;
@@ -299,6 +325,7 @@
     try {
       const news = await api('/api/admin/news');
       openingInput.value = toTbilisiInput(news.openingUtc);
+      twitchInput.value = news.twitchChannel || '';
       postsBox.replaceChildren(...news.posts.map(postBox));
     } catch (error) {
       showMessage(error.message);
@@ -312,7 +339,7 @@
       return { dateUtc: `${get('date')}T00:00:00Z`, titleEn: get('titleEn'), textEn: get('textEn'), titleRu: get('titleRu'), textRu: get('textRu'), titleKa: get('titleKa'), textKa: get('textKa') };
     });
     try {
-      await api('/api/admin/news', { method: 'PUT', body: JSON.stringify({ openingUtc: fromTbilisiInput(openingInput.value), posts }) });
+      await api('/api/admin/news', { method: 'PUT', body: JSON.stringify({ openingUtc: fromTbilisiInput(openingInput.value), twitchChannel: twitchInput.value, posts }) });
       showMessage('სიახლეები შენახულია.', true);
       loadNews();
     } catch (error) {

@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Donate – Old MU</title>
-  <meta name="description" content="Support Old MU and get VIP status or a Magic Backpack – with crypto from any wallet or through Telegram, or a Georgian bank transfer.">
-  <link rel="canonical" href="https://oldmu.evote.ge/donate.html">
-  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate.html">
-  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate.html">
-  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate.html">
-  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate.html">
+  <meta name="description" content="Support Old MU and get VIP or Legend status or a Magic Backpack – with crypto from any wallet or through Telegram, or a Georgian bank transfer.">
+  <link rel="canonical" href="https://oldmu.evote.ge/donate">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate">
   <meta name="theme-color" content="#090a10">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="Donate – Old MU">
-  <meta property="og:description" content="Support Old MU and get VIP status or a Magic Backpack – with crypto from any wallet or through Telegram, or a Georgian bank transfer.">
-  <meta property="og:url" content="https://oldmu.evote.ge/donate.html">
+  <meta property="og:description" content="Support Old MU and get VIP or Legend status or a Magic Backpack – with crypto from any wallet or through Telegram, or a Georgian bank transfer.">
+  <meta property="og:url" content="https://oldmu.evote.ge/donate">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -28,10 +28,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=phones">
-  <script src="/js/localization.js?v=ka" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=flags">
+  <script src="/js/localization.js?v=shop" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
-  <script src="/js/donate.js?v=ka" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <script src="/js/stream.js?v=popup5" defer></script>
+  <script src="/js/donate.js?v=shop" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -39,90 +41,140 @@
       <a class="brand" href="/" aria-label="Old MU home"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
       <div class="language-switch" role="group" aria-label="Change language">
         <span lang="en" aria-current="true" aria-label="English">EN</span>
-        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/donate.html" data-language-link>RU</a>
-        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/donate.html" data-language-link>GE</a>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/donate" data-language-link>RU</a>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/donate" data-language-link>GE</a>
       </div>
       <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="/#info">Server</a>
-        <a href="/guide.html">Guide</a>
+        <a href="/guide">Guide</a>
         <a href="/#events">Events</a>
         <a href="/#olympiad">Olympiad</a>
-        <a href="/ranking.html">Ranking</a>
-        <a href="/vote.html">Vote</a>
-        <a href="/donate.html" aria-current="page">Donate</a>
+        <a href="/ranking">Ranking</a>
+        <a href="/vote">Vote</a>
+        <a href="/donate" aria-current="page">Donate</a>
         <a href="/#start">Download</a>
-        <a class="status-pill" href="/ranking.html" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
-        <a class="btn btn-red btn-small" href="/register.html">Register</a>
+        <a class="status-pill" href="/ranking" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
+        <a class="btn btn-red btn-small" href="/register">Register</a>
       </nav>
     </div>
   </header>
 
   <main>
-    <section class="page-hero">
+    <section class="page-hero donate-hero">
       <div class="wrap">
         <h1>Donate</h1>
-        <span class="ornament"></span>
-        <p class="page-lead">Support the server and get VIP status – entry to the VIP server <b>Goddard – VIP</b> – or a <b>Magic Backpack</b> for a larger inventory.</p>
+        <p class="page-lead">Choose a package, enter the name of your character and pay.</p>
       </div>
     </section>
 
     <section class="wrap donate-section">
-      <div class="vip-perks">
-        <h2>What VIP gives you</h2>
-        <ul>
-          <li><b>Entry to the VIP server Goddard – VIP.</b> Only VIP accounts can join it; your characters stay the same on every server.</li>
-          <li><b>More experience.</b> The VIP server has 150x EXP instead of 100x.</li>
-          <li><b>Longer offline leveling.</b> With <span class="cmd">/offlevel</span> your character keeps hunting for up to 24 hours at a time instead of 9.</li>
-          <li><b>For the whole account.</b> Every character of the account gets the VIP status.</li>
-          <li><b>Days add up.</b> Another VIP package extends the current status instead of starting over.</li>
-        </ul>
-      </div>
+      <form id="donate-form" class="shop" novalidate autocomplete="off" hidden>
+        <div class="shop-packages" data-packages>
+          <h2 class="shop-step"><span>1</span>Choose a package</h2>
+          <section class="shop-group shop-vip" data-group="vip">
+            <h3>VIP</h3>
+            <p>The server <b>Goddard – VIP</b> with 150x EXP instead of 100x, and offline leveling for up to 24 hours.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="VIP"></div>
+          </section>
+          <section class="shop-group shop-legend" data-group="legend">
+            <h3>Legend</h3>
+            <p>The golden aura of a Hero and your own chat to all servers. No extra strength.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="Legend"></div>
+          </section>
+          <section class="shop-group shop-both" data-group="both">
+            <h3>VIP + Legend</h3>
+            <p>Both statuses in one package.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="VIP + Legend"></div>
+          </section>
+          <section class="shop-group shop-backpack" data-group="backpack">
+            <h3>Magic Backpack</h3>
+            <p>More inventory space: 4 rows for each backpack, up to 4 backpacks per character.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="Magic Backpack"></div>
+          </section>
+        </div>
 
-      <div class="donate-card">
-        <form id="donate-form" novalidate autocomplete="off" hidden>
+        <div class="donate-card shop-checkout" data-checkout>
+          <h2 class="shop-step"><span>2</span>Your character</h2>
+          <div class="field" data-field="character">
+            <label for="character">Character name</label>
+            <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" required>
+            <div class="hint" data-hint="Write it exactly as in the game: upper and lower case matter.">Write it exactly as in the game: upper and lower case matter.</div>
+          </div>
+
+          <h2 class="shop-step"><span>3</span>Choose how to pay</h2>
+          <div class="shop-methods" role="radiogroup" aria-label="Choose how to pay" data-methods></div>
+
+          <div class="shop-total">
+            <span>To pay</span>
+            <b data-total></b>
+            <small data-chosen></small>
+          </div>
           <div class="form-message" role="alert" data-message></div>
+          <button class="btn btn-red" type="submit" data-submit>Go to payment</button>
+          <p class="shop-after">Leave the game after paying: the reward can only be given while your account is logged out.</p>
+        </div>
+      </form>
 
-          <div class="donate-step">
-            <h2>1. Your character</h2>
-            <div class="field" data-field="character">
-              <label for="character">Character name</label>
-              <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" required>
-              <div class="hint" data-hint="The VIP status goes to the account of this character, a Magic Backpack to the character itself. Upper and lower case matter.">The VIP status goes to the account of this character, a Magic Backpack to the character itself. Upper and lower case matter.</div>
-            </div>
-          </div>
+      <div class="donate-card" data-order hidden></div>
+      <p class="donate-empty" data-empty>Loading…</p>
 
-          <div class="donate-step">
-            <h2>2. Payment method</h2>
-            <div class="choice-grid" data-methods></div>
-          </div>
-
-          <div class="donate-step">
-            <h2>3. Package</h2>
-            <div class="choice-grid" data-packages></div>
-          </div>
-
-          <button class="btn btn-red" type="submit" data-submit>Continue</button>
-        </form>
-
-        <div data-order hidden></div>
-        <p class="donate-empty" data-empty>Loading…</p>
+      <div class="donate-details" data-details>
+        <h2>What you get</h2>
+        <div class="vip-perks">
+          <h3>VIP</h3>
+          <ul>
+            <li><b>The server Goddard – VIP,</b> which only VIP accounts can join. Your characters stay the same on every server.</li>
+            <li><b>150x EXP</b> on the VIP server instead of 100x.</li>
+            <li><b>Offline leveling for up to 24 hours</b> at a time instead of 9, with <span class="cmd">/offlevel</span>.</li>
+            <li><b>Days add up:</b> another package extends your VIP status.</li>
+          </ul>
+        </div>
+        <div class="vip-perks legend-perks">
+          <h3>Legend</h3>
+          <ul>
+            <li><b>The aura of a Hero,</b> which everybody sees. <span class="cmd">/legend aura</span> hides or shows it.</li>
+            <li><b>Your own chat:</b> <span class="cmd">/legend text</span> writes to the players of all servers, once every 30 seconds.</li>
+            <li><b>Fireworks</b> in a safe zone with <span class="cmd">/legend fire</span>, once every 5 minutes.</li>
+            <li><b>Your name stands out:</b> an announcement when you enter the game and a badge in the <a href="/ranking">ranking</a>.</li>
+            <li><b>Days add up:</b> another package extends your Legend status.</li>
+            <li><b>No extra strength:</b> no damage, items or experience. The Hero title itself can only be won in the <a href="/guide#olympiad">Olympiad</a>.</li>
+          </ul>
+        </div>
+        <div class="vip-perks backpack-perks">
+          <h3>Magic Backpack</h3>
+          <ul>
+            <li><b>4 more inventory rows</b> per backpack, 16 with all four.</li>
+            <li><b>Only for one character,</b> the one whose name you enter.</li>
+            <li><b>It's not an item:</b> the rows open by themselves. Press <span class="cmd">K</span> in the game to see them.</li>
+          </ul>
+        </div>
       </div>
 
-      <ul class="donate-notes">
-        <li>A donation is voluntary and can't be refunded once the reward is delivered (see the <a href="/terms.html#refunds">refund rules</a>). The VIP status is given to the account of the character.</li>
-        <li>A Magic Backpack adds four rows to the inventory of the character, up to four backpacks per character. It's no item: the rows are opened directly; press K in the game to see them.</li>
-        <li>The reward can only be given while the account is logged out. If you are in the game, leave it (going back to the character selection is not enough) and wait a few seconds.</li>
-        <li>A bank transfer is checked by hand, usually within 24 hours. Crypto payments are confirmed automatically.</li>
-        <li>Problems? Write to us on <a href="#" data-discord>Discord</a> with your order code.</li>
-      </ul>
+      <div class="donate-notes">
+        <h2>Good to know</h2>
+        <dl>
+          <div><dt>When do I get it?</dt><dd>After a crypto payment, automatically. We check bank transfers by hand, usually within 24 hours.</dd></div>
+          <div><dt>Are you in the game?</dt><dd>Close the game and wait a few seconds. Going back to the character selection is not enough.</dd></div>
+          <div><dt>Refunds</dt><dd>A donation is voluntary and can't be refunded once the reward is delivered. See the <a href="/terms#refunds">refund rules</a>.</dd></div>
+          <div><dt>Something went wrong?</dt><dd>Write to us on <a href="#" data-discord>Discord</a> with your order code.</dd></div>
+        </dl>
+      </div>
     </section>
+
+    <div class="shop-bar" data-bar hidden>
+      <div class="wrap">
+        <span data-bar-chosen></span>
+        <b data-bar-total></b>
+        <button class="btn btn-red btn-small" type="button" data-bar-button>Continue</button>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online is a trademark of Webzen.</span>
-      <span><a href="/register.html">Register</a> · <a href="/ranking.html">Ranking</a> · <a href="/vote.html">Vote</a> · <a href="/">Home</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/register">Register</a> · <a href="/ranking">Ranking</a> · <a href="/vote">Vote</a> · <a href="/">Home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

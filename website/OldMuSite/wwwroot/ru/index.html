@@ -29,15 +29,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=phones">
-  <script src="/js/localization.js?v=ka" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=flags">
+  <script src="/js/localization.js?v=legend" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <script src="/js/stream.js?v=popup5" defer></script>
   <link rel="stylesheet" href="/css/bosses.css?v=1">
-  <script src="/js/bosses.js?v=2" defer></script>
+  <script src="/js/bosses.js?v=3" defer></script>
   <script src="/js/classes.js" defer></script>
   <link rel="stylesheet" href="/css/hall.css?v=2">
   <script src="/js/hall.js?v=3" defer></script>
-  <script src="/js/home-ranking.js?v=oly-week" defer></script>
+  <script src="/js/home-ranking.js?v=legend" defer></script>
   <script src="/js/news.js?v=oly-scroll" defer></script>
 </head>
 <body>
@@ -52,15 +54,15 @@
       <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="#info">Сервер</a>
-        <a href="/ru/guide.html">Гайд</a>
+        <a href="/ru/guide">Гайд</a>
         <a href="#events">События</a>
         <a href="#olympiad">Олимпиада</a>
         <a href="#ranking">Рейтинг</a>
-        <a href="/ru/vote.html">Голосовать</a>
-        <a href="/ru/donate.html">Донат</a>
+        <a href="/ru/vote">Голосовать</a>
+        <a href="/ru/donate">Донат</a>
         <a href="#start">Скачать</a>
-        <a class="status-pill" href="/ru/ranking.html" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></a>
-        <a class="btn btn-red btn-small" href="/ru/register.html">Регистрация</a>
+        <a class="status-pill" href="/ru/ranking" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></a>
+        <a class="btn btn-red btn-small" href="/ru/register">Регистрация</a>
       </nav>
     </div>
   </header>
@@ -79,7 +81,7 @@
             <a class="btn platform-link android-apk" href="/updates/OldMu.apk" data-android-apk><img src="/img/platform-android.svg" width="24" height="24" alt=""><span><small>Скачать</small>Android</span></a>
           </div>
         </section>
-        <a class="btn btn-red" href="/ru/register.html">Создать аккаунт</a>
+        <a class="btn btn-red" href="/ru/register">Создать аккаунт</a>
       </div>
       <div class="hero-side">
         <section class="boss-board" data-boss-board hidden></section>
@@ -95,7 +97,7 @@
           </div>
         </div>
         <div class="hero-badges">
-          <a class="online-badge" href="/ru/ranking.html" data-online-badge hidden>
+          <a class="online-badge" href="/ru/ranking" data-online-badge hidden>
             <span class="dot"></span><b data-online-count>0</b> <span data-online-label>игроков онлайн</span>
           </a>
           <a class="discord-badge" href="#" data-discord hidden rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Наш Discord</a>
@@ -108,7 +110,7 @@
       <div class="wrap">
         <div class="facts-grid">
           <div class="fact"><b>100x</b><span>Опыт</span></div>
-          <div class="fact"><b>Нет</b><span>Магазина</span></div>
+          <div class="fact"><b>Нет</b><span>Магазина вещей</span></div>
           <div class="fact"><b>+11</b><span>Макс. уровень предметов</span></div>
           <div class="fact"><b>350–400</b><span>Уровень ресета</span></div>
           <div class="fact"><b>55</b><span>Макс. ресетов</span></div>
@@ -139,7 +141,7 @@
               <li>Подтвердите: <span class="cmd">/exchange Dragon Armor yes</span></li>
             </ol>
             <p class="xp-rule"><b>Высокие Excellent подходят и для простых предметов</b> – простой предмет берёт любой Excellent, высокий – только Excellent с уровнем выпадения от 44.</p>
-            <a class="btn btn-red" href="/ru/exchange.html">Все предметы →</a>
+            <a class="btn btn-red" href="/ru/exchange">Все предметы →</a>
           </div>
           <div class="xp-visual" aria-hidden="true">
             <div class="xp-inputs">
@@ -160,12 +162,12 @@
         <div class="section-head">
           <h2>О сервере</h2>
           <span class="ornament"></span>
-          <p>Лоренсия, Девиас, Нория, Подземелье, Затерянная башня, Атланс, Таркан и Икар.</p>
+          <p>Лоренсия, Девиас, Нория, Подземелье, Затерянная башня, Атланс, Таркан и Икар, а также Арена и долина Лорен для осады замка.</p>
         </div>
         <div class="features">
-          <article class="feature"><h3>Бесплатный вход на Площадь Дьявола, в Кровавый замок и Замок Хаоса</h3><p>Три раза в день, без билетов. Вы попадёте в зал с игроками вашего уровня.</p></article>
+          <article class="feature"><h3>Бесплатный вход на Площадь Дьявола, в Кровавый замок и Замок Хаоса</h3><p>Открыто три раза в день, без билетов; на каждое событие – один вход в день с аккаунта. Вы попадёте в зал с игроками вашего уровня.</p></article>
           <article class="feature"><h3>Серебряные медали</h3><p>Побеждайте в событиях и убивайте боссов, чтобы получить серебряные медали. У Томпсона их можно обменять на ящики Кундуна.</p></article>
-          <article class="feature"><h3>Боссы на карте</h3><p>Нажмите Tab, чтобы увидеть Гидру, Балрога, Зайкана, Рыцаря Луча Смерти и Тёмного Феникса на карте и узнать, когда они появятся снова.</p></article>
+          <article class="feature"><h3>Боссы на карте</h3><p>Нажмите Tab, чтобы увидеть Гидру, Балрога, Зайкана, Рыцаря Луча Смерти, Тёмного Феникса и Хелл Мейна на карте и узнать, когда они появятся снова.</p></article>
           <article class="feature"><h3>PvP-зоны и престиж</h3><p>Сражайтесь за PvP-зоны, побеждайте в дуэлях и поднимайтесь в недельном рейтинге престижа.</p></article>
           <article class="feature"><h3>Ресеты</h3><p>Ресет доступен с 350-го уровня и даёт 500 очков (Magic Gladiator — 600). Чем больше ресетов, тем меньше опыта вы получаете.</p></article>
           <article class="feature"><h3>Честная игра</h3><p>Не более двух аккаунтов с одного IP-адреса и только один аккаунт с каждого IP-адреса на событие.</p></article>
@@ -183,9 +185,9 @@
         <section class="hall" id="heroes" aria-labelledby="hall-title"></section>
         <div class="oly-layout">
           <article class="oly-rules">
-            <p>Зайди на сервер 0 без группы. Введи <code>/oly open</code> для боя с любым классом. В ожидании боя можно фармить онлайн на любой карте. Не раньше чем через 2 минуты сервер случайным образом подберёт соперника и перенесёт обоих игроков на арену даже с разных карт. Не вступай в группу и соблюдай обычные условия дуэли, включая оплату входа.</p>
-            <h3>Правила арены</h3><p>Дуэль длится до 3 минут. Побеждает тот, кто первым достигнет лимита очков или будет вести в счёте по истечении времени. Выход считается поражением. Помощь других игроков в виде усилений и лечения, зелья HP, Complex и Elite Healing заблокированы.</p>
-            <h3>Очки и лимиты</h3><p>В начале недели у тебя 100 очков. Победа +10, поражение −10, ничья 0. Очки Олимпиады и престиж PvP считаются отдельно. До 10 боёв в день на персонажа. Два аккаунта могут встретиться только раз в день.</p>
+            <p>Зайди на сервер Goddard (не Goddard – VIP) без группы. Введи <code>/oly open</code> для боя с любым классом. В ожидании боя можно фармить онлайн на любой карте. Не раньше чем через 2 минуты сервер случайным образом подберёт соперника и перенесёт обоих игроков на арену даже с разных карт. Не вступай в группу и соблюдай обычные условия дуэли, включая оплату входа.</p>
+            <h3>Правила арены</h3><p>Дуэль длится до 3 минут. Побеждает тот, кто первым достигнет лимита очков или будет вести в счёте по истечении времени. Выход считается поражением. Усиления и лечение от других игроков заблокированы. Все зелья разрешены.</p>
+            <h3>Очки и лимиты</h3><p>В начале недели у тебя 100 очков. Победа +10, поражение −10, ничья 0. Очки Олимпиады и престиж PvP считаются отдельно. До 10 боёв в день на персонажа. Два аккаунта могут встретиться не более двух раз в день.</p>
             <h3>Монеты Олимпиады</h3><p>За завершённый бой получаешь 3 монеты при победе или 1 при ничьей или поражении. При досрочном выходе монеты не начисляются. Баланс сохраняется на следующую неделю.</p>
             <h3>Как стать Героем</h3><p>Каждый понедельник в 00:00 по Тбилиси лидер каждого класса, у которого за неделю не меньше пяти побед, становится Героем на неделю. Все ступени класса учитываются вместе. При равенстве очков решают сначала больше побед, затем меньше поражений. Герой получает +5% опыта, золотую ауру и чат Героев.</p>
             <h3>Награды Героя</h3><p>Каждый Герой получает пять Box of Kundun +4 и временное оружие Divine Archangel +9 с +16 дополнительного урона: посох для Dark Wizard и Magic Gladiator, меч для Dark Knight, арбалет для Elf. Награды приходят при следующем входе на карту, поэтому оставь место в инвентаре. Оружие нельзя выбросить, продать или вынести из инвентаря, его нельзя использовать в боях Олимпиады, и оно забирается, когда титул заканчивается.</p>
@@ -205,8 +207,8 @@
               <div><dt><code>/oly chat текст</code></dt><dd>Отправить сообщение всему серверу от имени Героя.</dd></div>
             </dl>
             <div class="oly-links">
-              <a class="btn btn-red btn-small" href="/ru/ranking.html#olympiad">Рейтинг Олимпиады</a>
-              <a class="btn btn-small" href="/ru/ranking.html#heroes">Герои недели</a>
+              <a class="btn btn-red btn-small" href="/ru/ranking#olympiad">Рейтинг Олимпиады</a>
+              <a class="btn btn-small" href="/ru/ranking#heroes">Герои недели</a>
             </div>
           </div>
         </div>
@@ -225,13 +227,13 @@
             <h3>Рейтинг Олимпиады</h3>
             <p>Результаты Олимпиады за эту неделю.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Персонаж</th><th>Очки</th><th>Победы</th><th>Поражения</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ru/ranking.html#olympiad"></a>
+            <a class="see-all" href="/ru/ranking#olympiad"></a>
           </article>
           <article class="top-board" data-top-board="heroes">
             <h3>Герои недели</h3>
             <p>Действующие Герои каждого класса.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Персонаж</th><th>Очки</th><th>Победы</th><th>Поражения</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ru/ranking.html#heroes"></a>
+            <a class="see-all" href="/ru/ranking#heroes"></a>
           </article>
         </div>
         <div class="top-boards">
@@ -239,19 +241,19 @@
             <h3>Ресеты</h3>
             <p>По числу ресетов, затем по уровню.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Персонаж</th><th>Ресеты</th><th>Уровень</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ru/ranking.html#characters"></a>
+            <a class="see-all" href="/ru/ranking#characters"></a>
           </article>
           <article class="top-board" data-top-board="pvp-week">
             <h3>PvP за неделю</h3>
             <p>Рейтинг обнуляется каждую неделю.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Персонаж</th><th>Престиж</th><th>У</th><th>С</th><th>П</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ru/ranking.html#pvp-week"></a>
+            <a class="see-all" href="/ru/ranking#pvp-week"></a>
           </article>
           <article class="top-board" data-top-board="pvp-all">
             <h3>Легенды PvP</h3>
             <p>Результаты за всё время.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Персонаж</th><th>Престиж</th><th>У</th><th>С</th><th>П</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ru/ranking.html#pvp-all"></a>
+            <a class="see-all" href="/ru/ranking#pvp-all"></a>
           </article>
         </div>
       </div>
@@ -300,10 +302,10 @@
           <div class="cmd-card"><div class="cmds"><span class="cmd">/move map</span></div><p>Перемещает на другую карту, как в окне перемещения (M). Например, <b>/move devias</b>.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/openware</span></div><p>Открывает склад из любой точки.</p></div>
           <div class="cmd-card"><div class="cmds"><span class="cmd">/bosses</span></div><p>Показывает всех боссов и время их возрождения.</p></div>
-          <div class="cmd-card"><div class="cmds"><span class="cmd">/exchange</span></div><p>Обменивает предметы Excellent. См. <a href="/ru/exchange.html">список предметов</a>.</p></div>
-          <div class="cmd-card"><div class="cmds"><span class="cmd">/pkclear</span></div><p>Снимает статус убийцы за 2 000 000 000 зен.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/exchange</span></div><p>Обменивает предметы Excellent. См. <a href="/ru/exchange">список предметов</a>.</p></div>
+          <div class="cmd-card"><div class="cmds"><span class="cmd">/pkclear</span></div><p>Снимает статус убийцы за 1 000 000 000 зен.</p></div>
         </div>
-        <p class="cmd-more"><span class="cmd">/list</span> показывает все команды в игре · <a href="/ru/guide.html#commands">Все команды в гайде</a></p>
+        <p class="cmd-more"><span class="cmd">/list</span> показывает все команды в игре · <a href="/ru/guide#commands">Все команды в гайде</a></p>
       </div>
     </section>
 
@@ -314,7 +316,7 @@
           <span class="ornament"></span>
         </div>
         <div class="steps">
-          <div class="step"><h3>Создайте аккаунт</h3><p>Достаточно логина и пароля. Электронная почта не нужна.</p><a class="btn btn-small" href="/ru/register.html">Регистрация</a></div>
+          <div class="step"><h3>Создайте аккаунт</h3><p>Достаточно логина и пароля. Электронная почта не нужна.</p><a class="btn btn-small" href="/ru/register">Регистрация</a></div>
           <div class="step">
             <h3>Скачать для Windows или Android</h3>
             <div class="platform-grid">
@@ -340,7 +342,7 @@
       <div class="wrap">
         <h2>Легенда не умирает</h2>
         <p>Ваши старые друзья уже в Лоренсии.</p>
-        <a class="btn btn-red" href="/ru/register.html">Создать аккаунт</a>
+        <a class="btn btn-red" href="/ru/register">Создать аккаунт</a>
       </div>
     </section>
   </main>
@@ -348,7 +350,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online — товарный знак Webzen. Это частный некоммерческий сервер.</span>
-      <span><a href="/ru/register.html">Регистрация</a> · <a href="/ru/password.html">Смена пароля</a> · <a href="/ru/ranking.html">Рейтинг</a> · <a href="/ru/vote.html">Голосовать</a> · <a href="#start" data-download>Скачать</a> · <a href="/ru/terms.html">Условия</a> · <a href="/ru/privacy.html">Конфиденциальность</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/ru/register">Регистрация</a> · <a href="/ru/password">Смена пароля</a> · <a href="/ru/ranking">Рейтинг</a> · <a href="/ru/vote">Голосовать</a> · <a href="#start" data-download>Скачать</a> · <a href="/ru/terms">Условия</a> · <a href="/ru/privacy">Конфиденциальность</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

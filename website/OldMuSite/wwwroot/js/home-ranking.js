@@ -31,7 +31,7 @@
   function render(card) {
     const board = card.dataset.topBoard;
     const link = card.querySelector('.see-all');
-    link.href = page(`/ranking.html#${board}${filter === 'all' ? '' : '/' + filter}`);
+    link.href = page(`/ranking#${board}${filter === 'all' ? '' : '/' + filter}`);
     const entries = data[board];
     if (!entries) return;
 
@@ -62,6 +62,14 @@
       cls.textContent = Classes.short(entry.characterClass);
       cls.title = t(entry.characterClass);
       name.append(cls);
+      if (entry.legend) {
+        // The account has the Legend status, a reward of a donation. The narrow table has only room for a sign.
+        const badge = document.createElement('span');
+        badge.className = 'legend-badge';
+        badge.textContent = '✦';
+        badge.title = 'Legend';
+        name.append(badge);
+      }
       row.append(rank, name);
       for (const value of columns[board]) {
         const td = document.createElement('td');

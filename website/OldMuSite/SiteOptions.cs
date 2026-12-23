@@ -45,7 +45,7 @@ public sealed class SiteOptions
     public bool TrustForwardedHeaders { get; set; }
 
     /// <summary>
-    /// Password of the donation admin page (<c>/admin.html</c>); the page is switched off while it's empty.
+    /// Password of the donation admin page (<c>/admin</c>); the page is switched off while it's empty.
     /// Use a long random one: whoever knows it can confirm payments.
     /// </summary>
     public string AdminPassword { get; set; } = string.Empty;

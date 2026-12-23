@@ -42,6 +42,7 @@ public static partial class DonationEndpoints
                     p.Id,
                     p.Name,
                     p.VipDays,
+                    p.LegendDays,
                     p.Backpacks,
                     prices = methods.Where(m => IsOffered(settings, p, m)).ToDictionary(ToName, m => GetPrice(p, m).Amount),
                 }),
@@ -103,6 +104,7 @@ public static partial class DonationEndpoints
                 PackageId = package.Id,
                 PackageName = package.Name,
                 VipDays = package.VipDays,
+                LegendDays = package.LegendDays,
                 Backpacks = package.Backpacks,
                 Method = method,
                 Amount = amount,
@@ -115,7 +117,7 @@ public static partial class DonationEndpoints
             if (method == PaymentMethod.CryptoBot)
             {
                 var publicUrl = options.CurrentValue.PublicUrl.TrimEnd('/');
-                var returnUrl = publicUrl.Length > 0 ? $"{publicUrl}/donate.html?order={order.Id}" : null;
+                var returnUrl = publicUrl.Length > 0 ? $"{publicUrl}/donate?order={order.Id}" : null;
                 var invoice = await cryptoBot.CreateInvoiceAsync(amount, settings.CryptoBot.Assets, $"Old MU – {package.Name} for {exactName} ({order.Code})", order.Id, returnUrl, context.RequestAborted).ConfigureAwait(false);
                 if (invoice is null)
                 {
@@ -135,7 +137,7 @@ public static partial class DonationEndpoints
             }
             else if (method == PaymentMethod.NowPayments)
             {
-                var returnUrl = $"{options.CurrentValue.PublicUrl.TrimEnd('/')}/donate.html?order={order.Id}";
+                var returnUrl = $"{options.CurrentValue.PublicUrl.TrimEnd('/')}/donate?order={order.Id}";
                 var invoice = await nowPayments.CreateInvoiceAsync(amount, order.Code, AsciiOnly($"Old MU - {package.Name} for {exactName}"), returnUrl, context.RequestAborted).ConfigureAwait(false);
                 if (invoice is null)
                 {
@@ -353,9 +355,10 @@ public static partial class DonationEndpoints
                 return $"Package {package.Id}: the name must have 1-60 characters.";
             }
 
-            if (package.VipDays is < 0 or > 3650 || package.Backpacks is < 0 or > MaximumBackpacks || (package.VipDays > 0) == (package.Backpacks > 0))
+            if (package.VipDays is < 0 or > 3650 || package.LegendDays is < 0 or > 3650 || package.Backpacks is < 0 or > MaximumBackpacks
+                || (package.VipDays + package.LegendDays > 0) == (package.Backpacks > 0))
             {
-                return $"Package {package.Id}: give either VIP days (1-3650) or Magic Backpacks (1-{MaximumBackpacks}), not both.";
+                return $"Package {package.Id}: give either VIP and Legend days (1-3650) or Magic Backpacks (1-{MaximumBackpacks}), not both.";
             }
 
             if (package.PriceGel < 0 || package.PriceUsd < 0)
@@ -447,6 +450,7 @@ public static partial class DonationEndpoints
             order.Character,
             package = order.PackageName,
             order.VipDays,
+            order.LegendDays,
             order.Backpacks,
             method = ToName(order.Method),
             order.Amount,
@@ -455,6 +459,7 @@ public static partial class DonationEndpoints
             order.CreatedUtc,
             order.DeliveredUtc,
             order.VipUntilUtc,
+            order.LegendUntilUtc,
             order.InventoryExtensions,
             payUrl = order.Status == OrderStatus.Pending ? order.PayUrl : null,
             order.PaymentStatus,

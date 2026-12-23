@@ -7,6 +7,8 @@
     ka: ['ბოსები', 'სერვერი', 'ცოცხალი', 'მოკლული', 'დაბრუნებამდე', 'მოწმდება…', 'ბოსების სტატუსი დროებით მიუწვდომელია', 'იტვირთება…'],
     ru: ['Боссы мира', 'Сервер', 'Жив', 'Убит', 'До появления', 'Проверка…', 'Статус боссов временно недоступен', 'Загрузка…']
   };
+  // The names of the servers in the server list of the game client.
+  const serverNames = { 0: 'Goddard', 1: 'Goddard – VIP' };
   const [title, server, alive, dead, respawn, checking, offline, loading] =
     strings[document.documentElement.lang] || strings.en;
 
@@ -131,7 +133,7 @@
     const previous = select.value;
     channels = data;
     if (Array.from(select.options, o => o.value).join(',') !== channels.map(c => c.channel).join(',')) {
-      select.replaceChildren(...channels.map(c => new Option(server + ' ' + c.channel, c.channel)));
+      select.replaceChildren(...channels.map(c => new Option(serverNames[c.channel] ?? server + ' ' + c.channel, c.channel)));
       if (channels.some(c => String(c.channel) === previous)) select.value = previous;
       select.hidden = !channels.length;
     }

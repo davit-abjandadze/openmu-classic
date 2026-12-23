@@ -1,0 +1,41 @@
+/* The Twitch stream: a small window in the corner of every page, or only its logo. */
+.stream { position: fixed; right: 16px; bottom: 16px; z-index: 19; }
+body:has(.shop-bar:not([hidden])) .stream { bottom: 82px; }
+.icon-twitch {
+  display: inline-block; width: 1.25em; height: 1.25em; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.stream button { padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.stream button:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+
+.stream-logo { position: relative; display: none; place-items: center; width: 52px; height: 52px; font-size: 21px; color: #fff; background: #9146ff; border: 1px solid #b98cff; border-radius: 50%; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55); transition: transform 0.15s; }
+.stream-logo::after { content: ""; position: absolute; top: 1px; right: 1px; width: 13px; height: 13px; background: var(--red-2); border: 2px solid var(--bg); border-radius: 50%; }
+.stream-logo:hover { transform: scale(1.08); }
+.stream.closed .stream-logo { display: grid; }
+.stream.closed .stream-window { display: none; }
+
+.stream-window { display: flex; flex-direction: column; width: min(400px, calc(100vw - 32px)); overflow: hidden; background: var(--panel-solid); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 10px 36px rgba(0, 0, 0, 0.65); }
+.stream-head { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 12px; font-size: 14px; }
+.stream-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; font-weight: 600; color: var(--text); white-space: nowrap; }
+.stream-name .icon-twitch { color: #a970ff; }
+.stream-live { margin-right: auto; padding: 1px 7px; font: 700 11px/1.6 var(--sans); color: #fff; white-space: nowrap; text-transform: uppercase; background: var(--red); border-radius: 4px; }
+.stream-head button { position: relative; flex: none; width: 32px; height: 32px; color: var(--muted); background: none; border: 0; border-radius: 5px; }
+.stream-head button:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.stream-full::before, .stream-close::before, .stream-close::after { content: ""; position: absolute; inset: 0; margin: auto; }
+.stream-full::before { width: 16px; height: 16px; background: currentColor; clip-path: path("M0 0h6v2H2v4H0zM10 0h6v6h-2V2h-4zM0 10h2v4h4v2H0zM14 10h2v6h-6v-2h4z"); }
+.stream-close::before, .stream-close::after { width: 16px; height: 2px; background: currentColor; transform: rotate(45deg); }
+.stream-close::after { transform: rotate(-45deg); }
+
+.stream-player { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.stream-player iframe { display: block; width: 100%; height: 100%; border: 0; }
+.stream-play { position: relative; display: block; width: 100%; height: 100%; background: none; border: 0; }
+.stream .stream-play:focus-visible { outline-offset: -4px; }
+.stream-play img { width: 100%; height: 100%; object-fit: cover; }
+.stream-icon { position: absolute; inset: 0; display: grid; place-items: center; width: 60px; height: 60px; margin: auto; background: rgba(8, 12, 23, 0.78); border: 2px solid var(--gold-2); border-radius: 50%; transition: transform 0.15s; }
+.stream-icon::before { content: ""; margin-left: 4px; border: solid transparent; border-width: 11px 0 11px 18px; border-left-color: var(--gold-2); }
+.stream-play:hover .stream-icon { transform: scale(1.08); }
+
+.stream.expanded { inset: 0; z-index: 30; }
+.stream.expanded .stream-window { width: 100%; height: 100%; border: 0; border-radius: 0; }
+.stream.expanded .stream-player { flex: 1; min-height: 0; aspect-ratio: auto; }

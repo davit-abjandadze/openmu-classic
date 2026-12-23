@@ -25,195 +25,195 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/guide.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide.html"/>
+    <loc>https://oldmu.evote.ge/guide</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide"/>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ru/guide.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide.html"/>
+    <loc>https://oldmu.evote.ge/ru/guide</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide"/>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ka/guide.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide.html"/>
+    <loc>https://oldmu.evote.ge/ka/guide</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide"/>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ranking.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking.html"/>
+    <loc>https://oldmu.evote.ge/ranking</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking"/>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ru/ranking.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking.html"/>
+    <loc>https://oldmu.evote.ge/ru/ranking</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking"/>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ka/ranking.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking.html"/>
+    <loc>https://oldmu.evote.ge/ka/ranking</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking"/>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/exchange.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange.html"/>
+    <loc>https://oldmu.evote.ge/exchange</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange"/>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ru/exchange.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange.html"/>
+    <loc>https://oldmu.evote.ge/ru/exchange</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange"/>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ka/exchange.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange.html"/>
+    <loc>https://oldmu.evote.ge/ka/exchange</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange"/>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/register.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register.html"/>
+    <loc>https://oldmu.evote.ge/register</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register"/>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ru/register.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register.html"/>
+    <loc>https://oldmu.evote.ge/ru/register</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register"/>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ka/register.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register.html"/>
+    <loc>https://oldmu.evote.ge/ka/register</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register"/>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/donate.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate.html"/>
+    <loc>https://oldmu.evote.ge/donate</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate"/>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ru/donate.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate.html"/>
+    <loc>https://oldmu.evote.ge/ru/donate</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate"/>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ka/donate.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate.html"/>
+    <loc>https://oldmu.evote.ge/ka/donate</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate"/>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/vote.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote.html"/>
+    <loc>https://oldmu.evote.ge/vote</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote"/>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ru/vote.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote.html"/>
+    <loc>https://oldmu.evote.ge/ru/vote</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote"/>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ka/vote.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote.html"/>
+    <loc>https://oldmu.evote.ge/ka/vote</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote"/>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/terms.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms.html"/>
+    <loc>https://oldmu.evote.ge/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms"/>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ru/terms.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms.html"/>
+    <loc>https://oldmu.evote.ge/ru/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms"/>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ka/terms.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms.html"/>
+    <loc>https://oldmu.evote.ge/ka/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms"/>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/privacy.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy.html"/>
+    <loc>https://oldmu.evote.ge/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy"/>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ru/privacy.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy.html"/>
+    <loc>https://oldmu.evote.ge/ru/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy"/>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://oldmu.evote.ge/ka/privacy.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy.html"/>
+    <loc>https://oldmu.evote.ge/ka/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy"/>
     <priority>0.3</priority>
   </url>
 </urlset>

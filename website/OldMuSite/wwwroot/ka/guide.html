@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>გზამკვლევი – Old MU</title>
   <meta name="description" content="როგორ ვითამაშოთ Old MU-ზე: დაწყება, სტატები, რესეტები, ივენთები, ვერცხლის მედლები, ბოსები, PvP, ნივთების გაცვლა და ჩატის ყველა ბრძანება.">
-  <link rel="canonical" href="https://oldmu.evote.ge/ka/guide.html">
-  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide.html">
-  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide.html">
-  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide.html">
-  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide.html">
+  <link rel="canonical" href="https://oldmu.evote.ge/ka/guide">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide">
   <meta name="theme-color" content="#090a10">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="გზამკვლევი – Old MU">
   <meta property="og:description" content="როგორ ვითამაშოთ Old MU-ზე: დაწყება, სტატები, რესეტები, ივენთები, ვერცხლის მედლები, ბოსები, PvP, ნივთების გაცვლა და ჩატის ყველა ბრძანება.">
-  <meta property="og:url" content="https://oldmu.evote.ge/ka/guide.html">
+  <meta property="og:url" content="https://oldmu.evote.ge/ka/guide">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -28,31 +28,33 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=phones">
-  <script src="/js/localization.js?v=ka" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=flags">
+  <script src="/js/localization.js?v=legend" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <script src="/js/stream.js?v=popup5" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/ka/" aria-label="Old MU – მთავარი გვერდი"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
       <div class="language-switch" role="group" aria-label="ენის შეცვლა">
-        <a lang="en" hreflang="en" aria-label="English" href="/guide.html" data-language-link>EN</a>
-        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/guide.html" data-language-link>RU</a>
+        <a lang="en" hreflang="en" aria-label="English" href="/guide" data-language-link>EN</a>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/guide" data-language-link>RU</a>
         <span lang="ka" aria-current="true" aria-label="ქართული">GE</span>
       </div>
       <button class="menu-toggle" type="button" aria-label="მენიუ" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="/ka/#info">სერვერი</a>
-        <a href="/ka/guide.html" aria-current="page">გზამკვლევი</a>
+        <a href="/ka/guide" aria-current="page">გზამკვლევი</a>
         <a href="/ka/#events">ივენთები</a>
         <a href="/ka/#olympiad">ოლიმპიადა</a>
-        <a href="/ka/ranking.html">რეიტინგი</a>
-        <a href="/ka/vote.html">ხმის მიცემა</a>
-        <a href="/ka/donate.html">დონაცია</a>
+        <a href="/ka/ranking">რეიტინგი</a>
+        <a href="/ka/vote">ხმის მიცემა</a>
+        <a href="/ka/donate">დონაცია</a>
         <a href="/ka/#start">ჩამოტვირთვა</a>
-        <a class="status-pill" href="/ka/ranking.html" data-status><span class="dot"></span><span data-status-text>მოწმდება…</span></a>
-        <a class="btn btn-red btn-small" href="/ka/register.html">რეგისტრაცია</a>
+        <a class="status-pill" href="/ka/ranking" data-status><span class="dot"></span><span data-status-text>მოწმდება…</span></a>
+        <a class="btn btn-red btn-small" href="/ka/register">რეგისტრაცია</a>
       </nav>
     </div>
   </header>
@@ -76,6 +78,7 @@
         <a href="#medals">ვერცხლის მედლები</a>
         <a href="#bosses">ბოსები</a>
         <a href="#pvp">PvP</a>
+        <a href="#olympiad">ოლიმპიადა</a>
         <a href="#siege">Castle Siege</a>
         <a href="#exchange">ნივთების გაცვლა</a>
         <a href="#offline">ოფლაინ ლეველინგი</a>
@@ -88,8 +91,8 @@
         <section class="guide-section" id="start">
           <h2>დაწყება</h2>
           <ol class="guide-steps">
-            <li><b>შექმენით ანგარიში</b> <a href="/ka/register.html">რეგისტრაციის გვერდზე</a> – ლოგინი და პაროლი, ელფოსტის გარეშე.</li>
-            <li><b>ჩამოტვირთეთ თამაში</b>, ამოაარქივეთ ნებისმიერ ადგილას და გაუშვით <b>OldMuLauncher.exe</b>.</li>
+            <li><b>შექმენით ანგარიში</b> <a href="/ka/register">რეგისტრაციის გვერდზე</a> – ლოგინი და პაროლი, ელფოსტის გარეშე.</li>
+            <li><b>ჩამოტვირთეთ თამაში</b> <a href="/ka/#start">Windows-ისთვის ან Android-ისთვის</a>. Windows-ზე ამოაარქივეთ ნებისმიერ ადგილას და გაუშვით <b>OldMuLauncher.exe</b>; Android-ზე დააყენეთ <b>OldMu.apk</b> და გახსენით Old MU აპი.</li>
             <li>დააჭირეთ <b>Start Game</b>-ს, შედით და შექმენით პერსონაჟი: <b>Dark Knight</b>, <b>Dark Wizard</b>, <b>Fairy Elf</b> ან <b>Magic Gladiator</b>. Magic Gladiator-ის შექმნა თავიდანვე შეიძლება.</li>
             <li>თამაშს Lorencia-ში იწყებთ (ელფები – Noria-ში). ინადირეთ, აიმაღლეთ დონე და ჩართეთ <b>MU Helper</b>, რომ თქვენ მაგივრად ინადიროს.</li>
           </ol>
@@ -106,7 +109,7 @@
             <tr><td><span class="cmd">/addvit 100</span></td><td>გამძლეობა.</td></tr>
             <tr><td><span class="cmd">/addene 100</span></td><td>ენერგია.</td></tr>
           </table>
-          <p>ქულები არასწორად გაანაწილეთ? <span class="cmd">/resetstats</span> სტატებზე დამატებულ ყველა ქულას გიბრუნებთ, რომ თავიდან დაამატოთ. ღირს 1 000 000 000 ზენი, მუშაობს 50 ლეველიდან და მხოლოდ უსაფრთხო ზონაში (ქალაქში).</p>
+          <p>ქულები არასწორად გაანაწილეთ? <span class="cmd">/resetstats</span> სტატებზე დამატებულ ყველა ქულას გიბრუნებთ, რომ თავიდან დაამატოთ. ღირს 1 000 000 000 ზენი, მუშაობს 50 ლეველიდან და მხოლოდ უსაფრთხო ზონაში (ქალაქში). ამის შემდეგ პერსონაჟის არჩევის ეკრანზე დაბრუნდებით.</p>
         </section>
 
         <section class="guide-section" id="resets">
@@ -114,7 +117,7 @@
           <p>როცა პერსონაჟი საკმარისად ძლიერია, გააკეთეთ რესეტი, რომ კიდევ უფრო გაძლიერდეს:</p>
           <ul>
             <li>ჩაწერეთ <span class="cmd">/reset</span> <b>350-ე დონიდან</b>. ყოველ შემდეგ რესეტს 10 დონით მეტი სჭირდება, მაქსიმუმ 400-ე დონემდე.</li>
-            <li>რესეტი <b>უფასოა</b>. პერსონაჟი <b>მე-10 დონეზე</b> ბრუნდება, სტატები ნულდება და <b>ყოველ რესეტზე 500 ქულას</b> იღებთ (5 რესეტი = 2 500 ქულა; Magic Gladiator-ი ყოველ რესეტზე 600 ქულას იღებს). თქვენ ქალაქში გადაგიყვანთ და თამაშიდან გამოგიყვანთ.</li>
+            <li>რესეტი <b>უფასოა</b>. პერსონაჟი <b>პირველ დონეზე</b> ბრუნდება, სტატები ნულდება და <b>ყოველ რესეტზე 500 ქულას</b> იღებთ (5 რესეტი = 2 500 ქულა; Magic Gladiator-ი ყოველ რესეტზე 600 ქულას იღებს). თქვენ ქალაქში გადაგიყვანთ და თამაშიდან გამოგიყვანთ.</li>
             <li>მაქსიმუმ <b>55 რესეტი</b>. რაც მეტი რესეტი გაქვთ, მით ნაკლებ გამოცდილებას იღებთ.</li>
             <li><span class="cmd">/resetinfo</span> გაჩვენებთ, რა სჭირდება შემდეგ რესეტს და რას იძლევა ის.</li>
           </ul>
@@ -131,8 +134,9 @@
             <tr><td>Golden Invasion</td><td>23:00</td><td>რუკებზე ოქროს მონსტრები ჩნდებიან.</td></tr>
             <tr><td>Team vs Team</td><td>23:30</td><td><span class="cmd">/jointvt</span></td></tr>
           </table>
-          <p>Devil Square-სა და Blood Castle-ში თითოეულში <b>დღეში ერთხელ</b> შეგიძლიათ შესვლა. თქვენი დონის ოთახში, თქვენი დონის მოთამაშეებთან თამაშობთ და იქ გამოცდილება ორმაგია. საუკეთესო მოთამაშეები <a href="#medals">ვერცხლის მედლებს</a> იღებენ.</p>
-          <p><b>Chaos Castle</b>-ში ყველა თავისთვის იბრძვის: თქვენი დონის ყველა მოთამაშე ერთ ციხეში შედის (70-მდე), ჯგუფის გარეშე, და ყველა ყველას ებრძვის – მონსტრებიც და მოთამაშეებიც. თუ მოკვდებით, თამაში თქვენთვის დასრულდა. მონსტრების კვალდაკვალ ციხე პატარავდება, აფეთქებულმა მონსტრმა კი შეიძლება კიდიდან გადაგაგდოთ. იგებს ბოლო გადარჩენილი, ან 10 წუთის ბოლოს ყველაზე მეტი ქულის მქონე (მონსტრი 2 ქულა, მოთამაშე 1). შესვლა <b>დღეში ერთხელ</b> შეიძლება; ცხენი/პეტი (Uniria, Dinorant, Fenrir) და ტრანსფორმაციის ბეჭედი აკრძალულია. გამარჯვებული იღებს ჯევლს და 3 <a href="#medals">ვერცხლის მედალს</a>.</p>
+          <p>Devil Square-სა და Blood Castle-ში თითოეულში <b>დღეში ერთხელ</b> შეგიძლიათ შესვლა; ლიმიტი მთელ ანგარიშზეა და არა თითო პერსონაჟზე. თქვენი დონის ოთახში, თქვენი დონის მოთამაშეებთან თამაშობთ და იქ გამოცდილება ორმაგია. საუკეთესო მოთამაშეები <a href="#medals">ვერცხლის მედლებს</a> იღებენ.</p>
+          <p><b>ოლიმპიადა</b>: ბრძოლები ერთი ერთზე, ყოველდღე 20:00-დან 23:00-მდე. რიგში ჩასადგომად ჩაწერეთ <span class="cmd">/oly open</span>. <a href="#olympiad">წესები და Hero-ს ჯილდოები →</a></p>
+          <p><b>Chaos Castle</b>-ში ყველა თავისთვის იბრძვის: თქვენი დონის ყველა მოთამაშე ერთ ციხეში შედის (70-მდე), ჯგუფის გარეშე, და ყველა ყველას ებრძვის – მონსტრებიც და მოთამაშეებიც. თუ მოკვდებით, თამაში თქვენთვის დასრულდა. მონსტრების კვალდაკვალ ციხე პატარავდება, აფეთქებულმა მონსტრმა კი შეიძლება კიდიდან გადაგაგდოთ. იგებს ბოლო გადარჩენილი, ან 10 წუთის ბოლოს ყველაზე მეტი ქულის მქონე (მონსტრი 2 ქულა, მოთამაშე 1). შესვლა ერთი ანგარიშიდან <b>დღეში ერთხელ</b> შეიძლება; ცხენი/პეტი (Uniria, Dinorant, Fenrir) და ტრანსფორმაციის ბეჭედი აკრძალულია. გამარჯვებული იღებს ჯევლს და 3 <a href="#medals">ვერცხლის მედალს</a>.</p>
         </section>
 
         <section class="guide-section" id="medals">
@@ -146,12 +150,14 @@
             <li><b>Team vs Team</b>: საუკეთესო მოთამაშე 3, გამარჯვებული გუნდი – 1.</li>
             <li><b>ბოსები</b>: 1 ვერცხლის მედალი, Zaikan და Death Beam Knight – 2, Dark Phoenix და Hell Maine – 6 (იხილეთ <a href="#bosses">ბოსები</a>).</li>
           </ul>
-          <p><b>ვაჭარი Thompson</b> Lorencia-ს შადრევანთან დგას და მედლებს ყუთებზე ცვლის:</p>
+          <p><b>ვაჭარი Thompson</b> Lorencia-ს შადრევანთან დგას, ასევე Devias-სა და Noria-ში. მედლებს ამ ნივთებზე ცვლის:</p>
           <table class="cmd-table">
             <tr><td>Box of Kundun +3</td><td>5 ვერცხლის მედალი</td></tr>
             <tr><td>Box of Kundun +4</td><td>10 ვერცხლის მედალი</td></tr>
             <tr><td>Box of Kundun +5</td><td>15 ვერცხლის მედალი</td></tr>
+            <tr><td>Magic Backpack</td><td>30 ვერცხლის მედალი</td></tr>
           </table>
+          <p><b>Magic Backpack</b> ინვენტარს აფართოებს, მაქსიმუმ 4-ჯერ. ახალი ადგილი პერსონაჟის ხელახლა არჩევის შემდეგ გამოჩნდება.</p>
         </section>
 
         <section class="guide-section" id="bosses">
@@ -175,14 +181,62 @@
             <li><b>PvP ზონები</b> ის ადგილებია, სადაც მოთამაშეების მოკვლა <b>პრესტიჟს</b> გაძლევთ და მკვლელად (PK) არ გაქცევთ. <span class="cmd">/zones</span> მათ ჩამოთვლის.</li>
             <li>PvP ზონაში შესვლისას ლურჯი სისტემური შეტყობინება ჩნდება.</li>
             <li><b>დუელის</b> მოგებაც პრესტიჟს გაძლევთ.</li>
-            <li><span class="cmd">/ranking</span> ამ კვირის რეიტინგს აჩვენებს, <span class="cmd">/ranking all</span> – ყველა დროისას. ის <a href="/ka/ranking.html">რეიტინგის გვერდზეც</a> არის.</li>
-            <li>PvP ზონების გარეთ მკვლელს (PK) სტატუსის მოხსნა <span class="cmd">/pkclear</span>-ით შეუძლია 2 000 000 000 ზენად, რამდენი მკვლელობაც არ უნდა ჰქონდეს.</li>
+            <li><span class="cmd">/ranking</span> ამ კვირის რეიტინგს აჩვენებს, <span class="cmd">/ranking all</span> – ყველა დროისას. ის <a href="/ka/ranking">რეიტინგის გვერდზეც</a> არის.</li>
+            <li>PvP ზონების გარეთ მკვლელს (PK) სტატუსის მოხსნა <span class="cmd">/pkclear</span>-ით შეუძლია 1 000 000 000 ზენად, რამდენი მკვლელობაც არ უნდა ჰქონდეს.</li>
           </ul>
+        </section>
+
+        <section class="guide-section" id="olympiad">
+          <h2>ოლიმპიადა <a class="list-link" href="/ka/ranking#olympiad">(რეიტინგი)</a></h2>
+          <p>სარეიტინგო დუელები ერთი ერთზე, ყოველდღე <b>20:00-დან 23:00-მდე</b> (თბილისის დროით). თითოეული კლასის საუკეთესო მოთამაშე ერთი კვირით <b>Hero</b> ხდება.</p>
+          <ol class="guide-steps">
+            <li>შედით სერვერ <b>Goddard</b>-ზე (არა Goddard – VIP-ზე), ჯგუფის (party) გარეშე. საჭიროა 30-ე დონე, ყოველი ბრძოლა კი 30 000 ზენი ღირს.</li>
+            <li>რიგში ჩასადგომად ჩაწერეთ <span class="cmd">/oly open</span>. ლოდინისას ნებისმიერ რუკაზე შეგიძლიათ ნადირობა. თუ ჯგუფში ან ივენთში შეხვალთ, რიგიდან ამოგიღებენ.</li>
+            <li>მინიმუმ 2 წუთის შემდეგ სერვერი შემთხვევით შეგირჩევთ ნებისმიერი კლასის მოწინააღმდეგეს და ორივეს არენაზე გადაგიყვანთ.</li>
+            <li>ბრძოლის შემდეგ იმავე ადგილას ბრუნდებით, საიდანაც წახვედით, და MU Helper, თუ ჩართული იყო, მუშაობას აგრძელებს. შემდეგი ბრძოლისთვის ისევ ჩაწერეთ <span class="cmd">/oly open</span>.</li>
+          </ol>
+          <table class="cmd-table">
+            <tr><th>შედეგი</th><th>ქულა</th><th>ოლიმპიადის მონეტა</th></tr>
+            <tr><td>მოგება</td><td>+10</td><td>3</td></tr>
+            <tr><td>ფრე</td><td>0</td><td>1</td></tr>
+            <tr><td>წაგება</td><td>−10</td><td>1</td></tr>
+            <tr><td>ბრძოლის მიტოვება</td><td>−10</td><td>0</td></tr>
+          </table>
+          <p>თუ მოწინააღმდეგე ბრძოლას მიატოვებს, 10 ქულას მიიღებთ, მონეტებს კი – არა. ოლიმპიადის ქულები <a href="#pvp">PvP</a>-ის პრესტიჟისგან ცალკე ითვლება.</p>
+          <p><b>ბრძოლის წესები</b></p>
+          <ul>
+            <li>ბრძოლა მაქსიმუმ <b>3 წუთს</b> გრძელდება. იგებს ის, ვინც პირველი მოაგროვებს <b>10 კილს</b>, ან ვისაც დროის ამოწურვისას მეტი კილი აქვს. თანაბარი ანგარიში ფრეა.</li>
+            <li>დაწყებამდე ყველა ბაფი იხსნება. საკუთარი ბაფის ხელახლა დადება შეგიძლიათ; სხვა მოთამაშეების ბაფები და მკურნალობა დაბლოკილია.</li>
+            <li><b>ყველა წამლის</b> გამოყენება შეგიძლიათ.</li>
+            <li>ერთ პერსონაჟს დღეში მაქსიმუმ <b>10 ბრძოლა</b> შეუძლია, ერთსა და იმავე ანგარიშთან კი დღეში მაქსიმუმ <b>2</b>.</li>
+            <li>კვირას ყველა <b>100 ქულით</b> იწყებს.</li>
+            <li>მე-2 საფეხურის მკვლელი (PK) ვერ ითამაშებს; გილდიების ომის დროსაც ვერ ითამაშებთ.</li>
+          </ul>
+          <p><b>როგორ გახდეთ Hero:</b> ყოველ ორშაბათს, 00:00-ზე, თითოეულ კლასში ყველაზე მეტი ქულის მქონე მოთამაშე ერთი კვირით იღებს ტიტულს, თუ გასულ კვირაში მინიმუმ <b>5 მოგება</b> აქვს. კლასის ყველა საფეხური ერთად ითვლება. თანაბარი ქულებისას უპირატესობა აქვს მეტ მოგებას, შემდეგ – ნაკლებ წაგებას. Hero იღებს:</p>
+          <ul>
+            <li><b>+5% გამოცდილებას</b>, ოქროსფერ აურას და Hero ჩატს: <span class="cmd">/oly chat ტექსტი</span> მთელ სერვერს წერს.</li>
+            <li><b>5 Box of Kundun +4</b>-ს.</li>
+            <li>ერთი კვირით <b>Divine Archangel იარაღს +9</b>, +16 დამატებითი დაზიანებით: Dark Knight – ხმალს, Dark Wizard და Magic Gladiator – კვერთხს, Fairy Elf – არბალეტს. იარაღს ვერ დააგდებთ, ვერ გაყიდით, ინვენტარიდან ვერ გაიტანთ და ოლიმპიადაზე ვერ გამოიყენებთ. ტიტულის დასრულებისას ის უკან გამოგერთმევათ.</li>
+            <li><b>ქანდაკებას</b> Lorencia-ში (141, 128), Devias-სა (208, 45) და Tarkan-ში (196, 60).</li>
+          </ul>
+          <p>ნივთები რუკაზე მომდევნო შესვლისას მოდის, ამიტომ ინვენტარში ადგილი დაიტოვეთ. მოქმედი Hero-ები <a href="/ka/ranking#heroes">რეიტინგის გვერდზეა</a>.</p>
+          <p><b>ოლიმპიადის მონეტები:</b> <span class="cmd">/oly shop</span> გაჩვენებთ, რამდენი მონეტა გაქვთ და რისი ყიდვა შეგიძლიათ. კვირის ბოლოს მონეტები არ იკარგება.</p>
+          <table class="cmd-table">
+            <tr><th>ბრძანება</th><th>ჯილდო</th><th>მონეტა</th></tr>
+            <tr><td><span class="cmd">/oly buy chaos</span></td><td>Jewel of Chaos</td><td>15</td></tr>
+            <tr><td><span class="cmd">/oly buy bless</span></td><td>Jewel of Bless</td><td>30</td></tr>
+            <tr><td><span class="cmd">/oly buy soul</span></td><td>Jewel of Soul</td><td>30</td></tr>
+            <tr><td><span class="cmd">/oly buy life</span></td><td>Jewel of Life</td><td>45</td></tr>
+            <tr><td><span class="cmd">/oly buy creation</span></td><td>Jewel of Creation</td><td>45</td></tr>
+            <tr><td><span class="cmd">/oly buy box1</span></td><td>Box of Kundun +1</td><td>60</td></tr>
+            <tr><td><span class="cmd">/oly buy box2</span></td><td>Box of Kundun +2</td><td>120</td></tr>
+          </table>
+          <p><a href="#commands">ყველა /oly ბრძანება →</a></p>
         </section>
 
         <section class="guide-section" id="siege">
           <h2>Castle Siege</h2>
-          <p>ყოველ კვირას გილდიები Valley of Loren-ის ციხესიმაგრისთვის იბრძვიან (დრო თბილისისაა):</p>
+          <p>ყოველ კვირას გილდიები Valley of Loren-ის ციხესიმაგრისთვის იბრძვიან სერვერ <b>Goddard</b>-ზე (დრო თბილისისაა):</p>
           <ul>
             <li><b>ორშაბათი</b>: გილდიის მასტერები თავიანთ გილდიას Valley of Loren-ის ხიდთან მდგარ მცველთან არეგისტრირებენ. გილდიის მასტერს 200-ე დონე სჭირდება, გილდიას კი – 20 წევრი.</li>
             <li><b>ოთხშაბათი</b>: დარეგისტრირებული გილდიები აბარებენ <b>Sign of Lord</b>-ებს (Rena +3, უვარდებათ მონსტრებს 50-ე დონიდან). თავს ესხმის მაქსიმუმ 3 გილდია, რომელსაც ყველაზე მეტი ნიშანი და წევრი ჰყავს.</li>
@@ -192,7 +246,7 @@
         </section>
 
         <section class="guide-section" id="exchange">
-          <h2>ნივთების გაცვლა <a class="list-link" href="/ka/exchange.html">(სია)</a></h2>
+          <h2>ნივთების გაცვლა <a class="list-link" href="/ka/exchange">(სია)</a></h2>
           <p>გადააქციეთ არასაჭირო Excellent ნივთები იმ Excellent ნივთად, რომელიც გინდათ. <span class="cmd">/exchange</span>-ით აბარებთ <b data-exchange="requiredItems">3</b> Excellent ნივთს და იღებთ თქვენს მიერ არჩეულ ერთ Excellent ნივთს. დაბალი, საშუალო და მაღალი ნივთები იღებენ Excellent ნივთებს, რომელთა დროპის დონე მინიმუმ მათი დონისაა, ასე რომ, დაბალ Excellent ნივთებსაც აქვს ფასი, მაღალით კი დაბალი ნივთის მიღებაც შეიძლება.</p>
           <ol class="guide-steps">
             <li>ჩადეთ ინვენტარში (არა ჩაცმული) ის Excellent ნივთები, რომლებსაც აბარებთ. რომელთა შენახვაც გინდათ, საწყობში დატოვეთ – ჯერ ყველაზე იაფი ნივთები მიდის.</li>
@@ -200,7 +254,7 @@
             <li>ჩაწერეთ <span class="cmd">/exchange Dragon Armor</span>. თამაში გაჩვენებთ, თქვენი რომელი ნივთები ჩაბარდება.</li>
             <li>დაადასტურეთ: <span class="cmd">/exchange Dragon Armor yes</span>. ახალი ნივთი თქვენს ინვენტარშია.</li>
           </ol>
-          <p>ახალი ნივთი <b>+0</b>-ია, მინიმუმ ერთი Excellent ოფციით. დანარჩენი ოფციები შემთხვევითია. <a href="/ka/exchange.html">ნახეთ ნივთების სია და რა ითვლება →</a></p>
+          <p>ახალი ნივთი <b>+0</b>-ია, მინიმუმ ერთი Excellent ოფციით. დანარჩენი ოფციები შემთხვევითია. <a href="/ka/exchange">ნახეთ ნივთების სია და რა ითვლება →</a></p>
         </section>
 
         <section class="guide-section" id="offline">
@@ -209,7 +263,7 @@
           <ol class="guide-steps">
             <li>წადით სანადირო ადგილას და ჩართეთ <b>MU Helper</b>.</li>
             <li>ჩაწერეთ <span class="cmd">/offlevel</span>. თამაში დაიხურება, პერსონაჟი კი თქვენი MU Helper-ის პარამეტრებით ნადირობას გააგრძელებს.</li>
-            <li>გასაჩერებლად ისევ შედით თამაშში.</li>
+            <li>გასაჩერებლად ისევ შედით თამაშში. 9 საათის შემდეგ (VIP-ით – 24 საათის შემდეგ) ნადირობა თავისით ჩერდება.</li>
           </ol>
           <p>ივენთებში არ მუშაობს და პერსონაჟი ცოცხალი უნდა იყოს. ოფლაინ პერსონაჟი თქვენი IP-ის ორი ანგარიშიდან ერთად ითვლება.</p>
         </section>
@@ -218,7 +272,8 @@
           <h2>ჩატი და გილდიები</h2>
           <table class="cmd-table">
             <tr><td><span class="cmd">/world text</span></td><td>წერს ყველა სერვერის ყველა მოთამაშეს. ჩვეულებრივი ჩატი მხოლოდ ახლოს მყოფ მოთამაშეებს აღწევს.</td></tr>
-            <tr><td><span class="cmd">/post text</span></td><td>თქვენს ტექსტს ყველა მოთამაშეს ლურჯ შეტყობინებად უგზავნის.</td></tr>
+            <tr><td><span class="cmd">/post text</span></td><td>თქვენს ტექსტს თქვენი სერვერის ყველა მოთამაშეს ლურჯ შეტყობინებად უგზავნის.</td></tr>
+            <tr><td><span class="cmd">/legend ტექსტი</span></td><td>წერს ყველა სერვერის ყველა მოთამაშეს [Legend] ნიშნით, თუ ანგარიშს <a href="/ka/donate">Legend სტატუსი</a> აქვს.</td></tr>
             <tr><td><span class="cmd">/war guild</span></td><td>სხვა გილდიის მასტერს გილდიების ომს სთავაზობს.</td></tr>
             <tr><td><span class="cmd">/battlesoccer guild</span></td><td>სხვა გილდიას Battle Soccer-ის მატჩს სთავაზობს.</td></tr>
           </table>
@@ -256,16 +311,20 @@
             <tr><td><span class="cmd">/bosses</span></td><td>ყველა ბოსი და მათი დაბრუნების დრო.</td></tr>
             <tr><td><span class="cmd">/zones</span></td><td>PvP ზონების სია.</td></tr>
             <tr><td><span class="cmd">/ranking</span> <span class="cmd">/ranking all</span></td><td>ამ კვირის ან ყველა დროის PvP რეიტინგი.</td></tr>
-            <tr><td><span class="cmd">/pkclear</span></td><td>მკვლელის (PK) სტატუსის მოხსნა 2 000 000 000 ზენად.</td></tr>
-            <tr><td><span class="cmd">/exchange</span></td><td>Excellent ნივთების გაცვლა, იხილეთ <a href="/ka/exchange.html">სია</a>.</td></tr>
+            <tr><td><span class="cmd">/pkclear</span></td><td>მკვლელის (PK) სტატუსის მოხსნა 1 000 000 000 ზენად.</td></tr>
+            <tr><td><span class="cmd">/exchange</span></td><td>Excellent ნივთების გაცვლა, იხილეთ <a href="/ka/exchange">სია</a>.</td></tr>
             <tr><td><span class="cmd">/offlevel</span></td><td>MU Helper-ით ნადირობის გაგრძელება, სანამ ოფლაინ ხართ.</td></tr>
             <tr><td><span class="cmd">/openware</span></td><td>საწყობის გახსნა ნებისმიერ ადგილას.</td></tr>
             <tr><td><span class="cmd">/move map</span></td><td>რუკაზე გადასვლა, ისევე როგორც გადაადგილების ფანჯრით (M), მაგ. <span class="cmd">/move devias</span>.</td></tr>
             <tr><td><span class="cmd">/waiting</span></td><td>ჯილდოების სია, რომლებიც ინვენტარში ადგილს ელოდება.</td></tr>
-            <tr><td><span class="cmd">/world text</span> <span class="cmd">/post text</span></td><td>ყველა მოთამაშისთვის მიწერა.</td></tr>
+            <tr><td><span class="cmd">/world text</span> <span class="cmd">/post text</span></td><td>ყველა მოთამაშისთვის მიწერა: /world – ყველა სერვერზე, /post – თქვენს სერვერზე.</td></tr>
+            <tr><td><span class="cmd">/legend</span></td><td>გაჩვენებთ, როდემდე გაქვთ Legend სტატუსი.</td></tr>
+            <tr><td><span class="cmd">/legend ტექსტი</span></td><td>წერს ყველა სერვერის ყველა მოთამაშეს [Legend] ნიშნით, თუ ანგარიშს <a href="/ka/donate">Legend სტატუსი</a> აქვს.</td></tr>
+            <tr><td><span class="cmd">/legend aura</span> <span class="cmd">/legend fire</span></td><td>მალავს ან აჩენს Legend აურას; ფეიერვერკი უსაფრთხო ზონაში.</td></tr>
             <tr><td><span class="cmd">/war guild</span> <span class="cmd">/battlesoccer guild</span></td><td>გილდიების ომი და Battle Soccer.</td></tr>
+            <tr><td><span class="cmd">/partyleader name</span></td><td>ჯგუფის ლიდერობის სხვა წევრისთვის გადაცემა.</td></tr>
             <tr><td><span class="cmd">/language code</span></td><td>თამაშის შეტყობინებების ენის შეცვლა.</td></tr>
-            <tr><td><span class="cmd">/discord link</span></td><td>ანგარიშის Discord-თან დაკავშირება.</td></tr>
+            <tr><td><span class="cmd">/discord link</span></td><td>ანგარიშის Discord-თან დაკავშირება. თამაში კოდს მოგცემთ, რომელიც ჩვენს Discord სერვერზე 10 წუთში უნდა გაგზავნოთ ბრძანებით /link.</td></tr>
           </table>
         </section>
       </div>
@@ -275,7 +334,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online არის Webzen-ის სავაჭრო ნიშანი. ეს არის კერძო, არაკომერციული სერვერი.</span>
-      <span><a href="/ka/register.html">რეგისტრაცია</a> · <a href="/ka/ranking.html">რეიტინგი</a> · <a href="/ka/vote.html">ხმის მიცემა</a> · <a href="/ka/">მთავარი</a> · <a href="/ka/terms.html">წესები</a> · <a href="/ka/privacy.html">კონფიდენციალურობა</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/ka/register">რეგისტრაცია</a> · <a href="/ka/ranking">რეიტინგი</a> · <a href="/ka/vote">ხმის მიცემა</a> · <a href="/ka/">მთავარი</a> · <a href="/ka/terms">წესები</a> · <a href="/ka/privacy">კონფიდენციალურობა</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

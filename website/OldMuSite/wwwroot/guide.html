@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guide – Old MU</title>
   <meta name="description" content="How to play on Old MU: getting started, stats, resets, events, silver medals, bosses, PvP, the item exchange and all chat commands.">
-  <link rel="canonical" href="https://oldmu.evote.ge/guide.html">
-  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide.html">
-  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide.html">
-  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide.html">
-  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide.html">
+  <link rel="canonical" href="https://oldmu.evote.ge/guide">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide">
   <meta name="theme-color" content="#090a10">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="Guide – Old MU">
   <meta property="og:description" content="How to play on Old MU: getting started, stats, resets, events, silver medals, bosses, PvP, the item exchange and all chat commands.">
-  <meta property="og:url" content="https://oldmu.evote.ge/guide.html">
+  <meta property="og:url" content="https://oldmu.evote.ge/guide">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -28,9 +28,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=phones">
-  <script src="/js/localization.js?v=ka" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=flags">
+  <script src="/js/localization.js?v=legend" defer></script>
   <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <script src="/js/stream.js?v=popup5" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -38,21 +40,21 @@
       <a class="brand" href="/" aria-label="Old MU home"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
       <div class="language-switch" role="group" aria-label="Change language">
         <span lang="en" aria-current="true" aria-label="English">EN</span>
-        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/guide.html" data-language-link>RU</a>
-        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/guide.html" data-language-link>GE</a>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/guide" data-language-link>RU</a>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/guide" data-language-link>GE</a>
       </div>
       <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="/#info">Server</a>
-        <a href="/guide.html" aria-current="page">Guide</a>
+        <a href="/guide" aria-current="page">Guide</a>
         <a href="/#events">Events</a>
         <a href="/#olympiad">Olympiad</a>
-        <a href="/ranking.html">Ranking</a>
-        <a href="/vote.html">Vote</a>
-        <a href="/donate.html">Donate</a>
+        <a href="/ranking">Ranking</a>
+        <a href="/vote">Vote</a>
+        <a href="/donate">Donate</a>
         <a href="/#start">Download</a>
-        <a class="status-pill" href="/ranking.html" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
-        <a class="btn btn-red btn-small" href="/register.html">Register</a>
+        <a class="status-pill" href="/ranking" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
+        <a class="btn btn-red btn-small" href="/register">Register</a>
       </nav>
     </div>
   </header>
@@ -76,6 +78,7 @@
         <a href="#medals">Silver medals</a>
         <a href="#bosses">Bosses</a>
         <a href="#pvp">PvP</a>
+        <a href="#olympiad">Olympiad</a>
         <a href="#siege">Castle Siege</a>
         <a href="#exchange">Item exchange</a>
         <a href="#offline">Offline leveling</a>
@@ -88,8 +91,8 @@
         <section class="guide-section" id="start">
           <h2>Getting started</h2>
           <ol class="guide-steps">
-            <li><b>Create an account</b> on the <a href="/register.html">registration page</a> – a login and a password, no e-mail.</li>
-            <li><b>Download the game</b>, unpack it anywhere and start <b>OldMuLauncher.exe</b>.</li>
+            <li><b>Create an account</b> on the <a href="/register">registration page</a> – a login and a password, no e-mail.</li>
+            <li><b>Download the game</b> for <a href="/#start">Windows or Android</a>. On Windows, unpack it anywhere and start <b>OldMuLauncher.exe</b>; on Android, install <b>OldMu.apk</b> and open the Old MU app.</li>
             <li>Press <b>Start Game</b>, log in and create your character: <b>Dark Knight</b>, <b>Dark Wizard</b>, <b>Fairy Elf</b> or <b>Magic Gladiator</b>. The Magic Gladiator can be created right away.</li>
             <li>You start in Lorencia (Elves in Noria). Hunt, level up, and switch on the <b>MU Helper</b> to hunt for you.</li>
           </ol>
@@ -106,7 +109,7 @@
             <tr><td><span class="cmd">/addvit 100</span></td><td>Vitality.</td></tr>
             <tr><td><span class="cmd">/addene 100</span></td><td>Energy.</td></tr>
           </table>
-          <p>Spent your points wrong? <span class="cmd">/resetstats</span> takes back all points you added to your stats, so you can add them again. It costs 1,000,000,000 zen and works from level 50 on, only in a safe zone (town).</p>
+          <p>Spent your points wrong? <span class="cmd">/resetstats</span> takes back all points you added to your stats, so you can add them again. It costs 1,000,000,000 zen and works from level 50 on, only in a safe zone (town). You are then taken back to the character selection.</p>
         </section>
 
         <section class="guide-section" id="resets">
@@ -114,7 +117,7 @@
           <p>When your character is strong enough, reset it to grow even stronger:</p>
           <ul>
             <li>Type <span class="cmd">/reset</span> from <b>level 350</b>. Every reset needs 10 levels more, up to level 400.</li>
-            <li>A reset is <b>free</b>. Your character goes back to <b>level 10</b>, its stats are reset, and you get <b>500 points for every reset</b> you have (5 resets = 2,500 points; the Magic Gladiator gets 600 points per reset). You are moved to town and logged out.</li>
+            <li>A reset is <b>free</b>. Your character goes back to <b>level 1</b>, its stats are reset, and you get <b>500 points for every reset</b> you have (5 resets = 2,500 points; the Magic Gladiator gets 600 points per reset). You are moved to town and logged out.</li>
             <li>At most <b>55 resets</b>. The more resets you have, the less experience you get.</li>
             <li><span class="cmd">/resetinfo</span> shows what your next reset needs and gives.</li>
           </ul>
@@ -131,8 +134,9 @@
             <tr><td>Golden Invasion</td><td>23:00</td><td>Golden monsters appear on the maps.</td></tr>
             <tr><td>Team vs Team</td><td>23:30</td><td><span class="cmd">/jointvt</span></td></tr>
           </table>
-          <p>You can enter Devil Square and Blood Castle <b>once per day</b> each. You play in the room of your level, against players of your level, and the experience is doubled there. The best players get <a href="#medals">Silver Medals</a>.</p>
-          <p><b>Chaos Castle</b> is every player for himself: all players of your level enter one castle (up to 70) without a party, and everyone fights everyone – monsters and players. If you die, the game is over for you. The castle gets smaller as the monsters fall, and an exploding monster can throw you off the edge. The last one standing wins, or the best score when the 10 minutes are up (a monster 2 points, a player 1). You can enter it <b>once per day</b>; mounts (Uniria, Dinorant, Fenrir) and transformation rings are not allowed. The winner gets a jewel and 3 <a href="#medals">Silver Medals</a>.</p>
+          <p>You can enter Devil Square and Blood Castle <b>once per day</b> each, counted per account, not per character. You play in the room of your level, against players of your level, and the experience is doubled there. The best players get <a href="#medals">Silver Medals</a>.</p>
+          <p><b>Olympiad</b>: one-on-one matches every day from 20:00 to 23:00. Join the queue with <span class="cmd">/oly open</span>. <a href="#olympiad">Rules and Hero rewards →</a></p>
+          <p><b>Chaos Castle</b> is every player for himself: all players of your level enter one castle (up to 70) without a party, and everyone fights everyone – monsters and players. If you die, the game is over for you. The castle gets smaller as the monsters fall, and an exploding monster can throw you off the edge. The last one standing wins, or the best score when the 10 minutes are up (a monster 2 points, a player 1). You can enter it <b>once per day</b> and account; mounts (Uniria, Dinorant, Fenrir) and transformation rings are not allowed. The winner gets a jewel and 3 <a href="#medals">Silver Medals</a>.</p>
         </section>
 
         <section class="guide-section" id="medals">
@@ -146,12 +150,14 @@
             <li><b>Team vs Team</b>: the best player 3, the winning team 1.</li>
             <li><b>Bosses</b>: 1 Silver Medal, Zaikan and the Death Beam Knight 2, the Dark Phoenix and Hell Maine 6 (see <a href="#bosses">Bosses</a>).</li>
           </ul>
-          <p><b>Thompson the Merchant</b> stands next to the fountain of Lorencia and trades medals for boxes:</p>
+          <p><b>Thompson the Merchant</b> stands next to the fountain of Lorencia, and also in Devias and Noria. He trades medals for:</p>
           <table class="cmd-table">
             <tr><td>Box of Kundun +3</td><td>5 Silver Medals</td></tr>
             <tr><td>Box of Kundun +4</td><td>10 Silver Medals</td></tr>
             <tr><td>Box of Kundun +5</td><td>15 Silver Medals</td></tr>
+            <tr><td>Magic Backpack</td><td>30 Silver Medals</td></tr>
           </table>
+          <p>The <b>Magic Backpack</b> extends your inventory, up to 4 times. Select your character again to use the new space.</p>
         </section>
 
         <section class="guide-section" id="bosses">
@@ -175,14 +181,62 @@
             <li>The <b>PvP spots</b> are areas where killing players gives <b>prestige</b> and doesn't make you a killer. <span class="cmd">/zones</span> lists them.</li>
             <li>A blue system message appears when you enter a PvP zone.</li>
             <li>Winning a <b>duel</b> gives prestige too.</li>
-            <li><span class="cmd">/ranking</span> shows the ranking of this week, <span class="cmd">/ranking all</span> of all time. It's also on the <a href="/ranking.html">ranking page</a>.</li>
-            <li>A killer (PK) outside the PvP spots can clear the status with <span class="cmd">/pkclear</span> for 2,000,000,000 zen, however many kills.</li>
+            <li><span class="cmd">/ranking</span> shows the ranking of this week, <span class="cmd">/ranking all</span> of all time. It's also on the <a href="/ranking">ranking page</a>.</li>
+            <li>A killer (PK) outside the PvP spots can clear the status with <span class="cmd">/pkclear</span> for 1,000,000,000 zen, however many kills.</li>
           </ul>
+        </section>
+
+        <section class="guide-section" id="olympiad">
+          <h2>Olympiad <a class="list-link" href="/ranking#olympiad">(ranking)</a></h2>
+          <p>Ranked one-on-one duels, every day from <b>20:00 to 23:00</b> (Tbilisi time). The best player of each class becomes a <b>Hero</b> for a week.</p>
+          <ol class="guide-steps">
+            <li>Enter the server <b>Goddard</b> (not Goddard – VIP), without a party. You need level 30, and every match costs 30,000 zen.</li>
+            <li>Type <span class="cmd">/oly open</span> to join the queue. You can keep hunting on any map while you wait. If you join a party or an event, you are removed from the queue.</li>
+            <li>After at least 2 minutes the server draws a random opponent of any class and moves both of you to the arena.</li>
+            <li>After the match you return to the place you came from, and your MU Helper goes on if it was running. Type <span class="cmd">/oly open</span> again for the next match.</li>
+          </ol>
+          <table class="cmd-table">
+            <tr><th>Result</th><th>Points</th><th>Olympiad Coins</th></tr>
+            <tr><td>Win</td><td>+10</td><td>3</td></tr>
+            <tr><td>Draw</td><td>0</td><td>1</td></tr>
+            <tr><td>Loss</td><td>−10</td><td>1</td></tr>
+            <tr><td>Leaving the match</td><td>−10</td><td>0</td></tr>
+          </table>
+          <p>If your opponent leaves, you get the 10 points, but no coins. Olympiad points are separate from the prestige of <a href="#pvp">PvP</a>.</p>
+          <p><b>Rules of the match</b></p>
+          <ul>
+            <li>A match lasts up to <b>3 minutes</b>. The first to <b>10 kills</b> wins, or the one with more kills when the time is up. The same number of kills is a draw.</li>
+            <li>All buffs are removed before the start. You can cast your own again; buffs and healing from other players are blocked.</li>
+            <li>You can use <b>all potions</b>.</li>
+            <li>At most <b>10 matches per day</b> for each character, and at most <b>2 per day</b> against the same account.</li>
+            <li>Everybody starts the week with <b>100 points</b>.</li>
+            <li>You can't play as a killer (PK) of the 2nd stage or during a guild war.</li>
+          </ul>
+          <p><b>How to become a Hero:</b> every Monday at 00:00 the player with the most points in each class gets the title for one week, with at least <b>5 wins</b> in the past week. All promotions of a class count together. With equal points, more wins decide, then fewer losses. A Hero gets:</p>
+          <ul>
+            <li><b>+5% experience</b>, a golden aura and the Hero chat: <span class="cmd">/oly chat message</span> writes to the whole server.</li>
+            <li><b>5 Boxes of Kundun +4</b>.</li>
+            <li>A <b>Divine Archangel weapon +9</b> with +16 additional damage for the week: a sword for the Dark Knight, a staff for the Dark Wizard and the Magic Gladiator, a crossbow for the Fairy Elf. You can't drop it, sell it, move it out of your inventory or use it in the Olympiad. It's taken back when the title ends.</li>
+            <li>A <b>statue</b> in Lorencia (141, 128), Devias (208, 45) and Tarkan (196, 60).</li>
+          </ul>
+          <p>The items arrive when you next enter a map, so keep space in your inventory. The current Heroes are on the <a href="/ranking#heroes">ranking page</a>.</p>
+          <p><b>Olympiad Coins:</b> <span class="cmd">/oly shop</span> shows your coins and what you can buy. Coins don't expire at the end of the week.</p>
+          <table class="cmd-table">
+            <tr><th>Command</th><th>Reward</th><th>Coins</th></tr>
+            <tr><td><span class="cmd">/oly buy chaos</span></td><td>Jewel of Chaos</td><td>15</td></tr>
+            <tr><td><span class="cmd">/oly buy bless</span></td><td>Jewel of Bless</td><td>30</td></tr>
+            <tr><td><span class="cmd">/oly buy soul</span></td><td>Jewel of Soul</td><td>30</td></tr>
+            <tr><td><span class="cmd">/oly buy life</span></td><td>Jewel of Life</td><td>45</td></tr>
+            <tr><td><span class="cmd">/oly buy creation</span></td><td>Jewel of Creation</td><td>45</td></tr>
+            <tr><td><span class="cmd">/oly buy box1</span></td><td>Box of Kundun +1</td><td>60</td></tr>
+            <tr><td><span class="cmd">/oly buy box2</span></td><td>Box of Kundun +2</td><td>120</td></tr>
+          </table>
+          <p><a href="#commands">All /oly commands →</a></p>
         </section>
 
         <section class="guide-section" id="siege">
           <h2>Castle Siege</h2>
-          <p>Every week the guilds fight for the castle in the Valley of Loren (times are Tbilisi time):</p>
+          <p>Every week the guilds fight for the castle in the Valley of Loren, on the server <b>Goddard</b> (times are Tbilisi time):</p>
           <ul>
             <li><b>Monday</b>: the guild masters register their guild at the guardsman at the bridge of the Valley of Loren. The guild master needs level 200 and the guild 20 members.</li>
             <li><b>Wednesday</b>: the registered guilds hand in their <b>Signs of Lord</b> (Rena +3, dropped by monsters from level 50). Up to 3 guilds with the most signs and members attack.</li>
@@ -192,7 +246,7 @@
         </section>
 
         <section class="guide-section" id="exchange">
-          <h2>Item exchange <a class="list-link" href="/exchange.html">(list)</a></h2>
+          <h2>Item exchange <a class="list-link" href="/exchange">(list)</a></h2>
           <p>Turn excellent items you don't need into the excellent item you want. With <span class="cmd">/exchange</span> you give in <b data-exchange="requiredItems">3</b> excellent items and get one excellent item of your choice. Low, middle and high items take excellent items of at least their drop level, so low excellent items are worth something, too, and a high one can also get you a low item.</p>
           <ol class="guide-steps">
             <li>Put the excellent items to give in into your inventory (not equipped). Keep the ones you want to keep in the warehouse – the cheapest items are taken first.</li>
@@ -200,7 +254,7 @@
             <li>Type <span class="cmd">/exchange Dragon Armor</span>. The game shows which of your items would be given in.</li>
             <li>Confirm with <span class="cmd">/exchange Dragon Armor yes</span>. The new item is in your inventory.</li>
           </ol>
-          <p>The new item is <b>+0</b> with at least one excellent option. The other options are random. <a href="/exchange.html">See the list of items and what counts →</a></p>
+          <p>The new item is <b>+0</b> with at least one excellent option. The other options are random. <a href="/exchange">See the list of items and what counts →</a></p>
         </section>
 
         <section class="guide-section" id="offline">
@@ -209,7 +263,7 @@
           <ol class="guide-steps">
             <li>Go to your hunting spot and start the <b>MU Helper</b>.</li>
             <li>Type <span class="cmd">/offlevel</span>. The game closes and your character keeps hunting with your MU Helper settings.</li>
-            <li>Log in again to stop it.</li>
+            <li>Log in again to stop it. It stops by itself after 9 hours (24 hours with VIP).</li>
           </ol>
           <p>It doesn't work in events, and your character has to be alive. The offline character counts as one of the two accounts of your IP.</p>
         </section>
@@ -218,7 +272,8 @@
           <h2>Chat &amp; guilds</h2>
           <table class="cmd-table">
             <tr><td><span class="cmd">/world text</span></td><td>Writes to all players of all servers. The normal chat only reaches the players near you.</td></tr>
-            <tr><td><span class="cmd">/post text</span></td><td>Sends your text as a blue message to all players.</td></tr>
+            <tr><td><span class="cmd">/post text</span></td><td>Sends your text as a blue message to all players of the server you are on.</td></tr>
+            <tr><td><span class="cmd">/legend text</span></td><td>Writes to all players of all servers with the tag [Legend], for accounts with the <a href="/donate">Legend status</a>.</td></tr>
             <tr><td><span class="cmd">/war guild</span></td><td>Asks the master of another guild for a guild war.</td></tr>
             <tr><td><span class="cmd">/battlesoccer guild</span></td><td>Asks another guild for a battle soccer match.</td></tr>
           </table>
@@ -256,16 +311,20 @@
             <tr><td><span class="cmd">/bosses</span></td><td>Shows all bosses and when they come back.</td></tr>
             <tr><td><span class="cmd">/zones</span></td><td>Lists the PvP spots.</td></tr>
             <tr><td><span class="cmd">/ranking</span> <span class="cmd">/ranking all</span></td><td>PvP ranking of this week or of all time.</td></tr>
-            <tr><td><span class="cmd">/pkclear</span></td><td>Clears the killer status for 2,000,000,000 zen.</td></tr>
-            <tr><td><span class="cmd">/exchange</span></td><td>Exchanges excellent items, see <a href="/exchange.html">the list</a>.</td></tr>
+            <tr><td><span class="cmd">/pkclear</span></td><td>Clears the killer status for 1,000,000,000 zen.</td></tr>
+            <tr><td><span class="cmd">/exchange</span></td><td>Exchanges excellent items, see <a href="/exchange">the list</a>.</td></tr>
             <tr><td><span class="cmd">/offlevel</span></td><td>Keeps hunting with the MU Helper while you are offline.</td></tr>
             <tr><td><span class="cmd">/openware</span></td><td>Opens your warehouse anywhere.</td></tr>
             <tr><td><span class="cmd">/move map</span></td><td>Moves you to a map, like the move window (M), e.g. <span class="cmd">/move devias</span>.</td></tr>
             <tr><td><span class="cmd">/waiting</span></td><td>Lists the rewards which wait for space in your inventory.</td></tr>
-            <tr><td><span class="cmd">/world text</span> <span class="cmd">/post text</span></td><td>Writes to all players.</td></tr>
+            <tr><td><span class="cmd">/world text</span> <span class="cmd">/post text</span></td><td>Writes to all players: /world on all servers, /post on your server.</td></tr>
+            <tr><td><span class="cmd">/legend</span></td><td>Shows how long your Legend status lasts.</td></tr>
+            <tr><td><span class="cmd">/legend text</span></td><td>Writes to all players of all servers with the tag [Legend], for accounts with the <a href="/donate">Legend status</a>.</td></tr>
+            <tr><td><span class="cmd">/legend aura</span> <span class="cmd">/legend fire</span></td><td>Hides or shows the Legend aura; fireworks in a safe zone.</td></tr>
             <tr><td><span class="cmd">/war guild</span> <span class="cmd">/battlesoccer guild</span></td><td>Guild war and battle soccer.</td></tr>
+            <tr><td><span class="cmd">/partyleader name</span></td><td>Makes another member the leader of your party.</td></tr>
             <tr><td><span class="cmd">/language code</span></td><td>Changes the language of the game messages.</td></tr>
-            <tr><td><span class="cmd">/discord link</span></td><td>Links your account to Discord.</td></tr>
+            <tr><td><span class="cmd">/discord link</span></td><td>Links your account to Discord. The game gives you a code; send it on our Discord server with /link within 10 minutes.</td></tr>
           </table>
         </section>
       </div>
@@ -275,7 +334,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online is a trademark of Webzen. This is a private, non-commercial server.</span>
-      <span><a href="/register.html">Register</a> · <a href="/ranking.html">Ranking</a> · <a href="/vote.html">Vote</a> · <a href="/">Home</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/register">Register</a> · <a href="/ranking">Ranking</a> · <a href="/vote">Vote</a> · <a href="/">Home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

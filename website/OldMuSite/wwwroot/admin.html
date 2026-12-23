@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>დონაციები – Old MU</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/site.css?v=phones">
-  <script src="/js/admin.js?v=crashes" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=legend">
+  <script src="/js/admin.js?v=twitch" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -100,14 +100,15 @@
             <div class="table-scroll">
               <table class="admin-table">
                 <thead>
-                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Magic Backpack</th><th>ფასი GEL</th><th>ფასი USD (კრიპტო)</th><th>აქტიური</th><th></th></tr>
+                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>ფასი GEL</th><th>ფასი USD (კრიპტო)</th><th>აქტიური</th><th></th></tr>
                 </thead>
                 <tbody data-packages></tbody>
               </table>
             </div>
-            <p class="hint">პაკეტი იძლევა ან VIP დღეებს, ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4) — მეორე ველი 0 უნდა იყოს.</p>
+            <p class="hint">პაკეტი იძლევა ან VIP და Legend დღეებს (ცალკე ან ერთად), ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4). რასაც პაკეტი არ იძლევა, იმ ველში 0 უნდა ეწეროს. ↑ ↓ ცვლის რიგს, რომლითაც პაკეტები დონაციის გვერდზე ჩანს.</p>
             <p>
               <button class="mini-btn" type="button" data-add-package="vip">+ VIP პაკეტი</button>
+              <button class="mini-btn" type="button" data-add-package="legend">+ Legend პაკეტი</button>
               <button class="mini-btn" type="button" data-add-package="backpack">+ Magic Backpack პაკეტი</button>
             </p>
           </div>
@@ -122,6 +123,12 @@
             <h2>გახსნის თარიღი</h2>
             <label for="opening">თბილისის დროით. სანამ ეს დრო არ დადგება, მთავარ გვერდზე უკუთვლა ჩანს. ცარიელი = უკუთვლა არ ჩანს.</label>
             <input class="admin-input" id="opening" type="datetime-local" data-opening>
+          </div>
+
+          <div class="admin-box">
+            <h2>Twitch სთრიმი</h2>
+            <label for="twitch">არხის სახელი ან ბმული. სთრიმის ფანჯარა საიტის კუთხეში მხოლოდ მაშინ ჩანს, როცა არხი ლაივშია (დაწყებიდან რამდენიმე წუთში). ცარიელი = სთრიმი არ ჩანს.</label>
+            <input class="admin-input" id="twitch" placeholder="twitch.tv/name" autocomplete="off" data-twitch>
           </div>
 
           <div class="admin-box">

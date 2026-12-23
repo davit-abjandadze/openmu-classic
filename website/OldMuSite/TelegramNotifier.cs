@@ -64,7 +64,11 @@ public sealed class TelegramNotifier : BackgroundService
     {
         var detail = order.Backpacks > 0
             ? $"ინვენტარის გაფართოება: {result.InventoryExtensions}/4"
-            : result.VipUntil is { } until ? $"VIP {until.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC-მდე" : "VIP";
+            : string.Join(" · ", new[]
+            {
+                order.VipDays > 0 ? DescribeStatus("VIP", result.VipUntil) : null,
+                order.LegendDays > 0 ? DescribeStatus("Legend", result.LegendUntil) : null,
+            }.OfType<string>());
         this.Send($"✅ ჩაირიცხა\n{Describe(order)}\nანგარიში: {result.LoginName} · {detail}");
     }
 
@@ -100,11 +104,18 @@ public sealed class TelegramNotifier : BackgroundService
         }
     }
 
+    private static string DescribeStatus(string name, DateTime? until)
+        => until is { } end ? $"{name} {end.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC-მდე" : name;
+
     private static string Describe(DonationOrder order)
     {
         var reward = order.Backpacks > 0
             ? (order.Backpacks == 1 ? "Magic Backpack" : $"Magic Backpack ×{order.Backpacks}")
-            : $"VIP {order.VipDays} დღე";
+            : string.Join(" + ", new[]
+            {
+                order.VipDays > 0 ? $"VIP {order.VipDays} დღე" : null,
+                order.LegendDays > 0 ? $"Legend {order.LegendDays} დღე" : null,
+            }.OfType<string>());
         return $"{order.Code} · {order.Character} · {reward}\n{order.Amount.ToString("0.##", CultureInfo.InvariantCulture)} {order.Currency} ({MethodName(order.Method)})";
     }
 
@@ -118,7 +129,7 @@ public sealed class TelegramNotifier : BackgroundService
     private string AdminLink()
     {
         var publicUrl = this._options.CurrentValue.PublicUrl.TrimEnd('/');
-        return publicUrl.Length > 0 ? $"{publicUrl}/admin.html" : "/admin.html";
+        return publicUrl.Length > 0 ? $"{publicUrl}/admin" : "/admin";
     }
 
     private async Task SendNowAsync(string text, CancellationToken cancellationToken)
