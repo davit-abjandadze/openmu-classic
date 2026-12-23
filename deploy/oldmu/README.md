@@ -15,7 +15,15 @@ client) with Docker Compose on a single Linux server:
 1. Install Docker with the compose plugin on the server and clone this
    repository on the `classic-season1` branch.
 2. In this folder, copy `.env.example` to `.env` and fill it in. `PUBLIC_HOST`
-   is the domain or public IP which the game client connects to.
+   is the domain or public IP which the game client connects to. Create the
+   settings file of the server from its default, as the user with the id 1000
+   (the user of the server container). Without it, `docker compose up` stops
+   with an error:
+
+   ```bash
+   cp ../../src/Startup/appsettings.json appsettings.json
+   chmod 600 appsettings.json
+   ```
 3. Open the firewall for the game ports only (example for `ufw`):
 
    ```bash
@@ -82,6 +90,19 @@ crontab -e
 To deploy a new version with it: build or tag the new image as
 `oldmu-server:latest`, then press the button. To go back, start the old image
 with `OLDMU_TAG=previous docker compose up -d openmu-startup`.
+
+### Discord bot
+
+*System → Discord* in the admin panel sets up the bot, see
+[Discord](../../docs-website/docs/server-features/discord.md). It saves the
+token of the bot into `appsettings.json` in this folder, which is mounted into
+the server container, so the settings stay when the container is recreated. The
+token is a password: keep the file at `chmod 600`; Git ignores it.
+
+The mounted file replaces the one of the image. When a new version changes
+`src/Startup/appsettings.json`, copy the change into it. Edit it in place: the
+container doesn't see a file which was replaced by a new one until it's
+recreated.
 
 ## Website and registration
 

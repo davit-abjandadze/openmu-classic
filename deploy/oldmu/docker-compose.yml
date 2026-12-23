@@ -50,6 +50,14 @@ services:
       # Shared with restart-helper.sh. Create it as the user with id 1000 before the first start,
       # otherwise docker creates it for root and the server can't write into it.
       - ./control:/app/control
+      # The settings of the server, also of the Discord bot: the Discord page of the admin panel writes them,
+      # with the token of the bot, into this file. In the container they would be lost with every update.
+      # Create the file before the first start, see README.md.
+      - type: bind
+        source: ./appsettings.json
+        target: /app/appsettings.json
+        bind:
+          create_host_path: false
     depends_on:
       database:
         condition: service_healthy
