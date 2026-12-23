@@ -18,6 +18,9 @@ internal sealed class PvpWatcherService(ILogger<PvpWatcherService> logger) : Bac
     private const string ControlDirectory = "/app/control";
     private const string Prefix = "pvp-";
 
+    /// <summary>The control directory is mounted from the host, so the fights also outlast a new container.</summary>
+    private const string FightsDirectory = ControlDirectory + "/pvp-fights";
+
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -27,11 +30,12 @@ internal sealed class PvpWatcherService(ILogger<PvpWatcherService> logger) : Bac
         }
 
         var watcher = new PvpWatcher(TimeProvider.System);
-        var outbox = new PvpOutbox(TimeProvider.System);
         var path = Path.Combine(ControlDirectory, $"{Prefix}{Guid.NewGuid():N}.sock");
         try
         {
             RemoveStaleSockets();
+            var outbox = new PvpOutbox(TimeProvider.System, FightsDirectory);
+            var isUnsavedReported = false;
             using var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
             listener.Bind(new UnixDomainSocketEndPoint(path));
             File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
@@ -47,6 +51,12 @@ internal sealed class PvpWatcherService(ILogger<PvpWatcherService> logger) : Bac
                 }
 
                 outbox.Tick();
+                if (outbox.HasUnsaved && !isUnsavedReported)
+                {
+                    isUnsavedReported = true;
+                    logger.LogWarning("PvP fights can't be saved in {Folder}. They would be lost with a restart.", FightsDirectory);
+                }
+
                 if (!accept.IsCompleted)
                 {
                     continue;

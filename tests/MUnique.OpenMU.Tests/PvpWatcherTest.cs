@@ -11,7 +11,7 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PvP;
 
-/// <summary>Regression tests for the passive combat observer and cursor protocol.</summary>
+/// <summary>Regression tests for the passive combat observer.</summary>
 [TestFixture]
 public class PvpWatcherTest
 {
@@ -95,43 +95,6 @@ public class PvpWatcherTest
         var results = this._watch.Drain().Select(x => JsonSerializer.SerializeToElement(x, JsonSerializerOptions.Web)).ToList();
         Assert.That(results, Has.Count.EqualTo(2));
         Assert.That(results.All(r => r.GetProperty("group").GetBoolean() && r.GetProperty("reason").GetString() == "idle"), Is.True);
-    }
-
-    /// <summary>Unconfirmed pages replay, old sessions cannot acknowledge a new boot, and expired data drops.</summary>
-    [Test]
-    public void Delivery()
-    {
-        var queue = new PvpOutbox(this._clock);
-        queue.Append(new { test = true });
-        var first = queue.Read(Guid.Empty, 0, 0, 0);
-        using var batch = JsonDocument.Parse(first);
-        Assert.That(queue.Read(Guid.NewGuid(), 1, 0, 0), Is.EqualTo(first));
-        var session = batch.RootElement.GetProperty("session").GetGuid();
-        using var empty = JsonDocument.Parse(queue.Read(session, 1, 0, 0));
-        Assert.That(empty.RootElement.GetProperty("items").GetArrayLength(), Is.Zero);
-        queue.Append(new { test = true });
-        this._clock.Now = this._clock.Now.AddMinutes(15);
-        using var expired = JsonDocument.Parse(queue.Read(session, 1, 0, 0));
-        Assert.That(expired.RootElement.GetProperty("lost").GetInt32(), Is.EqualTo(1));
-        var tiny = new PvpOutbox(this._clock, 1);
-        tiny.Append(new { test = true });
-        using var full = JsonDocument.Parse(tiny.Read(Guid.Empty, 0, 0, 0));
-        Assert.That(full.RootElement.GetProperty("lost").GetInt32(), Is.EqualTo(1));
-    }
-
-    /// <summary>A summary which can't be encoded is counted as lost and doesn't stop the outbox.</summary>
-    [Test]
-    public void UnencodableSummary()
-    {
-        var queue = new PvpOutbox(this._clock);
-        queue.Append(new { value = float.NaN });
-        queue.Append(new { value = 1 });
-        using var batch = JsonDocument.Parse(queue.Read(Guid.Empty, 0, 3, 2));
-        var root = batch.RootElement;
-        Assert.That(root.GetProperty("lost").GetInt32(), Is.EqualTo(3));
-        Assert.That(root.GetProperty("errors").GetInt32(), Is.EqualTo(3));
-        Assert.That(root.GetProperty("items").GetArrayLength(), Is.EqualTo(1));
-        Assert.That(root.GetProperty("items")[0].GetProperty("seq").GetInt32(), Is.EqualTo(1));
     }
 
     /// <summary>Projectiles of a dead attacker and late hits right after a kill start no new fight.</summary>

@@ -4,28 +4,69 @@
 
 namespace MUnique.OpenMU.GameLogic.PvP;
 
+using System.Globalization;
+using System.IO;
 using System.Text.Json;
 
-/// <summary>Volatile single-consumer outbox. A cursor from another boot never removes data.</summary>
+/// <summary>
+/// Single-consumer outbox which keeps every unread fight in a file of its own, so that the fights outlast
+/// a restart of the server and a receiver which is switched off.
+/// </summary>
+/// <remarks>
+/// The session and the numbers belong to one boot, a cursor from another boot never removes data. The unread
+/// fights of earlier boots are offered again under new numbers. So a fight may be delivered twice when the
+/// server stops between the delivery and its acknowledgement; the receiver recognizes it by the id of the fight.
+/// </remarks>
 public sealed class PvpOutbox
 {
+    /// <summary>The most encoded fights to keep. A fight takes about 4 KB, so this is only reached by a malfunction.</summary>
+    private const long DefaultLimit = 128 * 1024 * 1024;
+
+    /// <summary>The most encoded fights to keep in memory while they can't be saved.</summary>
+    private const long UnsavedLimit = 32 * 1024 * 1024;
+
+    private const int PageSize = 100;
+    private const int TimeDigits = 13;
+    private const string Extension = ".json";
+    private const string TemporaryExtension = ".tmp";
+
+    /// <summary>The receiver keeps the details of a fight for the same time.</summary>
+    private static readonly TimeSpan Retention = TimeSpan.FromDays(30);
+
     private readonly Guid _session = Guid.NewGuid();
-    private readonly Queue<(long Number, DateTimeOffset Time, byte[] Body)> _items = new();
+    private readonly LinkedList<Item> _items = new();
     private readonly TimeProvider _clock;
-    private readonly int _limit;
+    private readonly string _folder;
+    private readonly long _limit;
     private long _sequence;
     private long _offered;
     private long _lost;
     private long _bytes;
+    private long _unsavedBytes;
 
-    /// <summary>Initializes a new instance of the <see cref="PvpOutbox"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="PvpOutbox"/> class with the unread fights of earlier boots.</summary>
     /// <param name="clock">Clock for retention.</param>
-    /// <param name="limit">Maximum encoded payload in memory.</param>
-    public PvpOutbox(TimeProvider clock, int limit = 32 * 1024 * 1024)
+    /// <param name="folder">Folder which belongs to this outbox alone.</param>
+    /// <param name="limit">Maximum size of all encoded fights.</param>
+    public PvpOutbox(TimeProvider clock, string folder, long limit = DefaultLimit)
     {
         this._clock = clock;
+        this._folder = folder;
         this._limit = limit;
+        try
+        {
+            this.LoadUnread();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Without the folder the fights stay in memory, see HasUnsaved.
+        }
+
+        this.Tick();
     }
+
+    /// <summary>Gets a value indicating whether there are fights which couldn't be saved and get lost with a restart.</summary>
+    public bool HasUnsaved => this._unsavedBytes > 0;
 
     /// <summary>Accepts one detached summary on the background thread.</summary>
     /// <param name="summary">Completed fight.</param>
@@ -35,7 +76,7 @@ public sealed class PvpOutbox
         byte[] body;
         try
         {
-            body = JsonSerializer.SerializeToUtf8Bytes(new { seq = this._sequence + 1, fight = summary }, JsonSerializerOptions.Web);
+            body = JsonSerializer.SerializeToUtf8Bytes(summary, JsonSerializerOptions.Web);
         }
         catch (Exception)
         {
@@ -44,8 +85,15 @@ public sealed class PvpOutbox
             return;
         }
 
-        this._items.Enqueue((++this._sequence, time, body));
-        this._bytes += body.Length;
+        var path = Path.Combine(this._folder, string.Create(CultureInfo.InvariantCulture, $"{time.ToUnixTimeMilliseconds():D13}-{this._sequence + 1:D10}{Extension}"));
+        var isSaved = TrySave(path, body);
+        if (!isSaved && this._unsavedBytes + body.Length > UnsavedLimit)
+        {
+            this._lost++;
+            return;
+        }
+
+        this.Add(time, path, body.Length, isSaved ? null : body);
         this.Trim(time);
     }
 
@@ -62,13 +110,14 @@ public sealed class PvpOutbox
     {
         if (session == this._session && cursor <= this._offered)
         {
-            while (this._items.TryPeek(out var first) && first.Number <= cursor)
+            while (this._items.First is { } first && first.Value.Number <= cursor)
             {
-                this._bytes -= this._items.Dequeue().Body.Length;
+                this.Remove(first);
             }
         }
 
         this.Tick();
+        var page = this.LoadPage();
         var buffer = new System.Buffers.ArrayBufferWriter<byte>();
         using var writer = new Utf8JsonWriter(buffer);
         writer.WriteStartObject();
@@ -77,10 +126,14 @@ public sealed class PvpOutbox
         writer.WriteNumber("lost", this._lost + discarded);
         writer.WriteNumber("errors", errors);
         writer.WriteStartArray("items");
-        foreach (var item in this._items.Take(100))
+        foreach (var (number, body) in page)
         {
-            writer.WriteRawValue(item.Body, skipInputValidation: true);
-            this._offered = item.Number;
+            writer.WriteStartObject();
+            writer.WriteNumber("seq", number);
+            writer.WritePropertyName("fight");
+            writer.WriteRawValue(body, skipInputValidation: true);
+            writer.WriteEndObject();
+            this._offered = number;
         }
 
         writer.WriteEndArray();
@@ -89,12 +142,128 @@ public sealed class PvpOutbox
         return buffer.WrittenSpan.ToArray();
     }
 
+    /// <summary>A file gets its final name only when it's complete, so a crash leaves no half written fight.</summary>
+    private static bool TrySave(string path, byte[] body)
+    {
+        var temporary = Path.ChangeExtension(path, TemporaryExtension);
+        try
+        {
+            using (var file = new FileStream(temporary, FileMode.Create, FileAccess.Write))
+            {
+                file.Write(body);
+                file.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporary, path);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            TryDelete(temporary);
+            return false;
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The next boot offers the fight again or expires it.
+        }
+    }
+
+    private void LoadUnread()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(this._folder);
+        }
+        else
+        {
+            Directory.CreateDirectory(this._folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        var folder = new DirectoryInfo(this._folder);
+        foreach (var incomplete in folder.GetFiles("*" + TemporaryExtension))
+        {
+            TryDelete(incomplete.FullName);
+        }
+
+        // The names begin with the time, so their order is the order of the fights.
+        foreach (var file in folder.GetFiles("*" + Extension).OrderBy(file => file.Name, StringComparer.Ordinal))
+        {
+            if (file.Name.IndexOf('-') == TimeDigits
+                && long.TryParse(file.Name.AsSpan(0, TimeDigits), NumberStyles.None, CultureInfo.InvariantCulture, out var milliseconds))
+            {
+                this.Add(DateTimeOffset.FromUnixTimeMilliseconds(milliseconds), file.FullName, file.Length, null);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Loads the oldest fights. A missing or damaged file is given up, because it would block the receiver forever.
+    /// Any other error may pass (e.g. too many open files), so the rest is left for the next request.
+    /// </summary>
+    private List<(long Number, byte[] Body)> LoadPage()
+    {
+        var page = new List<(long Number, byte[] Body)>();
+        var next = this._items.First;
+        while (next is { } node && page.Count < PageSize)
+        {
+            next = node.Next;
+            try
+            {
+                var body = node.Value.UnsavedBody ?? File.ReadAllBytes(node.Value.Path);
+                using var validation = JsonDocument.Parse(body);
+                page.Add((node.Value.Number, body));
+            }
+            catch (Exception ex) when (ex is JsonException or FileNotFoundException or DirectoryNotFoundException)
+            {
+                this.Remove(node);
+                this._lost++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                break;
+            }
+        }
+
+        return page;
+    }
+
+    private void Add(DateTimeOffset time, string path, long length, byte[]? unsavedBody)
+    {
+        this._items.AddLast(new Item(++this._sequence, time, path, length, unsavedBody));
+        this._bytes += length;
+        this._unsavedBytes += unsavedBody?.Length ?? 0;
+    }
+
+    private void Remove(LinkedListNode<Item> node)
+    {
+        this._items.Remove(node);
+        this._bytes -= node.Value.Length;
+        if (node.Value.UnsavedBody is { } body)
+        {
+            this._unsavedBytes -= body.Length;
+        }
+        else
+        {
+            TryDelete(node.Value.Path);
+        }
+    }
+
     private void Trim(DateTimeOffset now)
     {
-        while (this._items.TryPeek(out var item) && (this._bytes > this._limit || now - item.Time >= TimeSpan.FromMinutes(15)))
+        while (this._items.First is { } first && (this._bytes > this._limit || now - first.Value.Time >= Retention))
         {
-            this._bytes -= this._items.Dequeue().Body.Length;
+            this.Remove(first);
             this._lost++;
         }
     }
+
+    private sealed record Item(long Number, DateTimeOffset Time, string Path, long Length, byte[]? UnsavedBody);
 }
