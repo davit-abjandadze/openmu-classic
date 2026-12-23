@@ -4,6 +4,8 @@
 
 namespace MUnique.OpenMU.Tests;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -16,6 +18,8 @@ using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlayerActions;
 using MUnique.OpenMU.GameLogic.PlayerActions.Items;
 using MUnique.OpenMU.GameLogic.Views.NPC;
+using MUnique.OpenMU.Persistence.InMemory;
+using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Tests for the preview of the success rate and price of a crafting, which is sent to the client
@@ -77,6 +81,46 @@ public class ItemCraftingPreviewTests
             .Verify(p => p.ShowCraftingPreviewAsync(crafting, (byte)(SuccessRate + 5), Price), Times.Once);
     }
 
+    /// <summary>
+    /// Tests that missing items are only suspicious when the crafting is requested. The preview checks the items
+    /// of an unfinished crafting with every moved item, so it must not write a warning into the log.
+    /// </summary>
+    [Test]
+    public async ValueTask MissingItemsAreOnlySuspiciousInACraftingRequestAsync()
+    {
+        var warnings = new List<string>();
+        var requiredItems = new Persistence.BasicModel.ItemCraftingRequiredItem { MinimumAmount = 2, MaximumAmount = 2, MaximumItemLevel = 15 };
+        var settings = new Persistence.BasicModel.SimpleCraftingSettings { SuccessPercent = SuccessRate };
+        settings.RequiredItems.Add(requiredItems);
+        var (player, _, ingredient) = await PrepareAsync(CreateContextWithLog(warnings), new ItemCrafting { Number = CraftingNumber, SimpleCraftingSettings = settings }).ConfigureAwait(false);
+
+        await new MoveItemAction().MoveItemAsync(player, ingredient.ItemSlot, Storages.Inventory, 0, Storages.ChaosMachine).ConfigureAwait(false);
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IShowItemCraftingPreviewPlugIn>()!)
+            .Verify(p => p.ShowCraftingPreviewAsync(null, 0, 0), Times.Once);
+        Assert.That(warnings, Is.Empty);
+
+        await new ItemCraftAction().MixItemsAsync(player, CraftingNumber, 0).ConfigureAwait(false);
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IShowItemCraftingResultPlugIn>()!)
+            .Verify(p => p.ShowResultAsync(CraftingResult.LackingMixItems, null), Times.Once);
+        Assert.That(warnings.Single(), Does.Contain("LackingMixItems").And.Contain("could be hack attempt"));
+    }
+
+    private static IGameContext CreateContextWithLog(ICollection<string> warnings)
+    {
+        var logger = new Mock<ILogger>();
+        logger.Setup(l => l.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()))
+            .Callback(new InvocationAction(invocation => warnings.Add(invocation.Arguments[2].ToString()!)));
+        var loggerFactory = new Mock<ILoggerFactory>();
+        loggerFactory.Setup(f => f.CreateLogger(It.IsAny<string>())).Returns(logger.Object);
+
+        var configuration = PlayerTestHelper.CreateGameConfiguration();
+        var mapInitializer = new MapInitializer(configuration, new NullLogger<MapInitializer>(), NullDropGenerator.Instance, null);
+        var gameContext = new GameContext(configuration, new InMemoryPersistenceContextProvider(), mapInitializer, loggerFactory.Object, new PlugInManager(null, new NullLoggerFactory(), null, null), NullDropGenerator.Instance, new ConfigurationChangeMediator());
+        mapInitializer.PlugInManager = gameContext.PlugInManager;
+        mapInitializer.PathFinderPool = gameContext.PathFinderPool;
+        return gameContext;
+    }
+
     private static NonPlayerCharacter CreateCraftingNpc(ItemCrafting crafting)
     {
         var definition = new Mock<MonsterDefinition>();
@@ -97,12 +141,14 @@ public class ItemCraftingPreviewTests
         return item.Object;
     }
 
-    private static async ValueTask<(Player Player, ItemCrafting Crafting, Item Ingredient)> PrepareAsync()
+    private static async ValueTask<(Player Player, ItemCrafting Crafting, Item Ingredient)> PrepareAsync(IGameContext? gameContext = null, ItemCrafting? crafting = null)
     {
-        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var player = gameContext is null
+            ? await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false)
+            : await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
         var ingredient = CreateItem();
         Assert.That(await player.Inventory!.AddItemAsync(ingredient).ConfigureAwait(false), Is.True);
-        var crafting = new ItemCrafting
+        crafting ??= new ItemCrafting
         {
             Number = CraftingNumber,
             ItemCraftingHandlerClassName = typeof(OneItemCraftingHandler).AssemblyQualifiedName!,

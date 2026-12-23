@@ -31,6 +31,13 @@ public abstract class BaseItemCraftingHandler : IItemCraftingHandler
         var (error, items, successRate, price) = this.GetRequiredItemsAndPrice(player);
         if (error is not null)
         {
+            if (error is CraftingResult.LackingMixItems or CraftingResult.TooManyItems)
+            {
+                // It's only logged here and not when the required items are checked, because the preview
+                // checks the items of an unfinished crafting against all craftings with every moved item.
+                player.Logger.LogWarning("{0}: Suspicious crafting request of player with name: {1}, could be hack attempt. Items: {2}", error, player.Name, string.Join("; ", player.TemporaryStorage.Items));
+            }
+
             return (error.Value, null);
         }
 
