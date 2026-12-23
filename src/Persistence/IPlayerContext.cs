@@ -120,6 +120,16 @@ public interface IPlayerContext : IContext
     /// </returns>
     ValueTask<IReadOnlyDictionary<string, DateTime?>> GetValidAttributeGrantEndsAsync(IReadOnlyCollection<string> loginNames, Guid attributeId, DateTime utcNow, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Gets the characters of a list whose accounts have a valid <see cref="Account.AttributeGrants"/> of the attribute, e.g. to mark them in a ranking.
+    /// </summary>
+    /// <param name="characterNames">The names of the characters.</param>
+    /// <param name="attributeId">The identifier of the granted attribute.</param>
+    /// <param name="utcNow">The current timestamp (UTC), at which the grants have to be valid.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The names of the characters whose accounts have such a grant.</returns>
+    ValueTask<IReadOnlySet<string>> GetCharactersWithValidAttributeGrantAsync(IReadOnlyCollection<string> characterNames, Guid attributeId, DateTime utcNow, CancellationToken cancellationToken = default);
+
     /// <summary>Searches login names, e-mail addresses and character names with an optional state filter.</summary>
     /// <param name="text">The case-insensitive search term.</param>
     /// <param name="state">The optional account state.</param>

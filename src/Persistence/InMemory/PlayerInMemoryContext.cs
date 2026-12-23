@@ -139,6 +139,17 @@ public class PlayerInMemoryContext : InMemoryContext, IPlayerContext
     }
 
     /// <inheritdoc />
+    public async ValueTask<IReadOnlySet<string>> GetCharactersWithValidAttributeGrantAsync(IReadOnlyCollection<string> characterNames, Guid attributeId, DateTime utcNow, CancellationToken cancellationToken = default)
+    {
+        var allAccounts = await this.Provider.GetRepository<Account>().GetAllAsync(cancellationToken).ConfigureAwait(false);
+        return allAccounts
+            .Where(a => a.AttributeGrants.Any(g => g.Attribute?.Id == attributeId && g.IsValidAt(utcNow)))
+            .SelectMany(a => a.Characters.Select(c => c.Name))
+            .Where(characterNames.Contains)
+            .ToHashSet();
+    }
+
+    /// <inheritdoc />
     public async ValueTask<(IReadOnlyList<DataModel.Entities.Account> Accounts, int Total)> SearchAccountPageAsync(string text, DataModel.Entities.AccountState? state, int offset, int limit, CancellationToken cancellationToken = default)
     {
         var accounts = await this.Provider.GetRepository<Account>().GetAllAsync(cancellationToken).ConfigureAwait(false);

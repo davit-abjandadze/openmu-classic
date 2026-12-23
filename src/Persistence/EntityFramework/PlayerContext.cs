@@ -225,6 +225,25 @@ internal class PlayerContext : CachingEntityFrameworkContext, IPlayerContext
     }
 
     /// <inheritdoc />
+    public async ValueTask<IReadOnlySet<string>> GetCharactersWithValidAttributeGrantAsync(IReadOnlyCollection<string> characterNames, Guid attributeId, DateTime utcNow, CancellationToken cancellationToken = default)
+    {
+        if (characterNames.Count == 0)
+        {
+            return new HashSet<string>();
+        }
+
+        using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
+        using (this.RepositoryProvider.ContextStack.UseContext(this))
+        {
+            var names = await this.Context.Set<Account>().AsNoTracking()
+                .Where(a => a.RawAttributeGrants.Any(g => g.AttributeId == attributeId && (g.ValidUntil == null || g.ValidUntil > utcNow)))
+                .SelectMany(a => a.RawCharacters.Where(c => characterNames.Contains(c.Name)).Select(c => c.Name))
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            return names.ToHashSet();
+        }
+    }
+
+    /// <inheritdoc />
     public async ValueTask<(IReadOnlyList<DataModel.Entities.Account> Accounts, int Total)> SearchAccountPageAsync(string text, DataModel.Entities.AccountState? state, int offset, int limit, CancellationToken cancellationToken = default)
     {
         using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);

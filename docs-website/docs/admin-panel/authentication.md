@@ -231,7 +231,7 @@ well. Operators and Administrators have this role implicitly.
 | `POST /api/send/{server}?msg=` | Operator |
 | `POST /api/accounts` | Account registration |
 | `GET /api/accounts/{account}` | Viewer |
-| `GET /api/rankings/characters`, `/api/rankings/pvp`, `/api/rankings/minigames/{type}` | Viewer |
+| `GET /api/rankings/characters`, `/api/rankings/characters/online`, `/api/rankings/pvp`, `/api/rankings/minigames/{type}` | Viewer |
 | `GET /api/guide/exchange` | Viewer |
 | `GET /api/characters/{name}` | Viewer |
 | `PUT /api/accounts/{account}/password` | Operator, key only |

@@ -30,7 +30,16 @@ public sealed class RankingController : ControllerBase
     /// <returns>The ranking.</returns>
     [HttpGet("characters")]
     public async ValueTask<IActionResult> CharactersAsync([FromServices] RankingReadOperations operations, CancellationToken cancellationToken, [FromQuery] int limit = 50)
-        => await this.ExecuteAsync(() => operations.CharactersAsync(limit, cancellationToken)).ConfigureAwait(false);
+        => await this.ExecuteAsync(() => operations.CharactersAsync(limit, false, cancellationToken)).ConfigureAwait(false);
+
+    /// <summary>Reads the best characters which are in the game right now, by resets and level.</summary>
+    /// <param name="operations">The ranking operations.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="limit">The maximum number of characters (1 to 100).</param>
+    /// <returns>The ranking.</returns>
+    [HttpGet("characters/online")]
+    public async ValueTask<IActionResult> OnlineCharactersAsync([FromServices] RankingReadOperations operations, CancellationToken cancellationToken, [FromQuery] int limit = 50)
+        => await this.ExecuteAsync(() => operations.CharactersAsync(limit, true, cancellationToken)).ConfigureAwait(false);
 
     /// <summary>Reads the PvP prestige ranking.</summary>
     /// <param name="operations">The ranking operations.</param>
