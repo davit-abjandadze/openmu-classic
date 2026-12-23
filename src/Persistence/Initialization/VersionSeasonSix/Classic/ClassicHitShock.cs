@@ -18,13 +18,15 @@ using MUnique.OpenMU.GameLogic.Attributes;
 /// times per second, so players could hardly move or strike back. After a shock by a player, hits of players can't
 /// shock again for <see cref="PlayerHitShockImmunitySeconds"/>, and after a push by a player, they can't push again for
 /// <see cref="PlayerKnockbackImmunitySeconds"/>. The damage of the hits and the effects of monsters stay the same.
+/// The shock protection is longer than the push protection, because a shock costs a player who has to come close and
+/// finish a combo much more than an Elf, whose bow shots a shock doesn't interrupt in the client.
 /// </remarks>
 public static class ClassicHitShock
 {
     /// <summary>
     /// The seconds after a hit shock by a player in which hits of players can't shock again.
     /// </summary>
-    internal const float PlayerHitShockImmunitySeconds = 1.5f;
+    internal const float PlayerHitShockImmunitySeconds = 5f;
 
     /// <summary>
     /// The seconds after a push by a player in which hits of players can't push again.

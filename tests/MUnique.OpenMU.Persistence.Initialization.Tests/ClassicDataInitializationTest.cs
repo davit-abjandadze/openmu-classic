@@ -1392,6 +1392,7 @@ internal class ClassicDataInitializationTest
     [TestCase(9)]
     [TestCase(10)]
     [TestCase(11)]
+    [TestCase(12)]
     public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
     {
         var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
@@ -1402,6 +1403,14 @@ internal class ClassicDataInitializationTest
 
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
         var previous = ClassicPvpClassBalance.CreateConfiguration();
+
+        // No version before the thirteenth had the class adjustments. The Elf's line against the Knight is the one of the twelfth version.
+        float[] elfAgainstKnight = [1f, 1.08f, 1.08f, 1.07f, 0.95f, 0.97f, 0.99f, 1.04f];
+        foreach (var (point, factor) in previous.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }).OrderBy(p => p.Stage).Zip(elfAgainstKnight))
+        {
+            point.PhysicalDamageFactor = factor;
+            point.WizardryDamageFactor = factor;
+        }
 
         if (version < 11)
         {
@@ -1483,9 +1492,35 @@ internal class ClassicDataInitializationTest
         for (var run = 0; run < 2; run++)
         {
             await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-            Assert.That(entry.Version, Is.EqualTo(12));
+            Assert.That(entry.Version, Is.EqualTo(13));
             this.AssertPvpClassBalance();
         }
+    }
+
+    /// <summary>
+    /// Tests the matchup factors of each class at every stage: the factors of the twelfth version of the balance update
+    /// times the adjustment of the class. The low levels up to stage 300 keep the original balance.
+    /// </summary>
+    /// <param name="attacker">The class line of the attacker.</param>
+    /// <param name="defender">The class line of the defender.</param>
+    /// <param name="isPhysical">Whether the physical or the wizardry factor is checked.</param>
+    /// <param name="factors">The factors of the twelfth version by stage.</param>
+    /// <param name="adjustments">The adjustments of the class by stage.</param>
+    [TestCase(4, 8, true, new[] { 1f, 1.18f, 1.19f, 1.20f, 1.29f, 1.34f, 1.27f, 1.25f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, TestName = "Knight against Elf")]
+    [TestCase(0, 4, false, new[] { 1f, 0.84f, 1f, 0.91f, 0.98f, 0.94f, 0.94f, 1.05f }, new[] { 1f, 1f, 1f, 1f, 1.05f, 1.05f, 1.05f, 1.05f }, TestName = "Wizard against Knight")]
+    [TestCase(8, 12, true, new[] { 1f, 0.90f, 1f, 1.09f, 1.05f, 1.03f, 1f, 1.09f }, new[] { 1f, 1f, 1f, 0.90f, 0.85f, 0.85f, 0.85f, 0.80f }, TestName = "Elf against Gladiator")]
+    [TestCase(12, 0, true, new[] { 1f, 1.16f, 1.26f, 1.13f, 1.08f, 1.01f, 0.89f, 0.81f }, new[] { 1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f }, TestName = "Strength Gladiator against Wizard")]
+    [TestCase(12, 8, false, new[] { 1f, 0.99f, 0.89f, 0.83f, 0.85f, 0.79f, 0.80f, 0.84f }, new[] { 1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f }, TestName = "Energy Gladiator against Elf")]
+    public void PvpMatchupsContainTheClassAdjustments(byte attacker, byte defender, bool isPhysical, float[] factors, float[] adjustments)
+    {
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
+        var configuration = plugInConfiguration.GetConfiguration<MUnique.OpenMU.GameLogic.PvP.PvpClassBalanceConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+        var points = configuration.Matchups.Where(p => p.CharacterClass == attacker && p.DefenderClass == defender).OrderBy(p => p.Stage).ToList();
+
+        Assert.That(points.Select(p => p.Stage), Is.EqualTo(new[] { 300, 400, 500, 700, 1100, 1900, 3400, 5900 }));
+        Assert.That(
+            points.Select(p => isPhysical ? p.PhysicalDamageFactor : p.WizardryDamageFactor),
+            Is.EqualTo(factors.Zip(adjustments, (factor, adjustment) => factor * adjustment)).Within(0.0006f));
     }
 
     /// <summary>
@@ -3558,8 +3593,8 @@ internal class ClassicDataInitializationTest
             Is.EquivalentTo(new[] { ((byte)0, 0f, 217f), ((byte)4, 184f, 0f), ((byte)8, 262f, 0f), ((byte)12, 202.5f, 217f) }));
         Assert.That(
             configuration.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }).OrderBy(p => p.Stage).Select(p => p.PhysicalDamageFactor),
-            Is.EqualTo(new[] { 1f, 1.08f, 1.08f, 1.07f, 0.95f, 0.97f, 0.99f, 1.04f }),
-            "the Elf against the Knight, calibrated with the reduced Multi-Shot arrows");
+            Is.EqualTo(new[] { 1f, 1.08f, 1.08f, 0.963f, 0.8075f, 0.8245f, 0.8415f, 0.832f }).Within(0.0006f),
+            "the Elf against the Knight, calibrated with the reduced Multi-Shot arrows and the timing of the client");
         Assert.That(configuration.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)), Is.EquivalentTo(expected.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
         Assert.That(configuration.Points.Select(p => p.CharacterClass).Distinct(), Is.EquivalentTo(new byte[] { 0, 4, 8, 12 }));
         Assert.That(configuration.Matchups, Is.Not.Empty);
@@ -3961,7 +3996,7 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that players are protected from chained hit shocks and pushes of players for 1.5 seconds each,
+    /// Tests that players are protected from chained hit shocks of players for 5 seconds and from chained pushes for 1.5 seconds,
     /// in fresh data and by the <see cref="ClassicHitShockImmunityUpdatePlugIn"/> in existing data.
     /// </summary>
     [Test]
@@ -3974,7 +4009,7 @@ internal class ClassicDataInitializationTest
 
         void AssertImmunity(string state)
         {
-            Assert.That(GetValues(Stats.PlayerHitShockImmunitySeconds), Is.EqualTo(new float?[] { 1.5f }), state);
+            Assert.That(GetValues(Stats.PlayerHitShockImmunitySeconds), Is.EqualTo(new float?[] { 5f }), state);
             Assert.That(GetValues(Stats.PlayerKnockbackImmunitySeconds), Is.EqualTo(new float?[] { 1.5f }), state);
             Assert.That(GetValues(Stats.HitShockChance), Is.EqualTo(new float?[] { 0.25f }), state);
         }
@@ -3996,14 +4031,22 @@ internal class ClassicDataInitializationTest
         Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == Stats.PlayerHitShockImmunitySeconds.Id), Is.EqualTo(1));
         Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == Stats.PlayerKnockbackImmunitySeconds.Id), Is.EqualTo(1));
 
-        // Version 1 had 1.5 seconds of hit shock protection and no push protection.
+        // Version 4 had 1.5 seconds of hit shock protection and the push protection of today, version 1 no push protection.
+        void SetOldHitShockImmunity()
+        {
+            var hitShock = this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == Stats.PlayerHitShockImmunitySeconds.Id);
+            this._gameConfiguration.GlobalBaseAttributeValues.Remove(hitShock);
+            this._gameConfiguration.GlobalBaseAttributeValues.Add(this._context.CreateNew<AttributeSystem.ConstValueAttribute>(1.5f, hitShock.Definition!, AttributeSystem.AggregateType.AddRaw));
+        }
+
+        SetOldHitShockImmunity();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        AssertImmunity("updated from version 4");
+
+        SetOldHitShockImmunity();
         var knockback = this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == Stats.PlayerKnockbackImmunitySeconds.Id);
         this._gameConfiguration.GlobalBaseAttributeValues.Remove(knockback);
-        var hitShock = this._gameConfiguration.GlobalBaseAttributeValues.Single(v => v.Definition?.Id == Stats.PlayerHitShockImmunitySeconds.Id);
-        this._gameConfiguration.GlobalBaseAttributeValues.Remove(hitShock);
-        this._gameConfiguration.GlobalBaseAttributeValues.Add(this._context.CreateNew<AttributeSystem.ConstValueAttribute>(1.5f, hitShock.Definition!, AttributeSystem.AggregateType.AddRaw));
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-
         AssertImmunity("updated from version 1");
     }
 

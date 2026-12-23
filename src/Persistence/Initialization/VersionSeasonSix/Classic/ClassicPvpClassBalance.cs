@@ -32,6 +32,9 @@ using MUnique.OpenMU.Persistence.Initialization.Skills;
 /// A weapon weaker than the best excellent +13 weapon of the class deals less damage to players, see <see cref="WeaponFactorExponent"/>.
 /// Directional adjustments compensate for range and skill
 /// differences that a single class factor cannot cover, such as chasing a teleporting Wizard with a combo.
+/// The last adjustment of each class comes from duels which also follow the timing of the game client: the length of the
+/// animations, the hit shocks which interrupt them, the ping, and the reaction time and mistakes of the players. They need
+/// the hit shock protection of <see cref="ClassicHitShock"/>. They don't aim at equal chances in every pairing.
 /// </remarks>
 public static class ClassicPvpClassBalance
 {
@@ -243,6 +246,14 @@ public static class ClassicPvpClassBalance
         Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 0.94f, 1.04f, 0.97f, 0.90f, 0.94f, 0.95f, 1.14f], [1f, 0.99f, 0.89f, 0.83f, 0.85f, 0.79f, 0.80f, 0.84f]);
         Add(CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1.08f, 1.18f, 1.10f, 1.16f, 1f, 1f, 1f], [1f, 1.09f, 1f, 0.91f, 0.86f, 1f, 1f, 1f]);
 
+        // One adjustment per class against every opponent, from the duels with the timing of the game client.
+        // A hit shock doesn't interrupt the bow shots of the Elf, and the Knight loses the most time by walking and failed combos.
+        // The lower resets need their own values: with the values of the high resets, the Knight won 79 % of the duels at reset 0.
+        AdjustClass(CharacterClassNumber.DarkKnight, [1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f]);
+        AdjustClass(CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1f, 1.05f, 1.05f, 1.05f, 1.05f]);
+        AdjustClass(CharacterClassNumber.FairyElf, [1f, 1f, 1f, 0.90f, 0.85f, 0.85f, 0.85f, 0.80f]);
+        AdjustClass(CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f], [1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f]);
+
         // Only physical Gladiator attacks receive the +9 adjustment. At low resets
         // a Knight with exchange armor needs less incoming damage than at high resets.
         float[] neutral = [1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f];
@@ -418,6 +429,16 @@ public static class ClassicPvpClassBalance
 
         void Add(CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
             => AddPoints(configuration.Matchups, attacker, defender, physical, wizardry);
+
+        void AdjustClass(CharacterClassNumber attacker, float[] physical, float[]? wizardry = null)
+        {
+            foreach (var point in configuration.Matchups.Where(p => p.CharacterClass == (byte)attacker))
+            {
+                var index = Array.IndexOf(stages, point.Stage);
+                point.PhysicalDamageFactor = MathF.Round(point.PhysicalDamageFactor * physical[index], 3);
+                point.WizardryDamageFactor = MathF.Round(point.WizardryDamageFactor * (wizardry ?? physical)[index], 3);
+            }
+        }
 
         void Gear(byte level, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
             => AddPoints(configuration.EquipmentMatchups, attacker, defender, physical, wizardry, level);
