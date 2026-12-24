@@ -9,6 +9,7 @@ using System.Threading;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.PlugIns;
 
@@ -133,15 +134,18 @@ public class NovaSkillStartPlugin : TargetedSkillPluginBase
         player.SkillCancelTokenSource?.Dispose();
         player.SkillCancelTokenSource = null;
 
+        // The hits land later, so the release of the nova decides about the damage of a player whom a teleport hides.
+        var vanishedDamageFactor = PvpClassBalancePlugIn.GetVanishedDamageFactor(player);
         await Task.Delay(500, CancellationToken.None).ConfigureAwait(false);
 
         foreach (var target in targets)
         {
-            var hitInfo = await target.AttackByAsync(player, skillEntry, false).ConfigureAwait(false);
+            var targetFactor = target is Player ? vanishedDamageFactor : 1;
+            var hitInfo = await target.AttackByAsync(player, skillEntry, false, targetFactor).ConfigureAwait(false);
             if (hitInfo is { SkillEntry.Skill: not null } && skillEntry != hitInfo.Value.SkillEntry)
             {
                 // The hit generated a different skill (e.g. ice) than the one originally casted.
-                var success = await target.TryApplyElementalEffectsAsync(player, skillEntry, hitInfo).ConfigureAwait(false);
+                var success = await target.TryApplyElementalEffectsAsync(player, skillEntry, hitInfo, targetFactor).ConfigureAwait(false);
                 await player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(p => p.ShowSkillAnimationAsync(player, target, hitInfo.Value.SkillEntry.Skill, success), true).ConfigureAwait(false);
             }
         }

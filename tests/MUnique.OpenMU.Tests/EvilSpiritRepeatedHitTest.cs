@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.Tests;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
@@ -23,11 +24,15 @@ using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
 /// <summary>
 /// Casts the classic Evil Spirit of a Wizard and of a Gladiator at a near player, through <see cref="AreaSkillAttackAction"/>
 /// down to the damage, and checks that only the Wizard's second hit is reduced by the PvP balance.
+/// Also checks the damage of the Wizard while a teleport hides him, see <see cref="PvpClassBalanceConfiguration.VanishedDamageFactor"/>,
+/// and the damage of the Knight's combo, see <see cref="PvpClassBalanceConfiguration.ComboBonusFactor"/>.
 /// </summary>
 [TestFixture]
 public class EvilSpiritRepeatedHitTest
 {
     private const short EvilSpiritNumber = 9;
+    private const short LightningNumber = 3;
+    private const short IceStormNumber = 39;
     private const short MapNumber = 121;
     private const byte DarkWizardNumber = 0;
     private const byte MagicGladiatorNumber = 12;
@@ -102,6 +107,171 @@ public class EvilSpiritRepeatedHitTest
     public void RestoreBalance()
     {
         this._balance.Configuration = this._classicBalance;
+        this._wizard.IsTeleporting = false;
+        this._wizard.LastTeleportEnd = default;
+    }
+
+    /// <summary>
+    /// Tests that an area spell and a spell with a target deal only the configured part of their damage to a player
+    /// when the Wizard casts them while a teleport hides him.
+    /// </summary>
+    /// <param name="skillNumber">The number of the spell.</param>
+    /// <returns>The task.</returns>
+    [TestCase(EvilSpiritNumber)]
+    [TestCase(LightningNumber)]
+    public async Task SpellOfVanishedWizardDealsReducedDamageAsync(short skillNumber)
+    {
+        var visible = await this.MeasureDamagePerCastAsync(this._wizard, skillNumber).ConfigureAwait(false);
+        this._wizard.IsTeleporting = true;
+        var vanished = await this.MeasureDamagePerCastAsync(this._wizard, skillNumber).ConfigureAwait(false);
+
+        Assert.That(visible, Is.GreaterThan(0), "the Wizard hits");
+        Assert.That(vanished / visible, Is.EqualTo(ClassicPvpClassBalance.VanishedDamageFactor).Within(0.03));
+    }
+
+    /// <summary>
+    /// Tests that the start of the spell counts: one which was cast before the teleport hits with its full damage while the Wizard is hidden,
+    /// and one which was cast in the meantime stays reduced when he appears before it hits.
+    /// </summary>
+    /// <param name="castWhileVanished">Whether the Wizard casts while he is hidden; otherwise, he vanishes between cast and hit.</param>
+    /// <returns>The task.</returns>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task StartOfTheSpellDecidesAboutTheReductionAsync(bool castWhileVanished)
+    {
+        var expected = await this.MeasureDamagePerCastAsync(this._wizard).ConfigureAwait(false) * (castWhileVanished ? ClassicPvpClassBalance.VanishedDamageFactor : 1);
+        var settings = this._configuration.Skills.Single(s => s.Number == EvilSpiritNumber).AreaSkillSettings!;
+        settings.DelayPerOneDistance = TimeSpan.FromMilliseconds(40);
+        try
+        {
+            const int casts = 40;
+            var action = new AreaSkillAttackAction();
+            var attributes = this._target.Attributes!;
+            double damage = 0;
+            for (var i = 0; i < casts; i++)
+            {
+                Restore(this._wizard);
+                Restore(this._target);
+                this._wizard.IsTeleporting = castWhileVanished;
+                await action.AttackAsync(this._wizard, this._target.Id, (ushort)EvilSpiritNumber, this._target.Position, 0).ConfigureAwait(false);
+                this._wizard.IsTeleporting = !castWhileVanished;
+                await Task.Delay(100).ConfigureAwait(false);
+                damage += GetLostHealth(attributes);
+            }
+
+            Assert.That(damage / casts / expected, Is.EqualTo(1).Within(0.35));
+        }
+        finally
+        {
+            settings.DelayPerOneDistance = TimeSpan.Zero;
+        }
+    }
+
+    /// <summary>
+    /// Tests that Ice Storm slows a player, but not when the Wizard casts it while a teleport hides him or right after it,
+    /// when his client doesn't show him yet.
+    /// </summary>
+    /// <param name="isTeleporting">Whether the teleport hides the Wizard.</param>
+    /// <param name="millisecondsSinceTeleport">The time since the end of the last teleport.</param>
+    /// <param name="slows">Whether some of the spells slow the target.</param>
+    /// <returns>The task.</returns>
+    [TestCase(false, 60000, true)]
+    [TestCase(true, 60000, false)]
+    [TestCase(false, 0, false)]
+    public async Task IceStormOfVanishedWizardDoesNotSlowAsync(bool isTeleporting, int millisecondsSinceTeleport, bool slows)
+    {
+        await this._gladiator.MoveAsync(new Point(200, 200)).ConfigureAwait(false);
+        await this._wizard.MoveAsync(CasterPosition).ConfigureAwait(false);
+        var effect = this._configuration.Skills.Single(s => s.Number == IceStormNumber).MagicEffectDef!.Number;
+        var action = new AreaSkillAttackAction();
+        var slowed = 0;
+        this._wizard.IsTeleporting = isTeleporting;
+        for (var i = 0; i < Casts; i++)
+        {
+            Restore(this._wizard);
+            Restore(this._target);
+            this._wizard.LastTeleportEnd = DateTime.UtcNow.AddMilliseconds(-millisecondsSinceTeleport);
+            await action.AttackAsync(this._wizard, this._target.Id, (ushort)IceStormNumber, this._target.Position, 0).ConfigureAwait(false);
+            if (this._target.MagicEffectList.GetActiveEffectsSnapshot().FirstOrDefault(e => e.Id == effect) is { } active)
+            {
+                slowed++;
+                await active.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        Assert.That(slowed, slows ? Is.GreaterThan(0) : Is.EqualTo(0));
+    }
+
+    /// <summary>
+    /// Tests that the start of the spell also decides about its effect: a hit of a spell which was cast before the teleport slows
+    /// while the Wizard is hidden, and one which was cast in the meantime doesn't slow after he appeared.
+    /// </summary>
+    /// <param name="castWhileVanished">Whether the Wizard cast while he was hidden; otherwise, he vanished between cast and hit.</param>
+    /// <returns>The task.</returns>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task StartOfTheSpellDecidesAboutTheSlowAsync(bool castWhileVanished)
+    {
+        await this._wizard.MoveAsync(CasterPosition).ConfigureAwait(false);
+        var iceStorm = this._wizard.SkillList!.GetSkill((ushort)IceStormNumber)!;
+        this._wizard.IsTeleporting = castWhileVanished;
+        var startFactor = PvpClassBalancePlugIn.GetVanishedDamageFactor(this._wizard, this._target);
+        this._wizard.IsTeleporting = !castWhileVanished;
+        var slowed = 0;
+        for (var i = 0; i < Casts; i++)
+        {
+            if (await this._target.TryApplyElementalEffectsAsync(this._wizard, iceStorm, new HitInfo(10, 0, DamageAttributes.Undefined), startFactor).ConfigureAwait(false))
+            {
+                slowed++;
+                await this._target.MagicEffectList.GetActiveEffectsSnapshot().First(e => e.Id == iceStorm.Skill!.MagicEffectDef!.Number).DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        Assert.That(slowed, castWhileVanished ? Is.EqualTo(0) : Is.GreaterThan(0));
+    }
+
+    /// <summary>
+    /// Tests that the damage to monsters stays the same while a teleport hides the Wizard, and that the balance reduces nothing by default.
+    /// </summary>
+    [Test]
+    public void VanishedWizardIsOnlyReducedAgainstPlayers()
+    {
+        this._wizard.IsTeleporting = true;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PvpClassBalancePlugIn.GetVanishedDamageFactor(this._wizard, this._target), Is.EqualTo(ClassicPvpClassBalance.VanishedDamageFactor));
+            Assert.That(PvpClassBalancePlugIn.GetVanishedDamageFactor(this._wizard, new Mock<IAttackable>().Object), Is.EqualTo(1));
+            Assert.That(PvpClassBalancePlugIn.GetVanishedDamageFactor(this._target, this._wizard), Is.EqualTo(1), "nothing hides the Knight");
+            Assert.That(new PvpClassBalanceConfiguration().VanishedDamageFactor, Is.EqualTo(1));
+        });
+    }
+
+    /// <summary>
+    /// Tests that a combo on a player adds only the configured part of the combo bonus, and that a combo keeps the full bonus by default.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task ComboOnPlayerAddsReducedBonusAsync()
+    {
+        this._target.Attributes![Stats.BaseStrength] = 4000;
+        var bonus = this._target.Attributes[Stats.ComboBonus];
+        var normal = await this.MeasureKnightHitAsync(false).ConfigureAwait(false);
+        var reduced = await this.MeasureKnightHitAsync(true).ConfigureAwait(false) - normal;
+        this._balance.Configuration = new PvpClassBalanceConfiguration
+        {
+            LevelsPerReset = this._classicBalance.LevelsPerReset,
+            Points = this._classicBalance.Points,
+            Matchups = this._classicBalance.Matchups,
+        };
+        var full = await this.MeasureKnightHitAsync(true).ConfigureAwait(false) - normal;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bonus, Is.GreaterThan(1000));
+            Assert.That(full, Is.GreaterThan(0));
+            Assert.That(reduced / full, Is.EqualTo(ClassicPvpClassBalance.ComboBonusFactor).Within(0.05));
+        });
     }
 
     /// <summary>
@@ -134,6 +304,8 @@ public class EvilSpiritRepeatedHitTest
             LevelsPerReset = this._classicBalance.LevelsPerReset,
             Points = this._classicBalance.Points,
             Matchups = this._classicBalance.Matchups,
+            PotionVitalityShare = this._classicBalance.PotionVitalityShare,
+            VitalityDamages = this._classicBalance.VitalityDamages,
             RepeatedHits = this._classicBalance.RepeatedHits.Where(r => r.SkillNumber != EvilSpiritNumber).ToList(),
         };
         var wizardFull = await this.MeasureDamagePerCastAsync(this._wizard).ConfigureAwait(false);
@@ -158,12 +330,36 @@ public class EvilSpiritRepeatedHitTest
         attributes[Stats.CurrentAbility] = attributes[Stats.MaximumAbility];
     }
 
-    private async ValueTask<double> MeasureDamagePerCastAsync(Player caster)
+    private static double GetLostHealth(IAttributeSystem attributes)
+        => attributes[Stats.MaximumHealth] - attributes[Stats.CurrentHealth] + attributes[Stats.MaximumShield] - attributes[Stats.CurrentShield];
+
+    /// <summary>
+    /// Gets the average damage of the Knight's hits on the Wizard. Misses don't count.
+    /// </summary>
+    private async ValueTask<double> MeasureKnightHitAsync(bool isCombo)
+    {
+        double damage = 0;
+        var hits = 0;
+        for (var i = 0; i < Casts * 10; i++)
+        {
+            var hit = await this._target.CalculateDamageAsync(this._wizard, null, isCombo).ConfigureAwait(false);
+            if (hit.HealthDamage + hit.ShieldDamage > 0)
+            {
+                damage += hit.HealthDamage + hit.ShieldDamage;
+                hits++;
+            }
+        }
+
+        return hits == 0 ? 0 : damage / hits;
+    }
+
+    private async ValueTask<double> MeasureDamagePerCastAsync(Player caster, short skillNumber = EvilSpiritNumber)
     {
         var other = caster == this._wizard ? this._gladiator : this._wizard;
         await other.MoveAsync(new Point(200, 200)).ConfigureAwait(false);
         await caster.MoveAsync(CasterPosition).ConfigureAwait(false);
         var action = new AreaSkillAttackAction();
+        var targetedAction = new TargetedSkillDefaultPlugin();
         var rotation = AreaSkillTargetSelector.ConvertAngleToRotation((float)caster.Position.GetAngleDegreeTo(this._target.Position));
         var attributes = this._target.Attributes!;
         double damage = 0;
@@ -171,8 +367,16 @@ public class EvilSpiritRepeatedHitTest
         {
             Restore(caster);
             Restore(this._target);
-            await action.AttackAsync(caster, this._target.Id, (ushort)EvilSpiritNumber, this._target.Position, rotation).ConfigureAwait(false);
-            damage += attributes[Stats.MaximumHealth] - attributes[Stats.CurrentHealth] + attributes[Stats.MaximumShield] - attributes[Stats.CurrentShield];
+            if (skillNumber == EvilSpiritNumber)
+            {
+                await action.AttackAsync(caster, this._target.Id, (ushort)skillNumber, this._target.Position, rotation).ConfigureAwait(false);
+            }
+            else
+            {
+                await targetedAction.PerformSkillAsync(caster, this._target, (ushort)skillNumber).ConfigureAwait(false);
+            }
+
+            damage += GetLostHealth(attributes);
         }
 
         return damage / Casts;
@@ -184,6 +388,8 @@ public class EvilSpiritRepeatedHitTest
         caster.Attributes![Stats.BaseEnergy] = 2000;
         caster.Attributes[Stats.BaseAgility] = 1000;
         await caster.SkillList!.AddLearnedSkillAsync(this._configuration.Skills.Single(s => s.Number == EvilSpiritNumber)).ConfigureAwait(false);
+        await caster.SkillList!.AddLearnedSkillAsync(this._configuration.Skills.Single(s => s.Number == LightningNumber)).ConfigureAwait(false);
+        await caster.SkillList!.AddLearnedSkillAsync(this._configuration.Skills.Single(s => s.Number == IceStormNumber)).ConfigureAwait(false);
         Restore(caster);
         return caster;
     }

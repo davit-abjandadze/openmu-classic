@@ -91,6 +91,7 @@ internal sealed class PlayerMapTransitions
             player.Logger.LogWarning(e, "Error during teleport");
         }
 
+        player.LastTeleportEnd = DateTime.UtcNow;
         player.IsTeleporting = false;
     }
 

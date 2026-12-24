@@ -268,11 +268,11 @@ public static class AttackableExtensions
         }
         else if (attacker.Attributes[Stats.IsDinorantEquipped] > 0)
         {
-            dmg = (int)(dmg * 1.3);
+            dmg = (int)(dmg * 1.3 * damageFactor);
         }
         else
         {
-            // Nothing to do
+            dmg = (int)(dmg * damageFactor);
         }
 
         float manaToll = 0;
@@ -303,7 +303,8 @@ public static class AttackableExtensions
         {
             if (isCombo)
             {
-                dmg += (int)attacker.Attributes[Stats.ComboBonus];
+                var comboFactor = isPvp ? PvpClassBalancePlugIn.GetComboBonusFactor(attackerPlayer!) : 1;
+                dmg += (int)(attacker.Attributes[Stats.ComboBonus] * comboFactor);
                 attributes |= DamageAttributes.Combo;
             }
 
@@ -445,8 +446,12 @@ public static class AttackableExtensions
     /// <param name="attacker">The attacker.</param>
     /// <param name="skillEntry">The skill entry.</param>
     /// <param name="hitInfo">The hit information.</param>
+    /// <param name="vanishedDamageFactor">
+    /// The <see cref="PvpClassBalancePlugIn.GetVanishedDamageFactor(Player, IAttackable)"/> of the start of the attack, for hits which may land later;
+    /// <c>null</c>, if the attack started right now.
+    /// </param>
     /// <returns>The success of the appliance.</returns>
-    public static async ValueTask<bool> TryApplyElementalEffectsAsync(this IAttackable target, IAttacker attacker, SkillEntry skillEntry, HitInfo? hitInfo)
+    public static async ValueTask<bool> TryApplyElementalEffectsAsync(this IAttackable target, IAttacker attacker, SkillEntry skillEntry, HitInfo? hitInfo, float? vanishedDamageFactor = null)
     {
         if (!target.IsAlive)
         {
@@ -455,6 +460,12 @@ public static class AttackableExtensions
 
         if (!IsHit(hitInfo))
         {
+            return false;
+        }
+
+        if (attacker is Player player && (vanishedDamageFactor ?? PvpClassBalancePlugIn.GetVanishedDamageFactor(player, target)) < 1)
+        {
+            // Nobody can hit back, so an attack of a hidden player doesn't slow, poison or push other players either.
             return false;
         }
 

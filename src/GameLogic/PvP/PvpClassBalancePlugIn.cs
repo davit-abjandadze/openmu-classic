@@ -40,6 +40,16 @@ using MUnique.OpenMU.PlugIns;
 [Guid("5C0A3E71-2B6D-4F18-9A4E-7D3B1C8F6E25")]
 public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration<PvpClassBalanceConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
 {
+    /// <summary>
+    /// How long after a teleport an attack still counts as one of the hidden player.
+    /// </summary>
+    /// <remarks>
+    /// The client hides its player until it gets the message about the appearance, so the last attack of the hidden player
+    /// arrives when the server already shows him. Then the client plays the end of the teleport for about 100 ms
+    /// before the player can attack again, so the first attack of the visible player always arrives later than this.
+    /// </remarks>
+    private static readonly TimeSpan AppearanceDelay = TimeSpan.FromMilliseconds(100);
+
     private PvpClassBalanceConfiguration? _configuration;
 
     private IReadOnlyDictionary<byte, PvpClassBalancePoint[]> _pointsByClass = new Dictionary<byte, PvpClassBalancePoint[]>();
@@ -48,6 +58,7 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     private IReadOnlyDictionary<byte, EquipmentSet[]> _sets = new Dictionary<byte, EquipmentSet[]>();
     private IReadOnlyDictionary<(short Skill, byte? ClassLine), float[]> _repeatedHits = new Dictionary<(short, byte?), float[]>();
     private IReadOnlyDictionary<byte, PvpWeaponReference> _weaponReferences = new Dictionary<byte, PvpWeaponReference>();
+    private IReadOnlyDictionary<byte, float> _vitalityExponents = new Dictionary<byte, float>();
 
     /// <inheritdoc />
     public PvpClassBalanceConfiguration? Configuration
@@ -78,6 +89,9 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
             this._weaponReferences = (value?.WeaponReferences ?? [])
                 .GroupBy(reference => GetClassLine(reference.CharacterClass))
                 .ToDictionary(group => group.Key, group => group.Last());
+            this._vitalityExponents = (value?.VitalityDamages ?? [])
+                .GroupBy(entry => GetClassLine(entry.CharacterClass))
+                .ToDictionary(group => group.Key, group => group.Last().Exponent);
         }
     }
 
@@ -93,6 +107,34 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
         var classLine = attacker.SelectedCharacter?.CharacterClass is { } characterClass ? GetClassLine(characterClass.Number) : (byte?)null;
         return attacker.GameContext.FeaturePlugIns.GetPlugIn<PvpClassBalancePlugIn>()?.GetRepeatedHitFactors(skill.Number, classLine);
     }
+
+    /// <summary>
+    /// Gets the factor of the damage to other players of an attack which starts now,
+    /// see <see cref="PvpClassBalanceConfiguration.VanishedDamageFactor"/>.
+    /// </summary>
+    /// <param name="attacker">The attacking player.</param>
+    /// <returns>The factor; 1, if no teleport hides the player or hid him just now, or the plugin is deactivated.</returns>
+    public static float GetVanishedDamageFactor(Player attacker)
+        => attacker.IsTeleporting || DateTime.UtcNow < attacker.LastTeleportEnd + AppearanceDelay
+            ? attacker.GameContext.FeaturePlugIns.GetPlugIn<PvpClassBalancePlugIn>()?._configuration?.VanishedDamageFactor ?? 1
+            : 1;
+
+    /// <summary>
+    /// Gets the factor of the damage of a hit which lands at once, see <see cref="GetVanishedDamageFactor(Player)"/>.
+    /// </summary>
+    /// <param name="attacker">The attacking player.</param>
+    /// <param name="target">The target.</param>
+    /// <returns>The factor; 1, if the target isn't a player.</returns>
+    public static float GetVanishedDamageFactor(Player attacker, IAttackable target)
+        => target is Player ? GetVanishedDamageFactor(attacker) : 1;
+
+    /// <summary>
+    /// Gets the factor of the combo bonus of a hit on another player, see <see cref="PvpClassBalanceConfiguration.ComboBonusFactor"/>.
+    /// </summary>
+    /// <param name="attacker">The attacking player.</param>
+    /// <returns>The factor; 1, if the plugin is deactivated.</returns>
+    public static float GetComboBonusFactor(Player attacker)
+        => attacker.GameContext.FeaturePlugIns.GetPlugIn<PvpClassBalancePlugIn>()?._configuration?.ComboBonusFactor ?? 1;
 
     /// <summary>
     /// Gets the factor of the damage which the player deals to another player.
@@ -127,7 +169,8 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
             ? (attributes[Stats.MinimumPhysBaseDmgByWeapon] + attributes[Stats.MaximumPhysBaseDmgByWeapon]) / 2
             : 100 + attributes[Stats.StaffRise];
         return plugIn.GetDamageFactor(classLine, stage, isPhysical, defenderClass is null ? null : GetClassLine(defenderClass.Number), attacker.Inventory, defender?.Inventory)
-            * plugIn.GetWeaponFactor(classLine, stage, isPhysical, weaponDamage);
+            * plugIn.GetWeaponFactor(classLine, stage, isPhysical, weaponDamage)
+            * plugIn.GetVitalityDamageFactor(defender);
     }
 
     /// <summary>
@@ -147,46 +190,26 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     public static double GetPotionHealthFactor(Player player)
     {
         if (player.GameContext.FeaturePlugIns.GetPlugIn<PvpClassBalancePlugIn>()?._configuration is not { PotionVitalityShare: > 0 } configuration
-            || player.LastAttackByPlayer + configuration.PotionLimitDuration < DateTime.UtcNow
-            || player.SelectedCharacter?.CharacterClass is not { } characterClass
-            || player.Attributes is not { } attributes)
+            || player.LastAttackByPlayer + configuration.PotionLimitDuration < DateTime.UtcNow)
         {
             return 1;
         }
 
-        var vitality = attributes[Stats.TotalVitality];
-        var points = attributes[Stats.TotalStrength] + attributes[Stats.TotalAgility] + vitality + attributes[Stats.TotalEnergy] + attributes[Stats.TotalLeadership];
-        var limit = configuration.PotionVitalityShare * points;
-        if (vitality <= limit)
-        {
-            return 1;
-        }
-
-        double health = characterClass.BaseAttributeValues
-            .Where(value => value.Definition == Stats.MaximumHealth && value.AggregateType == AggregateType.AddRaw)
-            .Sum(value => value.Value);
-        double vitalityHealth = 0;
-        foreach (var relationship in characterClass.AttributeCombinations)
-        {
-            if (relationship is { AggregateType: AggregateType.AddRaw, InputOperator: InputOperator.Multiply, OperandAttribute: null, InputAttribute: { } input }
-                && relationship.TargetAttribute == Stats.MaximumHealth)
-            {
-                var part = relationship.InputOperand * attributes[input];
-                health += part;
-                if (input == Stats.TotalVitality)
-                {
-                    vitalityHealth += part;
-                }
-            }
-        }
-
-        if (health <= 0 || vitalityHealth <= 0)
-        {
-            return 1;
-        }
-
-        return (health - (vitalityHealth * (1 - (limit / vitality)))) / health;
+        return GetLimitedHealthRatio(player, configuration.PotionVitalityShare);
     }
+
+    /// <summary>
+    /// Gets the factor of the damage which the player takes from another player because of the own vitality,
+    /// see <see cref="PvpClassBalanceConfiguration.VitalityDamages"/>.
+    /// </summary>
+    /// <param name="defender">The player who takes the damage.</param>
+    /// <returns>The factor, at least 1; 1, if the class line isn't listed or the vitality isn't above the <see cref="PvpClassBalanceConfiguration.PotionVitalityShare"/>.</returns>
+    public float GetVitalityDamageFactor(Player? defender)
+        => defender?.SelectedCharacter?.CharacterClass is { } characterClass
+            && this._configuration is { PotionVitalityShare: > 0 } configuration
+            && this._vitalityExponents.TryGetValue(GetClassLine(characterClass.Number), out var exponent)
+                ? (float)Math.Pow(GetLimitedHealthRatio(defender, configuration.PotionVitalityShare), -exponent)
+                : 1;
 
     /// <summary>
     /// Gets the damage factors of the repeated hits which one use of the skill lands on the same player.
@@ -394,6 +417,51 @@ public class PvpClassBalancePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     /// Gets the class line of a class: the number of its first class. Each class line has four class numbers.
     /// </summary>
     private static byte GetClassLine(byte classNumber) => (byte)(classNumber & ~3);
+
+    /// <summary>
+    /// Gets the health of the player with the vitality limited to the share of all stat points, as a part of the actual health.
+    /// </summary>
+    private static double GetLimitedHealthRatio(Player player, float share)
+    {
+        if (player.SelectedCharacter?.CharacterClass is not { } characterClass
+            || player.Attributes is not { } attributes)
+        {
+            return 1;
+        }
+
+        var vitality = attributes[Stats.TotalVitality];
+        var points = attributes[Stats.TotalStrength] + attributes[Stats.TotalAgility] + vitality + attributes[Stats.TotalEnergy] + attributes[Stats.TotalLeadership];
+        var limit = share * points;
+        if (vitality <= limit)
+        {
+            return 1;
+        }
+
+        double health = characterClass.BaseAttributeValues
+            .Where(value => value.Definition == Stats.MaximumHealth && value.AggregateType == AggregateType.AddRaw)
+            .Sum(value => value.Value);
+        double vitalityHealth = 0;
+        foreach (var relationship in characterClass.AttributeCombinations)
+        {
+            if (relationship is { AggregateType: AggregateType.AddRaw, InputOperator: InputOperator.Multiply, OperandAttribute: null, InputAttribute: { } input }
+                && relationship.TargetAttribute == Stats.MaximumHealth)
+            {
+                var part = relationship.InputOperand * attributes[input];
+                health += part;
+                if (input == Stats.TotalVitality)
+                {
+                    vitalityHealth += part;
+                }
+            }
+        }
+
+        if (health <= 0 || vitalityHealth <= 0)
+        {
+            return 1;
+        }
+
+        return (health - (vitalityHealth * (1 - (limit / vitality)))) / health;
+    }
 
     /// <summary>
     /// Gets the average equipment factor of the slots of the attacker's set, see the remarks of the class.

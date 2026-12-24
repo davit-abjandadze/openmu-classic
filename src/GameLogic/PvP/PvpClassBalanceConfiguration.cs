@@ -67,6 +67,14 @@ public class PvpClassBalanceConfiguration
     public TimeSpan PotionLimitDuration { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
+    /// Gets or sets the class lines which take more damage from other players when their vitality is above the <see cref="PotionVitalityShare"/>.
+    /// </summary>
+    [Display(Name = "Vitality damage", Description = "Class lines which take more damage from other players when their vitality is above the potion vitality share, so a part of the additional health doesn't count. Unlisted class lines keep the full benefit of their vitality.")]
+    [MemberOfAggregate]
+    [ScaffoldColumn(true)]
+    public ICollection<PvpVitalityDamage> VitalityDamages { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the damage factors of repeated hits which one use of an area skill lands on the same player.
     /// Skills which aren't listed keep their full damage for every hit.
     /// </summary>
@@ -74,6 +82,28 @@ public class PvpClassBalanceConfiguration
     [MemberOfAggregate]
     [ScaffoldColumn(true)]
     public ICollection<PvpRepeatedHitFactors> RepeatedHits { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the factor of the damage to other players of an attack which starts while a teleport hides the attacker.
+    /// </summary>
+    /// <remarks>
+    /// Nobody can hit a hidden player, so without this factor a Wizard who teleports whenever he can and casts
+    /// in the meantime deals his damage for almost half of the fight without taking any.
+    /// With a factor below 1, such attacks also don't slow, poison or push other players.
+    /// </remarks>
+    [Display(Name = "Vanished damage factor", Description = "Damage factor against players of attacks which start while a teleport hides the attacker, e.g. 0.15. Nobody can hit him in this time. Below 1, these attacks also do not slow, poison or push players. 1 keeps them as they are.")]
+    public float VanishedDamageFactor { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the factor of the <see cref="Attributes.Stats.ComboBonus"/> when a combo hits another player.
+    /// </summary>
+    /// <remarks>
+    /// The bonus of one combo is worth several normal hits, so a player who completes most of his combos deals
+    /// far more damage than one who misses half of them. With a factor below 1 and higher damage factors for the class,
+    /// more of the damage comes from normal hits, and the balance depends less on the skill of the player.
+    /// </remarks>
+    [Display(Name = "Combo bonus factor", Description = "Factor of the combo bonus damage against players, e.g. 0.5. Below 1, a combo adds less damage, so the class depends less on flawless combos. 1 keeps the bonus as it is.")]
+    public float ComboBonusFactor { get; set; } = 1;
 
     /// <summary>
     /// Gets or sets the exponent of the weapon factor: a player whose weapon damage is below the one of the

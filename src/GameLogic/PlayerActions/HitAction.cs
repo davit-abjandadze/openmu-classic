@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions;
 
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views.World;
 
 /// <summary>
@@ -43,16 +44,17 @@ public class HitAction
         }
 
         player.Rotation = lookingDirection;
-        var hitInfo = await target.AttackByAsync(player, null, false).ConfigureAwait(false);
+        var vanishedDamageFactor = PvpClassBalancePlugIn.GetVanishedDamageFactor(player, target);
+        var hitInfo = await target.AttackByAsync(player, null, false, vanishedDamageFactor).ConfigureAwait(false);
         if (hitInfo is { SkillEntry.Skill: not null } hit)
         {
-            var success = await target.TryApplyElementalEffectsAsync(player, hit.SkillEntry, hit).ConfigureAwait(false);
+            var success = await target.TryApplyElementalEffectsAsync(player, hit.SkillEntry, hit, vanishedDamageFactor).ConfigureAwait(false);
             await player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(p => p.ShowSkillAnimationAsync(player, target, hit.SkillEntry.Skill, success), true).ConfigureAwait(false);
             return;
         }
 
         if (player.Attributes?[Stats.TransformationSkin] is { } skin and not 0
-            && await this.ApplySkinnedMonstersSkillAsync(player, target, (short)skin, hitInfo).ConfigureAwait(false) is var (skill, effectApplied))
+            && await this.ApplySkinnedMonstersSkillAsync(player, target, (short)skin, hitInfo, vanishedDamageFactor).ConfigureAwait(false) is var (skill, effectApplied))
         {
             await player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(p => p.ShowSkillAnimationAsync(player, target, skill, effectApplied), true).ConfigureAwait(false);
             return;
@@ -61,7 +63,7 @@ public class HitAction
         await player.ForEachWorldObserverAsync<IShowAnimationPlugIn>(p => p.ShowAnimationAsync(player, attackAnimation, target, lookingDirection), false).ConfigureAwait(false);
     }
 
-    private async ValueTask<(Skill Skill, bool EffectApplied)?> ApplySkinnedMonstersSkillAsync(Player player, IAttackable target, short skin, HitInfo? hitInfo)
+    private async ValueTask<(Skill Skill, bool EffectApplied)?> ApplySkinnedMonstersSkillAsync(Player player, IAttackable target, short skin, HitInfo? hitInfo, float vanishedDamageFactor)
     {
         var effectApplied = false;
         if (player.GameContext.Configuration.Monsters.FirstOrDefault(m => m.Number == skin)?.AttackSkill
@@ -73,6 +75,12 @@ public class HitAction
         if (!AttackableExtensions.IsHit(hitInfo))
         {
             // A blocked or missed attack doesn't apply the elemental effect.
+            return (skill, effectApplied);
+        }
+
+        if (vanishedDamageFactor < 1)
+        {
+            // Nobody can hit back, so an attack of a hidden player doesn't slow, poison or push other players either.
             return (skill, effectApplied);
         }
 

@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.PlugIns;
 
@@ -265,13 +266,14 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
             {
                 if (!target.IsAtSafezone() && !player.IsAtSafezone() && target != player)
                 {
-                    var hitInfo = await target.AttackByAsync(player, skillEntry, isCombo, 1, skill.NumberOfHitsPerAttack > 1 ? false : null).ConfigureAwait(false);
+                    var damageFactor = PvpClassBalancePlugIn.GetVanishedDamageFactor(player, target);
+                    var hitInfo = await target.AttackByAsync(player, skillEntry, isCombo, damageFactor, skill.NumberOfHitsPerAttack > 1 ? false : null).ConfigureAwait(false);
                     player.LastAttackedTarget.SetTarget(target);
-                    success = await target.TryApplyElementalEffectsAsync(player, skillEntry, hitInfo).ConfigureAwait(false) || success;
+                    success = await target.TryApplyElementalEffectsAsync(player, skillEntry, hitInfo, damageFactor).ConfigureAwait(false) || success;
 
                     for (int hit = 2; hit <= skill.NumberOfHitsPerAttack; hit++)
                     {
-                        await target.AttackByAsync(player, skillEntry, isCombo, 1, hit == skill.NumberOfHitsPerAttack).ConfigureAwait(false);
+                        await target.AttackByAsync(player, skillEntry, isCombo, damageFactor, hit == skill.NumberOfHitsPerAttack).ConfigureAwait(false);
                     }
 
                     if (hitInfo is { SkillEntry.Skill: not null } && skillEntry != hitInfo.Value.SkillEntry)

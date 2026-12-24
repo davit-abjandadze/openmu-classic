@@ -15,7 +15,8 @@ using MUnique.OpenMU.PlugIns;
 /// and of the second hit of the Wizard's Evil Spirit (version 10), the weapon factor in PvP (version 11),
 /// the shorter, less likely slow of Ice and Ice Storm and the reduced damage of Flame Strike on players
 /// with recalibrated matchup factors (version 12), the class adjustments of the matchup factors
-/// from duels with the timing of the game client (version 13), and the adjusted matchups of the Knight (version 14).
+/// from duels with the timing of the game client (version 13), and the adjusted matchups of every
+/// pairing with the reduced combo bonus, the reduced damage of a vanished attacker and the vitality damage of the Knight (version 14).
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.

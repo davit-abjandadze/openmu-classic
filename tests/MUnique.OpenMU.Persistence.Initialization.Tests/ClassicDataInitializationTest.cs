@@ -1434,6 +1434,11 @@ internal class ClassicDataInitializationTest
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
         var previous = ClassicPvpClassBalance.CreateConfiguration();
 
+        // No version before the fourteenth reduced the damage of a vanished attacker or the combo bonus, or raised the damage because of vitality.
+        previous.VanishedDamageFactor = 1;
+        previous.ComboBonusFactor = 1;
+        previous.VitalityDamages.Clear();
+
         // No version before the thirteenth had the class adjustments, and none before the fourteenth the adjusted matchups of the Knight.
         // The Elf's line against the Knight is the one of the thirteenth or the twelfth version.
         float[] elfAgainstKnight = version == 13
@@ -1532,7 +1537,7 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests the matchup factors of each class at every stage: the factors of the twelfth version of the balance update
-    /// times the adjustment of the class and, in the matchups of the Knight, of the pairing. The low levels up to stage 300 keep the original balance.
+    /// times the adjustments of the class and of the pairing. The low levels up to stage 300 keep the original balance.
     /// </summary>
     /// <param name="attacker">The class line of the attacker.</param>
     /// <param name="defender">The class line of the defender.</param>
@@ -1540,15 +1545,15 @@ internal class ClassicDataInitializationTest
     /// <param name="factors">The factors of the twelfth version by stage.</param>
     /// <param name="adjustments">The adjustments of the class by stage.</param>
     /// <param name="pairing">The adjustments of the pairing by stage; <c>null</c> if it has none.</param>
-    [TestCase(4, 8, true, new[] { 1f, 1.18f, 1.19f, 1.20f, 1.29f, 1.34f, 1.27f, 1.25f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.12f, 1.13f, 1.16f, 1.08f, 1.10f, 1.06f, 1.04f }, TestName = "Knight against Elf")]
-    [TestCase(4, 0, true, new[] { 1f, 1.28f, 1.05f, 1.14f, 1.12f, 1.26f, 1.41f, 1.38f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 0.78f, 0.83f, 0.95f, 0.97f, 0.91f, 0.84f, 1.01f }, TestName = "Knight against Wizard")]
-    [TestCase(4, 12, true, new[] { 1f, 1.16f, 1.11f, 1.03f, 0.96f, 1.09f, 1f, 1f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1f, 1.05f, 1.17f, 1.22f, 1.29f, 1.39f, 1.25f }, TestName = "Knight against Gladiator")]
-    [TestCase(12, 4, true, new[] { 1f, 1.61f, 1.52f, 1.29f, 1.33f, 1.53f, 1.40f, 1.43f }, new[] { 1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f }, new[] { 1f, 1f, 0.95f, 0.86f, 0.90f, 0.81f, 0.79f, 0.91f }, TestName = "Strength Gladiator against Knight")]
-    [TestCase(12, 4, false, new[] { 1f, 1.29f, 1.16f, 1f, 1.05f, 1.01f, 1.16f, 1.34f }, new[] { 1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f }, new[] { 1f, 1f, 0.95f, 0.86f, 0.75f, 0.75f, 0.66f, 0.71f }, TestName = "Energy Gladiator against Knight")]
-    [TestCase(0, 4, false, new[] { 1f, 0.84f, 1f, 0.91f, 0.98f, 0.94f, 0.94f, 1.05f }, new[] { 1f, 1f, 1f, 1f, 1.05f, 1.05f, 1.05f, 1.05f }, new[] { 1f, 1.29f, 1.20f, 1.05f, 1.03f, 1.10f, 1.19f, 0.99f }, TestName = "Wizard against Knight")]
-    [TestCase(8, 12, true, new[] { 1f, 0.90f, 1f, 1.09f, 1.05f, 1.03f, 1f, 1.09f }, new[] { 1f, 1f, 1f, 0.90f, 0.85f, 0.85f, 0.85f, 0.80f }, null, TestName = "Elf against Gladiator")]
-    [TestCase(12, 0, true, new[] { 1f, 1.16f, 1.26f, 1.13f, 1.08f, 1.01f, 0.89f, 0.81f }, new[] { 1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f }, null, TestName = "Strength Gladiator against Wizard")]
-    [TestCase(12, 8, false, new[] { 1f, 0.99f, 0.89f, 0.83f, 0.85f, 0.79f, 0.80f, 0.84f }, new[] { 1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f }, null, TestName = "Energy Gladiator against Elf")]
+    [TestCase(4, 8, true, new[] { 1f, 1.18f, 1.19f, 1.20f, 1.29f, 1.34f, 1.27f, 1.25f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.58f, 1.70f, 1.62f, 1.51f, 1.55f, 1.51f, 1.42f }, TestName = "Knight against Elf")]
+    [TestCase(4, 0, true, new[] { 1f, 1.28f, 1.05f, 1.14f, 1.12f, 1.26f, 1.41f, 1.38f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.45f, 2.19f, 1.76f, 1.58f, 1.25f, 1.10f, 1.37f }, TestName = "Knight against Wizard")]
+    [TestCase(4, 12, true, new[] { 1f, 1.16f, 1.11f, 1.03f, 0.96f, 1.09f, 1f, 1f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.50f, 1.67f, 1.64f, 1.69f, 1.72f, 1.89f, 1.75f }, TestName = "Knight against Gladiator")]
+    [TestCase(12, 4, true, new[] { 1f, 1.61f, 1.52f, 1.29f, 1.33f, 1.53f, 1.40f, 1.43f }, new[] { 1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f }, new[] { 1f, 0.91f, 0.82f, 0.86f, 0.87f, 0.83f, 0.77f, 0.92f }, TestName = "Strength Gladiator against Knight")]
+    [TestCase(12, 4, false, new[] { 1f, 1.29f, 1.16f, 1f, 1.05f, 1.01f, 1.16f, 1.34f }, new[] { 1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f }, new[] { 1f, 0.93f, 0.81f, 0.83f, 0.77f, 0.79f, 0.70f, 0.68f }, TestName = "Energy Gladiator against Knight")]
+    [TestCase(0, 4, false, new[] { 1f, 0.84f, 1f, 0.91f, 0.98f, 0.94f, 0.94f, 1.05f }, new[] { 1f, 1f, 1f, 1f, 1.05f, 1.05f, 1.05f, 1.05f }, new[] { 1f, 1.50f, 1.12f, 1.14f, 0.99f, 1.02f, 1.08f, 0.81f }, TestName = "Wizard against Knight")]
+    [TestCase(8, 12, true, new[] { 1f, 0.90f, 1f, 1.09f, 1.05f, 1.03f, 1f, 1.09f }, new[] { 1f, 1f, 1f, 0.90f, 0.85f, 0.85f, 0.85f, 0.80f }, new[] { 1f, 1.01f, 1.07f, 0.98f, 1f, 0.95f, 0.97f, 0.97f }, TestName = "Elf against Gladiator")]
+    [TestCase(12, 0, true, new[] { 1f, 1.16f, 1.26f, 1.13f, 1.08f, 1.01f, 0.89f, 0.81f }, new[] { 1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f }, new[] { 1f, 0.98f, 0.96f, 0.92f, 1f, 1.03f, 1.04f, 1.06f }, TestName = "Strength Gladiator against Wizard")]
+    [TestCase(12, 8, false, new[] { 1f, 0.99f, 0.89f, 0.83f, 0.85f, 0.79f, 0.80f, 0.84f }, new[] { 1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f }, new[] { 1f, 0.91f, 0.88f, 1f, 0.96f, 1.04f, 1.04f, 1.23f }, TestName = "Energy Gladiator against Elf")]
     public void PvpMatchupsContainTheClassAdjustments(byte attacker, byte defender, bool isPhysical, float[] factors, float[] adjustments, float[]? pairing)
     {
         var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
@@ -1558,7 +1563,7 @@ internal class ClassicDataInitializationTest
         Assert.That(points.Select(p => p.Stage), Is.EqualTo(new[] { 300, 400, 500, 700, 1100, 1900, 3400, 5900 }));
         Assert.That(
             points.Select(p => isPhysical ? p.PhysicalDamageFactor : p.WizardryDamageFactor),
-            Is.EqualTo(factors.Select((factor, i) => factor * adjustments[i] * (pairing?[i] ?? 1f))).Within(0.0012f), "both adjustments are rounded to three digits");
+            Is.EqualTo(factors.Select((factor, i) => factor * adjustments[i] * (pairing?[i] ?? 1f))).Within(0.0017f), "both adjustments are rounded to three digits, and the pairing multiplies the first rounding by up to 2.2");
     }
 
     /// <summary>
@@ -3691,6 +3696,9 @@ internal class ClassicDataInitializationTest
         Assert.That(configuration.LevelsPerReset, Is.EqualTo(expected.LevelsPerReset));
         Assert.That(configuration.PotionVitalityShare, Is.EqualTo(0.09f));
         Assert.That(configuration.PotionLimitDuration, Is.EqualTo(TimeSpan.FromSeconds(10)));
+        Assert.That(configuration.VanishedDamageFactor, Is.EqualTo(0.15f), "attacks while a teleport hides the attacker");
+        Assert.That(configuration.ComboBonusFactor, Is.EqualTo(0.5f), "the combo bonus of the Knight");
+        Assert.That(configuration.VitalityDamages.Select(v => (v.CharacterClass, v.Exponent)), Is.EqualTo(new[] { ((byte)4, 0.4f) }), "the Knight with a lot of vitality");
         Assert.That(
             configuration.RepeatedHits.Select(r => (r.SkillNumber, r.CharacterClass, string.Join(";", r.Factors))),
             Is.EqualTo(new[]
@@ -3705,7 +3713,7 @@ internal class ClassicDataInitializationTest
             Is.EquivalentTo(new[] { ((byte)0, 0f, 217f), ((byte)4, 184f, 0f), ((byte)8, 262f, 0f), ((byte)12, 202.5f, 217f) }));
         Assert.That(
             configuration.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }).OrderBy(p => p.Stage).Select(p => p.PhysicalDamageFactor),
-            Is.EqualTo(new[] { 1f, 0.961f, 0.950f, 0.828f, 0.743f, 0.751f, 0.791f, 0.799f }).Within(0.0012f),
+            Is.EqualTo(new[] { 1f, 0.864f, 0.799f, 0.751f, 0.678f, 0.676f, 0.707f, 0.740f }).Within(0.0012f),
             "the Elf against the Knight, calibrated with the reduced Multi-Shot arrows and the timing of the client");
         Assert.That(configuration.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)), Is.EquivalentTo(expected.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
         Assert.That(configuration.Points.Select(p => p.CharacterClass).Distinct(), Is.EquivalentTo(new byte[] { 0, 4, 8, 12 }));

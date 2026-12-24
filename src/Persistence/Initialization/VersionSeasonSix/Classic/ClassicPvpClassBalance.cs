@@ -29,13 +29,15 @@ using MUnique.OpenMU.Persistence.Initialization.Skills;
 /// the second hit of the Wizard's Evil Spirit by <see cref="EvilSpiritRepeatedHitFactors"/>.
 /// The simulation uses healing and mana potions. In PvP, the healing potions recover as if the vitality were at most
 /// <see cref="PotionVitalityShare"/> of the stat points, so a vitality build doesn't get both more health and more recovery.
+/// A Knight with more vitality than this also takes more damage from players, see <see cref="KnightVitalityDamageExponent"/>.
 /// A weapon weaker than the best excellent +13 weapon of the class deals less damage to players, see <see cref="WeaponFactorExponent"/>.
 /// Directional adjustments compensate for range and skill
 /// differences that a single class factor cannot cover, such as chasing a teleporting Wizard with a combo.
 /// The last adjustment of each class comes from duels which also follow the timing of the game client: the length of the
 /// animations, the hit shocks which interrupt them, the ping, and the reaction time and mistakes of the players. They need
 /// the hit shock protection of <see cref="ClassicHitShock"/>. They don't aim at equal chances in every pairing.
-/// The Knight's pairings got their own adjustment afterwards, because these duels counted many of his Death Stabs twice.
+/// Every pairing got its own adjustment afterwards, which does aim at equal chances: the duels behind it let both players choose
+/// between several ways to play each class, and cover flawless, good and average players.
 /// </remarks>
 public static class ClassicPvpClassBalance
 {
@@ -51,6 +53,15 @@ public static class ClassicPvpClassBalance
     /// otherwise a large healing potion (30 % of the maximum health every 0.5 seconds) makes it almost unbeatable.
     /// </summary>
     internal const float PotionVitalityShare = 0.09f;
+
+    /// <summary>
+    /// The <see cref="PvpVitalityDamage.Exponent"/> of the Knight.
+    /// </summary>
+    /// <remarks>
+    /// Even with the limited potions, a Knight with 20 % vitality won 72 to 85 % of his duels up to 30 resets, against the
+    /// Elf 90 to 98 %. With this value he wins 47 to 59 %, about as many as the usual build, and 34 % with 55 resets.
+    /// </remarks>
+    internal const float KnightVitalityDamageExponent = 0.4f;
 
     /// <summary>
     /// The seconds after the last attack of another player in which the <see cref="PotionVitalityShare"/> applies.
@@ -106,6 +117,28 @@ public static class ClassicPvpClassBalance
     internal const float StaffWeaponDamage = 217;
 
     /// <summary>
+    /// The damage factor of attacks on players which start while a teleport hides the attacker.
+    /// </summary>
+    /// <remarks>
+    /// Without it, a Wizard who teleported whenever he could and cast in the meantime won 94 to 100 % of the duels against the Elf
+    /// and both Gladiators. No matchup factor fixes that, because it would hit every other Wizard as well.
+    /// With this value, and without the slow of Ice Storm, the tactic wins about as many duels as the usual ones.
+    /// With the slow it still won 72 to 82 % from 7 to 30 resets.
+    /// </remarks>
+    internal const float VanishedDamageFactor = 0.15f;
+
+    /// <summary>
+    /// The factor of the Knight's combo bonus against players.
+    /// </summary>
+    /// <remarks>
+    /// With the full bonus, the balance depended on the hands of the player: in the recorded fights on the live server the Knights completed
+    /// 57 % of their combos, flawless players in the simulation 85 %. A table which gave the flawless Knight equal chances
+    /// left the average one 19 to 42 % of his duels. With half of the bonus and more damage for all hits, the gap between
+    /// both is about half as big at 1 and 7 resets.
+    /// </remarks>
+    internal const float ComboBonusFactor = 0.5f;
+
+    /// <summary>
     /// The damage factors of the arrows of one Multi-Shot which hit the same player, from the first arrow on.
     /// </summary>
     /// <remarks>
@@ -153,11 +186,14 @@ public static class ClassicPvpClassBalance
             WeaponFactorExponent = WeaponFactorExponent,
             WeaponFactorStartStage = WeaponFactorStartStage,
             WeaponFactorFullStage = WeaponFactorFullStage,
+            VanishedDamageFactor = VanishedDamageFactor,
+            ComboBonusFactor = ComboBonusFactor,
         };
         configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = (byte)CharacterClassNumber.DarkWizard, WizardryDamage = StaffWeaponDamage });
         configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = (byte)CharacterClassNumber.DarkKnight, PhysicalDamage = KnightWeaponDamage });
         configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = (byte)CharacterClassNumber.FairyElf, PhysicalDamage = ElfWeaponDamage });
         configuration.WeaponReferences.Add(new PvpWeaponReference { CharacterClass = (byte)CharacterClassNumber.MagicGladiator, PhysicalDamage = GladiatorWeaponDamage, WizardryDamage = StaffWeaponDamage });
+        configuration.VitalityDamages.Add(new PvpVitalityDamage { CharacterClass = (byte)CharacterClassNumber.DarkKnight, Exponent = KnightVitalityDamageExponent });
         foreach (var point in CreatePoints())
         {
             configuration.Points.Add(point);
@@ -255,17 +291,25 @@ public static class ClassicPvpClassBalance
         AdjustClass(CharacterClassNumber.FairyElf, [1f, 1f, 1f, 0.90f, 0.85f, 0.85f, 0.85f, 0.80f]);
         AdjustClass(CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f], [1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f]);
 
-        // The duels behind the class adjustments counted a Death Stab twice until the hit player had moved away, so the Knight got too little.
-        // With single hits, he won only 24 to 29 % of the duels from 3 to 55 resets, and nearly none against the Gladiator at 30 resets.
-        // These factors bring him to 43 to 54 % with the standard stats. Against the Elf he stays below equal chances, because a Knight with
-        // a fifth of his points in vitality wins most of these duels. Half of a change goes to the damage he deals and half to the damage he
-        // takes, so the duels keep their length. The pairings of the other classes don't change.
-        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 0.78f, 0.83f, 0.95f, 0.97f, 0.91f, 0.84f, 1.01f]);
-        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 1.29f, 1.20f, 1.05f, 1.03f, 1.10f, 1.19f, 0.99f]);
-        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1.12f, 1.13f, 1.16f, 1.08f, 1.10f, 1.06f, 1.04f]);
-        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 0.89f, 0.88f, 0.86f, 0.92f, 0.91f, 0.94f, 0.96f]);
-        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1f, 1.05f, 1.17f, 1.22f, 1.29f, 1.39f, 1.25f]);
-        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1f, 0.95f, 0.86f, 0.90f, 0.81f, 0.79f, 0.91f], [1f, 1f, 0.95f, 0.86f, 0.75f, 0.75f, 0.66f, 0.71f]);
+        // The duels behind the class adjustments used one fixed way to play each class, and counted a Death Stab twice until the hit player
+        // had moved away. With single hits and the best tactics on both sides, the Knight won 39 % of his duels and the energy Gladiator 57 %.
+        // These factors bring every pairing to about 50 %, on average over flawless, good and average players with the standard stats and
+        // the main equipment of each stage. They only fit together with the VanishedDamageFactor and the ComboBonusFactor.
+        // A flawless Knight still wins more than half of his duels against the Gladiators and an average one less, because he misses combos.
+        // At low resets, the Knight and the Wizard both deal more damage to each other, otherwise up to 80 % of their duels had no winner after two minutes.
+        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1.45f, 2.19f, 1.76f, 1.58f, 1.25f, 1.10f, 1.37f]);
+        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1.58f, 1.70f, 1.62f, 1.51f, 1.55f, 1.51f, 1.42f]);
+        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1.50f, 1.67f, 1.64f, 1.69f, 1.72f, 1.89f, 1.75f]);
+        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 1.50f, 1.12f, 1.14f, 0.99f, 1.02f, 1.08f, 0.81f]);
+        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1f, 0.98f, 0.98f, 0.97f, 0.92f, 0.97f, 0.99f, 0.98f]);
+        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 1.08f, 1.07f, 1.06f, 0.99f, 1f, 0.99f, 1f]);
+        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 0.80f, 0.74f, 0.78f, 0.84f, 0.82f, 0.84f, 0.89f]);
+        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 1.02f, 1.02f, 1.03f, 1.09f, 1.03f, 1.01f, 1.02f]);
+        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1f, 1.01f, 1.07f, 0.98f, 1f, 0.95f, 0.97f, 0.97f]);
+        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 0.91f, 0.82f, 0.86f, 0.87f, 0.83f, 0.77f, 0.92f], [1f, 0.93f, 0.81f, 0.83f, 0.77f, 0.79f, 0.70f, 0.68f]);
+        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 0.98f, 0.96f, 0.92f, 1f, 1.03f, 1.04f, 1.06f], [1f, 0.87f, 0.91f, 0.96f, 1.02f, 0.97f, 0.98f, 0.95f]);
+        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1.07f, 0.99f, 1.05f, 1.04f, 1.08f, 1.02f, 0.86f], [1f, 0.91f, 0.88f, 1f, 0.96f, 1.04f, 1.04f, 1.23f]);
+        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1.02f, 1.01f, 1.03f, 0.94f, 1.07f, 1.02f, 1f], [1f, 0.98f, 0.99f, 0.98f, 1.07f, 0.93f, 0.98f, 1f]);
 
         // Only physical Gladiator attacks receive the +9 adjustment. At low resets
         // a Knight with exchange armor needs less incoming damage than at high resets.
@@ -440,6 +484,128 @@ public static class ClassicPvpClassBalance
         LowResets(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [0.98f, 0.94f, 1.01f], [0.95f, 0.97f, 0.99f]);
         LowResets(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1.01f, 1.05f, 0.99f], [0.99f, 0.95f, 1.01f]);
 
+        // The same duels as for AdjustPairing, with both players in the other equipment of the same level and source. One factor for each stage
+        // from level 400 with 0 resets on; 1 where this equipment is too good or too weak for the stage to be played, and where it was the main one.
+        // They have to follow LowResets, because they multiply the existing points as well.
+        // exchange +9
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.04f, 1.01f, 1f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1.03f, 0.98f, 0.99f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1.02f, 1f, 1.01f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [0.96f, 0.99f, 1f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [0.98f, 1f, 1f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [0.99f, 1f, 0.98f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [0.97f, 1.02f, 1.01f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1.02f, 1f, 1f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [0.98f, 1f, 1.01f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1.04f, 1f, 1.02f, 1f, 1f, 1f, 1f], [0.92f, 1f, 0.96f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1.05f, 1f, 0.98f, 1f, 1f, 1f, 1f], [0.97f, 0.99f, 1.06f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1.05f, 1f, 1.01f, 1f, 1f, 1f, 1f], [0.98f, 1f, 0.97f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(9, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1.05f, 1f, 0.95f, 1f, 1f, 1f, 1f], [0.95f, 1f, 1.05f, 1f, 1f, 1f, 1f]);
+
+        // exchange +10
+        AdjustEquipment(10, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 0.97f, 1f, 1f, 1f]);
+        AdjustEquipment(10, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1.02f, 1f, 1f, 1f]);
+        AdjustEquipment(10, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 1.08f, 1f, 1f, 1f], [1f, 1f, 1f, 0.97f, 1f, 1f, 1f]);
+        AdjustEquipment(10, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1.02f, 1f, 1f, 1f], [1f, 1f, 1f, 0.94f, 1f, 1f, 1f]);
+        AdjustEquipment(10, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 0.99f, 1f, 1f, 1f], [1f, 1f, 1f, 1.02f, 1f, 1f, 1f]);
+
+        // exchange +11
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.01f, 1f, 1f, 1f, 1f, 0.98f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [0.97f, 0.98f, 0.99f, 1f, 1f, 0.99f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1.01f, 0.97f, 0.99f, 1f, 1f, 0.99f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [0.99f, 1f, 1f, 1f, 1f, 1.02f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [0.98f, 0.94f, 1f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 0.98f, 1.01f, 1f, 1f, 1.02f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1.03f, 1.02f, 1.01f, 1f, 1f, 1.01f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1.02f, 1.06f, 1f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [0.99f, 0.96f, 1f, 1f, 1f, 1f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [0.98f, 1.02f, 1.05f, 1f, 1f, 1.03f, 1f], [1.01f, 1.04f, 0.96f, 1f, 1f, 0.99f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1.03f, 1.02f, 1f, 1f, 1.03f, 1f], [0.99f, 1.01f, 0.97f, 1f, 1f, 0.94f, 1f]);
+        AdjustEquipment(11, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 0.99f, 1.08f, 1f, 1f, 1f, 1f], [1.02f, 1.10f, 0.92f, 1f, 1f, 1.01f, 1f]);
+
+        // exchange +12
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1.04f, 1f, 1.03f, 0.93f]);
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 0.96f, 1f, 0.97f, 1.08f]);
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 1.01f, 0.98f, 1f, 1f]);
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1f, 0.97f, 0.98f, 1f]);
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 0.99f, 1.02f, 1f, 1f]);
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1f, 1f, 0.97f, 0.99f, 1f, 0.99f, 0.98f]);
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1f, 1.02f, 1.03f, 1f, 1.04f, 1f], [1f, 1f, 0.97f, 0.99f, 1f, 0.97f, 1f]);
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1f, 1.03f, 0.99f, 0.98f, 1.05f, 1f], [1f, 1f, 0.98f, 1.01f, 1.08f, 0.98f, 1f]);
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1f, 1.08f, 0.99f, 1f, 0.99f, 1.06f], [1f, 1f, 0.97f, 1.03f, 1f, 1.02f, 0.98f]);
+        AdjustEquipment(12, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 0.98f, 1f, 1.01f, 1f], [1f, 1f, 1f, 1.02f, 1f, 0.99f, 1f]);
+
+        // exchange +13
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1f, 1f, 1f, 0.90f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 1f, 1f, 1f, 1.02f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1f, 1.01f, 1f, 0.98f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 1f, 1f, 1f, 1.11f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 1f, 1f, 1f, 0.96f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1f, 0.95f, 1f, 0.98f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 1f, 1f, 1f, 0.98f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1f, 1f, 1f, 1.04f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 1f, 0.96f, 1f, 0.98f], [1f, 1f, 1f, 1f, 1.01f, 1f, 1.05f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1f, 1.01f, 1f, 0.98f], [1f, 1f, 1f, 1f, 1.09f, 1f, 1.06f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 1f, 0.99f, 1f, 1f], [1f, 1f, 1f, 1f, 1.04f, 1f, 1f]);
+        AdjustEquipment(13, ExchangeSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1f, 0.97f, 1f, 0.97f], [1f, 1f, 1f, 1f, 1.03f, 1f, 1.03f]);
+
+        // Kundun +10
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.07f, 1f, 1f, 1.09f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1.01f, 1.05f, 1f, 1.15f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [0.87f, 0.90f, 1.02f, 1.05f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [0.94f, 1f, 1f, 0.92f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [0.95f, 1f, 0.95f, 0.98f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [0.98f, 0.99f, 0.99f, 1.03f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [0.99f, 0.96f, 1f, 0.87f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1.05f, 1f, 1.05f, 1.02f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [0.97f, 0.95f, 1.05f, 1.07f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [0.97f, 1f, 1f, 1.03f, 1f, 1f, 1f], [1.35f, 1.23f, 0.97f, 0.88f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [0.98f, 0.98f, 1.04f, 1.03f, 1f, 1f, 1f], [1.05f, 1.04f, 0.98f, 0.91f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [0.85f, 0.86f, 0.92f, 0.94f, 1f, 1f, 1f], [1.24f, 1.29f, 0.98f, 0.93f, 1f, 1f, 1f]);
+        AdjustEquipment(10, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [0.95f, 0.91f, 0.97f, 1.04f, 1f, 1f, 1f], [1.05f, 1.10f, 1.03f, 0.97f, 1f, 1f, 1f]);
+
+        // Kundun +11
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1.14f, 1f, 1.02f, 1.11f, 1.13f, 1.14f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [0.95f, 0.98f, 1.01f, 1.04f, 1f, 1.02f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [0.81f, 0.79f, 0.97f, 1.05f, 1.02f, 0.98f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [0.88f, 1f, 0.98f, 0.90f, 0.89f, 0.88f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1.01f, 1.02f, 0.96f, 0.98f, 1f, 1f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 1.03f, 0.98f, 1.02f, 1f, 0.98f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1.05f, 1.02f, 0.99f, 0.96f, 1f, 0.98f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [0.99f, 0.98f, 1.04f, 1.03f, 1f, 1f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [0.88f, 0.88f, 0.98f, 1.03f, 1f, 1f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [0.86f, 0.97f, 1f, 1.01f, 0.94f, 1.04f, 1f], [1.78f, 1.65f, 1.06f, 0.89f, 1.02f, 1.01f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [0.92f, 0.88f, 1.09f, 1.04f, 1.01f, 1.09f, 1f], [1.08f, 1.08f, 0.97f, 0.92f, 1f, 0.96f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [0.93f, 0.98f, 1.04f, 1.04f, 0.95f, 1.01f, 1f], [1.39f, 1.31f, 1f, 0.91f, 1.06f, 1f, 1f]);
+        AdjustEquipment(11, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [0.95f, 0.88f, 0.92f, 1.07f, 0.97f, 1.04f, 1f], [1.06f, 1.13f, 1.09f, 0.93f, 1.03f, 0.96f, 1f]);
+
+        // Kundun +12
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1.10f, 1.10f, 1.13f, 1f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 1.04f, 0.96f, 1.01f, 1f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1.10f, 1.01f, 0.99f, 1f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 0.91f, 0.91f, 0.88f, 1f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 0.96f, 1f, 1f, 1f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1.03f, 0.98f, 0.96f, 0.99f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 0.96f, 1.05f, 0.99f, 1f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1.04f, 1f, 1f, 1f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 0.96f, 0.96f, 0.99f, 1.01f], [1f, 1f, 1f, 0.86f, 1.01f, 1.03f, 1f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1.06f, 1.03f, 1.07f, 1.04f], [1f, 1f, 1f, 0.90f, 1.01f, 1.01f, 0.99f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 1.09f, 1f, 1.02f, 1f], [1f, 1f, 1f, 0.89f, 1f, 0.99f, 1f]);
+        AdjustEquipment(12, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1.11f, 0.97f, 1.03f, 1f], [1f, 1f, 1f, 0.90f, 1.03f, 0.97f, 1f]);
+
+        // Kundun +13
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1f, 1.11f, 1.12f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1f, 1.07f, 1.01f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 1f, 0.90f, 0.90f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 1f, 0.98f, 1.04f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1f, 0.99f, 0.98f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1f, 1.02f, 0.97f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1f, 1.04f, 0.98f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1f, 1f, 1f, 0.92f, 1.01f, 1f], [1f, 1f, 1f, 1f, 0.95f, 0.98f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 1f, 1f, 1f, 1.06f, 1.08f, 1f], [1f, 1f, 1f, 1f, 0.97f, 0.98f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1f, 1f, 1f, 0.95f, 1.06f, 1f], [1f, 1f, 1f, 1f, 0.98f, 0.98f, 1f]);
+        AdjustEquipment(13, KundunSets, CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 1f, 1.01f, 1.05f, 1f], [1f, 1f, 1f, 1f, 0.99f, 0.95f, 1f]);
+
         void Add(CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
             => AddPoints(configuration.Matchups, attacker, defender, physical, wizardry);
 
@@ -478,6 +644,14 @@ public static class ClassicPvpClassBalance
 
         void LowResets(byte level, byte group, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
         {
+            // 0 and 1 resets share the first value, and nothing changes above 7 resets.
+            static float[] Spread(float[] factors) => [factors[0], factors[0], factors[1], factors[2], 1f, 1f, 1f];
+
+            AdjustEquipment(level, group, attacker, defender, Spread(physical), wizardry is null ? null : Spread(wizardry));
+        }
+
+        void AdjustEquipment(byte level, byte group, CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
+        {
             bool Matches(PvpMatchupPoint point) => point.ItemLevel == level && point.EquipmentGroup == group
                 && point.CharacterClass == (byte)attacker && point.DefenderClass == (byte)defender;
 
@@ -488,7 +662,8 @@ public static class ClassicPvpClassBalance
 
             foreach (var point in configuration.EquipmentMatchups.Where(Matches))
             {
-                var index = point.Stage switch { 400 or 500 => 0, 700 => 1, 1100 => 2, _ => -1 };
+                // The factors start at level 400 with 0 resets, which is the second stage.
+                var index = Array.IndexOf(stages, point.Stage) - 1;
                 if (index >= 0)
                 {
                     point.PhysicalDamageFactor = MathF.Round(point.PhysicalDamageFactor * physical[index], 3);

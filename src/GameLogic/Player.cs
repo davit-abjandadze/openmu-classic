@@ -490,6 +490,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// <inheritdoc/>
     public bool IsTeleporting { get; internal set; }
 
+    /// <summary>
+    /// Gets or sets the time at which the player appeared again after the last teleport with a skill.
+    /// </summary>
+    internal DateTime LastTeleportEnd { get; set; }
+
     /// <inheritdoc/>
     public DeathInformation? LastDeath { get; private set; }
 

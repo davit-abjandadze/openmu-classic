@@ -160,6 +160,8 @@ public class AreaSkillAttackAction
 
     private async ValueTask PerformAutomaticHitsAsync(Player player, ushort extraTargetId, Point targetAreaCenter, SkillEntry skillEntry, Skill skill, byte rotation)
     {
+        // The hits may land later, so a spell which was cast before a teleport keeps its damage.
+        var vanishedDamageFactor = PvpClassBalancePlugIn.GetVanishedDamageFactor(player);
         bool isCombo = false;
         if (player.ComboState is { } comboState)
         {
@@ -182,12 +184,12 @@ public class AreaSkillAttackAction
                     extraTarget = target;
                 }
 
-                await this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, 1, bossSkillUse).ConfigureAwait(false);
+                await this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, 1, vanishedDamageFactor, bossSkillUse).ConfigureAwait(false);
             }
         }
         else
         {
-            extraTarget = await this.AttackTargetsAsync(player, extraTargetId, targetAreaCenter, skillEntry, areaSkillSettings, targets, effectiveRotation, isCombo, bossSkillUse).ConfigureAwait(false);
+            extraTarget = await this.AttackTargetsAsync(player, extraTargetId, targetAreaCenter, skillEntry, areaSkillSettings, targets, effectiveRotation, isCombo, vanishedDamageFactor, bossSkillUse).ConfigureAwait(false);
         }
 
         if (isCombo)
@@ -196,7 +198,7 @@ public class AreaSkillAttackAction
         }
     }
 
-    private async Task<IAttackable?> AttackTargetsAsync(Player player, ushort extraTargetId, Point targetAreaCenter, SkillEntry skillEntry, AreaSkillSettings areaSkillSettings, IEnumerable<IAttackable> targets, byte rotation, bool isCombo, BossSkillUse? bossSkillUse)
+    private async Task<IAttackable?> AttackTargetsAsync(Player player, ushort extraTargetId, Point targetAreaCenter, SkillEntry skillEntry, AreaSkillSettings areaSkillSettings, IEnumerable<IAttackable> targets, byte rotation, bool isCombo, float vanishedDamageFactor, BossSkillUse? bossSkillUse)
     {
         skillEntry.ThrowNotInitializedProperty(skillEntry.Skill is null, nameof(skillEntry.Skill));
         var skill = skillEntry.Skill!;
@@ -240,7 +242,7 @@ public class AreaSkillAttackAction
         var hitsPerPlayer = repeatedHitFactors is null ? null : new Dictionary<ushort, int>();
         ValueTask ApplyToTargetAsync(IAttackable target)
         {
-            var damageFactor = 1.0;
+            double damageFactor = 1;
             if (hitsPerPlayer is not null && target is Player)
             {
                 // The hits may be delivered later and concurrently by the scheduler.
@@ -252,7 +254,7 @@ public class AreaSkillAttackAction
                 }
             }
 
-            return this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, damageFactor, bossSkillUse);
+            return this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, damageFactor, vanishedDamageFactor, bossSkillUse);
         }
 
         var scheduler = new DeferredHitScheduler(player, skillEntry, skill, areaSkillSettings, targetAreaCenter, effectiveRotation, extraTargetId, extraProjectiles, ApplyToTargetAsync);
@@ -326,10 +328,12 @@ public class AreaSkillAttackAction
         return extraTarget;
     }
 
-    private async ValueTask ApplySkillAsync(Player player, SkillEntry skillEntry, IAttackable target, Point targetAreaCenter, bool isCombo, double damageFactor, BossSkillUse? bossSkillUse)
+    private async ValueTask ApplySkillAsync(Player player, SkillEntry skillEntry, IAttackable target, Point targetAreaCenter, bool isCombo, double damageFactor, float vanishedDamageFactor, BossSkillUse? bossSkillUse)
     {
         skillEntry.ThrowNotInitializedProperty(skillEntry.Skill is null, nameof(skillEntry.Skill));
         var skill = skillEntry.Skill;
+        vanishedDamageFactor = target is Player ? vanishedDamageFactor : 1;
+        damageFactor *= vanishedDamageFactor;
 
         // All hits of this skill use on a boss together deal at most the maximum damage, e.g. the arrows of Multi-Shot,
         // and the arrows after the first one deal less.
@@ -342,7 +346,7 @@ public class AreaSkillAttackAction
         }
 
         var hitInfo = await target.AttackByAsync(player, skillEntry, isCombo, damageFactor, skill.NumberOfHitsPerAttack > 1 ? false : null).ConfigureAwait(false);
-        var success = await target.TryApplyElementalEffectsAsync(player, skillEntry, hitInfo).ConfigureAwait(false);
+        var success = await target.TryApplyElementalEffectsAsync(player, skillEntry, hitInfo, vanishedDamageFactor).ConfigureAwait(false);
 
         for (int hit = 2; hit <= skill.NumberOfHitsPerAttack; hit++)
         {
