@@ -2360,7 +2360,8 @@ internal class ClassicDataInitializationTest
         var boxOfLuck = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
         for (var level = ClassicBoxes.FirstBoxOfKundunLevel; level <= ClassicBoxes.LastBoxOfKundunLevel; level++)
         {
-            Assert.That(ClassicBoxes.GetBoxOfKundunItemGroup(boxOfLuck, level)?.Chance, Is.EqualTo(ClassicBoxes.BoxOfKundunItemChance), $"Box of Luck +{level}");
+            Assert.That(ClassicBoxes.GetBoxOfKundunItemGroup(boxOfLuck, level)?.Chance, Is.EqualTo(1.0), $"Box of Luck +{level}");
+            Assert.That(boxOfLuck.DropItems.Count(g => g.SourceItemLevel == level), Is.EqualTo(1), $"Box of Luck +{level} has no zen");
         }
 
         var bowPowerUps = this._gameConfiguration.Items.Where(i => i.Group == 4).SelectMany(i => i.BasePowerUpAttributes).Where(p => p.TargetAttribute == Stats.AmmunitionConsumptionRate).ToList();
@@ -2677,6 +2678,52 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         Assert.That(itemGroup.PossibleItems, Is.EquivalentTo(expectedItems));
+    }
+
+    /// <summary>
+    /// Tests that the update of an existing classic database, whose Boxes of Kundun give zen in 10 % of the cases,
+    /// lets them always give an excellent item and keeps their items and the zen of the other boxes.
+    /// </summary>
+    [Test]
+    public async Task UpdateLetsBoxesOfKundunAlwaysGiveItemsAsync()
+    {
+        var box = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
+        var otherGroups = box.DropItems.Where(g => g.SourceItemLevel is < ClassicBoxes.FirstBoxOfKundunLevel or > ClassicBoxes.LastBoxOfKundunLevel).ToList();
+        var itemCounts = new List<int>();
+        for (var level = ClassicBoxes.FirstBoxOfKundunLevel; level <= ClassicBoxes.LastBoxOfKundunLevel; level++)
+        {
+            var itemGroup = ClassicBoxes.GetBoxOfKundunItemGroup(box, level)!;
+            itemGroup.Chance = 0.9;
+            itemCounts.Add(itemGroup.PossibleItems.Count);
+            var money = this._context.CreateNew<ItemDropItemGroup>();
+            money.SourceItemLevel = level;
+            money.ItemType = SpecialItemType.Money;
+            money.Chance = 1.0;
+            money.MoneyAmount = 50000;
+            box.DropItems.Add(money);
+        }
+
+        var update = new ClassicBoxesUpdatePlugIn();
+        await this.SetBoxUpdateVersionAsync(update, 5).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var generator = new DefaultDropGenerator(this._gameConfiguration, Rand.GetRandomizer());
+        for (var level = ClassicBoxes.FirstBoxOfKundunLevel; level <= ClassicBoxes.LastBoxOfKundunLevel; level++)
+        {
+            var group = box.DropItems.Single(g => g.SourceItemLevel == level);
+            Assert.That(group.Chance, Is.EqualTo(1.0));
+            Assert.That(group.PossibleItems, Has.Count.EqualTo(itemCounts[level - ClassicBoxes.FirstBoxOfKundunLevel]));
+            for (var i = 0; i < 2000; i++)
+            {
+                var (item, droppedMoney, _) = generator.GenerateItemDrop(box.DropItems.Where(g => g.SourceItemLevel == level));
+                Assert.That(droppedMoney, Is.Null, $"Box of Luck +{level}");
+                Assert.That(item, Is.Not.Null, $"Box of Luck +{level}");
+                Assert.That(item!.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent), Is.True, $"{item.Definition!.Name} of Box of Luck +{level}");
+            }
+        }
+
+        Assert.That(box.DropItems.Where(g => g.SourceItemLevel is < ClassicBoxes.FirstBoxOfKundunLevel or > ClassicBoxes.LastBoxOfKundunLevel), Is.EquivalentTo(otherGroups));
     }
 
     /// <summary>

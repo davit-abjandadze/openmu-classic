@@ -100,7 +100,7 @@ plugin-ების ჩართვა/გამორთვა და პარ
 ინსტალაცია შემოწმდა ნამდვილ Postgres-ზე:
 - [x] ზენი 100 (იყო 500)
 - [x] Box of Heaven 2% (იყო 1%)
-- [x] Box of Kundun +1…+5: ნივთი 90%-ით (იყო 20%)
+- [x] Box of Kundun +1…+5: ნივთი 100%-ით, ზენი აღარ ვარდება (იყო 20%, მერე 90%)
 - [x] Zaikan და Death Beam Knight: 2 silver medal, 5 drop (იყო 1 / 4)
 - [x] PvP spot-ები: 21, ბოსების ზონებით (იყო 16); Hell Maine Arena-ში 10/7-ზე
 - [x] DS/BC ბილეთების ნაწილები (Blood Bone, Devil's Eye/Key) არ ვარდება

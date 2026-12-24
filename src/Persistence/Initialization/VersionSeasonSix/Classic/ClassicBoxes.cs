@@ -18,7 +18,7 @@ using MUnique.OpenMU.Persistence.Initialization.Properties;
 ///     Equipment is capped at the drop level of Dragon Armor.</item>
 ///   <item>Monsters of at least level <see cref="BoxOfHeavenMinimumMonsterLevel"/> drop the Box of Heaven with a chance of
 ///     <see cref="BoxOfHeavenDropChance"/>, on all maps which have the common jewel drop.</item>
-///   <item>A Box of Kundun gives an excellent item with a chance of <see cref="BoxOfKundunItemChance"/>.</item>
+///   <item>A Box of Kundun always gives an excellent item, never zen.</item>
 ///   <item>Caren the Barmaid sells the Box of Kundun +1 to +4 (Box of Luck +8 to +11).</item>
 ///   <item>The excellent Archangel weapons don't drop from any Box of Kundun. They are the strongest weapons
 ///     of the classic server. The Season 6 data has them in the +4.</item>
@@ -77,13 +77,13 @@ public static class ClassicBoxes
     public const double BoxOfHeavenDropChance = 0.02;
 
     /// <summary>
-    /// The chance that a Box of Kundun gives an excellent item of its level (90 %), instead of its other content.
+    /// The chance that a Box of Kundun gives an excellent item of its level: always.
     /// </summary>
     /// <remarks>
     /// The Season 6 data gives an item in 20 % of the cases only. The boxes are the main reward of the bosses
-    /// and the medal merchant of the classic server, so they give an item nearly every time.
+    /// and the medal merchant of the classic server, so they give an item every time and their zen content is removed.
     /// </remarks>
-    public const double BoxOfKundunItemChance = 0.9;
+    public const double BoxOfKundunItemChance = 1.0;
 
     /// <summary>
     /// The minimum level of the monsters which drop the Box of Heaven, so that it doesn't drop in the beginner areas.
@@ -147,9 +147,33 @@ public static class ClassicBoxes
         for (var level = FirstBoxOfKundunLevel; level <= LastBoxOfKundunLevel; level++)
         {
             RemoveArchangelWeapons(boxOfLuck, level);
-            if (GetBoxOfKundunItemGroup(boxOfLuck, level) is { } itemGroup)
+        }
+
+        await LetBoxesOfKundunAlwaysGiveItemsAsync(context, boxOfLuck).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Lets the Boxes of Kundun always give an excellent item, and removes their other content (zen).
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="boxOfLuck">The Box of Luck.</param>
+    /// <returns>The task.</returns>
+    internal static async ValueTask LetBoxesOfKundunAlwaysGiveItemsAsync(IContext context, ItemDefinition boxOfLuck)
+    {
+        for (var level = FirstBoxOfKundunLevel; level <= LastBoxOfKundunLevel; level++)
+        {
+            if (GetBoxOfKundunItemGroup(boxOfLuck, level) is not { } itemGroup)
             {
-                itemGroup.Chance = BoxOfKundunItemChance;
+                continue;
+            }
+
+            itemGroup.Chance = BoxOfKundunItemChance;
+
+            // The zen has a chance of 100 %, too, so it could be selected before the item group.
+            foreach (var group in boxOfLuck.DropItems.Where(g => g.SourceItemLevel == level && g.ItemType == SpecialItemType.Money).ToList())
+            {
+                boxOfLuck.DropItems.Remove(group);
+                await context.DeleteAsync(group).ConfigureAwait(false);
             }
         }
     }
