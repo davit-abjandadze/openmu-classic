@@ -28,9 +28,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=flags">
-  <script src="/js/localization.js?v=legend" defer></script>
-  <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=signin">
+  <script src="/js/localization.js?v=signin" defer></script>
+  <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=popup">
   <script src="/js/stream.js?v=popup5" defer></script>
 </head>
@@ -43,6 +43,7 @@
         <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/privacy" data-language-link>RU</a>
         <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/privacy" data-language-link>GE</a>
       </div>
+      <a class="account-link" href="/account"><span data-signin-text>Sign in</span></a>
       <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="/#info">Server</a>
@@ -54,6 +55,7 @@
         <a href="/donate">Donate</a>
         <a href="/#start">Download</a>
         <a class="status-pill" href="/ranking" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
+        <a class="btn btn-small signin-link" href="/account" data-signin-text>Sign in</a>
         <a class="btn btn-red btn-small" href="/register">Register</a>
       </nav>
     </div>
@@ -64,23 +66,23 @@
       <div class="wrap">
         <h1>Privacy</h1>
         <span class="ornament"></span>
-        <p class="page-lead">We keep as little about you as we can – no e-mail, no real name.</p>
+        <p class="page-lead">We keep as little about you as we can – no real name, no phone number.</p>
       </div>
     </section>
 
     <div class="wrap legal">
-      <p class="legal-date">Last change: 23 December 2026</p>
+      <p class="legal-date">Last change: 24 December 2026</p>
 
       <section class="guide-section" id="data">
         <h2>1. What we keep</h2>
         <ul>
-          <li><b>Account:</b> your login and your password – the password only as a one-way hash (bcrypt), so nobody, also not the staff, can read it.</li>
+          <li><b>Account:</b> your login, your e-mail address and your password. We use the address only for your account: to confirm it, to let you set a new password and to check that the account is yours. It isn't public and we send no advertising. We keep the password only as a one-way hash (bcrypt), so nobody, also not the staff, can read it.</li>
           <li><b>Game data:</b> characters, items, zen, guilds, friends, rankings and settings. Character names and rankings are public on this site.</li>
-          <li><b>IP addresses:</b> when you register, log in or order a donation. Server logs also record logins and game events.</li>
+          <li><b>IP addresses:</b> when you register, log in to the game or on this site, change your password or order a donation. Server logs also record logins and game events.</li>
           <li><b>Donations:</b> the order code, character, package, amount, payment method, payment number and status. For a bank transfer we see the name and account the money comes from, as on any transfer.</li>
-          <li><b>Discord:</b> your Discord user id, only if you link the account with <span class="cmd">/discord</span>.</li>
+          <li><b>Discord:</b> your Discord user id and name, only if you link the account to Discord.</li>
         </ul>
-        <p>We don't ask for your e-mail, phone number, real name or address.</p>
+        <p>We don't ask for your phone number, real name or address.</p>
       </section>
 
       <section class="guide-section" id="purpose">
@@ -100,6 +102,7 @@
           <li><b>Cloudflare</b> carries the traffic of this website and sees your IP address.</li>
           <li><b>Google Fonts</b> delivers the fonts of this site, so your browser sends it your IP address.</li>
           <li><b>Twitch</b>, when our stream is live: this site shows its picture, so your browser sends Twitch your IP address. The player only loads when you start the stream.</li>
+          <li><b>The mail service</b> which delivers our letters gets your e-mail address and the letter with your login and the link. We only send one when you register, change the address or ask for a new password.</li>
           <li><b>MEGA</b>, when you download the game from there.</li>
           <li><b>Payment providers</b> – Bank of Georgia, CryptoBot (Telegram) or NOWPayments – process your payment under their own privacy policies. We give them only the order code, the amount, the package and the character name.</li>
           <li>The staff gets a Telegram message about each donation order (code, character, package, status).</li>
@@ -109,7 +112,7 @@
 
       <section class="guide-section" id="cookies">
         <h2>4. Cookies</h2>
-        <p>This site sets no cookies for visitors and uses no tracking or analytics. Only the staff's admin page uses a login cookie. If you start the stream, the Twitch player may set its own cookies.</p>
+        <p>This site uses no tracking or analytics. It sets cookies only when you sign in on <a href="/account">My account</a>: they keep you signed in and end when you sign out or close the browser. After 2 hours without using the page you have to sign in again. The staff's admin page has its own login cookie. If you start the stream, the Twitch player may set its own cookies.</p>
       </section>
 
       <section class="guide-section" id="storage">

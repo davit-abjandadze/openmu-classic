@@ -41,6 +41,44 @@ public enum ChangePasswordResult
     Unavailable,
 }
 
+/// <summary>The result of asking for the account of a player.</summary>
+public enum OwnAccountResult
+{
+    /// <summary>The server answered.</summary>
+    Ok,
+
+    /// <summary>The login or the password is wrong, or the stamp of the session isn't valid anymore.</summary>
+    WrongPassword,
+
+    /// <summary>The account is privileged (e.g. a game master), so it can't be opened on the site.</summary>
+    NotAllowed,
+
+    /// <summary>The server couldn't be reached, is too old or refused the API key.</summary>
+    Unavailable,
+}
+
+/// <summary>The result of something with the letters to players.</summary>
+public enum AccountMailResult
+{
+    /// <summary>It's done.</summary>
+    Ok,
+
+    /// <summary>The password is wrong, or the link of the letter isn't valid anymore.</summary>
+    Refused,
+
+    /// <summary>The new password is the same as the login.</summary>
+    PasswordIsLogin,
+
+    /// <summary>The account is in the game, or too many letters were sent.</summary>
+    Conflict,
+
+    /// <summary>The account is privileged (e.g. a game master), so it can't be changed on the site.</summary>
+    NotAllowed,
+
+    /// <summary>The server couldn't be reached, is too old, can't send letters or refused the API key.</summary>
+    Unavailable,
+}
+
 /// <summary>The result of giving the reward of a donation.</summary>
 public enum RewardStatus
 {
@@ -123,9 +161,10 @@ public sealed class GameServerApi
     /// <summary>Creates an account.</summary>
     /// <param name="loginName">The login name.</param>
     /// <param name="password">The password.</param>
+    /// <param name="email">The e-mail address.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The result.</returns>
-    public async Task<CreateAccountResult> CreateAccountAsync(string loginName, string password, CancellationToken cancellationToken)
+    public async Task<CreateAccountResult> CreateAccountAsync(string loginName, string password, string email, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(this._options.CurrentValue.ApiKey))
         {
@@ -137,7 +176,7 @@ public sealed class GameServerApi
         {
             using var request = this.CreateRequest(HttpMethod.Post, "api/accounts");
             // A string content has a known length; JsonContent would be sent chunked.
-            request.Content = new StringContent(JsonSerializer.Serialize(new { loginName, password }), System.Text.Encoding.UTF8, "application/json");
+            request.Content = new StringContent(JsonSerializer.Serialize(new { loginName, password, eMail = email }), System.Text.Encoding.UTF8, "application/json");
             using var response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
             switch (response.StatusCode)
             {
@@ -193,6 +232,80 @@ public sealed class GameServerApi
             this._logger.LogError(ex, "The game server API is not reachable.");
             return ChangePasswordResult.Unavailable;
         }
+    }
+
+    /// <summary>Checks the password of a player.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result, and the login name and the stamp for <see cref="GetOwnAccountAsync"/>.</returns>
+    public async Task<(OwnAccountResult Result, string? LoginName, string? Stamp)> SignInAsync(string loginName, string password, CancellationToken cancellationToken)
+    {
+        var (result, node) = await this.PostOwnAccountAsync(loginName, "/session", new { password }, cancellationToken).ConfigureAwait(false);
+        return (string?)node?["loginName"] is { Length: > 0 } name && (string?)node["stamp"] is { Length: > 0 } stamp
+            ? (result, name, stamp)
+            : (result == OwnAccountResult.Ok ? OwnAccountResult.Unavailable : result, null, null);
+    }
+
+    /// <summary>Gets the account of a signed in player.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result and the account.</returns>
+    public Task<(OwnAccountResult Result, JsonNode? Account)> GetOwnAccountAsync(string loginName, string stamp, CancellationToken cancellationToken)
+        => this.PostOwnAccountAsync(loginName, string.Empty, new { stamp }, cancellationToken);
+
+    /// <summary>Creates the one-time code with which a player links a Discord user to the account.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result, the code and the minutes in which it has to be used.</returns>
+    public async Task<(OwnAccountResult Result, string? Code, int Minutes)> CreateDiscordCodeAsync(string loginName, string password, CancellationToken cancellationToken)
+    {
+        var (result, node) = await this.PostOwnAccountAsync(loginName, "/discord-code", new { password }, cancellationToken).ConfigureAwait(false);
+        return (result, (string?)node?["code"], (int?)node?["validMinutes"] ?? 0);
+    }
+
+    /// <summary>Lets the server send a letter with which a player confirms the e-mail address.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="email">The address.</param>
+    /// <param name="language">The language of the page.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result, and whether the address is confirmed already.</returns>
+    public async Task<(AccountMailResult Result, bool IsConfirmed)> SendEmailConfirmationAsync(string loginName, string password, string email, string? language, CancellationToken cancellationToken)
+    {
+        var (result, node) = await this.PostAccountMailAsync(Uri.EscapeDataString(loginName) + "/own/email", new { password, eMail = email, language }, cancellationToken).ConfigureAwait(false);
+        return (result, (string?)node?["status"] == "confirmed");
+    }
+
+    /// <summary>Confirms an address with the link of a letter.</summary>
+    /// <param name="token">The token of the link.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result and the login name.</returns>
+    public async Task<(AccountMailResult Result, string? LoginName)> ConfirmEmailAsync(string token, CancellationToken cancellationToken)
+    {
+        var (result, node) = await this.PostAccountMailAsync("email-confirmation", new { token }, cancellationToken).ConfigureAwait(false);
+        return (result, (string?)node?["loginName"]);
+    }
+
+    /// <summary>Lets the server send a letter with the link for a new password, if there is such an account with a confirmed address.</summary>
+    /// <param name="account">The login name or the address.</param>
+    /// <param name="language">The language of the page.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result; it doesn't tell whether there is such an account.</returns>
+    public async Task<AccountMailResult> RequestRecoveryAsync(string account, string? language, CancellationToken cancellationToken)
+        => (await this.PostAccountMailAsync("recovery", new { account, language }, cancellationToken).ConfigureAwait(false)).Result;
+
+    /// <summary>Sets a new password with the link of a letter.</summary>
+    /// <param name="token">The token of the link.</param>
+    /// <param name="newPassword">The new password.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result and the login name.</returns>
+    public async Task<(AccountMailResult Result, string? LoginName)> RecoverPasswordAsync(string token, string newPassword, CancellationToken cancellationToken)
+    {
+        var (result, node) = await this.PostAccountMailAsync("recovery/password", new { token, newPassword }, cancellationToken).ConfigureAwait(false);
+        return (result, (string?)node?["loginName"]);
     }
 
     /// <summary>Gets whether the server is online and who is logged in; cached for a while.</summary>
@@ -417,6 +530,64 @@ public sealed class GameServerApi
                     this._logger.LogError("Reward of order {Code} failed with {Status}: {Body}", order.Code, (int)response.StatusCode, text);
                     return new(RewardStatus.Uncertain, $"The game server answered {(int)response.StatusCode}: {error}");
             }
+        }
+    }
+
+    private async Task<(OwnAccountResult Result, JsonNode? Node)> PostOwnAccountAsync(string loginName, string path, object body, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = this.CreateRequest(HttpMethod.Post, "api/accounts/" + Uri.EscapeDataString(loginName) + "/own" + path);
+            request.Content = new StringContent(JsonSerializer.Serialize(body), System.Text.Encoding.UTF8, "application/json");
+            using var response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            switch (response.StatusCode)
+            {
+                case HttpStatusCode.OK:
+                    return (OwnAccountResult.Ok, JsonNode.Parse(text));
+                case HttpStatusCode.BadRequest:
+                    return (OwnAccountResult.WrongPassword, null);
+                case HttpStatusCode.Forbidden when text.Contains("administrator", StringComparison.Ordinal):
+                    return (OwnAccountResult.NotAllowed, null);
+                default:
+                    this._logger.LogError("Account request {Path} failed with {Status}.", path, (int)response.StatusCode);
+                    return (OwnAccountResult.Unavailable, null);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            this._logger.LogError(ex, "The game server API is not reachable.");
+            return (OwnAccountResult.Unavailable, null);
+        }
+    }
+
+    private async Task<(AccountMailResult Result, JsonNode? Node)> PostAccountMailAsync(string path, object body, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = this.CreateRequest(HttpMethod.Post, "api/accounts/" + path);
+            request.Content = new StringContent(JsonSerializer.Serialize(body), System.Text.Encoding.UTF8, "application/json");
+            using var response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            switch (response.StatusCode)
+            {
+                case HttpStatusCode.OK:
+                    return (AccountMailResult.Ok, JsonNode.Parse(text));
+                case HttpStatusCode.BadRequest:
+                    return (text.Contains("login name", StringComparison.Ordinal) ? AccountMailResult.PasswordIsLogin : AccountMailResult.Refused, null);
+                case HttpStatusCode.Conflict:
+                    return (AccountMailResult.Conflict, null);
+                case HttpStatusCode.Forbidden when text.Contains("administrator", StringComparison.Ordinal):
+                    return (AccountMailResult.NotAllowed, null);
+                default:
+                    this._logger.LogError("A request about a letter to a player failed with {Status}. Check the AccountMail settings of the game server.", (int)response.StatusCode);
+                    return (AccountMailResult.Unavailable, null);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            this._logger.LogError(ex, "The game server API is not reachable.");
+            return (AccountMailResult.Unavailable, null);
         }
     }
 

@@ -431,6 +431,47 @@ internal class PlayerContext : CachingEntityFrameworkContext, IPlayerContext
     }
 
     /// <inheritdoc />
+    public async ValueTask<(string LoginName, DataModel.Entities.AccountState State)?> GetAccountLoginAsync(Guid accountId, CancellationToken cancellationToken = default)
+    {
+        using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
+        using (this.RepositoryProvider.ContextStack.UseContext(this))
+        {
+            var account = await this.Context.Set<Account>()
+                .Where(account => account.Id == accountId)
+                .Select(account => new { account.LoginName, account.State })
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false);
+            return account is null ? null : (account.LoginName, account.State);
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryReplacePasswordHashAsync(Guid accountId, string passwordHash, CancellationToken cancellationToken = default)
+    {
+        using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
+        using (this.RepositoryProvider.ContextStack.UseContext(this))
+        {
+            return await this.Context.Set<Account>()
+                .Where(account => account.Id == accountId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(account => account.PasswordHash, passwordHash), cancellationToken)
+                .ConfigureAwait(false) == 1;
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryReplaceEMailAsync(Guid accountId, string eMail, CancellationToken cancellationToken = default)
+    {
+        using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
+        using (this.RepositoryProvider.ContextStack.UseContext(this))
+        {
+            return await this.Context.Set<Account>()
+                .Where(account => account.Id == accountId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(account => account.EMail, eMail), cancellationToken)
+                .ConfigureAwait(false) == 1;
+        }
+    }
+
+    /// <inheritdoc />
     public async ValueTask<DataModel.Entities.CharacterStatus?> GetCharacterStatusAsync(string characterName, CancellationToken cancellationToken = default)
     {
         using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
@@ -546,6 +587,23 @@ internal class PlayerContext : CachingEntityFrameworkContext, IPlayerContext
         {
             return await this.Context.Set<AccountExternalLink>()
                 .Where(link => link.Provider == provider && accountIds.Contains(link.AccountId))
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<DataModel.Entities.AccountExternalLink>> GetAccountExternalLinksByUserNameAsync(
+        string provider,
+        string externalUserName,
+        CancellationToken cancellationToken = default)
+    {
+        var name = externalUserName.ToLowerInvariant();
+        using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
+        using (this.RepositoryProvider.ContextStack.UseContext(this))
+        {
+            return await this.Context.Set<AccountExternalLink>()
+                .Where(link => link.Provider == provider && link.ExternalUserName != null && link.ExternalUserName.ToLower() == name)
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }

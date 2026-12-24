@@ -263,6 +263,45 @@ public class PlayerInMemoryContext : InMemoryContext, IPlayerContext
     }
 
     /// <inheritdoc />
+    public async ValueTask<(string LoginName, DataModel.Entities.AccountState State)?> GetAccountLoginAsync(Guid accountId, CancellationToken cancellationToken = default)
+    {
+        var accounts = await this.Provider.GetRepository<Account>()
+            .GetAllAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return accounts.FirstOrDefault(account => account.Id == accountId) is { } account ? (account.LoginName, account.State) : null;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryReplacePasswordHashAsync(Guid accountId, string passwordHash, CancellationToken cancellationToken = default)
+    {
+        var accounts = await this.Provider.GetRepository<Account>()
+            .GetAllAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (accounts.FirstOrDefault(account => account.Id == accountId) is not { } account)
+        {
+            return false;
+        }
+
+        account.PasswordHash = passwordHash;
+        return true;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryReplaceEMailAsync(Guid accountId, string eMail, CancellationToken cancellationToken = default)
+    {
+        var accounts = await this.Provider.GetRepository<Account>()
+            .GetAllAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (accounts.FirstOrDefault(account => account.Id == accountId) is not { } account)
+        {
+            return false;
+        }
+
+        account.EMail = eMail;
+        return true;
+    }
+
+    /// <inheritdoc />
     public async ValueTask<DataModel.Entities.CharacterStatus?> GetCharacterStatusAsync(string characterName, CancellationToken cancellationToken = default)
     {
         var characters = await this.Provider.GetRepository<Character>()
@@ -396,6 +435,18 @@ public class PlayerInMemoryContext : InMemoryContext, IPlayerContext
             .GetAllAsync(cancellationToken)
             .ConfigureAwait(false);
         return links.Where(link => link.Provider == provider && accountIds.Contains(link.AccountId)).ToList();
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<DataModel.Entities.AccountExternalLink>> GetAccountExternalLinksByUserNameAsync(
+        string provider,
+        string externalUserName,
+        CancellationToken cancellationToken = default)
+    {
+        var links = await this.Provider.GetRepository<AccountExternalLink>()
+            .GetAllAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return links.Where(link => link.Provider == provider && string.Equals(link.ExternalUserName, externalUserName, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     /// <inheritdoc />

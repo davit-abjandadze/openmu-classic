@@ -228,6 +228,7 @@ public class DiscordIntegrationTest
             .AddSingleton<IPersistenceContextProvider>(new InMemoryPersistenceContextProvider())
             .AddSingleton(Mock.Of<IFriendServer>())
             .AddSingleton(Mock.Of<IGuildServer>())
+            .AddSingleton(Mock.Of<ILoginServer>())
             .AddSingleton(new PlugInManager([], NullLoggerFactory.Instance, null, null))
             .AddDiscordIntegration(configuration.GetSection(DiscordSettings.SectionName), () => TimeZoneInfo.Utc)
             .BuildServiceProvider();

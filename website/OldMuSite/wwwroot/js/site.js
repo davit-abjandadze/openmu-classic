@@ -28,6 +28,11 @@
     });
   }
 
+  // The session cookie can't be read here; account.js leaves this mark beside it, only for the text of the button.
+  if (document.cookie.split('; ').includes('oldmu_signed_in=1')) {
+    document.querySelectorAll('[data-signin-text]').forEach((el) => { el.textContent = t('Account'); });
+  }
+
   // The Android app: always the latest from the update feed (publish-android-update.py). On an Android phone the
   // Download buttons outside the download step give the app instead of the Windows client.
   const apkUrl = '/updates/OldMu.apk';

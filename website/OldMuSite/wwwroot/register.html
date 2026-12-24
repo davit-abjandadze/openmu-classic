@@ -28,12 +28,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=flags">
-  <script src="/js/localization.js?v=legend" defer></script>
-  <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=signin">
+  <script src="/js/localization.js?v=signin" defer></script>
+  <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=popup">
   <script src="/js/stream.js?v=popup5" defer></script>
-  <script src="/js/register.js?v=terms" defer></script>
+  <script src="/js/register.js?v=letter" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -44,6 +44,7 @@
         <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/register" data-language-link>RU</a>
         <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/register" data-language-link>GE</a>
       </div>
+      <a class="account-link" href="/account"><span data-signin-text>Sign in</span></a>
       <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="/#info">Server</a>
@@ -55,6 +56,7 @@
         <a href="/donate">Donate</a>
         <a href="/#start">Download</a>
         <a class="status-pill" href="/ranking" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
+        <a class="btn btn-small signin-link" href="/account" data-signin-text>Sign in</a>
         <a class="btn btn-red btn-small" href="/register" aria-current="page">Register</a>
       </nav>
     </div>
@@ -69,7 +71,7 @@
       <div class="card">
         <form id="register-form" novalidate autocomplete="off">
           <h1>Create Account</h1>
-          <p class="lead">No e-mail needed. Remember your password – it can't be recovered by mail.</p>
+          <p class="lead">A login, an e-mail and a password – that's all.</p>
 
           <div class="form-message" role="alert" data-message></div>
 
@@ -78,6 +80,12 @@
             <input id="login" name="login" type="text" autocapitalize="off" autocomplete="username" spellcheck="false"
                    minlength="4" maxlength="10" pattern="[A-Za-z0-9]{4,10}" required>
             <div class="hint" data-hint="4–10 letters (a–z) or digits.">4–10 letters (a–z) or digits.</div>
+          </div>
+
+          <div class="field" data-field="email">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" autocapitalize="off" autocomplete="email" spellcheck="false" maxlength="100" required>
+            <div class="hint" data-hint="Your real address: with it you can recover a forgotten password.">Your real address: with it you can recover a forgotten password.</div>
           </div>
 
           <div class="field" data-field="password">
@@ -106,15 +114,16 @@
           <div class="security" data-security><span class="spinner"></span><span data-security-text>Preparing the security check…</span></div>
 
           <button class="btn btn-red" type="submit" data-submit>Create account</button>
-          <p class="below">Already have an account? <a href="/#start">Download the game</a> · <a href="/password">Change password</a></p>
+          <p class="below">Already have an account? <a href="/#start">Download the game</a> · <a href="/account">My account</a> · <a href="/password">Change password</a></p>
         </form>
 
         <div class="success" data-success>
           <div class="check">✓</div>
           <h1>Welcome!</h1>
           <p>Your account <b data-success-login></b> is ready. Download the game, start the launcher and log in.</p>
+          <p data-success-letter hidden>We've sent a letter to <b data-success-email></b>. Open it and confirm the address, so you can recover a forgotten password.</p>
           <a class="btn btn-red" href="/#start" data-download>Download</a>
-          <p class="below"><a href="/register">Create another account</a></p>
+          <p class="below"><a href="/account">My account</a> · <a href="/register">Create another account</a></p>
         </div>
       </div>
     </div>

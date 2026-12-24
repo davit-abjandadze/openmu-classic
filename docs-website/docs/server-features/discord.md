@@ -124,7 +124,8 @@ selection to inherit its layout default.
 
 The commands only show information; they don't change anything in the game.
 Additionally, players can [link their account](#linking-accounts) with
-`/link`, `/unlink` and `/character`, and administrators of the Discord server
+`/link`, `/unlink` and `/character`, get a
+[new password](#forgotten-passwords) with `/password`, and administrators of the Discord server
 can use [`/openmu setup`](#the-layout-of-your-discord-server).
 
 ### Linking accounts
@@ -167,6 +168,18 @@ once.
 
 On the Discord server which you choose in the setup, the commands are available
 immediately. On others, Discord may take up to an hour to show them.
+
+### Forgotten passwords
+
+A player who forgot the password of a linked account uses the command
+`/password` in Discord, without needing a confirmed e-mail address: the bot sets
+a new, random password and shows it only to this player. It's refused
+
+* while the account is in the game, `/offlevel` and `/offtrade` included,
+* for accounts of game masters and other privileged accounts.
+
+Whoever controls the linked Discord user can therefore take over the game
+account.
 
 ### Status
 

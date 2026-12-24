@@ -40,6 +40,7 @@ public sealed class DiscordIntegration : IManageableServer, IGameEventListener, 
         typeof(IPersistenceContextProvider),
         typeof(IFriendServer),
         typeof(IGuildServer),
+        typeof(ILoginServer),
         typeof(PlugInManager),
         typeof(IEventPublisher),
     ];

@@ -655,6 +655,15 @@ namespace MUnique.OpenMU.Discord.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Sets a new password for your linked game account, e.g. when you forgot it..
+        /// </summary>
+        public static string Command_Password_Description {
+            get {
+                return ResourceManager.GetString("Command_Password_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Shows the best characters..
         /// </summary>
         public static string Command_Rank_Description {
@@ -1105,15 +1114,6 @@ namespace MUnique.OpenMU.Discord.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0}: **{1}** / {2}.
-        /// </summary>
-        public static string Online_ServerLine {
-            get {
-                return ResourceManager.GetString("Online_ServerLine", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Olympiad.
         /// </summary>
         public static string Olympiad_Title {
@@ -1150,6 +1150,15 @@ namespace MUnique.OpenMU.Discord.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0}: **{1}** / {2}.
+        /// </summary>
+        public static string Online_ServerLine {
+            get {
+                return ResourceManager.GetString("Online_ServerLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0}: offline.
         /// </summary>
         public static string Online_ServerOffline {
@@ -1173,6 +1182,34 @@ namespace MUnique.OpenMU.Discord.Properties {
         public static string Online_Total {
             get {
                 return ResourceManager.GetString("Online_Total", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your game account **{0}** has a new password: ||{1}||
+        ///Only you can see this message. Log in with it, then change it on the website..
+        /// </summary>
+        public static string Password_Changed {
+            get {
+                return ResourceManager.GetString("Password_Changed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The password of this account can only be changed by an administrator..
+        /// </summary>
+        public static string Password_NotAllowed {
+            get {
+                return ResourceManager.GetString("Password_NotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account is in the game right now, so its password can't be changed. Leave the game first; /offlevel and /offtrade count, too. Then try again..
+        /// </summary>
+        public static string Password_Online {
+            get {
+                return ResourceManager.GetString("Password_Online", resourceCulture);
             }
         }
         

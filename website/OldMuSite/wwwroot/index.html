@@ -29,9 +29,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=flags">
-  <script src="/js/localization.js?v=legend" defer></script>
-  <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=signin">
+  <script src="/js/localization.js?v=signin" defer></script>
+  <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=popup">
   <script src="/js/stream.js?v=popup5" defer></script>
   <link rel="stylesheet" href="/css/bosses.css?v=1">
@@ -51,6 +51,7 @@
         <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/" data-language-link>RU</a>
         <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/" data-language-link>GE</a>
       </div>
+      <a class="account-link" href="/account"><span data-signin-text>Sign in</span></a>
       <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="#info">Server</a>
@@ -62,6 +63,7 @@
         <a href="/donate">Donate</a>
         <a href="#start">Download</a>
         <a class="status-pill" href="/ranking" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
+        <a class="btn btn-small signin-link" href="/account" data-signin-text>Sign in</a>
         <a class="btn btn-red btn-small" href="/register">Register</a>
       </nav>
     </div>
@@ -77,7 +79,13 @@
         <section class="hero-platforms" aria-labelledby="platform-title">
           <h2 id="platform-title">Play on Windows and Android</h2>
           <div class="platform-grid">
-            <a class="btn platform-link client-download" href="#start" data-download data-download-label><img src="/img/platform-windows.svg" width="24" height="24" alt=""><span><small>Download</small>Windows</span></a>
+            <div class="platform-link windows-card">
+              <div class="card-title"><img src="/img/platform-windows.svg" width="24" height="24" alt=""><span><small>Download</small>Windows</span></div>
+              <div class="mirrors">
+                <a class="mirror client-download" href="#start" data-download data-download-label aria-label="Windows: MEGA"><img src="/img/mega.svg" width="18" height="18" alt="">MEGA</a>
+                <a class="mirror" href="https://disk.yandex.ru/d/O9mV3vDUBDkMzg" rel="noopener" target="_blank" aria-label="Windows: Yandex Disk"><img src="/img/yandex.svg" width="18" height="18" alt="">Yandex Disk</a>
+              </div>
+            </div>
             <a class="btn platform-link android-apk" href="/updates/OldMu.apk" data-android-apk><img src="/img/platform-android.svg" width="24" height="24" alt=""><span><small>Download</small>Android</span></a>
           </div>
         </section>
@@ -316,16 +324,26 @@
           <span class="ornament"></span>
         </div>
         <div class="steps">
-          <div class="step"><h3>Create an account</h3><p>Just a login and a password – no e-mail needed.</p><a class="btn btn-small" href="/register">Register</a></div>
+          <div class="step"><h3>Create an account</h3><p>Just a login, an e-mail and a password.</p><a class="btn btn-small" href="/register">Register</a></div>
           <div class="step">
             <h3>Download for Windows or Android</h3>
             <div class="platform-grid">
-              <a class="btn platform-link client-download btn-small" href="#start" data-download data-download-label><img src="/img/platform-windows.svg" width="24" height="24" alt=""><span><small>Download</small>Windows</span></a>
+              <div class="platform-link windows-card">
+                <div class="card-title"><img src="/img/platform-windows.svg" width="24" height="24" alt=""><span><small>Download</small>Windows</span></div>
+                <div class="mirrors">
+                  <a class="mirror client-download" href="#start" data-download data-download-label aria-label="Windows: MEGA"><img src="/img/mega.svg" width="18" height="18" alt="">MEGA</a>
+                  <a class="mirror" href="https://disk.yandex.ru/d/O9mV3vDUBDkMzg" rel="noopener" target="_blank" aria-label="Windows: Yandex Disk"><img src="/img/yandex.svg" width="18" height="18" alt="">Yandex Disk</a>
+                </div>
+              </div>
               <a class="btn platform-link android-apk btn-small" href="/updates/OldMu.apk" data-android-apk><img src="/img/platform-android.svg" width="24" height="24" alt=""><span><small>Download</small>Android</span></a>
             </div>
-            <p><b>Windows</b> · Get the Old MU launcher with the client and unpack it anywhere.</p>
+            <p><b>Windows</b> · Get the Old MU launcher with the client and unpack it anywhere. MEGA and Yandex Disk have the same file. If MEGA does not open, for example from Russia, use Yandex Disk.</p>
             <div class="sound-download">
-              <a href="https://mega.nz/file/bVdE3SSb#tf4AtawFBeiaf_NuJTrCm1I8fyBr4l3IJurP4S-ZtRQ" rel="noopener" target="_blank">Download sound pack <span aria-hidden="true">↗</span></a>
+              <div class="mirrors">
+                <b>Sound pack</b>
+                <a class="mirror" href="https://mega.nz/file/bVdE3SSb#tf4AtawFBeiaf_NuJTrCm1I8fyBr4l3IJurP4S-ZtRQ" rel="noopener" target="_blank"><img src="/img/mega.svg" width="22" height="22" alt="">MEGA</a>
+                <a class="mirror" href="https://disk.yandex.ru/d/Of2Ycs8Uj73XjQ" rel="noopener" target="_blank"><img src="/img/yandex.svg" width="22" height="22" alt="">Yandex Disk</a>
+              </div>
               <p>For music and effects, extract <b>Sound</b> and <b>Music</b> into <b>Client\Data</b>.</p>
             </div>
             <div class="android-download">

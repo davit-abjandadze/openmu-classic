@@ -30,6 +30,16 @@ public sealed class AccountLinkService
     public const string DiscordProvider = "discord";
 
     /// <summary>
+    /// The name of the confirmed e-mail address of an account. It isn't linked with a code of this service, but by the link of a letter.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="AccountExternalLink.ExternalUserName"/> is the address, <see cref="AccountExternalLink.ExternalUserId"/> the
+    /// identifier of the account, because several accounts may have the same address. The address only counts as confirmed as long
+    /// as it's the <see cref="Account.EMail"/> of the account.
+    /// </remarks>
+    public const string EMailProvider = "email";
+
+    /// <summary>
     /// The characters of a code. Characters which are easily confused, like 0 and O, are left out.
     /// </summary>
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConfirmSubject" xml:space="preserve">
+    <value>{0}: подтвердите адрес почты</value>
+  </data>
+  <data name="ConfirmText" xml:space="preserve">
+    <value>Этот адрес указан для аккаунта на {0}. Подтвердите его, и мы сможем помочь вам здесь, если вы забудете пароль.</value>
+  </data>
+  <data name="ConfirmLink" xml:space="preserve">
+    <value>Подтвердить для аккаунта {0}</value>
+  </data>
+  <data name="ConfirmEnd" xml:space="preserve">
+    <value>Ссылка действует 3 дня. Если этот аккаунт не ваш, просто не обращайте внимания на это письмо.</value>
+  </data>
+  <data name="RecoverSubject" xml:space="preserve">
+    <value>{0}: новый пароль</value>
+  </data>
+  <data name="RecoverText" xml:space="preserve">
+    <value>Кто-то запросил новый пароль на {0}. Если это были вы, выйдите из игры и откройте ссылку.</value>
+  </data>
+  <data name="RecoverLink" xml:space="preserve">
+    <value>Новый пароль для аккаунта {0}</value>
+  </data>
+  <data name="RecoverEnd" xml:space="preserve">
+    <value>Ссылка действует 1 час и срабатывает один раз. Если это были не вы, не обращайте внимания на это письмо: пароль останется прежним.</value>
+  </data>
+</root>

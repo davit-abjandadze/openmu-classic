@@ -21,7 +21,7 @@ using MUnique.OpenMU.PlugIns;
 /// </summary>
 /// <remarks>
 /// The host has to provide the <see cref="IServerProvider"/>, <see cref="IPersistenceContextProvider"/>,
-/// <see cref="IFriendServer"/>, <see cref="IGuildServer"/> and <see cref="PlugInManager"/>.
+/// <see cref="IFriendServer"/>, <see cref="IGuildServer"/>, <see cref="ILoginServer"/> and <see cref="PlugInManager"/>.
 /// </remarks>
 public static class DiscordServiceCollectionExtensions
 {
@@ -66,6 +66,9 @@ public static class DiscordServiceCollectionExtensions
                 .AddSingleton(provider => new DiscordCommands(provider.GetRequiredService<IDiscordGameDataProvider>(), culture, provider.GetRequiredService<ILogger<DiscordCommands>>()))
                 .AddSingleton(provider => new DiscordAccountCommands(
                     new AccountLinkService(() => provider.GetRequiredService<IPersistenceContextProvider>().CreateNewPlayerContext(new GameConfiguration())),
+                    new LinkedPasswordService(
+                        () => provider.GetRequiredService<IPersistenceContextProvider>().CreateNewPlayerContext(new GameConfiguration()),
+                        provider.GetRequiredService<ILoginServer>()),
                     culture,
                     provider.GetRequiredService<ILogger<DiscordAccountCommands>>()))
 

@@ -28,9 +28,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=flags">
-  <script src="/js/localization.js?v=legend" defer></script>
-  <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=signin">
+  <script src="/js/localization.js?v=signin" defer></script>
+  <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=popup">
   <script src="/js/stream.js?v=popup5" defer></script>
 </head>
@@ -43,6 +43,7 @@
         <span lang="ru" aria-current="true" aria-label="Русский">RU</span>
         <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/guide" data-language-link>GE</a>
       </div>
+      <a class="account-link" href="/ru/account"><span data-signin-text>Войти</span></a>
       <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="/ru/#info">Сервер</a>
@@ -54,6 +55,7 @@
         <a href="/ru/donate">Донат</a>
         <a href="/ru/#start">Скачать</a>
         <a class="status-pill" href="/ru/ranking" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></a>
+        <a class="btn btn-small signin-link" href="/ru/account" data-signin-text>Войти</a>
         <a class="btn btn-red btn-small" href="/ru/register">Регистрация</a>
       </nav>
     </div>
@@ -92,7 +94,7 @@
         <section class="guide-section" id="start">
           <h2>Начало игры</h2>
           <ol class="guide-steps">
-            <li><b>Создайте аккаунт</b> на <a href="/ru/register">странице регистрации</a>. Достаточно логина и пароля, электронная почта не нужна.</li>
+            <li><b>Создайте аккаунт</b> на <a href="/ru/register">странице регистрации</a>. Нужны логин, электронная почта и пароль.</li>
             <li><b>Скачайте игру</b> для <a href="/ru/#start">Windows или Android</a>. На Windows распакуйте архив в любую папку и запустите <b>OldMuLauncher.exe</b>, на Android установите <b>OldMu.apk</b> и откройте приложение Old MU.</li>
             <li>Нажмите <b>Start Game</b>, войдите в аккаунт и создайте персонажа: <b>Тёмного рыцаря</b>, <b>Тёмного мага</b>, <b>Эльфийку</b> или <b>Магического гладиатора</b>. Магический гладиатор доступен сразу.</li>
             <li>Вы начнёте в Лоренсии, а эльфийки — в Нории. Охотьтесь, повышайте уровень и включите <b>MU Helper</b>, чтобы автоматизировать охоту.</li>
@@ -337,7 +339,7 @@
             <tr><td><span class="cmd">/war guild</span> <span class="cmd">/battlesoccer guild</span></td><td>Война гильдий и боевой футбол.</td></tr>
             <tr><td><span class="cmd">/partyleader name</span></td><td>Передаёт лидерство в группе другому участнику.</td></tr>
             <tr><td><span class="cmd">/language code</span></td><td>Меняет язык игровых сообщений.</td></tr>
-            <tr><td><span class="cmd">/discord link</span></td><td>Привязывает аккаунт к Discord. Игра даст код, отправьте его на нашем Discord-сервере командой /link в течение 10 минут.</td></tr>
+            <tr><td><span class="cmd">/discord link</span></td><td>Привязывает аккаунт к Discord. Игра даст код, отправьте его на нашем Discord-сервере командой /link в течение 10 минут. Код можно получить и на странице <a href="/ru/account">«Мой аккаунт»</a>. Если забудете пароль, команда <span class="cmd">/password</span> в Discord даст новый.</td></tr>
           </table>
         </section>
       </div>

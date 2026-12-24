@@ -293,6 +293,9 @@
   <data name="Command_OpenMu_Description" xml:space="preserve">
     <value>Verwaltet die OpenMU-Integration dieses Discord-Servers.</value>
   </data>
+  <data name="Command_Password_Description" xml:space="preserve">
+    <value>Setzt ein neues Passwort für dein Spielkonto, z.B. wenn du es vergessen hast.</value>
+  </data>
   <data name="Command_Rank_Description" xml:space="preserve">
     <value>Zeigt die besten Charaktere.</value>
   </data>
@@ -443,9 +446,6 @@
   <data name="Notify_Type_Login" xml:space="preserve">
     <value>Anmeldeversuche</value>
   </data>
-  <data name="Online_ServerLine" xml:space="preserve">
-    <value>{0}: **{1}** / {2}</value>
-  </data>
   <data name="Olympiad_Title" xml:space="preserve">
     <value>Olympiade</value>
   </data>
@@ -458,6 +458,9 @@
   <data name="OlympiadStarted_Description" xml:space="preserve">
     <value>Die Olympiade hat begonnen! Sie endet {0}. Nimm im Spiel mit `/oly open` teil.</value>
   </data>
+  <data name="Online_ServerLine" xml:space="preserve">
+    <value>{0}: **{1}** / {2}</value>
+  </data>
   <data name="Online_ServerOffline" xml:space="preserve">
     <value>{0}: offline</value>
   </data>
@@ -466,6 +469,16 @@
   </data>
   <data name="Online_Total" xml:space="preserve">
     <value>Gesamt: **{0}** Spieler</value>
+  </data>
+  <data name="Password_Changed" xml:space="preserve">
+    <value>Dein Spielkonto **{0}** hat ein neues Passwort: ||{1}||
+Nur du siehst diese Nachricht. Melde dich damit an und ändere es danach auf der Webseite.</value>
+  </data>
+  <data name="Password_NotAllowed" xml:space="preserve">
+    <value>Das Passwort dieses Kontos kann nur ein Administrator ändern.</value>
+  </data>
+  <data name="Password_Online" xml:space="preserve">
+    <value>Dein Konto ist gerade im Spiel, deshalb kann das Passwort nicht geändert werden. Verlasse zuerst das Spiel; /offlevel und /offtrade zählen auch. Versuche es danach noch einmal.</value>
   </data>
   <data name="Presence" xml:space="preserve">
     <value>{0} Spieler online</value>

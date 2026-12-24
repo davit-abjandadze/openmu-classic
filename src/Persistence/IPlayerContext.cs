@@ -251,6 +251,34 @@ public interface IPlayerContext : IContext
     ValueTask<Guid?> GetAccountIdByLoginNameAsync(string loginName, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the login name and the state of an account by its identifier, without loading the account.
+    /// </summary>
+    /// <param name="accountId">The identifier of the account.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The login name and the state; Otherwise, null, if the account doesn't exist.</returns>
+    ValueTask<(string LoginName, AccountState State)?> GetAccountLoginAsync(Guid accountId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Replaces the password hash of an account at once, without loading the account.
+    /// The account must not be logged in, so that no other context holds it.
+    /// </summary>
+    /// <param name="accountId">The identifier of the account.</param>
+    /// <param name="passwordHash">The new password hash.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><c>true</c>, if the account exists and has the new password hash; otherwise, <c>false</c>.</returns>
+    ValueTask<bool> TryReplacePasswordHashAsync(Guid accountId, string passwordHash, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Replaces the e-mail address of an account at once, without loading the account.
+    /// The account may be logged in, because the game never changes the address.
+    /// </summary>
+    /// <param name="accountId">The identifier of the account.</param>
+    /// <param name="eMail">The new e-mail address.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><c>true</c>, if the account exists and has the new address; otherwise, <c>false</c>.</returns>
+    ValueTask<bool> TryReplaceEMailAsync(Guid accountId, string eMail, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets the status of a character, e.g. if it's a game master, without loading the account.
     /// </summary>
     /// <param name="characterName">The name of the character.</param>
@@ -356,6 +384,18 @@ public interface IPlayerContext : IContext
     ValueTask<IReadOnlyList<AccountExternalLink>> GetAccountExternalLinksAsync(
         string provider,
         IReadOnlyCollection<Guid> accountIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the links of users of an external service by their name, no matter if it's written in upper or lower case.
+    /// </summary>
+    /// <param name="provider">The name of the external service, e.g. <c>email</c>.</param>
+    /// <param name="externalUserName">The name of the user in the external service, e.g. the e-mail address.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The links.</returns>
+    ValueTask<IReadOnlyList<AccountExternalLink>> GetAccountExternalLinksByUserNameAsync(
+        string provider,
+        string externalUserName,
         CancellationToken cancellationToken = default);
 
     /// <summary>

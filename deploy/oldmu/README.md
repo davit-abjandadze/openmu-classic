@@ -118,8 +118,8 @@ and `Site__BossDirectory` on the website to their respective mount paths.
 The header language switch opens the same page in English or Russian. The Russian pages live
 under `/ru/` and keep that language as visitors follow links within the site.
 
-The website runs on port 80 (`WEBSITE_PORT`). Registration asks for a login and a password
-only; it creates the account through the server's API (`POST /api/accounts`) with an API key:
+The website runs on port 80 (`WEBSITE_PORT`). Registration asks for a login, an e-mail
+address and a password; it creates the account through the server's API (`POST /api/accounts`) with an API key:
 
 1. Log in to the admin panel (`OPENMU_ADMIN_USER`, see below), open the **API keys** page
    (`/api-keys`) and create a key for the application "website" with the role **Registration**
@@ -148,6 +148,28 @@ server additionally lets only 2 accounts per IP be online.
 For HTTPS put a reverse proxy like Caddy in front, publish the site only to it
 (`WEBSITE_PORT=127.0.0.1:8081`) and set `WEBSITE_BEHIND_PROXY=true`, otherwise every visitor
 gets the proxy's address and shares its limits.
+
+### Letters to players
+
+A player confirms the e-mail address with a link, and can then set a new password on `/recover`
+after forgetting the old one. The game server sends these letters, not the website: the website
+never sees a link, so its API key isn't enough to take an account over.
+
+1. Create an account at a mail service with SMTP access and verify your domain there. It tells you
+   the DNS records (SPF, DKIM, DMARC) to add; without them the letters land in the spam folder.
+2. Run `ops/set-mail.sh <SMTP host> <sender address> <address of the website>` on the server (`ssh -t`,
+   so that it can ask for the login and the key). It sends a test letter and then writes `MAIL_HOST`,
+   `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` and `SITE_URL` into `.env`. The connection needs STARTTLS,
+   usually on port 587 (`MAIL_PORT`); port 465 isn't supported.
+3. Recreate the game server: `docker compose up -d openmu-startup`. This disconnects the players.
+
+One address gets at most 5 letters per day, with 2 minutes between them, and the server sends at
+most `MAIL_MAXIMUM_PER_DAY` (250) letters per day; set it below the limit of the mail service.
+Waiting letters are only in memory, so a restart loses them, and the player asks again. The links
+are valid for 3 days (address) and 1 hour (password), and none works after the password changed.
+Accounts of game masters can't be recovered this way.
+
+Without these settings the site works, but `/recover` answers that no letters can be sent.
 
 ## Updating
 

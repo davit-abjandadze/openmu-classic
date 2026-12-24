@@ -1,0 +1,295 @@
+namespace OldMu.Site;
+
+using System.Security.Claims;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authentication;
+
+/// <summary>
+/// The account page (<c>/account</c>): players sign in with the login and password of the game and see their
+/// characters, statuses and donation orders. It changes nothing of the game, only the e-mail address and, with the
+/// link of a letter to it, a forgotten password (<c>/recover</c>).
+/// </summary>
+/// <remarks>
+/// The site never keeps the password. The game server answers the right one with a stamp, which is kept in the
+/// encrypted cookie and is worthless after a password change.
+/// </remarks>
+public static class PlayerEndpoints
+{
+    /// <summary>The authentication scheme of the players; the admin page has its own one, so neither opens the other.</summary>
+    public const string Scheme = "Player";
+
+    private const string StampClaim = "stamp";
+    private const int MaximumOrders = 30;
+
+    /// <summary>Maps the endpoints of the account page.</summary>
+    /// <param name="app">The app.</param>
+    public static void MapPlayerEndpoints(this WebApplication app)
+    {
+        app.MapPost("/api/account/login", async (PlayerLoginRequest request, HttpContext context, GameServerApi api, LoginGuard guard, ILogger<LoginGuard> logger) =>
+        {
+            var login = request.Login?.Trim() ?? string.Empty;
+            if (!Validation.LoginName().IsMatch(login))
+            {
+                return Results.BadRequest(new { error = "The login must have 4 to 10 letters (a-z) or digits.", field = "login" });
+            }
+
+            if (string.IsNullOrEmpty(request.Password))
+            {
+                return Results.BadRequest(new { error = "Enter your password.", field = "password" });
+            }
+
+            if (!guard.TryBegin(login, out var attempt))
+            {
+                return TooManyAttempts();
+            }
+
+            var ip = RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress);
+            var (result, name, stamp) = await api.SignInAsync(login, request.Password, context.RequestAborted).ConfigureAwait(false);
+            if (result != OwnAccountResult.WrongPassword)
+            {
+                guard.Forgive(attempt);
+            }
+
+            switch (result)
+            {
+                case OwnAccountResult.Ok:
+                    var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, name!), new Claim(StampClaim, stamp!)], Scheme);
+
+                    // Not persistent: it ends with the browser, because many play on shared computers.
+                    await context.SignInAsync(Scheme, new ClaimsPrincipal(identity)).ConfigureAwait(false);
+                    logger.LogInformation("Account {Login} signed in on the site from {Ip}.", name, ip);
+                    return Results.Ok(new { login = name });
+                case OwnAccountResult.WrongPassword:
+                    logger.LogInformation("Sign-in of account {Login} from {Ip} failed: wrong login or password.", login, ip);
+                    return Results.BadRequest(new { error = "The login or the password is wrong.", field = "password" });
+                default:
+                    return Problem(result);
+            }
+        }).RequireRateLimiting("player-login");
+
+        var player = app.MapGroup("/api/account").RequireAuthorization(policy => policy.AddAuthenticationSchemes(Scheme).RequireAuthenticatedUser());
+        player.MapPost("/logout", async (HttpContext context) =>
+        {
+            await context.SignOutAsync(Scheme).ConfigureAwait(false);
+            return Results.Ok();
+        });
+
+        player.MapGet("/me", async (HttpContext context, GameServerApi api, DonationStore donations) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var login = context.User.Identity?.Name ?? string.Empty;
+            var (result, account) = await api.GetOwnAccountAsync(login, context.User.FindFirstValue(StampClaim) ?? string.Empty, context.RequestAborted).ConfigureAwait(false);
+            if (result == OwnAccountResult.WrongPassword)
+            {
+                // The password was changed after the sign-in.
+                await context.SignOutAsync(Scheme).ConfigureAwait(false);
+                return Results.Json(new { error = "Your session is over. Sign in again." }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            if (result != OwnAccountResult.Ok || account is null)
+            {
+                return Problem(result);
+            }
+
+            var characters = (account["characters"] as JsonArray ?? [])
+                .Where(c => c?["name"] is not null)
+                .ToDictionary(c => (string)c!["name"]!, c => (DateTime?)c!["createdUtc"] ?? DateTime.MinValue, StringComparer.Ordinal);
+            return Results.Ok(new { account, orders = donations.Find(order => IsOwn(order, login, characters)).Take(MaximumOrders).Select(ToView) });
+        }).RequireRateLimiting("player");
+
+        player.MapPost("/discord-code", async (PlayerPasswordRequest request, HttpContext context, GameServerApi api, LoginGuard guard, ILogger<LoginGuard> logger) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var login = context.User.Identity?.Name ?? string.Empty;
+            if (string.IsNullOrEmpty(request.Password))
+            {
+                return Results.BadRequest(new { error = "Enter your password.", field = "password" });
+            }
+
+            if (!guard.TryBegin(login, out var attempt))
+            {
+                return TooManyAttempts();
+            }
+
+            var (result, code, minutes) = await api.CreateDiscordCodeAsync(login, request.Password, context.RequestAborted).ConfigureAwait(false);
+            if (result != OwnAccountResult.WrongPassword)
+            {
+                guard.Forgive(attempt);
+            }
+
+            var ip = RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress);
+            logger.LogInformation("Discord code for account {Login} from {Ip}: {Result}.", login, ip, result);
+            return result switch
+            {
+                OwnAccountResult.Ok => Results.Ok(new { code, minutes }),
+                OwnAccountResult.WrongPassword => Results.BadRequest(new { error = "The password is wrong.", field = "password" }),
+                _ => Problem(result),
+            };
+        }).RequireRateLimiting("player-login");
+
+        player.MapPost("/email", async (PlayerEmailRequest request, HttpContext context, GameServerApi api, LoginGuard guard, ILogger<LoginGuard> logger) =>
+        {
+            var login = context.User.Identity?.Name ?? string.Empty;
+            var email = request.Email?.Trim() ?? string.Empty;
+            if (!Validation.IsEmail(email))
+            {
+                return Results.BadRequest(new { error = "Enter a valid e-mail address.", field = "email" });
+            }
+
+            if (string.IsNullOrEmpty(request.Password))
+            {
+                return Results.BadRequest(new { error = "Enter your password.", field = "password" });
+            }
+
+            if (!guard.TryBegin(login, out var attempt))
+            {
+                return TooManyAttempts();
+            }
+
+            var (result, isConfirmed) = await api.SendEmailConfirmationAsync(login, request.Password, email, request.Language, context.RequestAborted).ConfigureAwait(false);
+            if (result != AccountMailResult.Refused)
+            {
+                guard.Forgive(attempt);
+            }
+
+            var ip = RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress);
+            logger.LogInformation("Letter to confirm the address of account {Login} from {Ip}: {Result}.", login, ip, result);
+            return result switch
+            {
+                AccountMailResult.Ok => Results.Ok(new { email, confirmed = isConfirmed }),
+                AccountMailResult.Refused => Results.BadRequest(new { error = "The password is wrong.", field = "password" }),
+                AccountMailResult.Conflict => Results.Conflict(new { error = "A letter was sent just now. Wait a few minutes and try again." }),
+                _ => LetterProblem(result),
+            };
+        }).RequireRateLimiting("player-login");
+
+        MapLetterEndpoints(app);
+    }
+
+    /// <summary>Maps the endpoints of the page <c>/recover</c>, to which the links in the letters lead. They need no session.</summary>
+    private static void MapLetterEndpoints(WebApplication app)
+    {
+        app.MapPost("/api/account/email/confirm", async (LetterLinkRequest request, HttpContext context, GameServerApi api, ILogger<LoginGuard> logger) =>
+        {
+            var (result, login) = await api.ConfirmEmailAsync(request.Token ?? string.Empty, context.RequestAborted).ConfigureAwait(false);
+            if (result != AccountMailResult.Ok)
+            {
+                return LetterProblem(result);
+            }
+
+            logger.LogInformation("Address of account {Login} confirmed from {Ip}.", login, RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress));
+            return Results.Ok(new { login });
+        }).RequireRateLimiting("letters");
+
+        app.MapPost("/api/account/recovery", async (RecoveryRequest request, HttpContext context, GameServerApi api, ILogger<LoginGuard> logger) =>
+        {
+            var account = request.Account?.Trim() ?? string.Empty;
+            if (!Validation.LoginName().IsMatch(account) && !Validation.IsEmail(account))
+            {
+                return Results.BadRequest(new { error = "Enter your login or your e-mail address.", field = "account" });
+            }
+
+            var result = await api.RequestRecoveryAsync(account, request.Language, context.RequestAborted).ConfigureAwait(false);
+            logger.LogInformation("Letter for a new password requested from {Ip}: {Result}.", RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress), result);
+            return result == AccountMailResult.Ok ? Results.Ok(new { }) : LetterProblem(result);
+        }).RequireRateLimiting("letters");
+
+        app.MapPost("/api/account/recovery/password", async (RecoverPasswordRequest request, HttpContext context, GameServerApi api, ILogger<LoginGuard> logger) =>
+        {
+            var password = request.Password ?? string.Empty;
+            if (!Validation.Password().IsMatch(password))
+            {
+                return Results.BadRequest(new { error = "The password must have 6 to 20 characters, without spaces.", field = "password" });
+            }
+
+            if (password != request.PasswordRepeat)
+            {
+                return Results.BadRequest(new { error = "The passwords don't match.", field = "repeat" });
+            }
+
+            var (result, login) = await api.RecoverPasswordAsync(request.Token ?? string.Empty, password, context.RequestAborted).ConfigureAwait(false);
+            switch (result)
+            {
+                case AccountMailResult.Ok:
+                    logger.LogInformation("Forgotten password of account {Login} replaced from {Ip}.", login, RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress));
+                    return Results.Ok(new { login });
+                case AccountMailResult.PasswordIsLogin:
+                    return Results.BadRequest(new { error = "The password must not be the same as the login.", field = "password" });
+                case AccountMailResult.Conflict:
+                    return Results.Conflict(new { error = "The account is in the game. Log out first, then try again." });
+                default:
+                    return LetterProblem(result);
+            }
+        }).RequireRateLimiting("letters");
+    }
+
+    /// <summary>The answer when too many wrong passwords were tried for one account.</summary>
+    /// <returns>The answer.</returns>
+    public static IResult TooManyAttempts()
+        => Results.Json(new { error = "Too many wrong passwords for this account. Try again in 15 minutes." }, statusCode: StatusCodes.Status429TooManyRequests);
+
+    /// <summary>
+    /// Whether an order belongs to the account. The game server names the account when it gives the reward; before
+    /// that, there is only the character. An order which is older than the character was made for a deleted
+    /// one of the same name.
+    /// </summary>
+    private static bool IsOwn(DonationOrder order, string login, Dictionary<string, DateTime> characters)
+        => string.IsNullOrEmpty(order.LoginName)
+            ? characters.TryGetValue(order.Character, out var created) && order.CreatedUtc >= created
+            : string.Equals(order.LoginName, login, StringComparison.Ordinal);
+
+    private static object ToView(DonationOrder order) => new
+    {
+        order.Id,
+        order.Code,
+        order.Character,
+        order.VipDays,
+        order.LegendDays,
+        order.Backpacks,
+        order.Amount,
+        order.Currency,
+        status = order.Status.ToString().ToLowerInvariant(),
+        order.CreatedUtc,
+    };
+
+    private static IResult LetterProblem(AccountMailResult result) => result switch
+    {
+        AccountMailResult.Refused => Results.BadRequest(new { error = "This link isn't valid anymore. Ask for a new letter." }),
+        AccountMailResult.NotAllowed => Problem(OwnAccountResult.NotAllowed),
+        _ => Results.Json(new { error = "We can't send letters right now. Try again later or write to us on Discord." }, statusCode: StatusCodes.Status503ServiceUnavailable),
+    };
+
+    private static IResult Problem(OwnAccountResult result) => result == OwnAccountResult.NotAllowed
+        ? Results.Json(new { error = "This account can't be opened here." }, statusCode: StatusCodes.Status403Forbidden)
+        : Results.Json(new { error = "The account page is not available right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+}
+
+/// <summary>The sign-in form of the account page.</summary>
+/// <param name="Login">The login name.</param>
+/// <param name="Password">The password.</param>
+public sealed record PlayerLoginRequest(string? Login, string? Password);
+
+/// <summary>The password, asked again for something important.</summary>
+/// <param name="Password">The password.</param>
+public sealed record PlayerPasswordRequest(string? Password);
+
+/// <summary>The form for a new or not yet confirmed e-mail address.</summary>
+/// <param name="Email">The address.</param>
+/// <param name="Password">The password.</param>
+/// <param name="Language">The language of the page, for the letter.</param>
+public sealed record PlayerEmailRequest(string? Email, string? Password, string? Language);
+
+/// <summary>The link of a letter.</summary>
+/// <param name="Token">The token of the link.</param>
+public sealed record LetterLinkRequest(string? Token);
+
+/// <summary>The form for a forgotten password.</summary>
+/// <param name="Account">The login or the e-mail address.</param>
+/// <param name="Language">The language of the page, for the letter.</param>
+public sealed record RecoveryRequest(string? Account, string? Language);
+
+/// <summary>The new password which is set with the link of a letter.</summary>
+/// <param name="Token">The token of the link.</param>
+/// <param name="Password">The new password.</param>
+/// <param name="PasswordRepeat">The repeated new password.</param>
+public sealed record RecoverPasswordRequest(string? Token, string? Password, string? PasswordRepeat);

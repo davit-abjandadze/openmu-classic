@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConfirmSubject" xml:space="preserve">
+    <value>{0}: confirm your e-mail address</value>
+  </data>
+  <data name="ConfirmText" xml:space="preserve">
+    <value>This address was entered for an account on {0}. Confirm it, and we can help you here if you ever forget your password.</value>
+  </data>
+  <data name="ConfirmLink" xml:space="preserve">
+    <value>Confirm for account {0}</value>
+  </data>
+  <data name="ConfirmEnd" xml:space="preserve">
+    <value>The link is valid for 3 days. If you don't know this account, just ignore this letter.</value>
+  </data>
+  <data name="RecoverSubject" xml:space="preserve">
+    <value>{0}: new password</value>
+  </data>
+  <data name="RecoverText" xml:space="preserve">
+    <value>Somebody asked for a new password on {0}. If it was you, leave the game and use the link.</value>
+  </data>
+  <data name="RecoverLink" xml:space="preserve">
+    <value>New password for account {0}</value>
+  </data>
+  <data name="RecoverEnd" xml:space="preserve">
+    <value>The link is valid for 1 hour and works once. If it wasn't you, just ignore this letter: your password stays as it is.</value>
+  </data>
+</root>

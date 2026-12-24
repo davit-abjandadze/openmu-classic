@@ -3,7 +3,7 @@
 // The registration form. A security check (proof of work) is solved in a worker as soon as the
 // page opens, so it's usually done before the visitor has typed the password.
 (() => {
-  const { t, registrationError } = window.OldMuLocale;
+  const { language, t, registrationError } = window.OldMuLocale;
   const form = document.getElementById('register-form');
   const message = form.querySelector('[data-message]');
   const submit = form.querySelector('[data-submit]');
@@ -13,6 +13,8 @@
 
   const rules = {
     login: (v) => /^[A-Za-z0-9]{4,10}$/.test(v.trim()) ? null : 'The login must have 4 to 10 letters (a–z) or digits.',
+    // The server checks it with the same rule (Validation.Email).
+    email: (v) => /^[\x21-\x3F\x41-\x7E]{1,64}@(?:[A-Za-z0-9-]+\.)+[A-Za-z0-9-]{2,}$/.test(v.trim()) && v.trim().length <= 100 ? null : 'Enter a valid e-mail address.',
     password: (v) => {
       if (!/^[\x21-\x7E]{6,20}$/.test(v)) return 'The password must have 6 to 20 characters (latin letters, digits, symbols), without spaces.';
       if (v.toLowerCase() === form.login.value.trim().toLowerCase()) return 'The password must not be the same as the login.';
@@ -119,9 +121,11 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           login: form.login.value.trim(),
+          email: form.email.value.trim(),
           password: form.password.value,
           passwordRepeat: form.repeat.value,
           acceptTerms: form.terms.checked,
+          language,
           website: form.website.value,
           token: solved.token,
           nonce: solved.nonce,
@@ -131,6 +135,8 @@
       if (response.ok) {
         form.hidden = true;
         success.querySelector('[data-success-login]').textContent = result.login;
+        success.querySelector('[data-success-email]').textContent = form.email.value.trim();
+        success.querySelector('[data-success-letter]').hidden = !result.letterSent;
         success.classList.add('show');
         if (worker) worker.terminate();
         return;

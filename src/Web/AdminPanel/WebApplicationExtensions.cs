@@ -24,6 +24,7 @@ using MUnique.OpenMU.Telemetry;
 using MUnique.OpenMU.Web.AdminPanel.Auth;
 using MUnique.OpenMU.Web.AdminPanel.Components;
 using MUnique.OpenMU.Web.AdminPanel.Operations;
+using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
 using MUnique.OpenMU.Web.AdminPanel.Services;
 using MUnique.OpenMU.Web.Shared;
 using MUnique.OpenMU.Web.Shared.Components.Modal;
@@ -89,7 +90,9 @@ public static class WebApplicationExtensions
         services.AddSingleton<ConfigurationSearchIndexCache>();
         services.AddScoped<IAdminReadModel, AdminReadModel>();
         services.AddSingleton(builder.Configuration.GetSection(ServerRestartSettings.SectionName).Get<ServerRestartSettings>() ?? new ServerRestartSettings());
+        services.AddSingleton(builder.Configuration.GetSection(AccountMailSettings.SectionName).Get<AccountMailSettings>() ?? new AccountMailSettings());
         services.AddAdminReadOperations();
+        services.AddHostedService<AccountMailWorker>();
         services.AddSingleton(new AdminLogAccess { LocalFilesAvailable = includeMapApp });
         services.AddSingleton<SetupService>();
         services.AddSingleton(new LoggingConfigurationService(Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json")));

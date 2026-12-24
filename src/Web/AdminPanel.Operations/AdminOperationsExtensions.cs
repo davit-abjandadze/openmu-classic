@@ -8,6 +8,7 @@ using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MUnique.OpenMU.Persistence.AdminAuth;
+using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
 using MUnique.OpenMU.Web.AdminPanel.Operations.ItemExchange;
 using MUnique.OpenMU.Web.AdminPanel.Services;
 
@@ -50,6 +51,10 @@ public static class AdminOperationsExtensions
         services.AddScoped<LiveGameOperations>();
         services.AddScoped<PluginAdminOperations>();
         services.AddScoped<AccountWriteOperations>();
+        services.AddScoped<OwnAccountOperations>();
+        services.TryAddSingleton<AccountMailSettings>();
+        services.TryAddSingleton<AccountMailQueue>();
+        services.AddScoped<AccountMailOperations>();
         services.AddScoped<CashShopOperations>();
         services.AddScoped<CastleSiegeOperations>();
         services.AddScoped<LogOperations>();

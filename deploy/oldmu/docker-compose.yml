@@ -39,6 +39,15 @@ services:
       # The restart button of the admin panel asks restart-helper.sh for the restart through this folder.
       AdminPanel__ServerRestart__RequestDirectory: /app/control
       OLDMU_WATCHER: ${OLDMU_WATCHER:-false}
+      # The letters to players (confirmed address, forgotten password), see README.md. Without MAIL_HOST none are sent.
+      AccountMail__Host: ${MAIL_HOST:-}
+      AccountMail__Port: ${MAIL_PORT:-587}
+      AccountMail__UserName: ${MAIL_USER:-}
+      AccountMail__Password: ${MAIL_PASSWORD:-}
+      AccountMail__From: ${MAIL_FROM:-}
+      AccountMail__ServerName: ${MAIL_SERVER_NAME:-Old MU}
+      AccountMail__SiteUrl: ${SITE_URL:-}
+      AccountMail__MaximumPerDay: ${MAIL_MAXIMUM_PER_DAY:-250}
     volumes:
       - adminpanel-keys:/app/data-protection-keys
       # A named volume, because the server runs as a non-root user which can't write to a host folder of root.

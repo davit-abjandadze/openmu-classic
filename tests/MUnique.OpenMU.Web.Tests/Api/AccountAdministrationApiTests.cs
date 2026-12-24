@@ -231,9 +231,10 @@ public sealed class AccountAdministrationApiTests : System.IDisposable
     public async Task RegistrationKeyCreatesAccountAsync()
     {
         await this.UseRegistrationKeyAsync().ConfigureAwait(false);
-        using var response = await this._http.PostAsJsonAsync("/api/accounts", new { loginName = "newbie", password = "secret1" }).ConfigureAwait(false);
+        using var response = await this._http.PostAsJsonAsync("/api/accounts", new { loginName = "newbie", password = "secret1", eMail = "newbie@example.com" }).ConfigureAwait(false);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var audit = (await this._audit.ReadAsync(0, 100).ConfigureAwait(false)).Items.Single();
+        Assert.That(audit.ArgumentsJson, Does.Contain("newbie").And.Not.Contain("example.com"));
         Assert.That(audit.Operation, Is.EqualTo("accounts_create"));
         Assert.That(audit.Outcome, Is.EqualTo("Succeeded"));
     }

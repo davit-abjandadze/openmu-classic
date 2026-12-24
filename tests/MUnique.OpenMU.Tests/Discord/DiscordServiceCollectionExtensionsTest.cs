@@ -105,6 +105,7 @@ public class DiscordServiceCollectionExtensionsTest
             .AddSingleton<IPersistenceContextProvider>(new InMemoryPersistenceContextProvider())
             .AddSingleton(Mock.Of<IFriendServer>())
             .AddSingleton(Mock.Of<IGuildServer>())
+            .AddSingleton(Mock.Of<ILoginServer>())
             .AddSingleton(new PlugInManager([], NullLoggerFactory.Instance, null, null))
             .AddDiscord(settings, () => TimeZoneInfo.Utc);
     }

@@ -19,6 +19,7 @@ public sealed class DiscordAccountCommands
     private const string Provider = AccountLinkService.DiscordProvider;
 
     private readonly AccountLinkService _linkService;
+    private readonly LinkedPasswordService _passwordService;
     private readonly CultureInfo _culture;
     private readonly ILogger<DiscordAccountCommands> _logger;
 
@@ -26,11 +27,13 @@ public sealed class DiscordAccountCommands
     /// Initializes a new instance of the <see cref="DiscordAccountCommands"/> class.
     /// </summary>
     /// <param name="linkService">The service which links the accounts.</param>
+    /// <param name="passwordService">The service which sets new passwords of linked accounts.</param>
     /// <param name="culture">The culture of the answers.</param>
     /// <param name="logger">The logger.</param>
-    public DiscordAccountCommands(AccountLinkService linkService, CultureInfo culture, ILogger<DiscordAccountCommands> logger)
+    public DiscordAccountCommands(AccountLinkService linkService, LinkedPasswordService passwordService, CultureInfo culture, ILogger<DiscordAccountCommands> logger)
     {
         this._linkService = linkService;
+        this._passwordService = passwordService;
         this._culture = culture;
         this._logger = logger;
     }
@@ -43,6 +46,7 @@ public sealed class DiscordAccountCommands
         new("link", nameof(Resources.Command_Link_Description), "code", nameof(Resources.Command_Link_CodeOption)),
         new("unlink", nameof(Resources.Command_Unlink_Description)),
         new("character", nameof(Resources.Command_Character_Description), "name", nameof(Resources.Command_Character_NameOption)),
+        new("password", nameof(Resources.Command_Password_Description)),
     ];
 
     /// <summary>
@@ -69,6 +73,7 @@ public sealed class DiscordAccountCommands
                 "link" => await this.LinkAsync(argument ?? string.Empty, userId, userName).ConfigureAwait(false),
                 "unlink" => await this.UnlinkAsync(userId).ConfigureAwait(false),
                 "character" => await this.SelectCharacterAsync(argument ?? string.Empty, userId).ConfigureAwait(false),
+                "password" => await this.ResetPasswordAsync(userId).ConfigureAwait(false),
                 _ => this.Answer(nameof(Resources.Command_Failed)),
             };
         }
@@ -164,6 +169,19 @@ public sealed class DiscordAccountCommands
         {
             CharacterSelectionResult.Selected => this.Answer(nameof(Resources.Character_Selected), [], DiscordMessageFormatter.Escape(characterName.Trim())),
             CharacterSelectionResult.CharacterNotFound => this.Answer(nameof(Resources.Character_NotOfAccount), [], DiscordMessageFormatter.Escape(characterName.Trim())),
+            _ => this.Answer(nameof(Resources.Link_NotLinked)),
+        };
+    }
+
+    private async ValueTask<DiscordCommandAnswer> ResetPasswordAsync(ulong userId)
+    {
+        var result = await this._passwordService.ResetAsync(Provider, userId.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        this._logger.LogInformation("Password reset of the account {loginName} by the Discord user {userId}: {status}.", result.LoginName, userId, result.Status);
+        return result.Status switch
+        {
+            LinkedPasswordStatus.Changed => this.Answer(nameof(Resources.Password_Changed), [], DiscordMessageFormatter.Escape(result.LoginName ?? "-"), result.Password ?? string.Empty),
+            LinkedPasswordStatus.Online => this.Answer(nameof(Resources.Password_Online)),
+            LinkedPasswordStatus.NotAllowed => this.Answer(nameof(Resources.Password_NotAllowed)),
             _ => this.Answer(nameof(Resources.Link_NotLinked)),
         };
     }

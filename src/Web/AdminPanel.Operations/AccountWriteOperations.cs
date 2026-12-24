@@ -43,7 +43,7 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
         => executor.ExecuteAsync(
             AdminRoles.Registration,
             "accounts_create",
-            new { loginName, email },
+            new { loginName, hasEmail = !string.IsNullOrEmpty(email) },
             async _ =>
             {
                 var registration = new AccountRegistration { LoginName = loginName, Password = password, EMail = email };

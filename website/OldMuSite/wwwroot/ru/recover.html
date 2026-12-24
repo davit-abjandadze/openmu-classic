@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Восстановление пароля – Old MU</title>
+  <meta name="description" content="Новый пароль для аккаунта Old MU с помощью письма на вашу почту.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://oldmu.evote.ge/ru/recover">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/recover">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/recover">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/recover">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/recover">
+  <meta name="theme-color" content="#090a10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Old MU">
+  <meta property="og:title" content="Восстановление пароля – Old MU">
+  <meta property="og:description" content="Новый пароль для аккаунта Old MU с помощью письма на вашу почту.">
+  <meta property="og:url" content="https://oldmu.evote.ge/ru/recover">
+  <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Old MU – Legend Never Dies">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ka_GE">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=signin">
+  <script src="/js/localization.js?v=signin" defer></script>
+  <script src="/js/site.js?v=signin" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <script src="/js/stream.js?v=popup5" defer></script>
+  <script src="/js/recover.js?v=1" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/ru/" aria-label="Главная страница Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Сменить язык">
+        <a lang="en" hreflang="en" aria-label="English" href="/recover" data-language-link>EN</a>
+        <span lang="ru" aria-current="true" aria-label="Русский">RU</span>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/recover" data-language-link>GE</a>
+      </div>
+      <a class="account-link" href="/ru/account"><span data-signin-text>Войти</span></a>
+      <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/ru/#info">Сервер</a>
+        <a href="/ru/guide">Гайд</a>
+        <a href="/ru/#events">События</a>
+        <a href="/ru/#olympiad">Олимпиада</a>
+        <a href="/ru/ranking">Рейтинг</a>
+        <a href="/ru/vote">Голосовать</a>
+        <a href="/ru/donate">Донат</a>
+        <a href="/ru/#start">Скачать</a>
+        <a class="status-pill" href="/ru/ranking" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></a>
+        <a class="btn btn-small signin-link" href="/ru/account" data-signin-text>Войти</a>
+        <a class="btn btn-red btn-small" href="/ru/register">Регистрация</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="register-page">
+    <div class="register-art">
+      <img class="art-logo" src="/img/logo.webp" alt="" width="680" height="455">
+    </div>
+    <div class="register-side">
+      <div class="card">
+        <!-- One page for the letters: without a link it asks for the letter, #password= and #email= are the links in it. -->
+        <div data-view="request">
+          <form id="request-form" novalidate>
+            <h1>Восстановление пароля</h1>
+            <p class="lead">Введите логин или почту. Если адрес аккаунта подтверждён, мы пришлём ссылку для нового пароля.</p>
+            <div class="form-message" role="alert" data-message></div>
+            <div class="field" data-field="account">
+              <label for="account">Логин или почта</label>
+              <input id="account" name="account" type="text" autocapitalize="off" autocomplete="username" spellcheck="false" maxlength="100" required>
+              <div class="hint" data-hint="Достаточно чего-то одного. В логине важны заглавные буквы.">Достаточно чего-то одного. В логине важны заглавные буквы.</div>
+            </div>
+            <button class="btn btn-red" type="submit" data-submit>Отправить ссылку</button>
+            <p class="below">Адрес не подтверждён? Если аккаунт привязан к Discord, команда <span class="cmd">/password</span> нашего бота в <a href="#" data-discord>Discord</a> даст вам новый пароль. Если нет, напишите нам там же.</p>
+          </form>
+          <div class="success" role="status" data-success>
+            <div class="check">✓</div>
+            <h1>Проверьте почту</h1>
+            <p>Если такой аккаунт есть и его адрес подтверждён, письмо скоро придёт. Ссылка действует 1 час. Проверьте и папку «Спам».</p>
+            <p class="below"><a href="/ru/recover" data-restart>Письма нет? Запросите ещё раз через несколько минут</a></p>
+          </div>
+        </div>
+
+        <div data-view="password" hidden>
+          <form id="password-form" novalidate>
+            <h1>Новый пароль</h1>
+            <p class="lead">Перед сменой пароля выйдите из игры.</p>
+            <div class="form-message" role="alert" data-message></div>
+            <div class="field" data-field="password">
+              <label for="password">Новый пароль</label>
+              <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="20" required>
+              <div class="hint" data-hint="6–20 символов без пробелов.">6–20 символов без пробелов.</div>
+            </div>
+            <div class="field" data-field="repeat">
+              <label for="repeat">Повторите новый пароль</label>
+              <input id="repeat" name="repeat" type="password" autocomplete="new-password" maxlength="20" required>
+              <div class="hint" data-hint="Введите новый пароль ещё раз.">Введите новый пароль ещё раз.</div>
+            </div>
+            <button class="btn btn-red" type="submit" data-submit>Сохранить пароль</button>
+            <p class="below"><a href="/ru/recover" data-restart>Запросить новое письмо</a></p>
+          </form>
+          <div class="success" role="status" data-success>
+            <div class="check">✓</div>
+            <h1>Пароль изменён</h1>
+            <p>Новый пароль аккаунта <b data-login></b> действует в игре и на сайте.</p>
+            <a class="btn btn-red" href="/ru/account">Войти</a>
+          </div>
+        </div>
+
+        <div data-view="email" hidden>
+          <form id="email-form" novalidate>
+            <h1>Подтвердите почту</h1>
+            <p class="lead">С подтверждённым адресом вы сможете получить здесь новый пароль, если забудете старый.</p>
+            <div class="form-message" role="alert" data-message></div>
+            <button class="btn btn-red" type="submit" data-submit>Подтвердить адрес</button>
+            <p class="below">Новое письмо можно отправить на странице <a href="/ru/account">«Мой аккаунт»</a>.</p>
+          </form>
+          <div class="success" role="status" data-success>
+            <div class="check">✓</div>
+            <h1>Адрес подтверждён</h1>
+            <p>Если забудете пароль аккаунта <b data-login></b>, запросите новый на этой странице.</p>
+            <a class="btn btn-red" href="/ru/account">Войти</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

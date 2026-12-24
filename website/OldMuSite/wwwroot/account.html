@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My account – Old MU</title>
+  <meta name="description" content="Your characters, VIP and Legend status, and donations on Old MU.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://oldmu.evote.ge/account">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/account">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/account">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/account">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/account">
+  <meta name="theme-color" content="#090a10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Old MU">
+  <meta property="og:title" content="My account – Old MU">
+  <meta property="og:description" content="Your characters, VIP and Legend status, and donations on Old MU.">
+  <meta property="og:url" content="https://oldmu.evote.ge/account">
+  <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Old MU – Legend Never Dies">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="ka_GE">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=signin">
+  <script src="/js/localization.js?v=signin" defer></script>
+  <script src="/js/site.js?v=signin" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <script src="/js/stream.js?v=popup5" defer></script>
+  <link rel="stylesheet" href="/css/account.css?v=2">
+  <script src="/js/account.js?v=2" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Old MU home"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Change language">
+        <span lang="en" aria-current="true" aria-label="English">EN</span>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/account" data-language-link>RU</a>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/account" data-language-link>GE</a>
+      </div>
+      <a class="account-link" aria-current="page" href="/account"><span data-signin-text>Sign in</span></a>
+      <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/#info">Server</a>
+        <a href="/guide">Guide</a>
+        <a href="/#events">Events</a>
+        <a href="/#olympiad">Olympiad</a>
+        <a href="/ranking">Ranking</a>
+        <a href="/vote">Vote</a>
+        <a href="/donate">Donate</a>
+        <a href="/#start">Download</a>
+        <a class="status-pill" href="/ranking" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
+        <a class="btn btn-small signin-link" aria-current="page" href="/account" data-signin-text>Sign in</a>
+        <a class="btn btn-red btn-small" href="/register">Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <p class="account-loading" data-loading>Loading…</p>
+
+    <div class="account-loading" data-unavailable hidden>
+      <p data-unavailable-text></p>
+      <button class="mini-btn" type="button" data-retry>Try again</button>
+    </div>
+
+    <div class="register-page" data-signin hidden>
+      <div class="register-art">
+        <img class="art-logo" src="/img/logo.webp" alt="" width="680" height="455">
+      </div>
+      <div class="register-side">
+        <div class="card">
+          <form id="signin-form" novalidate>
+            <h1>My account</h1>
+            <p class="lead">Sign in with the login and password of the game.</p>
+
+            <div class="form-message" role="alert" data-message></div>
+
+            <div class="field" data-field="login">
+              <label for="login">Login</label>
+              <input id="login" name="login" type="text" autocapitalize="off" autocomplete="username" spellcheck="false" maxlength="10" required>
+              <div class="hint" data-hint="The login of your account.">The login of your account.</div>
+            </div>
+
+            <div class="field" data-field="password">
+              <label for="password">Password</label>
+              <input id="password" name="password" type="password" autocomplete="current-password" maxlength="20" required>
+              <div class="hint" data-hint="The password you log in to the game with.">The password you log in to the game with.</div>
+            </div>
+
+            <button class="btn btn-red" type="submit" data-submit>Sign in</button>
+            <p class="below">No account yet? <a href="/register">Register</a> · <a href="/password">Change password</a></p>
+            <p class="below">Forgot your password? <a href="/recover">Get a new one</a>.</p>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap account" data-account hidden>
+      <div class="account-head">
+        <div>
+          <h1 data-login></h1>
+          <p>Registered: <span data-registered></span> <span class="account-online" data-online hidden><span class="dot online"></span>In the game now</span></p>
+        </div>
+        <div class="account-actions">
+          <a class="mini-btn" href="/password">Change password</a>
+          <button class="mini-btn" type="button" data-logout>Sign out</button>
+        </div>
+      </div>
+      <p class="account-notice" data-notice hidden></p>
+
+      <div class="account-cards">
+        <section class="account-card" data-status-card="vip">
+          <h2>VIP</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="/donate">Donate</a>
+        </section>
+        <section class="account-card" data-status-card="legend">
+          <h2>Legend</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="/donate">Donate</a>
+        </section>
+        <section class="account-card account-wide">
+          <h2>E-mail</h2>
+          <p class="account-value account-email" data-email-address></p>
+          <p data-email-state></p>
+          <button class="mini-btn" type="button" data-email-change hidden>Change the address</button>
+          <form id="email-form" novalidate hidden>
+            <div class="field" data-field="email">
+              <label for="email">Address</label>
+              <input id="email" name="email" type="email" autocapitalize="off" autocomplete="email" spellcheck="false" maxlength="100" required>
+              <div class="hint" role="alert" data-hint=""></div>
+            </div>
+            <div class="field" data-field="password">
+              <label for="email-password">Your password</label>
+              <input id="email-password" name="password" type="password" autocomplete="current-password" maxlength="20" required>
+              <div class="hint" role="alert" data-hint=""></div>
+            </div>
+            <button class="mini-btn" type="submit" data-submit>Send the letter</button>
+          </form>
+          <p class="account-value on" role="status" data-email-sent hidden></p>
+        </section>
+        <section class="account-card account-wide">
+          <h2>Discord</h2>
+          <div data-discord-linked hidden>
+            <p class="account-value on" data-discord-user></p>
+            <p>If you forget your password, leave the game and use the command <span class="cmd">/password</span> on <a href="#" data-discord>our Discord server</a>. To remove the link, use <span class="cmd">/unlink</span> there.</p>
+          </div>
+          <div data-discord-unlinked hidden>
+            <p>Link your account to Discord: if you ever forget the password, our bot gives you a new one.</p>
+            <form id="discord-form" novalidate>
+              <div class="field" data-field="password">
+                <label for="discord-password">To get the code, enter your password again</label>
+                <input id="discord-password" name="password" type="password" autocomplete="current-password" maxlength="20" required>
+                <div class="hint" role="alert" data-hint=""></div>
+              </div>
+              <button class="mini-btn" type="submit" data-submit>Get the code</button>
+            </form>
+            <div data-discord-code hidden>
+              <p>On <a href="#" data-discord>our Discord server</a>, type <span class="cmd">/link</span>, choose the command from the list and enter this code:</p>
+              <p class="account-code"><b data-code></b> <button class="copy-btn" type="button" data-copy></button></p>
+              <p data-code-valid></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="ranking-card account-section">
+        <h2>Characters</h2>
+        <p class="ranking-note">While you play, the level and resets can be a few minutes behind.</p>
+        <div class="table-scroll">
+          <table class="account-table">
+            <thead><tr><th>Character</th><th>Class</th><th class="num">Level</th><th class="num">Resets</th></tr></thead>
+            <tbody data-characters></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="ranking-card account-section">
+        <h2>Donations</h2>
+        <div class="table-scroll">
+          <table class="account-table">
+            <thead><tr><th>Date</th><th>Order</th><th>Character</th><th>Package</th><th class="num">Amount</th><th>Status</th></tr></thead>
+            <tbody data-orders></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© Old MU. MU Online is a trademark of Webzen. This is a private, non-commercial server.</span>
+      <span><a href="/register">Register</a> · <a href="/ranking">Ranking</a> · <a href="/vote">Vote</a> · <a href="/">Home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+    </div>
+    <div class="wrap toplists">
+      <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>
+      <a href="https://mu.mmotop.ru/en/servers/39966/votes/new" target="_blank" rel="noopener"><img src="https://mmotop.ru/uploads/rating_img/mmo_39966.png" alt="MMOTOP server rating" title="MMOTOP server rating" width="88" height="31"></a>
+      <a href="https://mu.bestgames.to/ru/project/2751" target="_blank" rel="noopener"><img src="https://bestgames.to/images/bg_botton_88x31_1.png" alt="BestGames.to server rating" title="BestGames.to server rating" width="88" height="31"></a>
+      <a href="https://www.arena-top100.com/index.php?a=in&amp;u=OldMu" target="_blank" rel="noopener"><img src="https://www.arena-top100.com/images/vote/mu-private-servers.png" alt="MU Online Private Servers" title="MU Online Private Servers" width="88" height="53"></a>
+      <a href="https://www.top100arena.com/category/mu-online?vote=103039" target="_blank" rel="noopener"><img src="https://www.top100arena.com/hit/103039/small" alt="Mu online private server" title="Old MU on Top100Arena" width="88" height="31"></a>
+      <a href="https://nostalgic.gg/en/mu-online/old-mu#vote" target="_blank" rel="noopener"><img src="https://nostalgic.gg/api/widgets/banner/2639.svg" alt="Vote on Nostalgic.gg" title="Vote on Nostalgic.gg" width="200" height="80"></a>
+      <a href="https://muonline.net/vote/old-mu-id160" target="_blank" rel="noopener"><img src="https://muonline.net/assets/uploads/muonline.png" alt="Vote for Old MU" title="Vote for Old MU on Mu Online" width="88" height="53"></a>
+      <a href="https://topservers200.com/mu-online/3792/evote" target="_blank" rel="noopener"><img src="https://topservers200.com/images/banners/88x31_1.jpg" alt="MU Online private servers" title="MU Online private servers" width="88" height="31"></a>
+      <a href="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/?src=badge" target="_blank" rel="noopener"><img src="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/badge" alt="Old MU on RageZone" title="Old MU on RageZone" width="96" height="96"></a>
+      <a href="https://muonline.io/mu-online/rating/oldmuevotege" target="_blank" rel="noopener"><img src="https://muonline.io/assets/img/materials/button-88x31.png" alt="Vote for us on MuOnline.io" title="MU Online Private Servers" width="88" height="31"></a>
+      <a href="https://gamehot.net/vote/mu-online/old-mu-classic-season-1-x100-opens-25-dec-2026" target="_blank" rel="noopener"><img src="https://gamehot.net/media/vote/gamehot.png" alt="Mu Online" title="Vote for Old MU on GameHot" width="150" height="69"></a>
+      <a href="https://www.mutop100.com/muonline/old-mu-classic-1-season-579" target="_blank" rel="noopener"><img src="https://www.mutop100.com/badge/old-mu-classic-1-season-579.svg" alt="Old MU on MU Top 100" title="Old MU on MU Top 100" width="240" height="60"></a>
+      <a class="toplist-text" href="https://topg.org/mu-private-servers/server-689320" target="_blank" rel="noopener">Vote for Old MU on TopG</a>
+      <a class="toplist-text" href="https://mmtop200.com/vote/5406" target="_blank" rel="noopener">Vote for Old MU on MMTop 200</a>
+      <a class="toplist-text" href="https://private-server.ws/index.php?a=in&amp;u=David" target="_blank" rel="noopener">Vote for Old MU on Private-Server.ws</a>
+    </div>
+  </footer>
+</body>
+</html>

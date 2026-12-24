@@ -28,9 +28,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=flags">
-  <script src="/js/localization.js?v=legend" defer></script>
-  <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=signin">
+  <script src="/js/localization.js?v=signin" defer></script>
+  <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=popup">
   <script src="/js/stream.js?v=popup5" defer></script>
 </head>
@@ -43,6 +43,7 @@
         <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/terms" data-language-link>RU</a>
         <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/terms" data-language-link>GE</a>
       </div>
+      <a class="account-link" href="/account"><span data-signin-text>Sign in</span></a>
       <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="/#info">Server</a>
@@ -54,6 +55,7 @@
         <a href="/donate">Donate</a>
         <a href="/#start">Download</a>
         <a class="status-pill" href="/ranking" data-status><span class="dot"></span><span data-status-text>Checking…</span></a>
+        <a class="btn btn-small signin-link" href="/account" data-signin-text>Sign in</a>
         <a class="btn btn-red btn-small" href="/register">Register</a>
       </nav>
     </div>
@@ -69,7 +71,7 @@
     </section>
 
     <div class="wrap legal">
-      <p class="legal-date">Last change: 23 December 2026</p>
+      <p class="legal-date">Last change: 24 December 2026</p>
 
       <section class="guide-section" id="about">
         <h2>1. About Old MU</h2>
@@ -84,7 +86,7 @@
         <h2>2. Your account</h2>
         <ul>
           <li>You are responsible for your login and password. Keep them secret – the staff will <b>never</b> ask for your password.</li>
-          <li>There is no e-mail, so a forgotten password can't be reset automatically. Write to us on <a href="#" data-discord>Discord</a>; we may ask you to prove that the account is yours (e.g. character names, items, a donation code).</li>
+          <li>Forgot your password? With a confirmed e-mail address you <a href="/recover">set a new one yourself</a>. Our letters never contain a password and never ask for one. If you link your account to Discord, our bot also gives you a new password with <span class="cmd">/password</span>, so keep your e-mail and your Discord account safe, too. Without both, write to us on <a href="#" data-discord>Discord</a>; we may ask you to prove that the account is yours (e.g. the e-mail of the registration, character names, items, a donation code).</li>
           <li>Selling, buying or sharing accounts is at your own risk. We don't help with lost items or accounts after such a deal.</li>
           <li>Characters, items, zen and all other game data belong to the server. They have no money value and can't be exchanged for money through us.</li>
         </ul>

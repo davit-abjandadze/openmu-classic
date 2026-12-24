@@ -28,9 +28,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=flags">
-  <script src="/js/localization.js?v=legend" defer></script>
-  <script src="/js/site.js?v=oly-week" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=signin">
+  <script src="/js/localization.js?v=signin" defer></script>
+  <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=popup">
   <script src="/js/stream.js?v=popup5" defer></script>
 </head>
@@ -43,6 +43,7 @@
         <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/terms" data-language-link>RU</a>
         <span lang="ka" aria-current="true" aria-label="ქართული">GE</span>
       </div>
+      <a class="account-link" href="/ka/account"><span data-signin-text>შესვლა</span></a>
       <button class="menu-toggle" type="button" aria-label="მენიუ" aria-expanded="false">☰</button>
       <nav class="nav">
         <a href="/ka/#info">სერვერი</a>
@@ -54,6 +55,7 @@
         <a href="/ka/donate">დონაცია</a>
         <a href="/ka/#start">ჩამოტვირთვა</a>
         <a class="status-pill" href="/ka/ranking" data-status><span class="dot"></span><span data-status-text>მოწმდება…</span></a>
+        <a class="btn btn-small signin-link" href="/ka/account" data-signin-text>შესვლა</a>
         <a class="btn btn-red btn-small" href="/ka/register">რეგისტრაცია</a>
       </nav>
     </div>
@@ -69,7 +71,7 @@
     </section>
 
     <div class="wrap legal">
-      <p class="legal-date">ბოლო ცვლილება: 2026 წლის 23 დეკემბერი</p>
+      <p class="legal-date">ბოლო ცვლილება: 2026 წლის 24 დეკემბერი</p>
 
       <section class="guide-section" id="about">
         <h2>1. Old MU-ს შესახებ</h2>
@@ -84,7 +86,7 @@
         <h2>2. თქვენი ანგარიში</h2>
         <ul>
           <li>ლოგინსა და პაროლზე თქვენ ხართ პასუხისმგებელი. შეინახეთ ისინი საიდუმლოდ – ადმინისტრაცია პაროლს <b>არასდროს</b> მოგთხოვთ.</li>
-          <li>ელფოსტა არ გვაქვს, ამიტომ დავიწყებული პაროლის ავტომატურად აღდგენა შეუძლებელია. მოგვწერეთ <a href="#" data-discord>Discord-ზე</a>; შეიძლება გთხოვოთ, დაამტკიცოთ, რომ ანგარიში თქვენია (მაგ. პერსონაჟების სახელები, ნივთები, დონაციის კოდი).</li>
+          <li>დაგავიწყდათ პაროლი? თუ ელფოსტა დადასტურებული გაქვთ, <a href="/ka/recover">ახალს თავად დააყენებთ</a>. ჩვენს წერილებში პაროლი არასდროს წერია და არც არასდროს გთხოვთ. თუ ანგარიშს Discord-თან დააკავშირებთ, ახალ პაროლს ჩვენი ბოტიც მოგცემთ ბრძანებით <span class="cmd">/password</span>, ამიტომ თქვენს ელფოსტასა და Discord-ის ანგარიშსაც გაუფრთხილდით. თუ არც ერთი გაქვთ, მოგვწერეთ <a href="#" data-discord>Discord-ზე</a>; შეიძლება გთხოვოთ, დაამტკიცოთ, რომ ანგარიში თქვენია (მაგ. რეგისტრაციისას მითითებული ელფოსტა, პერსონაჟების სახელები, ნივთები, დონაციის კოდი).</li>
           <li>ანგარიშების გაყიდვა, ყიდვა ან გაზიარება თქვენი რისკით ხდება. ასეთი გარიგების შემდეგ დაკარგული ნივთების ან ანგარიშების დაბრუნებაში არ გეხმარებით.</li>
           <li>პერსონაჟები, ნივთები, ზენი და თამაშის ყველა სხვა მონაცემი სერვერს ეკუთვნის. მათ ფულადი ღირებულება არ აქვთ და ჩვენი მეშვეობით ფულზე ვერ გაიცვლება.</li>
         </ul>
