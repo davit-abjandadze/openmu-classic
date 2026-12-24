@@ -8,6 +8,7 @@ using System.Buffers;
 using System.Diagnostics;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.PlugIns;
@@ -235,7 +236,7 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
     /// <inheritdoc />
     public override ValueTask ApplyPoisonDamageAsync(IAttacker initialAttacker, uint damage)
     {
-        return this.ApplyIndirectDamageAsync(initialAttacker, damage, DamageAttributes.Poison);
+        return this.ApplyIndirectDamageAsync(initialAttacker, BossResetDamagePlugIn.GetPoisonDamage(initialAttacker, this, damage), DamageAttributes.Poison);
     }
 
     /// <inheritdoc />

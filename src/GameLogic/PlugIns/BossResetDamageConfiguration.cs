@@ -30,4 +30,32 @@ public class BossResetDamageConfiguration
     /// </summary>
     [Display(Name = "Maximum damage per hit", Description = "The most damage which one hit of a player deals to a boss, after the factor by resets, whatever the resets of the player. All hits of one use of an area skill on the same boss (e.g. the arrows of Multi-Shot) together deal at most this damage, too. 0 for no limit.")]
     public int MaxDamage { get; set; }
+
+    /// <summary>
+    /// Gets or sets the share of the damage before the defense which every hit of a player on a boss keeps at least, from 0 to 1.
+    /// So the high defense of a boss can't absorb the whole hit of a player with few resets. 0 means that the defense isn't limited.
+    /// </summary>
+    [Display(Name = "Minimum share of the damage", Description = "The share of the damage before the defense which every hit of a player on a boss keeps at least, from 0 to 1, e.g. 0.25. So the high defense of the boss can't absorb the whole hit. 0 to always subtract the whole defense.")]
+    public float MinimumDamageShare { get; set; }
+
+    /// <summary>
+    /// Gets or sets the damage factor of each further arrow of one skill use on the same boss, after the first arrow which hits it.
+    /// It applies to the skills which shoot several projectiles (Triple Shot and Multi-Shot). 1 means that every arrow deals its full damage.
+    /// </summary>
+    [Display(Name = "Factor of further arrows", Description = "The damage factor of each further arrow of one Triple Shot or Multi-Shot on the same boss, after the first arrow which hits it, e.g. 0.4. 1 for the full damage of every arrow.")]
+    public float FurtherArrowFactor { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the most damage which a poison effect of a player (Poison, Decay) deals to a boss at once.
+    /// The poison takes a share of the current health, which is far more than any hit on a boss with millions of health. 0 means no limit.
+    /// </summary>
+    [Display(Name = "Maximum poison damage", Description = "The most damage which the poison of a player (Poison, Decay) deals to a boss at once, every 3 seconds. Without a limit it's 3% of the current health of the boss. 0 for no limit.")]
+    public int MaxPoisonDamage { get; set; }
+
+    /// <summary>
+    /// Gets or sets the damage factors of character classes. The hits of a class without an entry aren't changed.
+    /// The factor applies before the <see cref="MaxDamage"/>, so a hit still never deals more than that. It doesn't apply to poison.
+    /// </summary>
+    [Display(Name = "Damage factors by class", Description = "The factor of the damage which players of a character class deal to the bosses, before the maximum damage per hit. Classes without an entry deal their normal damage.")]
+    public ICollection<BossResetDamageClass> ClassFactors { get; set; } = new List<BossResetDamageClass>();
 }

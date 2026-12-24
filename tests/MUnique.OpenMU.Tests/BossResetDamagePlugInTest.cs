@@ -84,6 +84,25 @@ public class BossResetDamagePlugInTest
     }
 
     /// <summary>
+    /// Tests that the first hit of a skill use on each boss deals its full damage and the further ones the factor of it,
+    /// within the maximum damage.
+    /// </summary>
+    [Test]
+    public void FurtherHitsDealLess()
+    {
+        var skillUse = new BossSkillUse(9_000, 0.4f);
+        Assert.That(skillUse.Take(1, 5_000), Is.EqualTo(5_000));
+        Assert.That(skillUse.Take(1, 5_000), Is.EqualTo(2_000));
+        Assert.That(skillUse.Take(1, 1), Is.EqualTo(1), "at least 1");
+        Assert.That(skillUse.Take(1, 9_000), Is.EqualTo(1_999), "the rest of the limit");
+        Assert.That(skillUse.Take(2, 5_000), Is.EqualTo(5_000), "another boss");
+
+        skillUse = new BossSkillUse(0, 0.4f);
+        Assert.That(skillUse.Take(1, 50_000), Is.EqualTo(50_000), "no limit");
+        Assert.That(skillUse.Take(1, 50_000), Is.EqualTo(20_000), "no limit");
+    }
+
+    /// <summary>
     /// Tests that the hits which are calculated after entering a skill use count for it, also when they're calculated
     /// concurrently and later, and that the skill use ends with the method which entered it.
     /// </summary>
@@ -171,6 +190,82 @@ public class BossResetDamagePlugInTest
 
         Assert.That(hits, Is.Not.Empty);
         Assert.That(hits.Max(), Is.EqualTo(700));
+    }
+
+    /// <summary>
+    /// Tests that a hit keeps the minimum share of its damage when the defense of the boss is higher than the damage,
+    /// but only on the map of the boss, and that the share changes nothing when the defense is low.
+    /// </summary>
+    [Test]
+    public async Task HitKeepsTheMinimumShareAsync()
+    {
+        var (player, boss) = await CreateSetupAsync(bossMap: 0).ConfigureAwait(false);
+        var withoutDefense = await AverageHitAsync(player, boss).ConfigureAwait(false);
+        var plugIn = CreatePlugIn(0);
+        plugIn.Configuration!.MinimumDamageShare = 0.25f;
+        plugIn.Configuration = plugIn.Configuration;
+        player.GameContext.FeaturePlugIns.AddPlugIn(plugIn, true);
+        var lowDefense = await AverageHitAsync(player, boss).ConfigureAwait(false);
+
+        boss.Attributes.AddElement(new ConstantElement(5_000), Stats.DefensePvm);
+        var highDefense = await AverageHitAsync(player, boss).ConfigureAwait(false);
+        plugIn.Configuration = CreatePlugIn(1).Configuration;
+        plugIn.Configuration!.MinimumDamageShare = 0.25f;
+        plugIn.Configuration = plugIn.Configuration;
+        var otherMap = await AverageHitAsync(player, boss).ConfigureAwait(false);
+
+        Assert.That(lowDefense / withoutDefense, Is.EqualTo(1).Within(0.03));
+        Assert.That(highDefense / withoutDefense, Is.EqualTo(0.25).Within(0.02));
+        Assert.That(otherMap, Is.LessThan(withoutDefense * 0.1));
+    }
+
+    /// <summary>
+    /// Tests that the poison of a player takes at most the limit from a boss, but the full damage without a limit or on another map.
+    /// </summary>
+    /// <param name="limit">The limit.</param>
+    /// <param name="bossMap">The configured map of the boss, which is on map 0.</param>
+    /// <param name="damage">The damage of the poison.</param>
+    /// <param name="expected">The expected loss of health.</param>
+    [TestCase(1_000, 0, 30_000, 1_000)]
+    [TestCase(1_000, 0, 400, 400)]
+    [TestCase(1_000, 1, 30_000, 30_000)]
+    [TestCase(0, 0, 30_000, 30_000)]
+    public async Task PoisonIsLimitedAsync(int limit, short bossMap, int damage, int expected)
+    {
+        var (player, boss) = await CreateSetupAsync(bossMap: 0).ConfigureAwait(false);
+        var plugIn = CreatePlugIn(bossMap);
+        plugIn.Configuration!.MaxPoisonDamage = limit;
+        plugIn.Configuration = plugIn.Configuration;
+        player.GameContext.FeaturePlugIns.AddPlugIn(plugIn, true);
+
+        var before = boss.Health;
+        await boss.ApplyPoisonDamageAsync(player, (uint)damage).ConfigureAwait(false);
+
+        Assert.That(before - boss.Health, Is.EqualTo(expected));
+    }
+
+    /// <summary>
+    /// Tests that the factor of the character class applies to its hits on the boss, but not to other classes, not above the maximum damage
+    /// and not on another map.
+    /// </summary>
+    /// <param name="ownClass">If set to <c>true</c>, the factor is configured for the class of the player.</param>
+    /// <param name="bossMap">The configured map of the boss, which is on map 0.</param>
+    /// <param name="damage">The damage.</param>
+    /// <param name="expected">The expected damage.</param>
+    [TestCase(true, 0, 1_000, 1_800)]
+    [TestCase(true, 0, 8_000, 9_000)]
+    [TestCase(false, 0, 1_000, 1_000)]
+    [TestCase(true, 1, 1_000, 1_000)]
+    public async Task ClassFactorAppliesAsync(bool ownClass, short bossMap, int damage, int expected)
+    {
+        var (player, boss) = await CreateSetupAsync(bossMap: 0).ConfigureAwait(false);
+        var classNumber = player.SelectedCharacter!.CharacterClass!.Number;
+        var plugIn = CreatePlugIn(bossMap, 9_000);
+        plugIn.Configuration!.ClassFactors.Add(new BossResetDamageClass { ClassNumber = (byte)(ownClass ? classNumber : classNumber + 1), DamageFactor = 1.8f });
+        plugIn.Configuration = plugIn.Configuration;
+        player.GameContext.FeaturePlugIns.AddPlugIn(plugIn, true);
+
+        Assert.That(BossResetDamagePlugIn.GetDamage(player, boss, damage), Is.EqualTo(expected));
     }
 
     /// <summary>

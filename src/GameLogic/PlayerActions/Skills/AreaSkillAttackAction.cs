@@ -169,7 +169,7 @@ public class AreaSkillAttackAction
         var effectiveRotation = AreaSkillTargetSelector.CorrectRotationForLockedTarget(player, skill, extraTargetId, rotation);
 
         IAttackable? extraTarget = null;
-        var bossSkillUse = BossResetDamagePlugIn.StartSkillUse(player);
+        var bossSkillUse = BossResetDamagePlugIn.StartSkillUse(player, skill);
         var targets = AreaSkillTargetSelector.GetTargets(player, targetAreaCenter, skill, effectiveRotation, extraTargetId);
         if (skill.AreaSkillSettings is not { } areaSkillSettings
             || AreaSkillSettingsAreDefault(areaSkillSettings))
@@ -331,7 +331,8 @@ public class AreaSkillAttackAction
         skillEntry.ThrowNotInitializedProperty(skillEntry.Skill is null, nameof(skillEntry.Skill));
         var skill = skillEntry.Skill;
 
-        // All hits of this skill use on a boss together deal at most the maximum damage, e.g. the arrows of Multi-Shot.
+        // All hits of this skill use on a boss together deal at most the maximum damage, e.g. the arrows of Multi-Shot,
+        // and the arrows after the first one deal less.
         BossResetDamagePlugIn.EnterSkillUse(bossSkillUse);
 
         if (skill.SkillType == SkillType.Buff)

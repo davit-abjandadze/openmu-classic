@@ -10,6 +10,7 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MiniGames.Medals;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 
 /// <summary>
 /// Adapts the field bosses of the classic server. Each boss respawns after a fixed delay and always drops
@@ -26,7 +27,7 @@ using MUnique.OpenMU.GameLogic.PlugIns;
 /// Hell Maine originally lives in Aida, which the classic server doesn't offer. It's activated and spawned
 /// once in the north-western corner of the Arena, which is a PvP spot (see <see cref="ClassicPvpSpots"/>), see <see cref="Boss.Spawn"/>.
 /// The bosses are also much stronger than in the original data, so that they can't be killed as fast as
-/// normal monsters by characters with resets, see <see cref="BossStrength"/>. Hell Maine is 40% stronger than the Dark Phoenix.
+/// normal monsters by characters with resets, see <see cref="BossStrength"/>. Hell Maine has 40% more health and defense than the Dark Phoenix.
 /// One hit of a player deals at most <see cref="MaxDamage"/> to the bosses, whatever the resets of the player.
 /// The drops are drop item groups of the boss map which are restricted to the boss, so that the same monster
 /// doesn't drop them somewhere else, e.g. the Hydra in the Devil Square.
@@ -65,8 +66,8 @@ public static class ClassicBosses
         new(38, "Balrog", 4, 3, 1, TimeSpan.FromMinutes(70), new(800_000, 1_200, 1_400, 550, 1_800, 450)),
         new(59, "Zaikan", 8, 4, 2, TimeSpan.FromMinutes(120), new(2_000_000, 1_800, 2_100, 800, 2_600, 650)),
         new(63, "Death Beam Knight", 8, 4, 2, TimeSpan.FromMinutes(120), new(2_000_000, 1_900, 2_200, 850, 2_700, 700)),
-        new(77, "Dark Phoenix", 10, 5, 6, TimeSpan.FromMinutes(240), new(5_000_000, 3_000, 3_500, 1_100, 3_500, 950)),
-        new(309, "Hell Maine", 6, 5, 6, TimeSpan.FromMinutes(240), new(7_000_000, 4_200, 4_900, 1_540, 4_900, 1_330), new(10, 7)),
+        new(77, "Dark Phoenix", 10, 5, 6, TimeSpan.FromMinutes(240), new(5_000_000, 2_100, 2_450, 1_100, 3_500, 950)),
+        new(309, "Hell Maine", 6, 5, 6, TimeSpan.FromMinutes(240), new(7_000_000, 2_352, 2_744, 1_540, 4_900, 1_330), new(10, 7)),
     ];
 
     /// <summary>
@@ -88,13 +89,55 @@ public static class ClassicBosses
     public const int MaxDamage = 9_000;
 
     /// <summary>
+    /// Gets the share of the damage before the defense which every hit of a player on a boss keeps at least, see <see cref="BossResetDamagePlugIn"/>.
+    /// </summary>
+    /// <remarks>
+    /// The defense is subtracted before the multipliers of the wings and the skill. The hits of a Dark Knight with 11 resets are below the
+    /// defense of Hell Maine (1,540), so without the share only the minimum damage by the level was left, about 150 per hit.
+    /// </remarks>
+    public const float MinimumDamageShare = 0.25f;
+
+    /// <summary>
+    /// Gets the damage factor of each further arrow of one Triple Shot or Multi-Shot on the same boss, see <see cref="BossResetDamagePlugIn"/>.
+    /// </summary>
+    /// <remarks>
+    /// Next to a boss, 4 to 5 arrows of one Multi-Shot hit it, so with few resets the Muse Elf dealt more than twice the damage of every other class.
+    /// With this factor it's near the next best classes on the bosses with a high defense.
+    /// </remarks>
+    public const float FurtherArrowFactor = 0.4f;
+
+    /// <summary>
+    /// Gets the most damage which the poison of a player deals to a boss at once (every 3 seconds), see <see cref="BossResetDamagePlugIn"/>.
+    /// </summary>
+    /// <remarks>
+    /// Poison and Decay take 3% of the current health, up to 210,000 from Hell Maine. So a Soul Master or Magic Gladiator without
+    /// resets could kill the strongest bosses in about 10 minutes, faster than the other classes with 11 resets.
+    /// </remarks>
+    public const int MaxPoisonDamage = 1_000;
+
+    /// <summary>
+    /// Gets the factor of the damage of the Dark Knight classes to a boss, see <see cref="BossResetDamagePlugIn"/>.
+    /// </summary>
+    /// <remarks>
+    /// The Dark Knight dealt about half the damage of the Magic Gladiators and the Muse Elf to the bosses with up to 20 resets.
+    /// With this factor it deals 60% to 100% of the damage of the best class. With more resets, the <see cref="MaxDamage"/> limits its hits.
+    /// </remarks>
+    public const float DarkKnightFactor = 1.5f;
+
+    /// <summary>
     /// Creates the configuration of the <see cref="BossResetDamagePlugIn"/> with the <see cref="Bosses"/> on their maps
-    /// and the <see cref="MaxDamage"/>, without factors by the resets.
+    /// the <see cref="MaxDamage"/>, the <see cref="MinimumDamageShare"/>, the <see cref="FurtherArrowFactor"/>,
+    /// the <see cref="MaxPoisonDamage"/> and the <see cref="DarkKnightFactor"/>, without factors by the resets.
     /// </summary>
     /// <returns>The configuration.</returns>
     public static BossResetDamageConfiguration CreateResetDamageConfiguration()
     {
-        var configuration = new BossResetDamageConfiguration { MaxDamage = MaxDamage };
+        var configuration = new BossResetDamageConfiguration { MaxDamage = MaxDamage, MinimumDamageShare = MinimumDamageShare, FurtherArrowFactor = FurtherArrowFactor, MaxPoisonDamage = MaxPoisonDamage };
+        foreach (var classNumber in new[] { CharacterClassNumber.DarkKnight, CharacterClassNumber.BladeKnight, CharacterClassNumber.BladeMaster })
+        {
+            configuration.ClassFactors.Add(new BossResetDamageClass { ClassNumber = (byte)classNumber, DamageFactor = DarkKnightFactor });
+        }
+
         foreach (var boss in Bosses)
         {
             configuration.Bosses.Add(new BossResetDamageBoss { MonsterNumber = boss.MonsterNumber, MapNumber = boss.MapNumber });
@@ -302,6 +345,8 @@ public static class ClassicBosses
     /// the high defense makes the boss nearly unbeatable for characters without resets, the high health
     /// makes it last minutes instead of seconds for characters with resets, and the high damage and
     /// attack rate make it dangerous for characters which don't care for their defense.
+    /// The damage of the Dark Phoenix is 30% and that of Hell Maine 44% lower than it was first, because one hit killed
+    /// Magic Gladiators and Muse Elves with less than about 15 resets.
     /// </remarks>
     /// <param name="Health">The maximum health.</param>
     /// <param name="MinimumDamage">The minimum physical damage.</param>

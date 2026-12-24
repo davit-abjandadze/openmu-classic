@@ -16,6 +16,9 @@ using MUnique.OpenMU.PlugIns;
 /// <remarks>
 /// Version 2 raised the factors by resets to three times the ones of version 1 (x0.1 instead of x0.033 at 55 resets).
 /// Version 3 removes the factors and limits one hit to 9,000 instead.
+/// Version 4 lets every hit keep at least 25% of its damage before the defense of the boss,
+/// reduces the further arrows of one Triple Shot or Multi-Shot on the same boss to 40%, limits the poison to 1,000 damage at once,
+/// and raises the damage of the Dark Knight classes to the bosses by 50%. It keeps the limit of one hit which the server owner set since version 3.
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
 /// </remarks>
 [PlugIn]
@@ -39,17 +42,21 @@ public class ClassicBossResetDamageUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 21, 18, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 3;
+    public override int Version => 4;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 21, 22, 0, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
+        => this.ApplyAsync(context, gameConfiguration, null);
+
+    /// <inheritdoc />
+    protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration, int? installedVersion)
     {
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
         {
-            ClassicPlugInDefaults.ActivateBossResetDamage(gameConfiguration, context, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+            ClassicPlugInDefaults.ActivateBossResetDamage(gameConfiguration, context, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler(), keepMaxDamage: installedVersion >= 3);
         }
 
         return ValueTask.CompletedTask;

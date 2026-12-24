@@ -581,7 +581,8 @@ public static class ClassicPlugInDefaults
     /// <param name="gameConfiguration">The game configuration.</param>
     /// <param name="context">The context which creates the plugin configuration.</param>
     /// <param name="referenceHandler">The reference handler.</param>
-    public static void ActivateBossResetDamage(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    /// <param name="keepMaxDamage">If set to <c>true</c>, the maximum damage of an existing configuration is kept, because the server owner may have changed it.</param>
+    public static void ActivateBossResetDamage(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler, bool keepMaxDamage = false)
     {
         if (Find<BossResetDamagePlugIn>(gameConfiguration) is not { } plugInConfiguration)
         {
@@ -593,7 +594,13 @@ public static class ClassicPlugInDefaults
         }
 
         plugInConfiguration.IsActive = true;
-        plugInConfiguration.SetConfiguration(ClassicBosses.CreateResetDamageConfiguration(), referenceHandler);
+        var configuration = ClassicBosses.CreateResetDamageConfiguration();
+        if (keepMaxDamage && plugInConfiguration.GetConfiguration<BossResetDamageConfiguration>(referenceHandler) is { MaxDamage: > 0 } existing)
+        {
+            configuration.MaxDamage = existing.MaxDamage;
+        }
+
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
     }
 
     /// <summary>

@@ -103,6 +103,12 @@ public static class AttackableExtensions
             }
         }
 
+        // The high defense of the bosses must not absorb the whole hit of a player.
+        var minimumDamageShare = attackerPlayer is null || isPvp ? 0 : BossResetDamagePlugIn.GetMinimumDamageShare(attackerPlayer, defender);
+        int SubtractDefense(double damage) => minimumDamageShare > 0
+            ? Math.Max((int)(damage - defense), (int)(damage * minimumDamageShare))
+            : (int)(damage - defense);
+
         attacker.GetBaseDmg(skill, out int baseMinDamage, out int baseMaxDamage, out DamageType damageType);
         int dmg;
         if (damageType == DamageType.Physical)
@@ -139,7 +145,7 @@ public static class AttackableExtensions
                 dmg += dmg;
             }
 
-            dmg = (int)((dmg * duelDmgDec) - defense);
+            dmg = SubtractDefense(dmg * duelDmgDec);
             dmg += GetMasterSkillTreePhysicalPassiveDamageBonus(attacker, true);
 
             if (attacker.Attributes[Stats.IsTwoHandedWeaponEquipped] > 0)
@@ -162,13 +168,13 @@ public static class AttackableExtensions
             // Wizardry, Curse, and Fenrir.
             if (isExcellentHit)
             {
-                dmg = (int)((baseMaxDamage * duelDmgDec) - defense);
+                dmg = SubtractDefense(baseMaxDamage * duelDmgDec);
                 dmg = (int)((dmg * 1.2) + attacker.Attributes[Stats.ExcellentDamageBonus]);
                 attributes |= DamageAttributes.Excellent;
             }
             else if (isCriticalHit)
             {
-                dmg = (int)((baseMaxDamage * duelDmgDec) - defense);
+                dmg = SubtractDefense(baseMaxDamage * duelDmgDec);
                 dmg += (int)attacker.Attributes[Stats.CriticalDamageBonus];
                 attributes |= DamageAttributes.Critical;
             }
@@ -183,7 +189,7 @@ public static class AttackableExtensions
                     dmg = Rand.NextInt(baseMinDamage, baseMaxDamage);
                 }
 
-                dmg = (int)((dmg * duelDmgDec) - defense);
+                dmg = SubtractDefense(dmg * duelDmgDec);
             }
         }
 

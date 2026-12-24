@@ -23,11 +23,13 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// Casts the real Multi-Shot of the classic data at a boss, through <see cref="AreaSkillAttackAction"/>, and checks that
 /// all arrows of one cast together deal at most the maximum damage of the <see cref="BossResetDamagePlugIn"/>.
+/// Also casts the real Poison, whose damage over time has its own limit.
 /// </summary>
 [TestFixture]
 public class BossMultiShotIntegrationTest
 {
     private const short MultiShotNumber = 235;
+    private const short PoisonNumber = 1;
     private const short HydraNumber = 49;
     private const byte MuseElfNumber = 10;
     private const int Casts = 12;
@@ -103,15 +105,73 @@ public class BossMultiShotIntegrationTest
     }
 
     /// <summary>
+    /// Tests that the arrows of one Multi-Shot after the first one deal the factor of their damage to the boss.
+    /// </summary>
+    /// <remarks>With the factor 0 only the first arrow counts, so the factor 0.4 is 40% of the way to the full damage.</remarks>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task FurtherArrowsOfMultiShotDealLessAsync()
+    {
+        var elf = await this.CreateElfAsync().ConfigureAwait(false);
+        var damages = new List<double>();
+        foreach (var factor in new[] { 0f, 0.4f, 1f })
+        {
+            this.Configure(0, factor);
+            damages.Add(await this.CastAsync(elf, await this.CreateBossAsync().ConfigureAwait(false)).ConfigureAwait(false));
+        }
+
+        Assert.That(damages[2], Is.GreaterThan(damages[0] * 2), "precondition: several arrows of one cast hit the boss");
+        Assert.That((damages[1] - damages[0]) / (damages[2] - damages[0]), Is.EqualTo(0.4).Within(0.1));
+    }
+
+    /// <summary>
+    /// Tests that the Poison skill takes 3% of the health of the boss at once without a limit, and the limit with it.
+    /// </summary>
+    /// <param name="limit">The limit.</param>
+    /// <param name="expected">The expected loss of health at once.</param>
+    /// <returns>The task.</returns>
+    [TestCase(0, 3_000_000)]
+    [TestCase(1_000, 1_000)]
+    public async Task PoisonSkillIsLimitedAsync(int limit, int expected)
+    {
+        var player = await this.CreateElfAsync().ConfigureAwait(false);
+        await player.SkillList!.AddLearnedSkillAsync(this._configuration.Skills.Single(s => s.Number == PoisonNumber)).ConfigureAwait(false);
+        var plugIn = this.Configure(9_000);
+        plugIn.Configuration!.MaxPoisonDamage = limit;
+        plugIn.Configuration = plugIn.Configuration;
+        var boss = await this.CreateBossAsync().ConfigureAwait(false);
+        var action = new TargetedSkillDefaultPlugin();
+        for (var i = 0; i < 40 && boss.Attributes[Stats.IsPoisoned] < 1; i++)
+        {
+            Restore(player);
+            await action.PerformSkillAsync(player, boss, (ushort)PoisonNumber).ConfigureAwait(false);
+            await Task.Delay(500).ConfigureAwait(false);
+        }
+
+        Assert.That(boss.Attributes[Stats.IsPoisoned], Is.GreaterThan(0), "precondition: the boss is poisoned");
+
+        // Nobody hits the boss anymore, so the next loss of health is the poison.
+        var before = boss.Health;
+        for (var i = 0; i < 400 && boss.Health == before; i++)
+        {
+            await Task.Delay(25).ConfigureAwait(false);
+        }
+
+        var loss = before - boss.Health;
+        await this._lorencia.RemoveAsync(boss).ConfigureAwait(false);
+        Assert.That(loss, Is.EqualTo(expected).Within(1).Percent);
+    }
+
+    /// <summary>
     /// Configures the active plugin with the Hydra as boss on every map and the maximum damage.
     /// </summary>
     /// <remarks>
     /// The configuration is set on the plugin itself, because whether the plugin gets the configuration of the classic
     /// data depends on the tests which ran before in the same process.
     /// </remarks>
-    private BossResetDamagePlugIn Configure(int maxDamage)
+    private BossResetDamagePlugIn Configure(int maxDamage, float furtherArrowFactor = 1)
     {
-        var configuration = new BossResetDamageConfiguration { MaxDamage = maxDamage };
+        var configuration = new BossResetDamageConfiguration { MaxDamage = maxDamage, FurtherArrowFactor = furtherArrowFactor };
         configuration.Bosses.Add(new BossResetDamageBoss { MonsterNumber = HydraNumber });
         var plugIn = this._gameContext.FeaturePlugIns.GetPlugIn<BossResetDamagePlugIn>()!;
         plugIn.Configuration = configuration;

@@ -2930,6 +2930,7 @@ internal class ClassicDataInitializationTest
 
         var phoenix = this._gameConfiguration.Monsters.Single(m => m.Number == 77);
         phoenix.Attributes.Single(a => a.AttributeDefinition == Stats.MaximumHealth.GetPersistent(this._gameConfiguration)).Value = 95_000;
+        phoenix.Attributes.Single(a => a.AttributeDefinition == Stats.MaximumPhysBaseDmg.GetPersistent(this._gameConfiguration)).Value = 3_500;
         var attributeCount = phoenix.Attributes.Count;
 
         var update = new ClassicBossStrengthUpdatePlugIn();
@@ -2937,7 +2938,9 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         Assert.That(GetValue(phoenix, Stats.MaximumHealth), Is.EqualTo(5_000_000));
-        Assert.That(GetValue(phoenix, Stats.MinimumPhysBaseDmg), Is.LessThan(GetValue(phoenix, Stats.MaximumPhysBaseDmg)));
+        Assert.That((GetValue(phoenix, Stats.MinimumPhysBaseDmg), GetValue(phoenix, Stats.MaximumPhysBaseDmg)), Is.EqualTo((2_100f, 2_450f)));
+        var hellMaine = this._gameConfiguration.Monsters.Single(m => m.Number == 309);
+        Assert.That((GetValue(hellMaine, Stats.MinimumPhysBaseDmg), GetValue(hellMaine, Stats.MaximumPhysBaseDmg)), Is.EqualTo((2_352f, 2_744f)));
         Assert.That(phoenix.Attributes.Count, Is.EqualTo(attributeCount));
 
         float GetValue(MonsterDefinition monster, AttributeSystem.AttributeDefinition attribute)
@@ -4105,6 +4108,7 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that one hit of a player deals at most 9,000 damage to the field bosses on their maps, whatever the resets,
+    /// and keeps at least a quarter of its damage before the defense,
     /// in fresh data and by the <see cref="ClassicBossResetDamageUpdatePlugIn"/> in existing data.
     /// </summary>
     [Test]
@@ -4120,6 +4124,10 @@ internal class ClassicDataInitializationTest
             var plugIn = new MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn { Configuration = configuration };
             Assert.That(configuration!.Steps, Is.Empty, state);
             Assert.That(configuration.MaxDamage, Is.EqualTo(9_000), state);
+            Assert.That(configuration.MinimumDamageShare, Is.EqualTo(0.25f), state);
+            Assert.That(configuration.FurtherArrowFactor, Is.EqualTo(0.4f), state);
+            Assert.That(configuration.MaxPoisonDamage, Is.EqualTo(1_000), state);
+            Assert.That(configuration.ClassFactors.Select(c => (c.ClassNumber, c.DamageFactor)), Is.EquivalentTo(new (byte, float)[] { (4, 1.5f), (6, 1.5f), (7, 1.5f) }), state);
             Assert.That(plugIn.GetDamage(23_000, 55), Is.EqualTo(9_000), state);
             Assert.That(plugIn.GetDamage(23_000, 0), Is.EqualTo(9_000), state);
             Assert.That(plugIn.GetDamage(2_400, 55), Is.EqualTo(2_400), state);
@@ -4141,5 +4149,37 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         AssertFactors("updated from version 2");
+    }
+
+    /// <summary>
+    /// Tests that the <see cref="ClassicBossResetDamageUpdatePlugIn"/> adds the rules of version 4 to a database with version 3,
+    /// but keeps the limit of one hit which the server owner changed in the admin panel.
+    /// </summary>
+    [Test]
+    public async ValueTask BossDamageUpdateKeepsLimitOfOwnerAsync()
+    {
+        var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn).GUID);
+        var version3 = new MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration { MaxDamage = 8_000 };
+        plugInConfiguration.SetConfiguration(version3, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+
+        var update = new ClassicBossResetDamageUpdatePlugIn();
+        var updates = await this._context.GetAsync<ConfigurationUpdate>().ConfigureAwait(false);
+        var entry = updates.FirstOrDefault(u => u.Key == update.Key) ?? this._context.CreateNew<ConfigurationUpdate>();
+        entry.Key = update.Key;
+        entry.Version = 3;
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var configuration = plugInConfiguration.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+
+        // The tests share the data, so the limit of the initialization is restored for the other tests.
+        ClassicPlugInDefaults.ActivateBossResetDamage(this._gameConfiguration, this._context, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+
+        Assert.That(configuration.MaxDamage, Is.EqualTo(8_000));
+        Assert.That(configuration.MinimumDamageShare, Is.EqualTo(0.25f));
+        Assert.That(configuration.FurtherArrowFactor, Is.EqualTo(0.4f));
+        Assert.That(configuration.MaxPoisonDamage, Is.EqualTo(1_000));
+        Assert.That(configuration.ClassFactors, Has.Count.EqualTo(3));
+        Assert.That(configuration.Bosses, Has.Count.EqualTo(6));
     }
 }

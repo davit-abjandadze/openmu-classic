@@ -14,6 +14,7 @@ using MUnique.OpenMU.PlugIns;
 /// don't die as fast as normal monsters, see <see cref="ClassicBosses.BossStrength"/>.
 /// </summary>
 /// <remarks>
+/// Version 2 lowers the damage of the Dark Phoenix by 30% and that of Hell Maine by 44%.
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
 /// </remarks>
 [PlugIn]
@@ -45,6 +46,12 @@ public class ClassicBossStrengthUpdatePlugIn : UpdatePlugInBase
 
     /// <inheritdoc />
     public override DateTime CreatedAt => new(2026, 11, 20, 21, 00, 0, DateTimeKind.Utc);
+
+    /// <inheritdoc />
+    public override int Version => 2;
+
+    /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
