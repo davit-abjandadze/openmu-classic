@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.Tests;
 
+using System.IO;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -18,6 +19,7 @@ using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.GameEvents;
 using MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents;
+using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.Interfaces;
@@ -57,6 +59,7 @@ public class GameEventPublisherPlugInTest
         new AccountLoginBlockedEvent(1, DateTime.UtcNow, "hero"),
         new LetterReceivedEvent(1, DateTime.UtcNow, "Hero", "Elf", "Hello"),
         new PlayerEnteredGameEvent(1, DateTime.UtcNow, Guid.NewGuid(), "Hero"),
+        new OlympiadAnnouncedEvent(1, DateTime.UtcNow, DateTime.UtcNow.AddMinutes(5), DateTime.UtcNow.AddHours(3), true),
         new CastleSiegeStateChangedEvent(1, DateTime.UtcNow, "Notify", "Ready", DateTime.UtcNow.AddHours(1), null, DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(3)),
     };
 
@@ -119,6 +122,65 @@ public class GameEventPublisherPlugInTest
                 && e.InvasionId == typeof(GoldenInvasionPlugIn).GUID
                 && e.MapNames.SequenceEqual(new[] { "Lorencia", "Devias" }))),
             Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that the opening of the Olympiad is published by its host only, although all servers tell their players.
+    /// </summary>
+    /// <param name="hostServerId">The identifier of the server which hosts the Olympiad.</param>
+    /// <param name="expectedEvents">The number of expected events.</param>
+    [TestCase(ServerId, 1)]
+    [TestCase(ServerId + 1, 0)]
+    public async Task OlympiadStartIsPublishedByHostAsync(byte hostServerId, int expectedEvents)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var gameContext = this.CreateGameServerContext();
+            gameContext.PlugInManager.RegisterPlugInAtPlugInPoint<IOlympiadAnnouncedPlugIn>(CreatePlugIn());
+            var player = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
+            await gameContext.AddPlayerAsync(player).ConfigureAwait(false);
+            var opensAt = new DateTime(2026, 12, 7, 16, 0, 0, DateTimeKind.Utc);
+            var clock = new Mock<TimeProvider>();
+            clock.Setup(c => c.GetUtcNow()).Returns(opensAt);
+            var rules = new OlympiadConfiguration { DirectoryPath = directory.FullName, HostServerId = hostServerId };
+
+            await new OlympiadLeague(gameContext, rules, clock.Object).TickAsync().ConfigureAwait(false);
+
+            Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(p => p.ShowMessageAsync(It.IsAny<string>(), MessageType.GoldenCenter), Times.Once);
+            this._eventPublisher.Verify(
+                p => p.GameEventAsync(It.Is<OlympiadAnnouncedEvent>(e =>
+                    e.ServerId == ServerId
+                    && e.OpensAtUtc == opensAt
+                    && e.ClosesAtUtc == opensAt.AddHours(3)
+                    && !e.IsReminder)),
+                Times.Exactly(expectedEvents));
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    /// <summary>
+    /// Tests that the start and the reminders of the Olympiad can be switched off independently.
+    /// </summary>
+    /// <param name="isReminder">Whether the disabled announcement is a reminder.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task DisabledOlympiadAnnouncementIsNotPublishedAsync(bool isReminder)
+    {
+        var gameContext = new Mock<IGameServerContext>();
+        gameContext.SetupGet(c => c.EventPublisher).Returns(this._eventPublisher.Object);
+        var plugIn = CreatePlugIn();
+        plugIn.Configuration!.PublishOlympiadReminders = !isReminder;
+        plugIn.Configuration.PublishOlympiadStart = isReminder;
+
+        await plugIn.OlympiadAnnouncedAsync(gameContext.Object, DateTime.UtcNow, DateTime.UtcNow, isReminder).ConfigureAwait(false);
+        this._eventPublisher.Verify(p => p.GameEventAsync(It.IsAny<GameEvent>()), Times.Never);
+
+        await plugIn.OlympiadAnnouncedAsync(gameContext.Object, DateTime.UtcNow, DateTime.UtcNow, !isReminder).ConfigureAwait(false);
+        this._eventPublisher.Verify(p => p.GameEventAsync(It.IsAny<OlympiadAnnouncedEvent>()), Times.Once);
     }
 
     /// <summary>

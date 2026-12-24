@@ -1744,6 +1744,12 @@
   <data name="GameEventPublisherConfiguration_PublishInvasionEvents_Name" xml:space="preserve">
     <value>Publish invasion events</value>
   </data>
+  <data name="GameEventPublisherConfiguration_PublishOlympiadStart_Name" xml:space="preserve">
+    <value>Publish the start of the Olympiad</value>
+  </data>
+  <data name="GameEventPublisherConfiguration_PublishOlympiadReminders_Name" xml:space="preserve">
+    <value>Publish the reminders of the running Olympiad</value>
+  </data>
   <data name="GameEventPublisherConfiguration_PublishCastleSiegeEvents_Name" xml:space="preserve">
     <value>Publish castle siege events</value>
   </data>

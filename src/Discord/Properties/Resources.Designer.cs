@@ -1114,6 +1114,42 @@ namespace MUnique.OpenMU.Discord.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Olympiad.
+        /// </summary>
+        public static string Olympiad_Title {
+            get {
+                return ResourceManager.GetString("Olympiad_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Olympiad is running! It ends {0}. Join in the game with `/oly open`..
+        /// </summary>
+        public static string OlympiadRunning_Description {
+            get {
+                return ResourceManager.GetString("OlympiadRunning_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Olympiad starts {0}. Join in the game with `/oly open`..
+        /// </summary>
+        public static string OlympiadSoon_Description {
+            get {
+                return ResourceManager.GetString("OlympiadSoon_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Olympiad has started! It ends {0}. Join in the game with `/oly open`..
+        /// </summary>
+        public static string OlympiadStarted_Description {
+            get {
+                return ResourceManager.GetString("OlympiadStarted_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0}: offline.
         /// </summary>
         public static string Online_ServerOffline {

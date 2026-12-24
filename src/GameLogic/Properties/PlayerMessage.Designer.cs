@@ -4100,6 +4100,33 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to The Olympiad starts in {0} minute(s)! Join with /oly open..
+        /// </summary>
+        public static string OlySoon {
+            get {
+                return ResourceManager.GetString("OlySoon", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The Olympiad has started! Join with /oly open..
+        /// </summary>
+        public static string OlyOpened {
+            get {
+                return ResourceManager.GetString("OlyOpened", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The Olympiad is on until {0:hh\:mm} (server time)! Join with /oly open..
+        /// </summary>
+        public static string OlyRunning {
+            get {
+                return ResourceManager.GetString("OlyRunning", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Olympiad: stay solo on this map. /oly leave to cancel..
         /// </summary>
         public static string OlyQueued {

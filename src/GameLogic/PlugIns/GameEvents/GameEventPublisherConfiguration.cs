@@ -22,6 +22,18 @@ public class GameEventPublisherConfiguration
     public bool PublishInvasionEvents { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the upcoming and the actual start of the Olympiad are published.
+    /// </summary>
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.GameEventPublisherConfiguration_PublishOlympiadStart_Name))]
+    public bool PublishOlympiadStart { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the regular reminders that the Olympiad is still running are published.
+    /// </summary>
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.GameEventPublisherConfiguration_PublishOlympiadReminders_Name))]
+    public bool PublishOlympiadReminders { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the state changes of the castle siege are published.
     /// </summary>
     [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.GameEventPublisherConfiguration_PublishCastleSiegeEvents_Name))]

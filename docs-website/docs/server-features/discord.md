@@ -87,7 +87,7 @@ Discord channel and its existing messages.
 
 | Category | What is posted |
 |---|---|
-| `Events` | Mini games which open (e.g. Blood Castle), winners of mini games, invasions which start and end |
+| `Events` | Mini games which open (e.g. Blood Castle), winners of mini games, invasions which start and end, the start of the Olympiad and reminders while it runs |
 | `CastleSiege` | Guild registration, the start and the end of the battle, and the new owner of the castle |
 | `WorldNews` | Boss kills, excellent and ancient items which monsters dropped, characters which reach a level milestone |
 | `Notices` | Global notices which game masters send with the `!` chat prefix |

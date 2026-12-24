@@ -1477,6 +1477,15 @@ Inventory Extensions: {18}</value>
   <data name="OlyDropped" xml:space="preserve">
     <value>Olympiad: you were removed from the queue. Check duel requirements, leave party or event, then type /oly open.</value>
   </data>
+  <data name="OlySoon" xml:space="preserve">
+    <value>The Olympiad starts in {0} minute(s)! Join with /oly open.</value>
+  </data>
+  <data name="OlyOpened" xml:space="preserve">
+    <value>The Olympiad has started! Join with /oly open.</value>
+  </data>
+  <data name="OlyRunning" xml:space="preserve">
+    <value>The Olympiad is on until {0:hh\:mm} (server time)! Join with /oly open.</value>
+  </data>
   <data name="OlyQueued" xml:space="preserve">
     <value>Olympiad: you can keep farming solo on any map. A random opponent is drawn after at least {2} min. /oly leave to cancel.</value>
   </data>

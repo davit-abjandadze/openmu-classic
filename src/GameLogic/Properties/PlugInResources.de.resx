@@ -1830,6 +1830,12 @@
   <data name="GameEventPublisherConfiguration_PublishInvasionEvents_Name" xml:space="preserve">
     <value>Invasions-Ereignisse veröffentlichen</value>
   </data>
+  <data name="GameEventPublisherConfiguration_PublishOlympiadStart_Name" xml:space="preserve">
+    <value>Beginn der Olympiade veröffentlichen</value>
+  </data>
+  <data name="GameEventPublisherConfiguration_PublishOlympiadReminders_Name" xml:space="preserve">
+    <value>Erinnerungen an die laufende Olympiade veröffentlichen</value>
+  </data>
   <data name="GameEventPublisherConfiguration_PublishCastleSiegeEvents_Name" xml:space="preserve">
     <value>Burgbelagerungs-Ereignisse veröffentlichen</value>
   </data>

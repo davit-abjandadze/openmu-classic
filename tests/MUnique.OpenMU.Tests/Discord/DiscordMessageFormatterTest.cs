@@ -60,6 +60,27 @@ public class DiscordMessageFormatterTest
     }
 
     /// <summary>
+    /// Tests that the announcements of the Olympiad tell when it starts, that it started and that it's still running.
+    /// </summary>
+    /// <param name="minutesAfterOpening">The minutes between the opening and the announcement.</param>
+    /// <param name="isReminder">Whether the announcement is a reminder.</param>
+    /// <param name="expected">The expected text.</param>
+    [TestCase(-5, false, "The Olympiad starts <t:1796659200:R>. Join in the game with `/oly open`.")]
+    [TestCase(0, false, "The Olympiad has started! It ends <t:1796670000:R>. Join in the game with `/oly open`.")]
+    [TestCase(20, true, "The Olympiad is running! It ends <t:1796670000:R>. Join in the game with `/oly open`.")]
+    public async Task OlympiadAnnouncementsAsync(int minutesAfterOpening, bool isReminder, string expected)
+    {
+        var formatter = CreateFormatter("en");
+        var opensAt = new DateTime(2026, 12, 7, 16, 0, 0, DateTimeKind.Utc);
+
+        var message = await formatter.FormatAsync(new OlympiadAnnouncedEvent(1, opensAt.AddMinutes(minutesAfterOpening), opensAt, opensAt.AddHours(3), isReminder)).ConfigureAwait(false);
+
+        Assert.That(message?.Category, Is.EqualTo(DiscordChannelCategory.Events));
+        Assert.That(message?.Embed.Title, Is.EqualTo("Olympiad"));
+        Assert.That(message?.Embed.Description, Is.EqualTo(expected));
+    }
+
+    /// <summary>
     /// Tests that the end of the castle siege names the owner of the castle.
     /// </summary>
     [Test]

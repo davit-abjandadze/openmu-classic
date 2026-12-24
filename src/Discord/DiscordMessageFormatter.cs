@@ -92,6 +92,11 @@ public sealed class DiscordMessageFormatter
                 e.InvasionName,
                 this.Format(nameof(Resources.InvasionEnded_Description)),
                 EventColor)),
+            OlympiadAnnouncedEvent e => (DiscordChannelCategory.Events, this.CreateEmbed(
+                e,
+                this.Format(nameof(Resources.Olympiad_Title)),
+                this.FormatOlympiad(e),
+                EventColor)),
             CastleSiegeStateChangedEvent e => await this.FormatCastleSiegeAsync(e).ConfigureAwait(false) is { } embed
                 ? (DiscordChannelCategory.CastleSiege, embed)
                 : null,
@@ -155,6 +160,18 @@ public sealed class DiscordMessageFormatter
     /// Gets the Discord markup for a time, which each Discord user sees as date and time in their own time zone.
     /// </summary>
     private static string DateAndTime(DateTime utc) => $"<t:{new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeSeconds()}:f>";
+
+    private string FormatOlympiad(OlympiadAnnouncedEvent e)
+    {
+        if (e.TimestampUtc < e.OpensAtUtc)
+        {
+            return this.Format(nameof(Resources.OlympiadSoon_Description), RelativeTime(e.OpensAtUtc));
+        }
+
+        return this.Format(
+            e.IsReminder ? nameof(Resources.OlympiadRunning_Description) : nameof(Resources.OlympiadStarted_Description),
+            RelativeTime(e.ClosesAtUtc));
+    }
 
     private async ValueTask<DiscordEmbed?> FormatCastleSiegeAsync(CastleSiegeStateChangedEvent e)
     {

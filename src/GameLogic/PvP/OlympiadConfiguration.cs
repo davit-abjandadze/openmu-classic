@@ -24,6 +24,15 @@ public sealed class OlympiadConfiguration
     /// <summary>Gets or sets the exclusive daily registration end.</summary>
     public TimeSpan Closes { get; set; } = TimeSpan.FromHours(23);
 
+    /// <summary>Gets or sets how long before the registration opens all players are told about it. Zero switches this announcement off.</summary>
+    public TimeSpan AnnounceBefore { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Gets or sets the interval, counted from the opening, at which all players are reminded that the Olympiad is running.
+    /// Zero switches the reminders off, a shorter interval than a minute counts as a minute.
+    /// </summary>
+    public TimeSpan ReminderInterval { get; set; } = TimeSpan.FromMinutes(20);
+
     /// <summary>Gets or sets the maximum combat time.</summary>
     public TimeSpan Duration { get; set; } = TimeSpan.FromMinutes(3);
 
@@ -95,4 +104,30 @@ public sealed class OlympiadConfiguration
     /// <summary>Checks the daily registration window.</summary>
     /// <param name="local">Local time.</param>
     internal bool IsOpen(DateTime local) => local.TimeOfDay >= this.Opens && local.TimeOfDay < this.Closes;
+
+    /// <summary>Gets the latest announcement of the registration window which was due at the given time.</summary>
+    /// <param name="local">Local time.</param>
+    /// <returns>When the announcement was due and the opening it's about, in local time; or <c>null</c> outside of the window and its lead time.</returns>
+    internal (DateTime DueAt, DateTime OpensAt)? GetAnnouncement(DateTime local)
+    {
+        var opensAt = local.Date + this.Opens;
+        if (this.IsOpen(local))
+        {
+            if (this.ReminderInterval <= TimeSpan.Zero)
+            {
+                return (opensAt, opensAt);
+            }
+
+            var interval = Math.Max(this.ReminderInterval.Ticks, TimeSpan.TicksPerMinute);
+            return (opensAt.AddTicks((local - opensAt).Ticks / interval * interval), opensAt);
+        }
+
+        if (opensAt <= local)
+        {
+            opensAt = opensAt.AddDays(1);
+        }
+
+        var dueAt = opensAt - this.AnnounceBefore;
+        return dueAt <= local && dueAt < opensAt ? (dueAt, opensAt) : null;
+    }
 }

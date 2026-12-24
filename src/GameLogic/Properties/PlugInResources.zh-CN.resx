@@ -1745,6 +1745,12 @@
   <data name="GameEventPublisherConfiguration_PublishInvasionEvents_Name" xml:space="preserve">
     <value>发布入侵活动事件</value>
   </data>
+  <data name="GameEventPublisherConfiguration_PublishOlympiadStart_Name" xml:space="preserve">
+    <value>发布奥林匹克开始</value>
+  </data>
+  <data name="GameEventPublisherConfiguration_PublishOlympiadReminders_Name" xml:space="preserve">
+    <value>发布奥林匹克进行中的提醒</value>
+  </data>
   <data name="GameEventPublisherConfiguration_PublishCastleSiegeEvents_Name" xml:space="preserve">
     <value>发布攻城战事件</value>
   </data>

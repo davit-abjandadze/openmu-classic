@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.PvP;
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 using MUnique.OpenMU.GameLogic.Legend;
 using MUnique.OpenMU.GameLogic.PlayerActions.Chat;
 using MUnique.OpenMU.GameLogic.PlayerActions.Duel;
@@ -26,6 +27,9 @@ using static MUnique.OpenMU.GameLogic.PvP.OlympiadSeason;
 /// <param name="clock">The clock used for registration and title expiration.</param>
 internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration rules, TimeProvider clock)
 {
+    /// <summary>The time in which an announcement is made up for, so that a server which starts later doesn't repeat an old one.</summary>
+    private static readonly TimeSpan AnnouncementTolerance = TimeSpan.FromSeconds(30);
+
     private static readonly HeroAuraDefinition HeroAura = new();
     private readonly AsyncLock _gate = new();
     private readonly AsyncLock _shop = new();
@@ -33,6 +37,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     private readonly AsyncLock _displayGate = new();
     private DateTime _nextDisplayCheck;
     private DateTime _nextSavedCheck;
+    private long _announcedTicks;
     private readonly HashSet<Guid> _statueMaps = [];
     private Standing[]? _displayedHeroes;
     private volatile Term? _term;
@@ -153,6 +158,16 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         {
             // A failed appearance lookup must not pause matchmaking.
             game.LoggerFactory.CreateLogger<OlympiadLeague>().LogWarning(ex, "Unable to refresh the Olympiad displays.");
+        }
+
+        try
+        {
+            await this.AnnounceRegistrationAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // A failed announcement must not pause matchmaking, either.
+            game.LoggerFactory.CreateLogger<OlympiadLeague>().LogWarning(ex, "Unable to announce the Olympiad.");
         }
 
         Ticket? first = null;
@@ -748,6 +763,49 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         }
 
         await this.AnnounceAsync(retiring, heroes).ConfigureAwait(false);
+    }
+
+    /// <summary>Tells everybody that the registration opens soon, opened or is still open.</summary>
+    /// <remarks>
+    /// The players of the other servers are told, too. The command tells them which server they have to join.
+    /// Only the host notifies the plugins, so that external systems get each announcement once.
+    /// </remarks>
+    private async ValueTask AnnounceRegistrationAsync()
+    {
+        var rules = this.Rules;
+        var local = this.LocalNow;
+
+        // The ticks can overlap, so the announcement is claimed by the exchange.
+        if (rules.GetAnnouncement(local) is not { } announcement
+            || local - announcement.DueAt >= AnnouncementTolerance
+            || Interlocked.Exchange(ref this._announcedTicks, announcement.DueAt.Ticks) == announcement.DueAt.Ticks)
+        {
+            return;
+        }
+
+        var (dueAt, opensAt) = announcement;
+        if (dueAt < opensAt)
+        {
+            var minutes = (int)Math.Max(1, Math.Round((opensAt - local).TotalMinutes));
+            await game.ShowGlobalLocalizedMessageAsync(MessageType.GoldenCenter, nameof(PlayerMessage.OlySoon), minutes).ConfigureAwait(false);
+        }
+        else if (dueAt == opensAt)
+        {
+            await game.ShowGlobalLocalizedMessageAsync(MessageType.GoldenCenter, nameof(PlayerMessage.OlyOpened)).ConfigureAwait(false);
+        }
+        else
+        {
+            await game.ShowGlobalLocalizedMessageAsync(MessageType.GoldenCenter, nameof(PlayerMessage.OlyRunning), rules.Closes).ConfigureAwait(false);
+        }
+
+        if (this.IsHost)
+        {
+            var opensAtUtc = DateTime.SpecifyKind(opensAt - rules.UtcOffset, DateTimeKind.Utc);
+            var closesAtUtc = opensAtUtc + (rules.Closes - rules.Opens);
+            await game.PlugInManager.NotifyPlugInsAsync<IOlympiadAnnouncedPlugIn>(
+                p => p.OlympiadAnnouncedAsync(game, opensAtUtc, closesAtUtc, dueAt > opensAt),
+                game.LoggerFactory.CreateLogger<OlympiadLeague>()).ConfigureAwait(false);
+        }
     }
 
     private async ValueTask AnnounceAsync(Standing[] retiring, Standing[] heroes)

@@ -101,6 +101,83 @@ public class OlympiadTest
         Assert.That(StartOfWeek(new DateTime(2027, 1, 4)), Is.EqualTo(new DateOnly(2027, 1, 4)));
     }
 
+    /// <summary>Checks that everybody is told five minutes before, at the opening and every 20 minutes until the end, each time once.</summary>
+    [Test]
+    public async Task AnnouncementsAsync()
+    {
+        var game = GameContextTestHelper.CreateGameContext();
+        var plugIn = new Mock<IOlympiadAnnouncedPlugIn>();
+        game.PlugInManager.RegisterPlugInAtPlugInPoint(plugIn.Object);
+        var player = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        await game.AddPlayerAsync(player).ConfigureAwait(false);
+        var evening = new DateTimeOffset(2026, 12, 7, 0, 0, 0, this._rules.UtcOffset);
+        var now = evening.AddHours(19.5);
+        var shown = new List<string>();
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!)
+            .Setup(p => p.ShowMessageAsync(It.IsAny<string>(), MessageType.GoldenCenter))
+            .Callback((string message, MessageType _) => shown.Add($"{now:HH:mm:ss} {message}"));
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(c => c.GetUtcNow()).Returns(() => now.ToUniversalTime());
+        var league = new OlympiadLeague(game, this._rules, clock.Object);
+
+        for (; now < evening.AddHours(23.5); now = now.AddSeconds(5))
+        {
+            await league.TickAsync().ConfigureAwait(false);
+        }
+
+        var expected = new List<string>
+        {
+            "19:55:00 The Olympiad starts in 5 minute(s)! Join with /oly open.",
+            "20:00:00 The Olympiad has started! Join with /oly open.",
+        };
+        expected.AddRange(new[] { "20:20", "20:40", "21:00", "21:20", "21:40", "22:00", "22:20", "22:40" }
+            .Select(time => $"{time}:00 The Olympiad is on until 23:00 (server time)! Join with /oly open."));
+        Assert.That(shown, Is.EqualTo(expected));
+        var opens = new DateTime(2026, 12, 7, 16, 0, 0, DateTimeKind.Utc);
+        plugIn.Verify(p => p.OlympiadAnnouncedAsync(game, opens, opens.AddHours(3), false), Times.Exactly(2));
+        plugIn.Verify(p => p.OlympiadAnnouncedAsync(game, opens, opens.AddHours(3), true), Times.Exactly(8));
+
+        // A server which starts between two announcements waits for the next one.
+        shown.Clear();
+        now = evening.AddDays(1).AddHours(20).AddMinutes(10);
+        var restarted = new OlympiadLeague(game, this._rules, clock.Object);
+        await restarted.TickAsync().ConfigureAwait(false);
+        Assert.That(shown, Is.Empty);
+        now = now.AddMinutes(10);
+        await restarted.TickAsync().ConfigureAwait(false);
+        Assert.That(shown, Has.Count.EqualTo(1));
+    }
+
+    /// <summary>Checks the switched off announcements, an interval which is too short and an opening at midnight.</summary>
+    [Test]
+    public void AnnouncementSettings()
+    {
+        var day = new DateTime(2026, 12, 7);
+        this._rules.AnnounceBefore = TimeSpan.Zero;
+        this._rules.ReminderInterval = TimeSpan.Zero;
+        Assert.That(this._rules.GetAnnouncement(day.AddHours(19.99)), Is.Null);
+        Assert.That(this._rules.GetAnnouncement(day.AddHours(22))?.DueAt, Is.EqualTo(day.AddHours(20)));
+        Assert.That(this._rules.GetAnnouncement(day.AddHours(23)), Is.Null);
+
+        this._rules.ReminderInterval = TimeSpan.FromSeconds(1);
+        Assert.That(this._rules.GetAnnouncement(day.AddHours(20).AddSeconds(59))?.DueAt, Is.EqualTo(day.AddHours(20)));
+
+        this._rules.AnnounceBefore = TimeSpan.FromMinutes(5);
+        this._rules.Opens = TimeSpan.Zero;
+        Assert.That(this._rules.GetAnnouncement(day.AddMinutes(-5)), Is.EqualTo((day.AddMinutes(-5), day)));
+    }
+
+    /// <summary>Checks that a configuration which was saved before the announcements existed gets their defaults.</summary>
+    [Test]
+    public void SavedConfigurationGetsAnnouncements()
+    {
+        var saved = new PlugInConfiguration { CustomConfiguration = """{ "$id": "", "HostServerId": 0, "Opens": "19:00:00", "Closes": "23:00:00" }""" };
+        var rules = saved.GetConfiguration<OlympiadConfiguration>(null!)!;
+        Assert.That(rules.Opens, Is.EqualTo(TimeSpan.FromHours(19)));
+        Assert.That(rules.AnnounceBefore, Is.EqualTo(TimeSpan.FromMinutes(5)));
+        Assert.That(rules.ReminderInterval, Is.EqualTo(TimeSpan.FromMinutes(20)));
+    }
+
     /// <summary>Checks account limits, draws and independent class titles after reload.</summary>
     [Test]
     public async Task LimitsAndClassesAsync()

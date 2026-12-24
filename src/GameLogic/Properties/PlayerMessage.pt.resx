@@ -1477,6 +1477,15 @@ Extensões de inventário: {18}</value>
   <data name="OlyDropped" xml:space="preserve">
     <value>Olimpíada: você foi removido da fila. Verifique os requisitos de duelo, saia da party ou do evento e digite /oly open.</value>
   </data>
+  <data name="OlySoon" xml:space="preserve">
+    <value>A Olimpíada começa em {0} minuto(s)! Participe com /oly open.</value>
+  </data>
+  <data name="OlyOpened" xml:space="preserve">
+    <value>A Olimpíada começou! Participe com /oly open.</value>
+  </data>
+  <data name="OlyRunning" xml:space="preserve">
+    <value>A Olimpíada decorre até às {0:hh\:mm} (hora do servidor)! Participe com /oly open.</value>
+  </data>
   <data name="OlyQueued" xml:space="preserve">
     <value>Olimpíada: continue a jogar sozinho em qualquer mapa. Um oponente aleatório é sorteado após pelo menos {2} min. /oly leave para cancelar.</value>
   </data>

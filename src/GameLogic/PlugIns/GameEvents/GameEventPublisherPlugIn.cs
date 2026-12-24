@@ -30,6 +30,7 @@ public class GameEventPublisherPlugIn
     IMiniGameEndedPlugIn,
     IInvasionStartedPlugIn,
     IInvasionEndedPlugIn,
+    IOlympiadAnnouncedPlugIn,
     ICastleSiegeStateChangedPlugIn,
     IMonsterItemDroppedPlugIn,
     IChatMessageSentPlugIn,
@@ -128,6 +129,19 @@ public class GameEventPublisherPlugIn
 
         var (id, name) = GetInvasionIdentity(invasion);
         return context.EventPublisher.GameEventAsync(new InvasionEndedEvent(context.Id, DateTime.UtcNow, id, name, GetMapNames(maps)));
+    }
+
+    /// <inheritdoc />
+    public ValueTask OlympiadAnnouncedAsync(IGameContext gameContext, DateTime opensAtUtc, DateTime closesAtUtc, bool isReminder)
+    {
+        var isPublished = isReminder ? this.Configuration?.PublishOlympiadReminders : this.Configuration?.PublishOlympiadStart;
+        if (isPublished is not true
+            || gameContext is not IGameServerContext context)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        return context.EventPublisher.GameEventAsync(new OlympiadAnnouncedEvent(context.Id, DateTime.UtcNow, opensAtUtc, closesAtUtc, isReminder));
     }
 
     /// <inheritdoc />

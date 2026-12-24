@@ -3958,6 +3958,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Publish the start of the Olympiad.
+        /// </summary>
+        public static string GameEventPublisherConfiguration_PublishOlympiadStart_Name {
+            get {
+                return ResourceManager.GetString("GameEventPublisherConfiguration_PublishOlympiadStart_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Publish the reminders of the running Olympiad.
+        /// </summary>
+        public static string GameEventPublisherConfiguration_PublishOlympiadReminders_Name {
+            get {
+                return ResourceManager.GetString("GameEventPublisherConfiguration_PublishOlympiadReminders_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Publish castle siege events.
         /// </summary>
         public static string GameEventPublisherConfiguration_PublishCastleSiegeEvents_Name {

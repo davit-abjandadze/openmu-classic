@@ -446,6 +446,18 @@
   <data name="Online_ServerLine" xml:space="preserve">
     <value>{0}: **{1}** / {2}</value>
   </data>
+  <data name="Olympiad_Title" xml:space="preserve">
+    <value>Olympiad</value>
+  </data>
+  <data name="OlympiadRunning_Description" xml:space="preserve">
+    <value>The Olympiad is running! It ends {0}. Join in the game with `/oly open`.</value>
+  </data>
+  <data name="OlympiadSoon_Description" xml:space="preserve">
+    <value>The Olympiad starts {0}. Join in the game with `/oly open`.</value>
+  </data>
+  <data name="OlympiadStarted_Description" xml:space="preserve">
+    <value>The Olympiad has started! It ends {0}. Join in the game with `/oly open`.</value>
+  </data>
   <data name="Online_ServerOffline" xml:space="preserve">
     <value>{0}: offline</value>
   </data>
