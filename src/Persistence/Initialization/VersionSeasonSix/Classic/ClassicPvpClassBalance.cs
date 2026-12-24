@@ -35,6 +35,7 @@ using MUnique.OpenMU.Persistence.Initialization.Skills;
 /// The last adjustment of each class comes from duels which also follow the timing of the game client: the length of the
 /// animations, the hit shocks which interrupt them, the ping, and the reaction time and mistakes of the players. They need
 /// the hit shock protection of <see cref="ClassicHitShock"/>. They don't aim at equal chances in every pairing.
+/// The Knight's pairings got their own adjustment afterwards, because these duels counted many of his Death Stabs twice.
 /// </remarks>
 public static class ClassicPvpClassBalance
 {
@@ -254,6 +255,18 @@ public static class ClassicPvpClassBalance
         AdjustClass(CharacterClassNumber.FairyElf, [1f, 1f, 1f, 0.90f, 0.85f, 0.85f, 0.85f, 0.80f]);
         AdjustClass(CharacterClassNumber.MagicGladiator, [1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f], [1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f]);
 
+        // The duels behind the class adjustments counted a Death Stab twice until the hit player had moved away, so the Knight got too little.
+        // With single hits, he won only 24 to 29 % of the duels from 3 to 55 resets, and nearly none against the Gladiator at 30 resets.
+        // These factors bring him to 43 to 54 % with the standard stats. Against the Elf he stays below equal chances, because a Knight with
+        // a fifth of his points in vitality wins most of these duels. Half of a change goes to the damage he deals and half to the damage he
+        // takes, so the duels keep their length. The pairings of the other classes don't change.
+        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 0.78f, 0.83f, 0.95f, 0.97f, 0.91f, 0.84f, 1.01f]);
+        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 1.29f, 1.20f, 1.05f, 1.03f, 1.10f, 1.19f, 0.99f]);
+        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1.12f, 1.13f, 1.16f, 1.08f, 1.10f, 1.06f, 1.04f]);
+        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 0.89f, 0.88f, 0.86f, 0.92f, 0.91f, 0.94f, 0.96f]);
+        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1f, 1.05f, 1.17f, 1.22f, 1.29f, 1.39f, 1.25f]);
+        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 1f, 0.95f, 0.86f, 0.90f, 0.81f, 0.79f, 0.91f], [1f, 1f, 0.95f, 0.86f, 0.75f, 0.75f, 0.66f, 0.71f]);
+
         // Only physical Gladiator attacks receive the +9 adjustment. At low resets
         // a Knight with exchange armor needs less incoming damage than at high resets.
         float[] neutral = [1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f];
@@ -431,8 +444,14 @@ public static class ClassicPvpClassBalance
             => AddPoints(configuration.Matchups, attacker, defender, physical, wizardry);
 
         void AdjustClass(CharacterClassNumber attacker, float[] physical, float[]? wizardry = null)
+            => Adjust(configuration.Matchups.Where(p => p.CharacterClass == (byte)attacker), physical, wizardry);
+
+        void AdjustPairing(CharacterClassNumber attacker, CharacterClassNumber defender, float[] physical, float[]? wizardry = null)
+            => Adjust(configuration.Matchups.Where(p => p.CharacterClass == (byte)attacker && p.DefenderClass == (byte)defender), physical, wizardry);
+
+        void Adjust(IEnumerable<PvpMatchupPoint> points, float[] physical, float[]? wizardry)
         {
-            foreach (var point in configuration.Matchups.Where(p => p.CharacterClass == (byte)attacker))
+            foreach (var point in points)
             {
                 var index = Array.IndexOf(stages, point.Stage);
                 point.PhysicalDamageFactor = MathF.Round(point.PhysicalDamageFactor * physical[index], 3);

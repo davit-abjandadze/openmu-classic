@@ -14,8 +14,8 @@ using MUnique.OpenMU.PlugIns;
 /// the separate Multi-Shot and Ice Arrow multipliers, the reduced damage of repeated Multi-Shot arrows on the same player
 /// and of the second hit of the Wizard's Evil Spirit (version 10), the weapon factor in PvP (version 11),
 /// the shorter, less likely slow of Ice and Ice Storm and the reduced damage of Flame Strike on players
-/// with recalibrated matchup factors (version 12), and the class adjustments of the matchup factors
-/// from duels with the timing of the game client (version 13).
+/// with recalibrated matchup factors (version 12), the class adjustments of the matchup factors
+/// from duels with the timing of the game client (version 13), and the adjusted matchups of the Knight (version 14).
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
@@ -41,10 +41,10 @@ public class ClassicPvpClassBalanceGearUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 17, 22, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 13;
+    public override int Version => 14;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     public override IEnumerable<UpdateDependency> DependsOn => [typeof(ClassicMultiShotUpdatePlugIn).GUID, typeof(AddDragonSlasherPveMultiplierPlugIn).GUID];
