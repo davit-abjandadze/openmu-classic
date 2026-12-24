@@ -241,7 +241,7 @@ The script also copies the Olympiad archives into `D:\OldMuBackups\olympiad`.
 
 ### Monitoring and off-site backup
 
-[`ops/`](ops) holds copies of the two scripts which run from `~/ops` on the server (they also watch and
+[`ops/`](ops) holds copies of the files which exist only on the server. Two scripts run from `~/ops` (they also watch and
 back up the eVote project on the same machine):
 
 * `watchdog.sh` (cron every 5 minutes) checks the containers, the public websites, the game ports,
@@ -258,6 +258,18 @@ are the ones which run: after changing a script here, copy it to `~/ops` and che
 ```cron
 */5 * * * * /home/admini/ops/watchdog.sh >> /home/admini/ops/logs/watchdog.log 2>&1
 45 3 * * * /home/admini/ops/offsite-backup.sh >> /home/admini/ops/logs/backup.log 2>&1
+```
+
+Two more files belong to the home server:
+
+* `play-ddns.sh` (cron every 5 minutes, in `~/openmu/ddns`) keeps the DNS record of the game on the current public
+  address of the server, and restarts the game server after a change, because it resolves `PUBLIC_HOST` only at the
+  start. It reads the Cloudflare token from the file `cloudflare-token` beside it (mode 600), which is never committed.
+* `docker-compose.override.yml` (beside `docker-compose.yml`) mounts the client ZIP and the update feed of the launcher
+  into the website.
+
+```cron
+*/5 * * * * /home/admini/openmu/ddns/play-ddns.sh >/dev/null 2>&1
 ```
 
 An off-site archive is decrypted with

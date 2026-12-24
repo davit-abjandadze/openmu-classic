@@ -1,0 +1,5 @@
+services:
+  website:
+    volumes:
+      - ../../OldMu.zip:/app/wwwroot/OldMu.zip:ro
+      - ../../updates:/app/wwwroot/updates:ro
