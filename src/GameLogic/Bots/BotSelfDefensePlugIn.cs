@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.GameLogic.PlayerActions;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.PlugIns;
 
@@ -48,8 +49,9 @@ public class BotSelfDefensePlugIn : IAttackableGotHitPlugIn, IPlayerAttackRestri
                 eventArgs.Cancel = true;
             }
         }
-        else if (attacker.Attributes?[Stats.IsMuHelperActive] > 0)
+        else if (attacker.Attributes?[Stats.IsMuHelperActive] > 0 && !NamedAttackTarget.Is(attacker, defender))
         {
+            // The running MU Helper never damages players, only the attacks which its user aims at a player himself do.
             eventArgs.Cancel = true;
         }
     }

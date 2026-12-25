@@ -50,7 +50,8 @@ On a freshly initialized Season 6 database with test accounts, `testgm` and
 Players using `/offlevel` can enable **PvP Counterattack** in MU Helper before
 starting the offline session. The character then responds to nearby attackers
 when the server's PvP rules allow self-defense. Other players in the area
-are spared. While the online MU Helper is running, its attacks cannot damage players.
+are spared. While the online MU Helper is running, its attacks cannot
+damage players; only the attacks which its user aims at a player himself (e.g. with Ctrl) do.
 
 Some commands have their own configuration behind the ⚙ button, for example to
 change limits or messages. It is the same mechanism as for the other

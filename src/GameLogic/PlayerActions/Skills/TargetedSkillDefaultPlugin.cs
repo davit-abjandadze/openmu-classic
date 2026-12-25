@@ -134,6 +134,7 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
         }
         else
         {
+            NamedAttackTarget.Enter(player, target);
             appliedSkill = await this.ApplySkillAsync(player, target, skillEntry).ConfigureAwait(false);
         }
 

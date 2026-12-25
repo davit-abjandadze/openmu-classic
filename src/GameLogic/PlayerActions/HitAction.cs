@@ -44,6 +44,7 @@ public class HitAction
         }
 
         player.Rotation = lookingDirection;
+        NamedAttackTarget.Enter(player, target);
         var vanishedDamageFactor = PvpClassBalancePlugIn.GetVanishedDamageFactor(player, target);
         var hitInfo = await target.AttackByAsync(player, null, false, vanishedDamageFactor).ConfigureAwait(false);
         if (hitInfo is { SkillEntry.Skill: not null } hit)

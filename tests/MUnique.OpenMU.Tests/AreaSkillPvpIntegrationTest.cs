@@ -10,6 +10,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PlayerActions;
 using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
 using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views;
@@ -29,6 +30,7 @@ public class AreaSkillPvpIntegrationTest
 {
     private const short HellfireNumber = 10;
     private const short EvilSpiritNumber = 9;
+    private const short EnergyBallNumber = 17;
     private const byte DarkWizardNumber = 0;
 
     /// <summary>
@@ -180,6 +182,62 @@ public class AreaSkillPvpIntegrationTest
     }
 
     /// <summary>
+    /// Tests that a player who attacks another player himself (e.g. with Ctrl) hurts him also while his MU Helper is
+    /// running, with immediate and with delayed hits, but never a bystander.
+    /// </summary>
+    /// <param name="skillNumber">The number of the skill.</param>
+    /// <param name="hitDelayMs">The time until the hits of the skill landed, in milliseconds.</param>
+    /// <param name="sparingCasts">The number of casts which must not hurt the others.</param>
+    /// <returns>The task.</returns>
+    [TestCase(HellfireNumber, 0, Casts)]
+    [TestCase(EvilSpiritNumber, 1500, 5)]
+    public async Task RunningHelperLetsSkillsHurtOnlyExplicitTargetAsync(short skillNumber, int hitDelayMs, int sparingCasts)
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+        var bystander = await this.CreateWizardAsync(new Point(AttackerPosition.X, (byte)(AttackerPosition.Y + 1))).ConfigureAwait(false);
+        attacker.Attributes!.AddElement(new ConstantElement(1), Stats.IsMuHelperActive);
+
+        var delay = TimeSpan.FromMilliseconds(hitDelayMs);
+        var targetHurt = await this.CastUntilHurtAsync(attacker, skillNumber, target, target.Id, delay).ConfigureAwait(false);
+        var bystanderHurt = await this.CastUntilHurtAsync(attacker, skillNumber, bystander, target.Id, delay, sparingCasts).ConfigureAwait(false);
+        var targetHurtByHelper = await this.CastUntilHurtAsync(attacker, skillNumber, target, hitDelay: delay, casts: sparingCasts).ConfigureAwait(false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(targetHurt, Is.True, "explicit target");
+            Assert.That(bystanderHurt, Is.False, "bystander");
+            Assert.That(targetHurtByHelper, Is.False, "player next to the target of the helper");
+        });
+    }
+
+    /// <summary>
+    /// Tests that a plain hit and a targeted skill hurt the attacked player also while the MU Helper of the attacker is
+    /// running, and that the permission ends with the attack: a hit which no client asked for stays blocked.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task RunningHelperLetsTargetedAttacksHurtPlayerAsync()
+    {
+        var attacker = await this.CreateWizardAsync(AttackerPosition).ConfigureAwait(false);
+        var target = await this.CreateWizardAsync(TargetPosition).ConfigureAwait(false);
+        await attacker.SkillList!.AddLearnedSkillAsync(this._configuration.Skills.Single(s => s.Number == EnergyBallNumber)).ConfigureAwait(false);
+        attacker.Attributes!.AddElement(new ConstantElement(1), Stats.IsMuHelperActive);
+        await target.AddObserverAsync(attacker).ConfigureAwait(false);
+
+        var hurtByHit = await AttackUntilHurtAsync(attacker, target, () => new HitAction().HitAsync(attacker, target, 120, Direction.East)).ConfigureAwait(false);
+        var hurtBySkill = await AttackUntilHurtAsync(attacker, target, () => new TargetedSkillDefaultPlugin().PerformSkillAsync(attacker, target, (ushort)EnergyBallNumber)).ConfigureAwait(false);
+        var hurtWithoutClient = await AttackUntilHurtAsync(attacker, target, async () => await target.AttackByAsync(attacker, null, false).ConfigureAwait(false)).ConfigureAwait(false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hurtByHit, Is.True, "plain hit");
+            Assert.That(hurtBySkill, Is.True, "targeted skill");
+            Assert.That(hurtWithoutClient, Is.False, "hit without a named target");
+        });
+    }
+
+    /// <summary>
     /// Tests that nobody gets hurt when the configuration doesn't allow area skills to hit players.
     /// </summary>
     /// <returns>The task.</returns>
@@ -271,13 +329,13 @@ public class AreaSkillPvpIntegrationTest
     }
 
     /// <summary>
-    /// Casts the skill up to <see cref="Casts"/> times and tells whether the target got hurt.
+    /// Casts the skill up to the given number of times and tells whether the target got hurt.
     /// The health is restored before each cast, so the target never dies.
     /// </summary>
-    private async ValueTask<bool> CastUntilHurtAsync(Player attacker, short skillNumber, Player target, ushort extraTargetId = AreaSkillTargetSelector.UndefinedTarget, TimeSpan? hitDelay = null)
+    private async ValueTask<bool> CastUntilHurtAsync(Player attacker, short skillNumber, Player target, ushort extraTargetId = AreaSkillTargetSelector.UndefinedTarget, TimeSpan? hitDelay = null, int casts = Casts)
     {
         var action = new AreaSkillAttackAction();
-        for (var i = 0; i < Casts; i++)
+        for (var i = 0; i < casts; i++)
         {
             RestoreHealthAndMana(attacker);
             RestoreHealthAndMana(target);
@@ -287,6 +345,25 @@ public class AreaSkillPvpIntegrationTest
                 await Task.Delay(delay).ConfigureAwait(false);
             }
 
+            if (IsHurt(target))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Repeats the attack up to <see cref="Casts"/> times and tells whether the target got hurt.
+    /// </summary>
+    private static async ValueTask<bool> AttackUntilHurtAsync(Player attacker, Player target, Func<ValueTask> attackAsync)
+    {
+        for (var i = 0; i < Casts; i++)
+        {
+            RestoreHealthAndMana(attacker);
+            RestoreHealthAndMana(target);
+            await attackAsync().ConfigureAwait(false);
             if (IsHurt(target))
             {
                 return true;

@@ -125,6 +125,7 @@ public class RageSkillAttackAction
             }
         }
 
+        NamedAttackTarget.Enter(player, explicitTarget);
         _ = this.RunAttacksAsync(player, skill, targets, isCombo);
     }
 
