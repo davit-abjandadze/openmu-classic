@@ -6,7 +6,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 
 /// <summary>
-/// Limits how many accounts one address, and all visitors together, may create.
+/// Limits how many accounts one address may create in a row; optionally also per day, and by all visitors together.
 /// </summary>
 /// <remarks>
 /// The created accounts of the last 24 hours are kept in <c>registrations.json</c> in the data
@@ -73,24 +73,25 @@ public sealed class RegistrationLimiter
         lock (this._lock)
         {
             this._entries.RemoveAll(e => e.Utc < now - Window);
-            if (this._entries.Count(e => e.Utc >= now.AddHours(-1)) >= options.AccountsPerHourTotal)
+            if (options.AccountsPerHourTotal > 0 && this._entries.Count(e => e.Utc >= now.AddHours(-1)) >= options.AccountsPerHourTotal)
             {
                 this._logger.LogWarning("Registration refused for {Key}: total limit of {Limit} accounts per hour reached.", key, options.AccountsPerHourTotal);
                 return "Too many accounts were created in the last hour. Please try again later.";
             }
 
             var own = this._entries.Where(e => e.Key == key).ToList();
-            if (own.Count >= options.AccountsPerIpPerDay)
+            if (options.AccountsPerIpPerDay > 0 && own.Count >= options.AccountsPerIpPerDay)
             {
                 var retry = own.Min(e => e.Utc) + Window - now;
                 return $"You have already created {own.Count} accounts today. Try again in {FormatDuration(retry)}.";
             }
 
-            var last = own.Count > 0 ? own.Max(e => e.Utc) : DateTime.MinValue;
-            var wait = last.AddMinutes(options.MinutesBetweenAccountsPerIp) - now;
-            if (wait > TimeSpan.Zero)
+            var pause = TimeSpan.FromMinutes(options.MinutesBetweenAccountsPerIp);
+            var inARow = CountInARow(own, now, pause);
+            if (inARow > 0 && inARow >= options.AccountsPerIpInARow)
             {
-                return $"You have just created an account. Try again in {FormatDuration(wait)}.";
+                var wait = own.Max(e => e.Utc) + pause - now;
+                return $"You have created {inARow} accounts in a row. Try again in {FormatDuration(wait)}.";
             }
 
             var entry = new Entry(key, now);
@@ -117,6 +118,29 @@ public sealed class RegistrationLimiter
                 this.Save();
             }
         }
+    }
+
+    /// <summary>Counts the latest accounts of an address without a pause between them.</summary>
+    /// <param name="own">The accounts of the address.</param>
+    /// <param name="now">The current time.</param>
+    /// <param name="pause">The time without a new account after which the count starts again.</param>
+    /// <returns>The accounts in a row; 0 when the last one is at least the pause ago.</returns>
+    private static int CountInARow(IEnumerable<Entry> own, DateTime now, TimeSpan pause)
+    {
+        var count = 0;
+        var next = now;
+        foreach (var utc in own.Select(e => e.Utc).OrderDescending())
+        {
+            if (next - utc >= pause)
+            {
+                break;
+            }
+
+            count++;
+            next = utc;
+        }
+
+        return count;
     }
 
     private static string FormatDuration(TimeSpan duration)

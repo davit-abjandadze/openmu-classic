@@ -375,8 +375,9 @@ settings-ის ასლი `~/openmu/donation-settings-before-backpack-name.js
       მოკლე პაროლი, განსხვავებული პაროლები, პაროლი = login → 400 და სწორი ველი
 - [x] proof of work 21 bit (Python-ში 1.9 წმ); 3 წამზე ადრე → "That was too fast";
       არასწორი nonce → "security check failed"
-- [x] ერთ IP-ზე: მეორე ანგარიში 10 წუთში → 429 "Try again in 10 min"; 4-ე დღეში → 429
-      "already created 3 accounts today"; ფორმის 11-ე გაგზავნა 10 წუთში → 429
+- [x] ერთ IP-ზე: 3 ანგარიში ზედიზედ იქმნება, მე-4 → 429 "3 accounts in a row. Try again in
+      10 min"; 10 წუთის მერე ისევ 3. დღიური და საერთო ლიმიტი აღარ არის (2026-12-25);
+      ფორმის 11-ე გაგზავნა 10 წუთში → 429
 - [x] honeypot შევსებული → უარი (ლოგში "dropped by the honeypot"); challenge-ის
       მეორედ გამოყენება → "already used"
 - [x] სერვერი მიუწვდომელია → რეგისტრაცია 503 "not available right now", ranking და

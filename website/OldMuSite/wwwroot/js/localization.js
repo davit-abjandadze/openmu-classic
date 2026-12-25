@@ -447,20 +447,20 @@ window.OldMuLocale = (() => {
 
     // The registration API includes a wait in these two limit messages.
     const limit = /^You have already created (\d+) accounts today\. Try again in (.+)\.$/.exec(error);
-    const cooldown = /^You have just created an account\. Try again in (.+)\.$/.exec(error);
+    const cooldown = /^You have created (\d+) accounts in a row\. Try again in (.+)\.$/.exec(error);
     if (limit || cooldown) {
-      const wait = limit ? limit[2] : cooldown[1];
+      const wait = (limit || cooldown)[2];
       if (georgian) {
         const duration = wait.replace('a minute', '1 წთ').replace(' h ', ' სთ ').replace(' min', ' წთ');
         return limit
           ? `დღეს უკვე შექმენით ${number(limit[1])} ანგარიში. სცადეთ ხელახლა ${duration}-ის შემდეგ.`
-          : `ახლახან შექმენით ანგარიში. სცადეთ ხელახლა ${duration}-ის შემდეგ.`;
+          : `ზედიზედ უკვე შექმენით ${number(cooldown[1])} ანგარიში. სცადეთ ხელახლა ${duration}-ის შემდეგ.`;
       }
 
       const duration = wait.replace('a minute', '1 мин').replace(' h ', ' ч ').replace(' min', ' мин');
       return limit
         ? `Достигнут дневной лимит регистрации (${number(limit[1])}). Повторите попытку через ${duration}.`
-        : `Вы только что создали аккаунт. Повторите попытку через ${duration}.`;
+        : `Подряд создано аккаунтов: ${number(cooldown[1])}. Повторите попытку через ${duration}.`;
     }
     return t(fallback);
   }

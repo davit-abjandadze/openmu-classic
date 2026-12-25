@@ -137,9 +137,11 @@ overridable with `Site__…` variables):
 * the browser has to solve a proof of work first (`ProofOfWorkBits`, 21 = about a second on a
   PC); a solved check can be used once, not sooner than 3 seconds and not later than 20 minutes
   after the page got it,
-* one IP address (an IPv6 /64) may create 3 accounts per 24 hours (`AccountsPerIpPerDay`) and
-  has to wait 10 minutes between two (`MinutesBetweenAccountsPerIp`),
-* all visitors together may create 40 accounts per hour (`AccountsPerHourTotal`),
+* one IP address (an IPv6 /64) may create 3 accounts in a row (`AccountsPerIpInARow`) and then
+  has to wait 10 minutes (`MinutesBetweenAccountsPerIp`),
+* there is no limit per day and none for all visitors together. Against a flood through many
+  proxies, switch them on with `AccountsPerIpPerDay` (per IP and 24 hours) and
+  `AccountsPerHourTotal` (closes the registration for everybody until the hour is over),
 * at most 10 form submissions per IP in 10 minutes, and a hidden field that only bots fill in.
 
 The limits are kept in the `website-data` volume, so a restart doesn't reset them. The game

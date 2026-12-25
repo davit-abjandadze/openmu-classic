@@ -29,14 +29,23 @@ public sealed class SiteOptions
     /// <summary>A form sent sooner than this after the page got its challenge is refused.</summary>
     public int MinimumFormSeconds { get; set; } = 3;
 
-    /// <summary>Accounts which one IP address (an IPv6 /64 network) may create per 24 hours.</summary>
-    public int AccountsPerIpPerDay { get; set; } = 3;
+    /// <summary>Accounts which one IP address (an IPv6 /64 network) may create per 24 hours; 0 = no such limit.</summary>
+    public int AccountsPerIpPerDay { get; set; }
 
-    /// <summary>Minutes which one IP address has to wait between two new accounts.</summary>
+    /// <summary>Accounts which one IP address may create in a row, before it has to wait <see cref="MinutesBetweenAccountsPerIp"/>.</summary>
+    public int AccountsPerIpInARow { get; set; } = 3;
+
+    /// <summary>
+    /// Minutes which one IP address has to wait after <see cref="AccountsPerIpInARow"/> new accounts.
+    /// The count also starts again after this time without a new account.
+    /// </summary>
     public int MinutesBetweenAccountsPerIp { get; set; } = 10;
 
-    /// <summary>Accounts which all visitors together may create per hour; stops a flood through many proxies.</summary>
-    public int AccountsPerHourTotal { get; set; } = 40;
+    /// <summary>
+    /// Accounts which all visitors together may create per hour; 0 = no such limit.
+    /// It closes the registration for everybody, so only set it against a flood through many proxies.
+    /// </summary>
+    public int AccountsPerHourTotal { get; set; }
 
     /// <summary>
     /// Whether the client address is taken from <c>X-Forwarded-For</c>. Only switch it on when the
