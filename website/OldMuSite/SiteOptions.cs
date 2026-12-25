@@ -17,6 +17,12 @@ public sealed class SiteOptions
     /// <summary>Where the "Discord" button points to; hidden when empty.</summary>
     public string DiscordUrl { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Speed in Mbit/s which all running downloads of the game files (<c>/updates/</c> and <c>/OldMu.zip</c>)
+    /// share; 0 = no limit. The rest of the line stays free for the game server.
+    /// </summary>
+    public int DownloadMegabitsPerSecond { get; set; } = 60;
+
     /// <summary>Folder for the registration log which keeps the per-IP limits across restarts.</summary>
     public string DataDirectory { get; set; } = "data";
 
