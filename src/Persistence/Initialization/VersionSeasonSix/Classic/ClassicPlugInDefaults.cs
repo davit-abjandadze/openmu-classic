@@ -85,6 +85,11 @@ public static class ClassicPlugInDefaults
     public const int MaximumAccountsPerIpInEvents = 1;
 
     /// <summary>
+    /// The multiplier of the experience of the VIP accounts on every game server: 150x instead of 100x.
+    /// </summary>
+    public const float VipExperienceMultiplier = 1.5f;
+
+    /// <summary>
     /// The id of the game server which hosts the Castle Siege, the first server (Goddard).
     /// The other servers (e.g. the VIP server) share the castle data, so they must not run their own siege.
     /// </summary>
@@ -154,6 +159,11 @@ public static class ClassicPlugInDefaults
         {
             experience.IsActive = true;
             experience.SetConfiguration(ResetExperienceRateConfiguration.CreateDefault(), referenceHandler);
+        }
+
+        if (Find<VipExperiencePlugIn>(gameConfiguration) is { } vipExperience)
+        {
+            ApplyVipExperience(vipExperience, referenceHandler);
         }
 
         // The hunting rewards are configured, but not offered; they can be activated in the admin panel.
@@ -447,6 +457,27 @@ public static class ClassicPlugInDefaults
         }
 
         plugInConfiguration.IsActive = true;
+    }
+
+    /// <summary>
+    /// Activates the <see cref="VipExperiencePlugIn"/> with <see cref="VipExperienceMultiplier"/>,
+    /// and creates its plugin configuration if it doesn't exist yet.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivateVipExperience(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<VipExperiencePlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(VipExperiencePlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        ApplyVipExperience(plugInConfiguration, referenceHandler);
     }
 
     /// <summary>
@@ -914,6 +945,12 @@ public static class ClassicPlugInDefaults
     {
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(ClassicPvpClassBalance.CreateConfiguration(), referenceHandler);
+    }
+
+    private static void ApplyVipExperience(PlugInConfiguration plugInConfiguration, ReferenceHandler referenceHandler)
+    {
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(new VipExperienceConfiguration { Multiplier = VipExperienceMultiplier }, referenceHandler);
     }
 
     private static void ApplySpeedLimit(PlugInConfiguration plugInConfiguration, ReferenceHandler referenceHandler)

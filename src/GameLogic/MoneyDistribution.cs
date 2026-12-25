@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic;
 
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PlugIns;
 
 /// <summary>
 /// Splits a money drop between players and hands it over to them.
@@ -22,6 +23,10 @@ internal static class MoneyDistribution
     /// <param name="amount">The total amount of money to split.</param>
     /// <param name="experienceShares">The experience gained per player.</param>
     /// <returns>The part of the money which is reserved for each player.</returns>
+    /// <remarks>
+    /// The bonus of the <see cref="VipExperiencePlugIn"/> doesn't count: the amount of money doesn't rise with it,
+    /// so a VIP would get its bigger part at the expense of the other party members.
+    /// </remarks>
     public static IReadOnlyList<MoneyShare> CreateShares(uint amount, IReadOnlyList<ExperienceShare> experienceShares)
     {
         if (experienceShares.Count == 0)
@@ -37,7 +42,8 @@ internal static class MoneyDistribution
         var weights = new long[experienceShares.Count];
         for (int i = 0; i < experienceShares.Count; i++)
         {
-            weights[i] = experienceShares[i].Experience;
+            var vipMultiplier = VipExperiencePlugIn.GetMultiplierOf(experienceShares[i].Player);
+            weights[i] = vipMultiplier > 0 ? (long)Math.Round(experienceShares[i].Experience / vipMultiplier) : experienceShares[i].Experience;
         }
 
         var parts = SplitByWeight(amount, weights);

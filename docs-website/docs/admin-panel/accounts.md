@@ -160,6 +160,12 @@ attribute, so you don't have to edit them by hand:
 * The account has to be offline, for the reason above. Disconnect the player
   first if needed.
 
+VIP accounts can gain more experience: activate the plugin **VIP Experience** and
+set its **Multiplier** (1.5 by default). The bonus applies to all characters of
+the account on every game server, on top of the experience rate of the server.
+So don't raise the rate of a server which only VIP accounts can join for the
+same reason, otherwise they get both.
+
 Agents use the `accounts_grant_vip` and `accounts_revoke_vip` tools for the same.
 
 A donation website rewards a paid donation with `POST /api/donations/vip`

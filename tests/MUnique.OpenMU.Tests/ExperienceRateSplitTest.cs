@@ -218,6 +218,50 @@ public class ExperienceRateSplitTest
     }
 
     /// <summary>
+    /// Verifies that only the VIP member of a party gains more experience, while the other member neither gains nor loses
+    /// anything by it: its experience and its part of the money are the same as without a VIP in the party.
+    /// </summary>
+    /// <param name="isSoloExperience">Whether every member gains the experience of a solo kill.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async ValueTask VipBonusInPartyOnlyAffectsTheVipAsync(bool isSoloExperience)
+    {
+        var normal = await DistributeAsync(isVip: false).ConfigureAwait(false);
+        var withVip = await DistributeAsync(isVip: true).ConfigureAwait(false);
+
+        Assert.That(normal.First, Is.GreaterThan(100));
+        Assert.That(withVip.First, Is.EqualTo(normal.First * 1.5).Within(1));
+        Assert.That(withVip.Second, Is.EqualTo(normal.Second));
+        Assert.That(normal.SecondMoney, Is.EqualTo(5000u));
+        Assert.That(withVip.SecondMoney, Is.EqualTo(5000u).Within(10u));
+
+        async ValueTask<(int First, int Second, uint SecondMoney)> DistributeAsync(bool isVip)
+        {
+            var context = this.CreateGameServerContext(normalExperienceRate: 1.0f, globalMasterExperienceRate: 1.0f, maximumLevel: 400, maximumMasterLevel: 200);
+            if (isSoloExperience)
+            {
+                context.FeaturePlugIns.AddPlugIn(new PartySoloExperiencePlugIn(), true);
+            }
+
+            var first = await this.CreatePlayerAsync(context, level: 100, totalLevel: 100, isMasterClass: false).ConfigureAwait(false);
+            var second = await this.CreatePlayerAsync(context, level: 100, totalLevel: 100, isMasterClass: false).ConfigureAwait(false);
+            if (isVip)
+            {
+                first.Attributes!.AddElement(new SimpleElement(1, AggregateType.AddRaw), Stats.IsVip);
+            }
+
+            var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
+            await party.AddAsync(first).ConfigureAwait(false);
+            await party.AddAsync(second).ConfigureAwait(false);
+            await first.AddObserverAsync(second).ConfigureAwait(false);
+
+            var shares = await party.DistributeExperienceAfterKillAsync(CreateKilledObject(level: 100).Object, first).ConfigureAwait(false);
+            var money = MoneyDistribution.CreateShares(10_000, shares);
+            return (shares.Single(s => s.Player == first).Experience, shares.Single(s => s.Player == second).Experience, money.Single(s => s.Player == second).Amount);
+        }
+    }
+
+    /// <summary>
     /// Verifies that the <see cref="IExperienceCalculationPlugIn"/>s are applied to the experience of
     /// each party member, as for a solo kill. Experience bonuses can be implemented as such a plugin.
     /// </summary>

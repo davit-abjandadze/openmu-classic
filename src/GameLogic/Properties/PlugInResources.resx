@@ -2397,4 +2397,16 @@
   <data name="OfflineStoreConfiguration_DirectoryPath_Description" xml:space="preserve">
     <value>The directory where the open stores are saved, so that they open again after a restart of the server. If it's empty, they end with the restart.</value>
   </data>
+  <data name="VipExperiencePlugIn_Name" xml:space="preserve">
+    <value>VIP Experience</value>
+  </data>
+  <data name="VipExperiencePlugIn_Description" xml:space="preserve">
+    <value>Multiplies the experience of the characters of a VIP account, on every game server. It's applied on top of the experience rate of the game server.</value>
+  </data>
+  <data name="VipExperienceConfiguration_Multiplier_Name" xml:space="preserve">
+    <value>Multiplier</value>
+  </data>
+  <data name="VipExperienceConfiguration_Multiplier_Description" xml:space="preserve">
+    <value>The multiplier of the experience of a VIP account, e.g. 1.5 for 50 % more experience.</value>
+  </data>
 </root>

@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.Resets;
 
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.PlugIns;
 
@@ -102,7 +103,7 @@ public class ResetInfoChatCommandPlugIn : IChatCommandPlugIn
         {
             await player.ShowLocalizedBlueMessageAsync(
                     nameof(PlayerMessage.ResetInfoExperienceRate),
-                    (multiplier * player.GameContext.ExperienceRate).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))
+                    (multiplier * VipExperiencePlugIn.GetMultiplierOf(player) * player.GameContext.ExperienceRate).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))
                 .ConfigureAwait(false);
         }
     }
