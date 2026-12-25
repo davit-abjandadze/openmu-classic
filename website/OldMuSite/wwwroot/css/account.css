@@ -5,7 +5,7 @@
 .account { max-width: 1160px; padding: 104px 0 40px; }
 .account-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 22px; }
 /* Not the serif font of the headings: it has only capitals, and the case of a login matters. */
-.account-head h1 { font-family: var(--sans); letter-spacing: normal; font-size: clamp(26px, 4vw, 36px); color: var(--gold-2); overflow-wrap: anywhere; }
+.account-head h1 { font-family: var(--sans); letter-spacing: normal; font-size: clamp(26px, 4vw, 36px); color: var(--bright); overflow-wrap: anywhere; }
 .account-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .account-actions .mini-btn { padding: 9px 14px; font-size: 13.5px; }
@@ -14,7 +14,7 @@
 
 .account-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .account-card { padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); font-size: 15px; }
-.account-card h2, .account-section h2 { font-size: 19px; color: var(--gold-2); }
+.account-card h2, .account-section h2 { font-size: 19px; color: var(--bright); }
 .account-card p { margin: 8px 0; color: var(--muted); }
 .account-card .account-value { font-weight: 600; }
 .account-card .account-value.on { color: var(--ok); }
@@ -25,7 +25,7 @@
 .account-email { overflow-wrap: anywhere; }
 .account-card .mini-btn { padding: 9px 14px; font-size: 13.5px; }
 .account-card .account-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.account-code b { color: var(--gold-2); font: 700 24px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.06em; }
+.account-code b { color: var(--bright); font: 700 24px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.06em; }
 
 .account-section { margin-top: 18px; padding: 20px 22px; }
 .account-section .ranking-note { margin: 4px 0 8px; }
