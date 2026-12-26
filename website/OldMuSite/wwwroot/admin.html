@@ -7,7 +7,7 @@
   <title>დონაციები – Old MU</title>
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/site.css?v=legend">
-  <script src="/js/admin.js?v=twitch" defer></script>
+  <script src="/js/admin.js?v=paypal" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -93,6 +93,14 @@
               <p>მისაღებ ვალუტებს (USDC, USDT, BTC, ETH, LTC…) NOWPayments-ის კაბინეტში ირჩევ. ფასი USD-ია, ისევე როგორც CryptoBot-ზე.</p>
               <p data-nowpayments-state></p>
             </div>
+            <div class="admin-box">
+              <h2>PayPal (USD)</h2>
+              <label class="check"><input type="checkbox" name="payPal.enabled"> ჩართულია</label>
+              <label>PayPal.Me ბმული</label><input class="admin-input" name="payPal.meName" placeholder="paypal.me/OldMu">
+              <label>PayPal-ის ელფოსტა</label><input class="admin-input" type="email" name="payPal.email" placeholder="name@example.com">
+              <p>ერთ-ერთი საკმარისია. რასაც აქ ჩაწერ, შეკვეთის გვერდზე ყველა მყიდველი დაინახავს.</p>
+              <p>გადახდას ხელით ადასტურებ, როგორც საბანკო გადარიცხვას: შედი PayPal-ში, ნახე თანხა და კოდი შენიშვნაში, მერე დააჭირე „თანხა ჩამოვიდა“-ს.</p>
+            </div>
           </div>
 
           <div class="admin-box">
@@ -100,7 +108,7 @@
             <div class="table-scroll">
               <table class="admin-table">
                 <thead>
-                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>ფასი GEL</th><th>ფასი USD (კრიპტო)</th><th>აქტიური</th><th></th></tr>
+                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>ფასი GEL</th><th>ფასი USD (კრიპტო, PayPal)</th><th>აქტიური</th><th></th></tr>
                 </thead>
                 <tbody data-packages></tbody>
               </table>

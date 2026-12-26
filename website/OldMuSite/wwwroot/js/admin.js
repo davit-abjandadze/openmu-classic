@@ -24,7 +24,7 @@
     Expired: 'ვადაგასული',
     Cancelled: 'გაუქმებული',
   };
-  const methodNames = { Bog: 'BOG', CryptoBot: 'CryptoBot', NowPayments: 'NOWPayments' };
+  const methodNames = { Bog: 'BOG', CryptoBot: 'CryptoBot', NowPayments: 'NOWPayments', PayPal: 'PayPal' };
   const isCrypto = (method) => method === 'CryptoBot' || method === 'NowPayments';
   const actions = {
     Pending: [['confirm', 'თანხა ჩამოვიდა', 'ok'], ['cancel', 'გაუქმება', 'bad']],
@@ -95,7 +95,9 @@
     const reward = order.backpacks ? `${order.character}-ს ${contents(order)}` : `${order.character}-ის ანგარიშს ${contents(order)}`;
     const seen = isCrypto(order.method)
       ? `${methodNames[order.method]}-ის კაბინეტში ნამდვილად ჩანს ${money(order.amount, order.currency)}-ის გადახდა შეკვეთაზე ${order.code}?`
-      : `ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?`;
+      : order.method === 'PayPal'
+        ? `PayPal-ში ნამდვილად ჩანს ${money(order.amount, order.currency)} შენიშვნით ${order.code}? წერილს ნუ ენდობი, თვითონ PayPal-ში შედი და ნახე.`
+        : `ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?`;
     if (action === 'confirm' && !confirm(`${seen}\n\nამის შემდეგ ${reward} ჩაერიცხება.`)) return;
     if (action === 'cancel' && !confirm(`გავაუქმო შეკვეთა ${order.code}? არაფერი ჩაირიცხება.`)) return;
     if (action === 'delivered' && !confirm(`${contents(order)} ნამდვილად ჩაირიცხა (შეამოწმე ადმინ პანელში)? შეკვეთა ${order.code} მოინიშნება ჩარიცხულად ხელახლა გაგზავნის გარეშე.`)) return;
@@ -242,7 +244,7 @@
   }
 
   function readSettings() {
-    const settings = { bog: {}, cryptoBot: {}, nowPayments: {}, packages: [] };
+    const settings = { bog: {}, cryptoBot: {}, nowPayments: {}, payPal: {}, packages: [] };
     for (const field of settingsForm.querySelectorAll('[name*="."]')) {
       const [group, key] = field.name.split('.');
       settings[group][key] = field.type === 'checkbox' ? field.checked

@@ -45,7 +45,9 @@ public sealed class TelegramNotifier : BackgroundService
     public void OrderCreated(DonationOrder order)
         => this.Send(order.Method is PaymentMethod.CryptoBot or PaymentMethod.NowPayments
             ? $"🆕 ახალი შეკვეთა (კრიპტო, გადახდას ელოდება)\n{Describe(order)}"
-            : $"🆕 ახალი შეკვეთა — შეამოწმე ბანკი!\n{Describe(order)}\nდანიშნულებაში უნდა ეწეროს: {order.Code}\n{this.AdminLink()}");
+            : order.Method is PaymentMethod.PayPal
+                ? $"🆕 ახალი შეკვეთა — შეამოწმე PayPal!\n{Describe(order)}\nშენიშვნაში (note) უნდა ეწეროს: {order.Code}\n{this.AdminLink()}"
+                : $"🆕 ახალი შეკვეთა — შეამოწმე ბანკი!\n{Describe(order)}\nდანიშნულებაში უნდა ეწეროს: {order.Code}\n{this.AdminLink()}");
 
     /// <summary>Reports a payment which the CryptoBot or NOWPayments confirmed.</summary>
     /// <param name="order">The order.</param>
@@ -123,6 +125,7 @@ public sealed class TelegramNotifier : BackgroundService
     {
         PaymentMethod.Bog => "BOG",
         PaymentMethod.NowPayments => "NOWPayments",
+        PaymentMethod.PayPal => "PayPal",
         _ => "CryptoBot",
     };
 

@@ -1,8 +1,8 @@
 'use strict';
 
 // The donation page: the donor chooses a character, a payment method and a package, and gets an order.
-// A bank transfer shows the account and the code for the purpose; a crypto payment opens the CryptoBot
-// or the invoice page of NOWPayments. The order is kept in the address (?order=...), so a reload or a
+// A bank transfer or a PayPal payment shows the account and the code for its purpose; a crypto payment
+// opens the CryptoBot or the invoice page of NOWPayments. The order is kept in the address (?order=...), so a reload or a
 // later visit shows its state.
 (() => {
   const { language, georgian, georgianDate, pick, t } = window.OldMuLocale;
@@ -21,18 +21,19 @@
 
   // The logos are pictures of /img/pay; those of NOWPayments are the coins which its text names.
   const methodInfo = {
+    payPal: { title: 'PayPal', text: 'In USD. We check it by hand, usually within 24 hours.', logos: ['paypal'] },
     nowPayments: { title: 'Crypto (any wallet)', text: 'USDT, USDC, BTC, ETH, LTC and more. Confirmed automatically.', logos: ['usdc', 'usdt', 'btc', 'eth', 'ltc'] },
     cryptoBot: { title: 'Crypto (Telegram)', text: 'USDT, TON, BTC and more through @CryptoBot. Confirmed automatically.', logos: ['telegram'] },
     bog: { title: 'Georgian bank transfer', text: 'In GEL. We check it by hand, usually within 24 hours.', logos: ['bog'] },
   };
-  const logoNames = { usdc: 'USDC', usdt: 'USDT', btc: 'Bitcoin', eth: 'Ethereum', ltc: 'Litecoin', telegram: 'Telegram', bog: 'Bank of Georgia' };
-  const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', bog: 'GEL' };
-  // Telegram's CryptoBot is common in Russia, a bank transfer in Georgia; elsewhere a wallet or an exchange is,
+  const logoNames = { usdc: 'USDC', usdt: 'USDT', btc: 'Bitcoin', eth: 'Ethereum', ltc: 'Litecoin', telegram: 'Telegram', bog: 'Bank of Georgia', paypal: 'PayPal' };
+  const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', payPal: 'USD', bog: 'GEL' };
+  // Telegram's CryptoBot is common in Russia, a bank transfer in Georgia; elsewhere PayPal is,
   // so each page shows its usual one first.
   const methodOrder = pick({
-    en: ['nowPayments', 'cryptoBot', 'bog'],
-    ru: ['cryptoBot', 'nowPayments', 'bog'],
-    ka: ['bog', 'nowPayments', 'cryptoBot'],
+    en: ['payPal', 'nowPayments', 'cryptoBot', 'bog'],
+    ru: ['cryptoBot', 'nowPayments', 'payPal', 'bog'],
+    ka: ['bog', 'payPal', 'nowPayments', 'cryptoBot'],
   });
 
   // Whole amounts have no decimals. Browsers show the lari as "GEL", so its sign is added here.
@@ -288,6 +289,25 @@
         element('div', 'pay-warning', t('Write only the code {code} into the purpose of the transfer. Without it we can\'t match your payment.').replace('{code}', order.code)),
         statusLine('', t('Waiting for your transfer. We check the bank by hand, usually within 24 hours. Keep this page or the code.'), true),
       );
+      poll = 30000;
+    } else if (order.status === 'pending' && order.payPal) {
+      const box = element('div', 'pay-box');
+      box.append(payRow('Amount', `${money(order.amount, order.currency)} (${order.currency})`, String(order.amount)));
+      if (order.payPal.email) box.append(payRow('PayPal e-mail', order.payPal.email, order.payPal.email));
+      box.append(payRow('Note / message', order.code, order.code, true));
+      parts.push(
+        box,
+        element('div', 'pay-warning', t('Write only the code {code} into the note of the payment. Without it we can\'t match your payment.').replace('{code}', order.code)),
+      );
+      // The page doesn't open the link by itself: the donor has to see the code for the note first.
+      if (order.payPal.url) {
+        const pay = element('a', 'btn btn-red', t('Pay with PayPal'));
+        pay.href = order.payPal.url;
+        pay.target = '_blank';
+        pay.rel = 'noopener';
+        parts.push(pay);
+      }
+      parts.push(statusLine('', t('Waiting for your payment. We check PayPal by hand, usually within 24 hours. Keep this page or the code.'), true));
       poll = 30000;
     } else if (order.status === 'pending') {
       const box = element('div', 'pay-box');

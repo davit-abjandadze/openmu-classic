@@ -1,5 +1,6 @@
 namespace OldMu.Site;
 
+using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -269,7 +270,7 @@ public static partial class DonationEndpoints
             return Results.Ok(new
             {
                 total = orders.Count,
-                waiting = store.Find(o => o.Status is OrderStatus.Pending && o.Method == PaymentMethod.Bog).Count,
+                waiting = store.Find(o => o.Status == OrderStatus.Pending && (o.Method is PaymentMethod.Bog or PaymentMethod.PayPal)).Count,
                 problems = store.Find(o => o.Status is OrderStatus.Failed or OrderStatus.Uncertain).Count,
                 orders = orders.Take(MaximumListedOrders),
             });
@@ -341,6 +342,7 @@ public static partial class DonationEndpoints
         settings.Bog ??= new();
         settings.CryptoBot ??= new();
         settings.NowPayments ??= new();
+        settings.PayPal ??= new();
         foreach (var package in settings.Packages)
         {
             package.Id = package.Id?.Trim() ?? string.Empty;
@@ -387,6 +389,25 @@ public static partial class DonationEndpoints
             return "The NOWPayments minimum must be between 0 and 10000 USD.";
         }
 
+        var payPal = settings.PayPal;
+        payPal.Email = payPal.Email?.Trim() ?? string.Empty;
+        if (payPal.Email.Length > 0 && !Email().IsMatch(payPal.Email))
+        {
+            return $"PayPal: \"{payPal.Email}\" is not an e-mail address.";
+        }
+
+        // The admin can paste the whole link; only its name is kept.
+        payPal.MeName = PayPalMePrefix().Replace(payPal.MeName?.Trim() ?? string.Empty, string.Empty).TrimEnd('/');
+        if (payPal.MeName.Length > 0 && !PayPalMeName().IsMatch(payPal.MeName))
+        {
+            return $"PayPal: \"{payPal.MeName}\" is not the name of a PayPal.Me link (letters and digits only).";
+        }
+
+        if (payPal.Enabled && payPal.Email.Length == 0 && payPal.MeName.Length == 0)
+        {
+            return "PayPal: enter the PayPal.Me link or the e-mail address, or switch it off.";
+        }
+
         settings.CryptoBot.Assets = string.Join(',', (settings.CryptoBot.Assets ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => a.ToUpperInvariant()));
         return null;
@@ -412,6 +433,11 @@ public static partial class DonationEndpoints
             methods.Add(PaymentMethod.Bog);
         }
 
+        if (settings.PayPal.Enabled && (settings.PayPal.MeName.Length > 0 || settings.PayPal.Email.Length > 0))
+        {
+            methods.Add(PaymentMethod.PayPal);
+        }
+
         return methods;
     }
 
@@ -432,6 +458,7 @@ public static partial class DonationEndpoints
     {
         PaymentMethod.Bog => "bog",
         PaymentMethod.NowPayments => "nowPayments",
+        PaymentMethod.PayPal => "payPal",
         _ => "cryptoBot",
     };
 
@@ -442,6 +469,7 @@ public static partial class DonationEndpoints
     private static object ToView(DonationOrder order, DonationSettings settings)
     {
         var account = order.Method == PaymentMethod.Bog ? settings.Bog : null;
+        var payPal = order.Method == PaymentMethod.PayPal && order.Status == OrderStatus.Pending ? settings.PayPal : null;
 
         return new
         {
@@ -465,8 +493,13 @@ public static partial class DonationEndpoints
             order.PaymentStatus,
             waitingForLogout = order.Status == OrderStatus.Paid && order.LastError?.Contains("online", StringComparison.OrdinalIgnoreCase) == true,
             bank = account is null ? null : new { account.Holder, account.Iban, account.Bic, account.Bank },
+            payPal = payPal is null ? null : new { payPal.Email, Url = GetPayPalUrl(payPal, order) },
         };
     }
+
+    /// <summary>Gets the PayPal.Me link with the amount filled in; <c>null</c> if the account has none.</summary>
+    private static string? GetPayPalUrl(PayPalSettings settings, DonationOrder order)
+        => settings.MeName.Length == 0 ? null : string.Create(CultureInfo.InvariantCulture, $"https://www.paypal.com/paypalme/{settings.MeName}/{order.Amount:0.##}{order.Currency}");
 
     /// <summary>The character names which the server allows (its default <c>CharacterNameRegex</c>).</summary>
     [GeneratedRegex("^[A-Za-z0-9]{3,10}$")]
@@ -477,6 +510,15 @@ public static partial class DonationEndpoints
 
     [GeneratedRegex("^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$")]
     private static partial Regex Iban();
+
+    [GeneratedRegex(@"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")]
+    private static partial Regex Email();
+
+    [GeneratedRegex(@"^(https?://)?(www\.)?paypal\.(me|com/paypalme)/", RegexOptions.IgnoreCase)]
+    private static partial Regex PayPalMePrefix();
+
+    [GeneratedRegex("^[A-Za-z0-9]{1,20}$")]
+    private static partial Regex PayPalMeName();
 }
 
 /// <summary>A donation order of the donation page.</summary>

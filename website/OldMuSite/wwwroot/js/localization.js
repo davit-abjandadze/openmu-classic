@@ -135,6 +135,14 @@ window.OldMuLocale = (() => {
       'Поступило меньше нужной суммы. Отправьте остаток на тот же адрес со страницы оплаты или свяжитесь с нами, указав код заказа.',
     'Your payment was seen. Waiting for the confirmations of the network, which can take a while. This page updates by itself.':
       'Ваш платёж замечен. Ждём подтверждений сети, это может занять некоторое время. Страница обновится сама.',
+    'In USD. We check it by hand, usually within 24 hours.': 'В долларах США. Проверяем вручную, обычно в течение 24 часов.',
+    'PayPal e-mail': 'E-mail в PayPal',
+    'Note / message': 'Примечание к платежу',
+    "Write only the code {code} into the note of the payment. Without it we can't match your payment.":
+      'Укажите в примечании к платежу только код {code}. Без него мы не сможем найти ваш платёж.',
+    'Waiting for your payment. We check PayPal by hand, usually within 24 hours. Keep this page or the code.':
+      'Ждём ваш платёж. Мы проверяем PayPal вручную, обычно в течение 24 часов. Сохраните эту страницу или код.',
+    'Pay with PayPal': 'Оплатить через PayPal',
     'Georgian bank transfer': 'Перевод в грузинский банк',
     'In GEL. We check it by hand, usually within 24 hours.': 'В лари. Проверяем вручную, обычно в течение 24 часов.',
     'for the whole account': 'на весь аккаунт',
@@ -336,6 +344,14 @@ window.OldMuLocale = (() => {
       'ფასზე ნაკლები თანხა ჩაირიცხა. დანარჩენი გადმორიცხეთ იმავე მისამართზე გადახდის გვერდიდან, ან დაგვიკავშირდით შეკვეთის კოდით.',
     'Your payment was seen. Waiting for the confirmations of the network, which can take a while. This page updates by itself.':
       'თქვენი გადახდა დაფიქსირდა. ველოდებით ქსელის დადასტურებებს, რასაც შეიძლება გარკვეული დრო დასჭირდეს. გვერდი თავად განახლდება.',
+    'In USD. We check it by hand, usually within 24 hours.': 'დოლარში. ხელით ვამოწმებთ, ჩვეულებრივ 24 საათში.',
+    'PayPal e-mail': 'PayPal-ის ელფოსტა',
+    'Note / message': 'შენიშვნა (note)',
+    "Write only the code {code} into the note of the payment. Without it we can't match your payment.":
+      'გადახდის შენიშვნაში ჩაწერეთ მხოლოდ კოდი {code}. მის გარეშე თქვენს გადახდას ვერ ვიპოვით.',
+    'Waiting for your payment. We check PayPal by hand, usually within 24 hours. Keep this page or the code.':
+      'ველოდებით თქვენს გადახდას. PayPal-ს ხელით ვამოწმებთ, ჩვეულებრივ 24 საათის განმავლობაში. შეინახეთ ეს გვერდი ან კოდი.',
+    'Pay with PayPal': 'PayPal-ით გადახდა',
     'Georgian bank transfer': 'საბანკო გადარიცხვა',
     'In GEL. We check it by hand, usually within 24 hours.': 'ლარში. ხელით ვამოწმებთ, ჩვეულებრივ 24 საათში.',
     'for the whole account': 'მთელ ანგარიშზე',
