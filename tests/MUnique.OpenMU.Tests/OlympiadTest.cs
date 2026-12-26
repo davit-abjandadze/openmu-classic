@@ -723,6 +723,11 @@ public class OlympiadTest
         clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 7, 16, 2, 30, TimeSpan.Zero));
         await league.TickAsync().ConfigureAwait(false);
         Assert.That(first.DuelRoom, Is.Null, "The second registration hasn't waited the minimum time yet.");
+        Assert.That(await league.GetQueueAsync().ConfigureAwait(false), Is.EqualTo(new[]
+        {
+            new OlympiadQueueEntry(first.Name, first.SelectedCharacter!.CharacterClass!.Number, TimeSpan.FromSeconds(150)),
+            new OlympiadQueueEntry(second.Name, second.SelectedCharacter!.CharacterClass!.Number, TimeSpan.FromSeconds(90)),
+        }));
         clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 7, 16, 3, 0, TimeSpan.Zero));
         second.IsAlive = false;
         await league.TickAsync().ConfigureAwait(false);
@@ -738,6 +743,7 @@ public class OlympiadTest
         await league.TickAsync().ConfigureAwait(false);
         Assert.That(first.DuelRoom, Is.Not.Null);
         Assert.That(first.DuelRoom, Is.SameAs(second.DuelRoom));
+        Assert.That(await league.GetQueueAsync().ConfigureAwait(false), Is.Empty, "Paired players don't wait any more.");
         await first.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
         await second.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
         Assert.That(second.CurrentMap?.Definition, Is.SameAs(map));

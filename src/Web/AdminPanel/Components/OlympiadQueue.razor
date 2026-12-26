@@ -1,0 +1,102 @@
+@using System.Globalization
+@using System.Text.Json.Nodes
+@using System.Threading
+@using Microsoft.Extensions.Logging
+@using MUnique.OpenMU.Web.AdminPanel.Operations
+@using MUnique.OpenMU.Web.AdminPanel.Properties
+
+@implements IDisposable
+
+<div class="small mt-2">
+    @if (this._error is { } error)
+    {
+        <span class="text-warning">@error</span>
+    }
+    else if (this._queue is not { } queue)
+    {
+        <em>@Resources.Loading</em>
+    }
+    else
+    {
+        <strong>@string.Format(CultureInfo.CurrentCulture, Resources.OlympiadQueue, queue["total"])</strong>
+        <ul class="mb-0">
+            @foreach (var entry in queue["items"]!.AsArray())
+            {
+                <li>@string.Format(CultureInfo.CurrentCulture, Resources.OlympiadQueueEntry, entry!["name"], entry["className"], entry["waitingMinutes"])</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(10);
+
+    private readonly CancellationTokenSource _disposed = new();
+
+    private JsonObject? _queue;
+
+    private string? _error;
+
+    /// <summary>
+    /// Gets or sets the live operations.
+    /// </summary>
+    [Inject]
+    public LiveGameOperations Operations { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets the logger.
+    /// </summary>
+    [Inject]
+    public ILogger<OlympiadQueue> Logger { get; set; } = null!;
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        this._disposed.Cancel();
+        this._disposed.Dispose();
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync().ConfigureAwait(true);
+        _ = this.RefreshPeriodicallyAsync(this._disposed.Token);
+    }
+
+    private async Task RefreshPeriodicallyAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(RefreshInterval);
+        try
+        {
+            do
+            {
+                await this.InvokeAsync(() => this.LoadAsync(cancellationToken)).ConfigureAwait(false);
+            }
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+        }
+        catch (OperationCanceledException)
+        {
+            // The page was closed.
+        }
+        catch (Exception ex)
+        {
+            this.Logger.LogError(ex, "The display of the Olympiad queue stopped.");
+        }
+    }
+
+    private async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            this._queue = await this.Operations.GetOlympiadQueueAsync(cancellationToken).ConfigureAwait(true);
+            this._error = null;
+        }
+        catch (AdminOperationException ex)
+        {
+            // The host may just be stopped, so the next refresh tries it again.
+            this._error = ex.Message;
+        }
+
+        this.StateHasChanged();
+    }
+}

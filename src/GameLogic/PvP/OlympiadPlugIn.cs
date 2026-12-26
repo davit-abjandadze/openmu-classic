@@ -145,6 +145,11 @@ public sealed class OlympiadPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, IO
     public ValueTask<(DateOnly Monday, OlympiadHero[] Current, OlympiadHero[] Leaders)> PreviewHeroesAsync(IGameContext host)
         => this.GetLeague(host).PreviewAsync();
 
+    /// <summary>Gets the characters waiting for an opponent, the longest waiting first.</summary>
+    /// <param name="host">The active event host.</param>
+    public ValueTask<OlympiadQueueEntry[]> GetQueueAsync(IGameContext host)
+        => this.GetLeague(host).GetQueueAsync();
+
     /// <summary>Declares the confirmed leaders and refreshes titles on the other local channels.</summary>
     /// <param name="host">The active event host.</param>
     /// <param name="channels">All running game channels.</param>

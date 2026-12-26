@@ -171,6 +171,7 @@
                                             }
                                             @if (item.IsActive && item.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.OlympiadPlugIn).GUID)
                                             {
+                                                <OlympiadQueue />
                                                 <button type="button" class="btn btn-sm btn-primary mt-2" disabled="@this._declaringHeroes" @onclick="this.DeclareHeroesAsync">@Resources.OlympiadDeclareHeroes</button>
                                                 <button type="button" class="btn btn-sm btn-outline-info mt-2" aria-expanded="@this._showHeroForm" @onclick="this.ToggleHeroForm">@HeroText("Set")</button>
                                                 @if (this._showHeroForm)

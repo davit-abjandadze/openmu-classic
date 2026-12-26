@@ -488,6 +488,11 @@ new preview. An existing event is refused unless `restart: true` explicitly
 permits removal of its participants and replacement with fresh instances.
 Disabled events are never force-started.
 
+`olympiad_queue` reads how many and which characters currently wait for an
+Olympiad opponent, the longest waiting first. It requires Administrator. The
+Control Center shows the same list at the Olympiad feature and refreshes it
+every 10 seconds.
+
 In distributed deployments, each sidecar must use the unique app id
 `game-server-{GS_ID}`. The supplied Compose and Helm deployments configure this.
 The internal `/administration/*` routes also require the sidecar's

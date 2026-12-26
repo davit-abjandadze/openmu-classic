@@ -376,6 +376,14 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         return (term.Season.Monday, Project(term.Official), Project(term.Season.Heroes(this.Rules)));
     }
 
+    /// <summary>Gets the characters waiting for an opponent, the longest waiting first.</summary>
+    internal async ValueTask<OlympiadQueueEntry[]> GetQueueAsync()
+    {
+        using var guard = await this._gate.LockAsync().ConfigureAwait(false);
+        var now = clock.GetUtcNow();
+        return this._queue.OrderBy(t => t.Since).Select(t => new OlympiadQueueEntry(t.Entry.Name, t.Player.SelectedCharacter?.CharacterClass?.Number ?? t.Entry.ClassNumber, now - t.Since)).ToArray();
+    }
+
     /// <summary>Commits a confirmed snapshot without closing the season or clearing the queue.</summary>
     /// <param name="monday">The previewed week.</param>
     /// <param name="current">The titles that would be replaced.</param>

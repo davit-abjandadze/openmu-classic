@@ -2967,4 +2967,10 @@
   <data name="OlympiadCheckHeroes" xml:space="preserve">
     <value>Could not confirm the announcement. Check /oly heroes before retrying.</value>
   </data>
+  <data name="OlympiadQueue" xml:space="preserve">
+    <value>Waiting for an opponent: {0}</value>
+  </data>
+  <data name="OlympiadQueueEntry" xml:space="preserve">
+    <value>{0} ({1}, {2} min)</value>
+  </data>
 </root>

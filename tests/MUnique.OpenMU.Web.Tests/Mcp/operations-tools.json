@@ -1586,6 +1586,20 @@
     }
   },
   {
+    "Name": "olympiad_queue",
+    "InputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "Annotations": {
+      "title": null,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
     "Name": "players_ban",
     "InputSchema": {
       "type": "object",

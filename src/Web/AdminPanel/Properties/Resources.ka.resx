@@ -264,4 +264,10 @@
   <data name="ServerRestartFailedHostDidNotRestart" xml:space="preserve">
     <value>ბოლო რესტარტი არ მოხდა: ჰოსტმა მოთხოვნა აიღო, მაგრამ სერვერი არ გაჩერებულა.</value>
   </data>
+  <data name="OlympiadQueue" xml:space="preserve">
+    <value>მოწინააღმდეგეს ელოდება: {0}</value>
+  </data>
+  <data name="OlympiadQueueEntry" xml:space="preserve">
+    <value>{0} ({1}, {2} წთ)</value>
+  </data>
 </root>
