@@ -118,16 +118,21 @@
   height: 42px;
   color: transparent;
   filter: none;
-  border: 1px solid #8bb0d480;
-  border-radius: 50%;
-  background: url("../img/boss-portraits.webp") 0 0 / 300% 200% no-repeat;
-  box-shadow: 0 0 0 2px #020b16, 0 0 10px #249adb38;
+  --rim: #81bbd5;
+  border: 1px solid var(--rim);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  background:
+    linear-gradient(135deg, var(--rim) 6.5px, transparent 7px) border-box,
+    linear-gradient(-45deg, var(--rim) 6.5px, transparent 7px) border-box,
+    url("../img/boss-portraits.webp") var(--portrait, 0 0) / 300% 200% no-repeat;
+  box-shadow: inset 0 0 0 1px #00101d, inset 0 0 6px #061525;
 }
-.boss-board li .crest.balrog { background-position: 50% 0; }
-.boss-board li .crest.zaikan { background-position: 100% 0; }
-.boss-board li .crest.knight { background-position: 0 100%; }
-.boss-board li .crest.phoenix { background-position: 50% 100%; }
-.boss-board li .crest.maine { background-position: 100% 100%; }
+.boss-board li:hover .crest:not(.crown) { --rim: #c4f7ff; filter: brightness(1.22); }
+.boss-board li .crest.balrog { --portrait: 50% 0; }
+.boss-board li .crest.zaikan { --portrait: 100% 0; }
+.boss-board li .crest.knight { --portrait: 0 100%; }
+.boss-board li .crest.phoenix { --portrait: 50% 100%; }
+.boss-board li .crest.maine { --portrait: 100% 100%; }
 .boss-board li > span { text-align: right; font-size: 12px; }
 .boss-board .living > span, .boss-board p span:first-child { color: #6be5ac; }
 .boss-board .living > span::before, .boss-board p span::before {
