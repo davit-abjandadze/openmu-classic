@@ -1946,6 +1946,51 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the VIP accounts gain 1.5 times the experience on every game server.
+    /// </summary>
+    [Test]
+    public void VipExperienceIsActive()
+    {
+        this.AssertVipExperience();
+    }
+
+    /// <summary>
+    /// Tests that the update gives the VIP accounts of an existing classic database their experience bonus on every server
+    /// and takes the bonus of the VIP server away, and that applying it again changes nothing.
+    /// </summary>
+    /// <param name="hasInactivePlugIn">
+    /// Whether the plugin configuration exists already, but inactive, as the server creates it for a new plugin which is disabled by default.
+    /// </param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UpdateGivesVipExperienceOnEveryServerAsync(bool hasInactivePlugIn)
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.VipExperiencePlugIn).GUID);
+        if (hasInactivePlugIn)
+        {
+            plugIn.IsActive = false;
+            plugIn.CustomConfiguration = null;
+        }
+        else
+        {
+            this._gameConfiguration.PlugInConfigurations.Remove(plugIn);
+        }
+
+        var vipServer = (await this._context.GetAsync<GameServerDefinition>().ConfigureAwait(false)).Single(s => s.ServerID == ClassicGameServers.VipServerId);
+        vipServer.ExperienceRate = 1.5f;
+
+        var update = new ClassicVipExperienceUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertVipExperience();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertVipExperience();
+
+        var servers = (await this._context.GetAsync<GameServerDefinition>().ConfigureAwait(false)).ToList();
+        Assert.That(servers.Select(s => s.ExperienceRate), Is.All.EqualTo(1.0f));
+        Assert.That(vipServer.JoinRequirements.Select(r => (r.Attribute?.Id, r.MinimumValue)), Is.EqualTo(new[] { ((Guid?)Stats.IsVip.Id, 1) }), "only VIP accounts can still join the VIP server");
+    }
+
+    /// <summary>
     /// Tests that the update replaces the former absolute experience rates by resets (540 at zero resets)
     /// by the relative ones, and that it keeps a configuration which was changed by hand.
     /// </summary>
@@ -2237,6 +2282,14 @@ internal class ClassicDataInitializationTest
         }
     }
 
+    private void AssertVipExperience()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.VipExperiencePlugIn).GUID);
+        Assert.That(plugIn.IsActive, Is.True);
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.VipExperienceConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+        Assert.That(configuration?.Multiplier, Is.EqualTo(1.5f));
+    }
+
     private static void AssertNoAncientRewards(GameConfiguration gameConfiguration)
     {
         foreach (var definition in gameConfiguration.MiniGameDefinitions)
@@ -2377,7 +2430,7 @@ internal class ClassicDataInitializationTest
         Assert.That(servers.Select(s => (int)s.ServerID), Is.EqualTo(new[] { 0, 1 }));
         Assert.That(servers[0].ExperienceRate, Is.EqualTo(1.0f));
         Assert.That(servers[0].JoinRequirements, Is.Empty);
-        Assert.That(servers[1].ExperienceRate, Is.EqualTo(ClassicGameServers.VipExperienceRate));
+        Assert.That(servers[1].ExperienceRate, Is.EqualTo(1.0f), "the VIP accounts have their bonus on every server, so the VIP server must not add another one");
         Assert.That(servers[1].JoinRequirements.Select(r => (r.Attribute?.Id, r.MinimumValue)), Is.EqualTo(new[] { ((Guid?)Stats.IsVip.Id, 1) }));
 
         var boxOfLuck = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;

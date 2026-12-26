@@ -9402,5 +9402,41 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("OfflineStoreConfiguration_DirectoryPath_Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to VIP Experience.
+        /// </summary>
+        public static string VipExperiencePlugIn_Name {
+            get {
+                return ResourceManager.GetString("VipExperiencePlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Multiplies the experience of the characters of a VIP account, on every game server. It's applied on top of the experience rate of the game server..
+        /// </summary>
+        public static string VipExperiencePlugIn_Description {
+            get {
+                return ResourceManager.GetString("VipExperiencePlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Multiplier.
+        /// </summary>
+        public static string VipExperienceConfiguration_Multiplier_Name {
+            get {
+                return ResourceManager.GetString("VipExperienceConfiguration_Multiplier_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The multiplier of the experience of a VIP account, e.g. 1.5 for 50 % more experience..
+        /// </summary>
+        public static string VipExperienceConfiguration_Multiplier_Description {
+            get {
+                return ResourceManager.GetString("VipExperienceConfiguration_Multiplier_Description", resourceCulture);
+            }
+        }
     }
 }

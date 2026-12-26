@@ -127,7 +127,9 @@ address and a password; it creates the account through the server's API (`POST /
    rankings, but not change, ban or disconnect accounts like an Operator key, so a broken website
    can't do more than that.
 2. Put the key into `.env` as `WEBSITE_API_KEY`, set `DOWNLOAD_URL` (and `DISCORD_URL`), and
-   restart the site: `docker compose up -d website`.
+   restart the site: `docker compose up -d --no-deps website`. Without `--no-deps`, compose also
+   recreates the game server when its part of the compose file or its image changed, and that
+   disconnects the players.
 
 Without the key the site works, but registration answers "not available right now".
 

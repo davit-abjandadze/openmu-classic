@@ -13,6 +13,7 @@ builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection("Site")
 builder.Services.AddSingleton<ChallengeService>();
 builder.Services.AddSingleton<BossBoard>();
 builder.Services.AddSingleton<RegistrationLimiter>();
+builder.Services.AddSingleton<DownloadThrottle>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LoginGuard>();
 builder.Services.AddHttpClient<GameServerApi>(client => client.Timeout = TimeSpan.FromSeconds(15));
@@ -190,6 +191,22 @@ app.Use(async (context, next) =>
 
     await next(context).ConfigureAwait(false);
 });
+
+// The game files go out at a limited speed, so that the game server keeps its part of the line.
+var downloadThrottle = app.Services.GetRequiredService<DownloadThrottle>();
+app.UseWhen(context => downloadThrottle.AppliesTo(context.Request.Path), downloads => downloads.Use(async (context, next) =>
+{
+    var body = context.Response.Body;
+    context.Response.Body = new ThrottledStream(body, context.Response, downloadThrottle);
+    try
+    {
+        await next(context).ConfigureAwait(false);
+    }
+    finally
+    {
+        context.Response.Body = body;
+    }
+}));
 
 app.UseDefaultFiles();
 // The Android app below /updates/ (publish-android-update.py): not a type ASP.NET serves by itself.

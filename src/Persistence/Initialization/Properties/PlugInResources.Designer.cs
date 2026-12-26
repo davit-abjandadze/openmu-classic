@@ -1313,6 +1313,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicItemExchangeKrisUpdatePlugIn_Description text.</summary>
         public static string ClassicItemExchangeKrisUpdatePlugIn_Description => ResourceManager.GetString("ClassicItemExchangeKrisUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicVipExperienceUpdatePlugIn_Name text.</summary>
+        public static string ClassicVipExperienceUpdatePlugIn_Name => ResourceManager.GetString("ClassicVipExperienceUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicVipExperienceUpdatePlugIn_Description text.</summary>
+        public static string ClassicVipExperienceUpdatePlugIn_Description => ResourceManager.GetString("ClassicVipExperienceUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicLegendUpdatePlugIn_Name text.</summary>
         public static string ClassicLegendUpdatePlugIn_Name => ResourceManager.GetString("ClassicLegendUpdatePlugIn_Name", resourceCulture)!;
 

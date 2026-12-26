@@ -13,6 +13,11 @@ services:
     restart: unless-stopped
     # The server saves the online players when it stops; docker would kill it after 10 seconds.
     stop_grace_period: 1m
+    # Gives up the connection of a player who vanished without closing it after about 2 minutes instead of
+    # 15 (the default of 15 retries). Until then the player counts as online, so after a restart the
+    # limit of connections per IP refuses the same player.
+    sysctls:
+      net.ipv4.tcp_retries2: "8"
     ports:
       # The admin panel is only reachable from the server itself; use an SSH tunnel to open it.
       - "127.0.0.1:${ADMIN_PANEL_PORT:-8080}:8080"

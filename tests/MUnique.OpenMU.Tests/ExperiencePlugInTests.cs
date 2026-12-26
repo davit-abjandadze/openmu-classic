@@ -56,6 +56,56 @@ public class ExperiencePlugInTests
     }
 
     /// <summary>
+    /// Tests that the characters of a VIP account gain more experience, until the VIP status expires.
+    /// The experience rate of the game server isn't involved, so the bonus applies on every server.
+    /// </summary>
+    [Test]
+    public async ValueTask VipAccountGainsMoreExperienceUntilItExpiresAsync()
+    {
+        var player = await this.CreatePlayerAsync().ConfigureAwait(false);
+        var killedObject = CreateKilledObject(level: 100);
+        var normal = await player.CalculateExpAfterKillAsync(killedObject).ConfigureAwait(false);
+        var vip = new Persistence.BasicModel.AccountAttributeGrant { Attribute = Stats.IsVip, Value = 1, ValidUntil = DateTime.UtcNow.AddSeconds(2) };
+        var account = new Persistence.BasicModel.Account();
+        account.AttributeGrants.Add(vip);
+        using var powerUps = new AccountAttributeGrantPowerUps();
+
+        powerUps.Apply(account, player.Attributes!);
+        var asVip = await player.CalculateExpAfterKillAsync(killedObject).ConfigureAwait(false);
+        var multiplierAsVip = VipExperiencePlugIn.GetMultiplierOf(player);
+
+        Assert.That(normal, Is.GreaterThan(0));
+        Assert.That(asVip, Is.EqualTo(normal * 1.5).Within(1));
+        Assert.That(multiplierAsVip, Is.EqualTo(1.5f));
+        Assert.That(() => player.Attributes![Stats.IsVip], Is.Zero.After(10_000, 50), "the VIP status expires while the character is in the game");
+        Assert.That(await player.CalculateExpAfterKillAsync(killedObject).ConfigureAwait(false), Is.EqualTo(normal));
+        Assert.That(VipExperiencePlugIn.GetMultiplierOf(player), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that a VIP level above 1 (several grants add up) doesn't raise the bonus,
+    /// that the multiplier can be configured, and that there's no bonus when the plugin is deactivated.
+    /// </summary>
+    [Test]
+    public async ValueTask VipExperienceFollowsItsConfigurationAsync()
+    {
+        var player = await this.CreatePlayerAsync().ConfigureAwait(false);
+        var killedObject = CreateKilledObject(level: 100);
+        var normal = await player.CalculateExpAfterKillAsync(killedObject).ConfigureAwait(false);
+        player.Attributes!.AddElement(new SimpleElement(2, AggregateType.AddRaw), Stats.IsVip);
+        Assert.That(await player.CalculateExpAfterKillAsync(killedObject).ConfigureAwait(false), Is.EqualTo(normal * 1.5).Within(1));
+
+        var plugInManager = player.GameContext.PlugInManager;
+        var plugIn = plugInManager.GetActivePlugInsOf<IExperienceCalculationPlugIn>().OfType<VipExperiencePlugIn>().Single();
+        plugIn.Configuration = new VipExperienceConfiguration { Multiplier = 3 };
+        Assert.That(await player.CalculateExpAfterKillAsync(killedObject).ConfigureAwait(false), Is.EqualTo(normal * 3).Within(2));
+
+        plugInManager.DeactivatePlugIn<VipExperiencePlugIn>();
+        Assert.That(await player.CalculateExpAfterKillAsync(killedObject).ConfigureAwait(false), Is.EqualTo(normal));
+        Assert.That(VipExperiencePlugIn.GetMultiplierOf(player), Is.EqualTo(1));
+    }
+
+    /// <summary>
     /// Tests that a plugin is informed about the gained experience, which is how the pets get
     /// their share of it.
     /// </summary>
