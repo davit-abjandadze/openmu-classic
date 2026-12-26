@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1942" height="809" viewBox="0 0 1942 809">
+  <!-- Same intrinsic size and origin as frost-knight.webp. -->
+  <defs>
+    <radialGradient id="glow">
+      <stop stop-color="white"/>
+      <stop offset=".09" stop-color="#bfffff"/>
+      <stop offset=".22" stop-color="#06faff" stop-opacity=".94"/>
+      <stop offset=".54" stop-color="#00bbff" stop-opacity=".39"/>
+      <stop offset="1" stop-color="#007aff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#0cffff" stop-opacity=".74"/>
+      <stop offset=".58" stop-color="#00ccff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#008cff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="eye">
+      <ellipse rx="68" ry="43" fill="url(#glow)"/>
+      <ellipse rx="110" ry="3" fill="url(#glow)"/>
+      <path d="M-15-3 1-4 14 1 5 4-7 3Z" fill="white"/>
+    </g>
+    <g id="spark">
+      <circle r="46" fill="url(#glow)"/>
+      <path d="M-46 0-4-2 0-32 3-3 46 0 3 2 0 32-3 3Z" fill="#edffff"/>
+    </g>
+    <linearGradient id="wave" gradientUnits="userSpaceOnUse" x1="-185" x2="185">
+      <stop stop-color="#00cfff" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#00eeff" stop-opacity=".55"/>
+      <stop offset=".5" stop-color="white"/>
+      <stop offset=".7" stop-color="#47feff" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#008aff" stop-opacity="0"/>
+      <animateTransform attributeName="gradientTransform" type="translate"
+        values="1330 0;200 0;200 0" keyTimes="0;.76;1" dur="3s" repeatCount="indefinite"/>
+    </linearGradient>
+  </defs>
+
+  <g>
+    <animate attributeName="opacity" values=".13;.65;1;.85;.16;.13" keyTimes="0;.21;.29;.45;.83;1" dur="4s" repeatCount="indefinite"/>
+    <use href="#eye" transform="translate(1116 196) rotate(19)"/>
+    <use href="#eye" transform="translate(1178 191) rotate(-30) scale(.94)"/>
+    <ellipse cx="1147" cy="194" rx="175" ry="2.2" fill="url(#glow)" transform="rotate(-4 1147 194)"/>
+  </g>
+
+  <g>
+    <animate attributeName="opacity" values=".1;.94;.1;.1" keyTimes="0;.35;.77;1" dur="3s" repeatCount="indefinite"/>
+    <use href="#spark" transform="translate(1001 377) rotate(15) scale(1.65)"/>
+    <use href="#spark" transform="translate(1531 240) scale(.85)"/>
+  </g>
+
+  <g transform="rotate(-12 850 681)">
+    <ellipse cx="850" cy="681" rx="507" ry="151" fill="url(#haze)">
+      <animate attributeName="opacity" values=".24;.94;.32;.24" dur="3s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="820" cy="641" rx="449" ry="28" fill="url(#glow)" opacity=".7"/>
+    <ellipse cx="832" cy="721" rx="370" ry="31" fill="url(#glow)" opacity=".65"/>
+  </g>
+  <g fill="none" stroke="url(#wave)" stroke-linecap="round">
+    <path stroke-width="13" d="M1061 557 998 590 918 617 785 650 615 682 381 733M1102 658 1020 687 874 729 699 774 560 808"/>
+    <path stroke-width="3" d="M1057 557 999 588 952 602 969 578 912 613 840 629 850 612 790 644 700 657 725 642 657 670 593 683 642 641 564 687 418 722M1101 652 1016 683 980 728 992 695 886 725 838 785 851 741 747 765 702 801"/>
+    <path stroke-width="2" d="M1041 569 957 600 822 636 736 652 606 680 450 706M1000 693 932 704 887 726 851 728 755 762"/>
+  </g>
+  <g>
+    <animate attributeName="opacity" values=".28;1;.45;.15;.28" keyTimes="0;.13;.34;.77;1" dur="3s" repeatCount="indefinite"/>
+    <use href="#spark" transform="translate(1191 593) scale(1.95) rotate(-9)"/>
+    <use href="#spark" transform="translate(1648 501) scale(.88)"/>
+  </g>
+  <g>
+    <animateMotion path="M1072 550 1001 589 912 616 791 648 611 683 480 713" dur="3s" keyPoints="0;1;1" keyTimes="0;.6;1" calcMode="linear" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;.95;0;0" keyTimes="0;.1;.39;.6;1" dur="3s" repeatCount="indefinite"/>
+    <use href="#spark" transform="rotate(-12) scale(1.45)"/>
+  </g>
+</svg>
