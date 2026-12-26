@@ -164,7 +164,7 @@ body:has(#start:target) .nav [href="#start"] {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   padding: 14px 28px; border: 1px solid transparent;
   font: 600 15px/1.25 var(--display); letter-spacing: .065em; text-transform: uppercase;
-  color: var(--bright); cursor: pointer;
+  color: var(--bright); background: none; cursor: pointer;
 }
 
 /* The rim and glass are cut independently. Both sit behind the label, leaving
