@@ -29,13 +29,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=frost1">
-  <script src="/js/localization.js?v=signin" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=frost2">
+  <script src="/js/localization.js?v=frost2" defer></script>
   <script src="/js/site.js?v=signin" defer></script>
-  <link rel="stylesheet" href="/css/stream.css?v=frost1">
+  <link rel="stylesheet" href="/css/stream.css?v=frost2">
   <script src="/js/stream.js?v=popup5" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=frost1">
-  <script src="/js/account.js?v=2" defer></script>
+  <link rel="stylesheet" href="/css/account.css?v=frost2">
+  <script src="/js/account.js?v=frost2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -108,14 +108,22 @@
       <div class="account-head">
         <div>
           <h1 data-login></h1>
-          <p>Registered: <span data-registered></span> <span class="account-online" data-online hidden><span class="dot online"></span>In the game now</span></p>
+          <p>Registered: <span data-registered></span> <span class="account-online" data-online hidden><span class="dot online"></span>In the game now <button class="mini-btn" type="button" data-kick>Disconnect from the game</button></span></p>
         </div>
         <div class="account-actions">
           <a class="mini-btn" href="/password">Change password</a>
           <button class="mini-btn" type="button" data-logout>Sign out</button>
         </div>
       </div>
-      <p class="account-notice" data-notice hidden></p>
+      <div class="account-notice" data-kick-confirm hidden>
+        <p>Your account leaves the game at once and the progress is saved. Offline leveling and an open offline store end, too.</p>
+        <p>Is somebody else playing on your account? <a href="/password">Change the password</a> right after this.</p>
+        <div class="account-actions">
+          <button class="mini-btn" type="button" data-kick-yes>Disconnect</button>
+          <button class="mini-btn" type="button" data-kick-no>Cancel</button>
+        </div>
+      </div>
+      <p class="account-notice" role="status" data-notice hidden></p>
 
       <div class="account-cards">
         <section class="account-card" data-status-card="vip">

@@ -119,13 +119,19 @@
     find('code').textContent = '';
   }
 
+  function showNotice(text, good = false) {
+    find('notice').textContent = text;
+    find('notice').classList.toggle('ok', good);
+    find('notice').hidden = !text;
+  }
+
   function render({ account: data, orders }) {
     find('login').textContent = data.loginName;
     find('registered').textContent = date(data.registeredUtc);
     find('online').hidden = !data.online;
+    find('kick-confirm').hidden = true;
     const notice = { Banned: 'This account is banned.', TemporarilyBanned: 'This account is banned for some time.' }[data.state];
-    find('notice').hidden = !notice;
-    find('notice').textContent = notice ? t(notice) : '';
+    showNotice(notice ? t(notice) : '');
     showEmail(data.eMail);
     showStatus('vip', data.vip);
     showStatus('legend', data.legend);
@@ -311,6 +317,51 @@
     email.hidden = true;
   });
 
+  // Logs the account out of the game, e.g. when it's still in the game on another computer.
+  find('kick').addEventListener('click', () => {
+    showNotice('');
+    find('kick-confirm').hidden = false;
+    find('kick-yes').focus();
+  });
+  find('kick-no').addEventListener('click', () => {
+    find('kick-confirm').hidden = true;
+    find('kick').focus();
+  });
+  find('kick-yes').addEventListener('click', async () => {
+    const buttons = [find('kick'), find('kick-yes'), find('kick-no')];
+    buttons.forEach((button) => { button.disabled = true; });
+    let answer = null;
+    try {
+      const response = await post('game-logout', {});
+      answer = { response, result: await response.json().catch(() => ({})) };
+    } catch {
+      // Below: there is no answer.
+    }
+    buttons.forEach((button) => { button.disabled = false; });
+    if (answer?.response.status === 401) {
+      showSignIn(t('Your session is over. Sign in again.'));
+      return;
+    }
+
+    find('kick-confirm').hidden = true;
+    if (!answer?.response.ok) {
+      showNotice(t(answer ? answer.result.error || 'Something went wrong. Please try again.' : 'The server could not be reached. Please try again.'));
+      return;
+    }
+
+    // Shows what the game saved at the logout.
+    await load();
+    if (answer.result.loggedOut) {
+      // The save may still have been running, then the account still counted as online.
+      find('online').hidden = true;
+      showNotice(t('Your account left the game, the progress is saved.'), true);
+    } else if (find('online').hidden) {
+      showNotice(t('Your account isn\'t in the game anymore.'), true);
+    } else {
+      showNotice(t('Something went wrong. Please try again.'));
+    }
+  });
+
   const copy = find('copy');
   copy.textContent = t('Copy');
   copy.addEventListener('click', async () => {
@@ -334,8 +385,7 @@
     } catch {
       // Below: the cookie is still there, so don't look signed out.
     }
-    find('notice').textContent = t('The server could not be reached. Please try again.');
-    find('notice').hidden = false;
+    showNotice(t('The server could not be reached. Please try again.'));
   });
 
   document.querySelector('[data-retry]').addEventListener('click', () => {

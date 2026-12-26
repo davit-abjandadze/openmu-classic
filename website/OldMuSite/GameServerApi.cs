@@ -255,6 +255,17 @@ public sealed class GameServerApi
     public Task<(OwnAccountResult Result, JsonNode? Account)> GetOwnAccountAsync(string loginName, string stamp, CancellationToken cancellationToken)
         => this.PostOwnAccountAsync(loginName, string.Empty, new { stamp }, cancellationToken);
 
+    /// <summary>Logs the account of a signed in player out of the game.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result, and whether the account was in the game.</returns>
+    public async Task<(OwnAccountResult Result, bool LoggedOut)> LogOutOfGameAsync(string loginName, string stamp, CancellationToken cancellationToken)
+    {
+        var (result, node) = await this.PostOwnAccountAsync(loginName, "/game-logout", new { stamp }, cancellationToken).ConfigureAwait(false);
+        return (result, (bool?)node?["loggedOut"] ?? false);
+    }
+
     /// <summary>Creates the one-time code with which a player links a Discord user to the account.</summary>
     /// <param name="loginName">The login name.</param>
     /// <param name="password">The password.</param>

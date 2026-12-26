@@ -29,13 +29,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=frost1">
-  <script src="/js/localization.js?v=signin" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=frost2">
+  <script src="/js/localization.js?v=frost2" defer></script>
   <script src="/js/site.js?v=signin" defer></script>
-  <link rel="stylesheet" href="/css/stream.css?v=frost1">
+  <link rel="stylesheet" href="/css/stream.css?v=frost2">
   <script src="/js/stream.js?v=popup5" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=frost1">
-  <script src="/js/account.js?v=2" defer></script>
+  <link rel="stylesheet" href="/css/account.css?v=frost2">
+  <script src="/js/account.js?v=frost2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -108,14 +108,22 @@
       <div class="account-head">
         <div>
           <h1 data-login></h1>
-          <p>რეგისტრაციის თარიღი: <span data-registered></span> <span class="account-online" data-online hidden><span class="dot online"></span>ახლა თამაშშია</span></p>
+          <p>რეგისტრაციის თარიღი: <span data-registered></span> <span class="account-online" data-online hidden><span class="dot online"></span>ახლა თამაშშია <button class="mini-btn" type="button" data-kick>თამაშიდან გამოგდება</button></span></p>
         </div>
         <div class="account-actions">
           <a class="mini-btn" href="/ka/password">პაროლის შეცვლა</a>
           <button class="mini-btn" type="button" data-logout>გამოსვლა</button>
         </div>
       </div>
-      <p class="account-notice" data-notice hidden></p>
+      <div class="account-notice" data-kick-confirm hidden>
+        <p>ანგარიში მაშინვე გამოვა თამაშიდან, პროგრესი შეინახება. ოფლაინ ლეველინგი და გახსნილი ოფლაინ მაღაზიაც შეწყდება.</p>
+        <p>თქვენს ანგარიშზე სხვა თამაშობს? ამის შემდეგ მაშინვე <a href="/ka/password">შეცვალეთ პაროლი</a>.</p>
+        <div class="account-actions">
+          <button class="mini-btn" type="button" data-kick-yes>გამოგდება</button>
+          <button class="mini-btn" type="button" data-kick-no>გაუქმება</button>
+        </div>
+      </div>
+      <p class="account-notice" role="status" data-notice hidden></p>
 
       <div class="account-cards">
         <section class="account-card" data-status-card="vip">
