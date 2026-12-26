@@ -16,7 +16,7 @@
   const cards = families.map(([id, name]) => {
     const card = document.createElement('article');
     card.className = 'champion ' + id;
-    card.innerHTML = `<div class="hall-art"><img loading="lazy" alt="" src="/img/hero-${id}.webp" width="960" height="480"></div>
+    card.innerHTML = `<div class="hall-art"><img loading="lazy" alt="" src="/img/hero-${id}.webp?v=frost1" width="960" height="480"></div>
       <h4>${name}</h4><strong>${loading}</strong><small></small><dl></dl>`;
     grid.append(card);
     return {id, card};
