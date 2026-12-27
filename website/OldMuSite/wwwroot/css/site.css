@@ -1030,6 +1030,9 @@ body:has(#start:target) .nav [href="#start"] {
 .shop-legend h3, .shop-both h3 { color: #ffa07f; }
 .shop-backpack { border-color: rgba(90, 169, 255, 0.36); background: linear-gradient(180deg, rgba(90, 169, 255, 0.08), rgba(90, 169, 255, 0.02)); }
 .shop-backpack h3 { color: #9cccff; }
+.shop-signin { margin: 0 0 18px; }
+.shop-signin a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.shop-signin[hidden], .field[hidden] { display: none; }
 .shop-checkout { width: 100%; padding: 18px 22px; border-color: var(--line-strong); }
 .shop-checkout .field { margin: 10px 0 18px; }
 .shop-methods { display: grid; gap: 8px; margin-top: 10px; }
@@ -1047,6 +1050,7 @@ body:has(#start:target) .nav [href="#start"] {
 body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
 .donate-details, .donate-notes { margin-top: 40px; }
 .donate-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.donate-details:has(.name-perks:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .donate-details > h2, .donate-notes h2 { grid-column: 1 / -1; font-size: 24px; color: var(--bright); }
 .donate-details .vip-perks { width: auto; margin: 0; }
 .donate-details h3 { font-size: 20px; color: var(--bright); margin: 0 0 12px; }
@@ -1057,9 +1061,9 @@ body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
 .donate-notes dl > div { padding: 16px 18px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background: var(--panel); }
 .donate-notes dt { font-weight: 700; }
 .donate-notes dd { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
-.shop[hidden], .donate-details[hidden] { display: none; }
+.shop[hidden], .donate-details[hidden], .name-perks[hidden] { display: none; }
 @media (max-width: 1080px) {
-  .shop, .shop-packages, .donate-details { grid-template-columns: minmax(0, 1fr); }
+  .shop, .shop-packages, .donate-details, .donate-details:has(.name-perks:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
   .shop .shop-step { overflow-wrap: anywhere; }
   .shop .shop-step span { flex: none; }
 }
@@ -1099,6 +1103,7 @@ body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
 .choice:has(input:focus-visible) { outline: 2px solid var(--bright); outline-offset: 2px; }
 .donate-card .btn { width: 100%; }
 .donate-card[data-order] .btn { margin-top: 26px; }
+.donate-card[data-order] .field { margin: 18px 0 0; }
 .donate-empty { text-align: center; color: var(--muted); padding: 20px 0; }
 .pay-box { display: grid; gap: 2px; margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .pay-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 12px; align-items: center; padding: 11px 14px; background: rgba(4, 5, 12, 0.55); }

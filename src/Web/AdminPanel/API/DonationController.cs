@@ -57,4 +57,15 @@ public sealed class DonationController(AccountWriteOperations operations) : Cont
     [HttpPost("inventory-extensions")]
     public ValueTask<JsonObject> GrantInventoryExtensionsAsync([FromBody] DonationInventoryExtensionRequest request, CancellationToken cancellationToken)
         => operations.GrantDonationInventoryExtensionsAsync(request.CharacterName ?? string.Empty, request.Count, request.Reference ?? string.Empty, cancellationToken);
+
+    /// <summary>Gives a character another name.</summary>
+    /// <param name="request">The character, its new name and the order of the donation.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// The login name and the new name; <c>400</c> if the account has no such character or the name isn't allowed or
+    /// is already taken, <c>409</c> if its account is online (the reward can be sent again later).
+    /// </returns>
+    [HttpPost("rename")]
+    public ValueTask<JsonObject> RenameAsync([FromBody] DonationRenameRequest request, CancellationToken cancellationToken)
+        => operations.RenameDonationCharacterAsync(request.LoginName ?? string.Empty, request.CharacterName ?? string.Empty, request.NewName ?? string.Empty, request.Reference ?? string.Empty, cancellationToken);
 }

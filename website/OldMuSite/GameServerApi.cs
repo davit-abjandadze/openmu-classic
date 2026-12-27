@@ -475,8 +475,39 @@ public sealed class GameServerApi
         }
     }
 
+    /// <summary>Asks whether a character can get another name.</summary>
+    /// <param name="newName">The wanted name.</param>
+    /// <param name="currentName">The current name of the character.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// <c>Answered</c> is <c>false</c> if the server couldn't be asked; <c>Valid</c> tells whether the server allows the name,
+    /// and <c>Available</c> whether no other character has it.
+    /// </returns>
+    public async Task<(bool Answered, bool Valid, bool Available)> CheckNewNameAsync(string newName, string currentName, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = this.CreateRequest(HttpMethod.Get, $"api/characters/{Uri.EscapeDataString(newName)}/availability?current={Uri.EscapeDataString(currentName)}");
+            using var response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                this._logger.LogError("Check of a new character name failed with {Status}.", (int)response.StatusCode);
+                return default;
+            }
+
+            var node = JsonNode.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            return (true, (bool?)node?["valid"] ?? false, (bool?)node?["available"] ?? false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            this._logger.LogError(ex, "Check of a new character name failed.");
+            return default;
+        }
+    }
+
     /// <summary>
-    /// Gives the reward of a donation: VIP and Legend days to the account of the character, or Magic Backpacks as inventory extensions of the character.
+    /// Gives the reward of a donation: VIP and Legend days to the account of the character, Magic Backpacks as inventory
+    /// extensions of the character, or another name for it.
     /// </summary>
     /// <param name="order">The paid order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -485,7 +516,8 @@ public sealed class GameServerApi
     {
         var (path, body) = order switch
         {
-            { Backpacks: > 0 } => ("api/donations/inventory-extensions", (object)new { characterName = order.Character, count = order.Backpacks, reference = order.Code }),
+            { NewName: { } newName } => ("api/donations/rename", (object)new { loginName = order.LoginName, characterName = order.Character, newName, reference = order.Code }),
+            { Backpacks: > 0 } => ("api/donations/inventory-extensions", new { characterName = order.Character, count = order.Backpacks, reference = order.Code }),
             { LegendDays: > 0 } => ("api/donations/legend", new { characterName = order.Character, days = order.LegendDays, vipDays = order.VipDays, reference = order.Code }),
             _ => ("api/donations/vip", new { characterName = order.Character, days = order.VipDays, reference = order.Code }),
         };

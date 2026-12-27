@@ -54,6 +54,7 @@
       ru: `${count} ${{ one: 'день', few: 'дня', many: 'дней', other: 'дня' }[new Intl.PluralRules('ru-RU').select(count)]}`,
       ka: `${count} დღე`,
     });
+    if (order.newName) return `${t('Name change')}: ${order.newName}`;
     const parts = [];
     if (order.vipDays) parts.push(`VIP ${days(order.vipDays)}`);
     if (order.legendDays) parts.push(`Legend ${days(order.legendDays)}`);
@@ -126,6 +127,13 @@
   }
 
   function render({ account: data, orders }) {
+    // The donation page sent the player here to sign in for a name change.
+    if (new URLSearchParams(location.search).get('for') === 'name') {
+      markSignedIn(true);
+      location.replace(`${page('/donate')}#name`);
+      return;
+    }
+
     find('login').textContent = data.loginName;
     find('registered').textContent = date(data.registeredUtc);
     find('online').hidden = !data.online;

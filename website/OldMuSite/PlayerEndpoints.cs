@@ -19,7 +19,9 @@ public static class PlayerEndpoints
     /// <summary>The authentication scheme of the players; the admin page has its own one, so neither opens the other.</summary>
     public const string Scheme = "Player";
 
-    private const string StampClaim = "stamp";
+    /// <summary>The claim with the stamp of <see cref="GameServerApi.SignInAsync"/>, for the requests about the own account.</summary>
+    internal const string StampClaim = "stamp";
+
     private const int MaximumOrders = 30;
 
     /// <summary>One logout of the game per account and minute, so that an open page can't keep a player out of it.</summary>
@@ -275,6 +277,7 @@ public static class PlayerEndpoints
         order.VipDays,
         order.LegendDays,
         order.Backpacks,
+        order.NewName,
         order.Amount,
         order.Currency,
         status = order.Status.ToString().ToLowerInvariant(),

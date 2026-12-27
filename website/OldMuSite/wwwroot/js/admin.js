@@ -86,19 +86,22 @@
     refreshTimer = setInterval(() => { if (!document.hidden && !document.querySelector('[data-panel="orders"]').hidden) loadOrders(); }, 30000);
   }
 
-  // What an order gives: Magic Backpacks, or VIP and Legend days.
-  const contents = (order) => order.backpacks
+  // What an order gives: another name, Magic Backpacks, or VIP and Legend days.
+  const contents = (order) => order.newName
+    ? `სახელის შეცვლა → ${order.newName}`
+    : order.backpacks
     ? `${order.backpacks} Magic Backpack`
     : [order.vipDays && `${order.vipDays} დღე VIP`, order.legendDays && `${order.legendDays} დღე Legend`].filter(Boolean).join(' + ');
 
   async function runAction(order, action) {
     const reward = order.backpacks ? `${order.character}-ს ${contents(order)}` : `${order.character}-ის ანგარიშს ${contents(order)}`;
+    const effect = order.newName ? `${order.character}-ს ახალი სახელი დაერქმევა: ${order.newName}.` : `${reward} ჩაერიცხება.`;
     const seen = isCrypto(order.method)
       ? `${methodNames[order.method]}-ის კაბინეტში ნამდვილად ჩანს ${money(order.amount, order.currency)}-ის გადახდა შეკვეთაზე ${order.code}?`
       : order.method === 'PayPal'
         ? `PayPal-ში ნამდვილად ჩანს ${money(order.amount, order.currency)} შენიშვნით ${order.code}? წერილს ნუ ენდობი, თვითონ PayPal-ში შედი და ნახე.`
         : `ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?`;
-    if (action === 'confirm' && !confirm(`${seen}\n\nამის შემდეგ ${reward} ჩაერიცხება.`)) return;
+    if (action === 'confirm' && !confirm(`${seen}\n\nამის შემდეგ ${effect}`)) return;
     if (action === 'cancel' && !confirm(`გავაუქმო შეკვეთა ${order.code}? არაფერი ჩაირიცხება.`)) return;
     if (action === 'delivered' && !confirm(`${contents(order)} ნამდვილად ჩაირიცხა (შეამოწმე ადმინ პანელში)? შეკვეთა ${order.code} მოინიშნება ჩარიცხულად ხელახლა გაგზავნის გარეშე.`)) return;
     try {
@@ -209,6 +212,7 @@
       input('vipDays', p.vipDays, 'number'),
       input('legendDays', p.legendDays, 'number'),
       input('backpacks', p.backpacks, 'number'),
+      input('nameChange', p.nameChange, 'checkbox'),
       input('priceGel', p.priceGel, 'number'),
       input('priceUsd', p.priceUsd, 'number'),
       input('active', p.active, 'checkbox'),
@@ -258,6 +262,7 @@
         vipDays: Number(get('vipDays').value),
         legendDays: Number(get('legendDays').value),
         backpacks: Number(get('backpacks').value),
+        nameChange: get('nameChange').checked,
         priceGel: Number(get('priceGel').value),
         priceUsd: Number(get('priceUsd').value),
         active: get('active').checked,
@@ -282,6 +287,7 @@
     vip: { id: '', name: 'VIP 30 days', vipDays: 30, legendDays: 0, backpacks: 0 },
     legend: { id: '', name: 'Legend 30 days', vipDays: 0, legendDays: 30, backpacks: 0 },
     backpack: { id: '', name: 'Magic Backpack', vipDays: 0, legendDays: 0, backpacks: 1 },
+    name: { id: 'name', name: 'Name change', vipDays: 0, legendDays: 0, backpacks: 0, nameChange: true },
   };
   document.querySelectorAll('[data-add-package]').forEach((button) => button.addEventListener('click', () => {
     packagesBody.append(packageRow({ ...newPackages[button.dataset.addPackage], priceGel: 0, priceUsd: 0, active: true }));

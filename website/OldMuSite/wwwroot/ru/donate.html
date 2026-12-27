@@ -28,12 +28,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=olymp">
-  <script src="/js/localization.js?v=paypal" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=name">
+  <script src="/js/localization.js?v=name" defer></script>
   <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=popup5" defer></script>
-  <script src="/js/donate.js?v=paypal" defer></script>
+  <script src="/js/donate.js?v=name" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -94,15 +94,27 @@
             <p>Больше места в инвентаре: каждый рюкзак добавляет 4 ряда, не больше 4 рюкзаков на персонажа.</p>
             <div class="choice-grid" role="radiogroup" aria-label="Магический рюкзак"></div>
           </section>
+          <section class="shop-group shop-name" data-group="name">
+            <h3>Смена имени</h3>
+            <p>Новое имя для вашего персонажа. Уровень, предметы, гильдия и друзья сохраняются.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="Смена имени"></div>
+          </section>
         </div>
 
         <div class="donate-card shop-checkout" data-checkout>
           <h2 class="shop-step"><span>2</span>Ваш персонаж</h2>
           <div class="field" data-field="character">
             <label for="character">Имя персонажа</label>
-            <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" required>
+            <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" list="own-characters" required>
+            <datalist id="own-characters"></datalist>
             <div class="hint" data-hint="Введите точно как в игре: заглавные и строчные буквы различаются.">Введите точно как в игре: заглавные и строчные буквы различаются.</div>
           </div>
+          <div class="field" data-field="newName" hidden>
+            <label for="newName">Новое имя</label>
+            <input id="newName" name="newName" type="text" autocapitalize="off" spellcheck="false" maxlength="10">
+            <div class="hint" data-hint="От 3 до 10 латинских букв (a-z) или цифр.">От 3 до 10 латинских букв (a-z) или цифр.</div>
+          </div>
+          <p class="pay-warning shop-signin" data-signin-needed hidden>Сменить имя может только владелец персонажа, поэтому сначала <a href="/ru/account?for=name">войдите</a> в свой аккаунт.</p>
 
           <h2 class="shop-step"><span>3</span>Выберите способ оплаты</h2>
           <div class="shop-methods" role="radiogroup" aria-label="Выберите способ оплаты" data-methods></div>
@@ -149,6 +161,15 @@
             <li><b>4 новых ряда инвентаря</b> за каждый рюкзак, 16 за все четыре.</li>
             <li><b>Только для одного персонажа,</b> чьё имя вы введёте.</li>
             <li><b>Это не предмет:</b> ряды открываются сами. Чтобы увидеть их, нажмите в игре <span class="cmd">K</span>.</li>
+          </ul>
+        </div>
+        <div class="vip-perks name-perks" data-name-perks hidden>
+          <h3>Смена имени</h3>
+          <ul>
+            <li><b>Новое имя для одного персонажа.</b> Уровень, предметы, гильдия, друзья и статусы остаются прежними.</li>
+            <li><b>Только для своего персонажа:</b> сначала нужно войти на сайте.</li>
+            <li><b>Имя проверяется до оплаты.</b> Если кто-то займёт его раньше, чем придёт платёж, вы выберете другое без повторной оплаты.</li>
+            <li><b>Старое имя освобождается,</b> и его сможет взять другой игрок.</li>
           </ul>
         </div>
       </div>

@@ -70,8 +70,12 @@
     return img;
   }
 
-  // A package (or an order, which has the same fields) gives Magic Backpacks, or the VIP and Legend status, also both together.
+  // A package has the mark of a name change, an order has the new name itself.
+  const isNameChange = (item) => !!(item.nameChange || item.newName);
+
+  // A package (or an order, which has the same fields) gives Magic Backpacks, another name, or the VIP and Legend status, also both together.
   function packagePictures(item) {
+    if (isNameChange(item)) return [statusPicture('/img/name-change.svg?v=1')];
     if (item.backpacks) return [backpackPicture('choice-img')];
     const crown = item.vipDays >= 30 ? 'gold' : item.vipDays >= 14 ? 'silver' : 'bronze';
     return [
@@ -81,6 +85,7 @@
   }
 
   function packageName(item) {
+    if (isNameChange(item)) return t('Name change');
     if (item.backpacks) return backpacks(item.backpacks);
     if (item.vipDays === item.legendDays) return `VIP + Legend · ${days(item.vipDays)}`;
     return [item.vipDays && `VIP · ${days(item.vipDays)}`, item.legendDays && `Legend · ${days(item.legendDays)}`].filter(Boolean).join(' + ');
@@ -102,11 +107,34 @@
     message.className = 'form-message error';
   }
 
-  function markCharacter(error) {
-    const field = form.querySelector('[data-field="character"]');
+  function markField(name, error, parent = form) {
+    const field = parent.querySelector(`[data-field="${name}"]`);
     const hint = field.querySelector('.hint');
     field.classList.toggle('invalid', !!error);
     hint.textContent = error ? t(error) : t(hint.dataset.hint);
+  }
+
+  const isName = (text) => /^[A-Za-z0-9]{3,10}$/.test(text);
+  const signInNeeded = form.querySelector('[data-signin-needed]');
+  let ownCharacters = null;
+
+  // Only the owner can change a name, so the page offers the characters of the signed in player, or the way to the sign-in.
+  async function loadOwnCharacters() {
+    if (ownCharacters) return;
+    try {
+      const response = await fetch('/api/account/me', { cache: 'no-store' });
+      signInNeeded.hidden = response.status !== 401;
+      if (!response.ok) return;
+      ownCharacters = (await response.json()).account.characters.map((c) => c.name);
+      form.querySelector('datalist').replaceChildren(...ownCharacters.map((name) => {
+        const option = element('option');
+        option.value = name;
+        return option;
+      }));
+      if (ownCharacters.length === 1 && !form.character.value) form.character.value = ownCharacters[0];
+    } catch {
+      // The order tells what's wrong.
+    }
   }
 
   function choice(name, value, checked, parts) {
@@ -139,10 +167,11 @@
   const selectedPackage = () => options.packages.find((p) => p.id === checkedValue('package'));
 
   // The page has a section for each kind of package.
-  const groupOf = (item) => item.backpacks ? 'backpack' : item.vipDays && item.legendDays ? 'both' : item.legendDays ? 'legend' : 'vip';
+  const groupOf = (item) => item.nameChange ? 'name' : item.backpacks ? 'backpack' : item.vipDays && item.legendDays ? 'both' : item.legendDays ? 'legend' : 'vip';
 
   // The section already names the kind, so its packages only show how much they give.
   function shortName(item) {
+    if (item.nameChange) return t('New name');
     if (item.backpacks) {
       const rows = 4 * item.backpacks;
       return pick({
@@ -183,8 +212,11 @@
     }
 
     const price = priceOf(item, method);
+    form.querySelector('[data-field="newName"]').hidden = !item.nameChange;
+    if (item.nameChange) loadOwnCharacters();
+    else signInNeeded.hidden = true;
     form.querySelector('[data-total]').textContent = price;
-    form.querySelector('[data-chosen]').textContent = `${packageName(item)} · ${t(item.backpacks ? 'only for this character' : 'for the whole account')}`;
+    form.querySelector('[data-chosen]').textContent = `${packageName(item)} · ${t(item.backpacks || item.nameChange ? 'only for this character' : 'for the whole account')}`;
     bar.querySelector('[data-bar-chosen]').textContent = packageName(item);
     bar.querySelector('[data-bar-total]').textContent = price;
   }
@@ -222,6 +254,9 @@
       packagesBox.append(group);
     }
     for (const group of packagesBox.querySelectorAll('[data-group]')) group.hidden = !used.has(group.dataset.group);
+    details.querySelector('[data-name-perks]').hidden = !used.has('name');
+    // The way back from the sign-in: the account page leads to #name.
+    if (location.hash === '#name' && used.has('name')) packagesBox.querySelector('[data-group="name"] input').checked = true;
 
     methodsBox.replaceChildren(...methods.map(methodChoice));
     methodsBox.addEventListener('change', (event) => {
@@ -232,6 +267,7 @@
     update();
     empty.hidden = true;
     form.hidden = false;
+    if (location.hash === '#name' && used.has('name')) form.querySelector('[data-checkout]').scrollIntoView();
 
     // While the button of the form is out of view, the bar at the bottom shows the choice and leads to it.
     new IntersectionObserver(([entry]) => { bar.hidden = form.hidden || entry.isIntersecting; }).observe(submit);
@@ -266,10 +302,64 @@
     return line;
   }
 
+  // The paid name isn't free anymore: the donor chooses another one for the same order.
+  function anotherNameForm(order) {
+    const box = element('form');
+    box.noValidate = true;
+    const field = element('div', 'field');
+    field.dataset.field = 'newName';
+    const label = element('label', '', t('New name'));
+    label.htmlFor = 'another-name';
+    const input = element('input');
+    input.id = 'another-name';
+    input.name = 'newName';
+    input.type = 'text';
+    input.maxLength = 10;
+    input.autocomplete = 'off';
+    input.autocapitalize = 'off';
+    input.spellcheck = false;
+    const hint = element('div', 'hint');
+    hint.dataset.hint = 'The name must have 3 to 10 letters (a-z) or digits.';
+    hint.textContent = t(hint.dataset.hint);
+    field.append(label, input, hint);
+    const button = element('button', 'btn btn-red', t('Use this name'));
+    button.type = 'submit';
+    box.append(field, button);
+    input.addEventListener('input', () => markField('newName', null, box));
+    box.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const newName = input.value.trim();
+      if (!isName(newName)) {
+        markField('newName', 'The name must have 3 to 10 letters (a-z) or digits.', box);
+        input.focus();
+        return;
+      }
+
+      button.disabled = true;
+      try {
+        const response = await fetch(`/api/donate/orders/${encodeURIComponent(order.id)}/name`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newName }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok) renderOrder(result);
+        else markField('newName', result.error || 'Something went wrong. Please try again.', box);
+      } catch {
+        markField('newName', 'The server could not be reached. Please try again.', box);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return box;
+  }
+
   function renderOrder(order) {
     const what = element('p', order.backpacks ? 'order-item' : '');
     if (order.backpacks) what.append(backpackPicture('order-img'));
-    what.append(`${packageName(order)} ${t('for')} ${order.character}`);
+    what.append(order.newName
+      ? `${packageName(order)}: ${order.character} → ${order.newName}`
+      : `${packageName(order)} ${t('for')} ${order.character}`);
     const parts = [element('h2', '', `${t('Order')} ${order.code}`), what];
 
     let poll = 0;
@@ -337,6 +427,13 @@
       poll = order.waitingForLogout ? 4000 : 10000;
     } else if (order.status === 'delivered' && order.backpacks) {
       parts.push(statusLine('done', `✓ ${t("Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.").replace('{character}', order.character)} ${t('Thank you for your support!')}`));
+    } else if (order.status === 'delivered' && order.newName) {
+      parts.push(statusLine('done', `✓ ${t('Done! {character} is called {name} now.').replace('{character}', order.character).replace('{name}', order.newName)} ${t('Thank you for your support!')}`));
+    } else if (order.needsAnotherName) {
+      parts.push(
+        statusLine('bad', t('We have your payment, but {name} can\'t be used: somebody else has this name now. Choose another one, you don\'t pay again.').replace('{name}', order.newName)),
+        anotherNameForm(order),
+      );
     } else if (order.status === 'delivered') {
       const until = (name, end) => end ? `${name} ${t('until {date}').replace('{date}', date(end))}` : name;
       const given = [order.vipDays && until('VIP', order.vipUntilUtc), order.legendDays && until('Legend', order.legendUntilUtc)].filter(Boolean).join(', ');
@@ -384,7 +481,8 @@
     return true;
   }
 
-  form.character.addEventListener('input', () => markCharacter(null));
+  form.character.addEventListener('input', () => markField('character', null));
+  form.newName.addEventListener('input', () => markField('newName', null));
 
   bar.querySelector('[data-bar-button]').addEventListener('click', () => {
     if (form.character.value.trim()) {
@@ -400,9 +498,16 @@
     event.preventDefault();
     message.className = 'form-message';
     const character = form.character.value.trim();
-    if (!/^[A-Za-z0-9]{3,10}$/.test(character)) {
-      markCharacter('Enter the name of your character.');
+    if (!isName(character)) {
+      markField('character', 'Enter the name of your character.');
       form.character.focus();
+      return;
+    }
+
+    const newName = selectedPackage().nameChange ? form.newName.value.trim() : undefined;
+    if (newName !== undefined && !isName(newName)) {
+      markField('newName', 'The name must have 3 to 10 letters (a-z) or digits.');
+      form.newName.focus();
       return;
     }
 
@@ -416,6 +521,7 @@
           character,
           method: checkedValue('method'),
           package: checkedValue('package'),
+          newName,
         }),
       });
       const result = await response.json().catch(() => ({}));
@@ -426,10 +532,12 @@
         if (result.payUrl) window.open(result.payUrl, '_blank', 'noopener');
         return;
       }
-      if (result.field === 'character') {
-        markCharacter(result.error);
-        form.character.focus();
+      if (result.field === 'character' || result.field === 'newName') {
+        markField(result.field, result.error);
+        form[result.field].focus();
       } else {
+        // The session of the account page may be over since the page was opened.
+        if (result.field === 'signin') signInNeeded.hidden = false;
         showError(result.error || 'Something went wrong. Please try again.');
       }
     } catch {
