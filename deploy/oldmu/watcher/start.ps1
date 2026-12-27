@@ -31,5 +31,15 @@ if (!(Test-WatcherPanel)) {
     }
 }
 if (!(Test-WatcherPanel)) { throw 'Local panel unavailable' }
+try {
+    $sim = 'D:\Projects\mu\deploy\oldmu\watcher'
+    $ready = $false
+    try {
+        $ready = $null -ne (Invoke-RestMethod 'http://127.0.0.1:17863/state' -TimeoutSec 2).options
+    } catch { $ready = $false }
+    if (!$ready -and (Test-Path -LiteralPath "$sim\simulator.py")) {
+        Start-Process -FilePath (Get-Command python.exe).Source -WorkingDirectory $sim -ArgumentList '-B','simulator.py' -WindowStyle Hidden
+    }
+} catch { Write-Warning "PvP Simulator unavailable. Watcher is still running." }
 if (!$NoBrowser) { Start-Process $url }
 Write-Output $url

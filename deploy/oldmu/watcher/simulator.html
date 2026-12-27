@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ka"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Old MU · PvP Simulator</title>
+<style>
+*{box-sizing:border-box}body{background:#101619;color:#eff3ef;font:15px/1.6 "Segoe UI",sans-serif;max-width:1120px;margin:32px auto;padding:0 18px}
+section{background:#182125;border:1px solid #304044;border-radius:14px;padding:20px;margin:18px 0;overflow:auto}
+h1,h2{margin:6px 0 12px}h2{font-size:18px}a,b{color:#68e0c2}label,small,p{color:#b2c4c6}strong{color:#ffc473}
+form{display:flex;gap:14px;align-items:end;flex-wrap:wrap}select,button{display:block;background:#223036;border:1px solid #415258;color:white;padding:10px;border-radius:8px;margin-top:6px}
+button{background:#68e0c2;color:#101619;font-weight:bold;cursor:pointer}button:disabled{opacity:.45}progress{width:100%;accent-color:#68e0c2}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #334347;padding:10px}td:first-child,th:first-child{text-align:left}th{font-weight:400;color:#afc1c2}
+</style>
+<a href="http://127.0.0.1:17862/">← PvP Watcher</a>
+<h1>PvP Simulator</h1>
+<p>Old MU Classic · DL გამორთულია · დონე 400 · ორივე მხარეს ერთნაირი Reset და აღჭურვილობის კატეგორია. თითო წყვილის დუელების ნახევარში მხარეები იცვლება. მოთამაშეების მოძრაობასა და უნარების არჩევას პროგრამა მართავს.</p>
+<section><form id="setup">
+<label>წყვილი<select id="pair"></select></label><label>Reset<select id="reset"></select></label>
+<label>ეკიპირება<select id="gear"></select></label><label>საკუთარი ბაფები<select id="buffs"></select></label>
+<label>წამლები<select id="potions"></select></label><label>დუელი წყვილზე<select id="count"></select></label>
+<button disabled id="start">გაშვება</button></form>
+<p id="size"></p><small>თითო დუელის ლიმიტია 120 წამი. დიდი სერია შეიძლება რამდენიმე საათი გაგრძელდეს. გვერდის დახურვის შემდეგ გამოთვლა გაგრძელდება. შედეგები Watcher-ის ბაზაში არ ჩაიწერება.</small></section>
+<section id="live"></section>
+<section><h2>წინა გაშვებები</h2><select id="history"></select><div id="past"></div></section>
+<script>
+const $=id=>document.getElementById(id)
+const labels={pair:{all:'ყველა წყვილი'},gear:{5:'Exchange +10',6:'Exchange +11',10:'Kundun +13'},buffs:['გამორთული','ჩართული'],potions:['გამორთული','ჩართული']}
+function name(k,v){return labels[k]?.[v]??String(v).replace('ME','ELF').replace('MGs','MG (STR)').replace('MGe','MG (ENE)').replace('-',' / ')}
+const params=()=>Object.fromEntries(Object.keys(options).map(k=>[k,k==='pair'?$(k).value:Number($(k).value)]))
+let options, previous=[], busy=false
+const watch=/^[a-f0-9]{12}-[0-9A-F]{16}$/.test(location.hash.slice(1))?location.hash.slice(1):''
+function describe(p){
+ return [name('pair',p.pair),'R'+p.reset,name('gear',p.gear),'ბაფები '+name('buffs',p.buffs),'წამლები '+name('potions',p.potions),p.count+' / წყვილი'].join(' · ')
+}
+function size(){
+ const p=params()
+ $('size').textContent='სულ '+p.count*(p.pair==='all'?options.pair.length-1:1)+' დუელი'
+}
+function report(s){
+ if(!s?.version)return ''
+ const [module,config]=s.version.split('-')
+ const match=(ok)=>ok?'<b>ემთხვევა</b>':'<strong>განსხვავდება</strong>'
+ const check=watch?'GameLogic '+match(module===watch.split('-')[0])+' · ბალანსი '+match(config===watch.split('-')[1]):'შესადარებლად გახსენით Watcher-იდან'
+ return '<p>'+describe(s.params)+'</p><small>'+s.version+' · '+check+'</small>'+
+  (s.lag>2.5?'<p><strong>მაღალი დაყოვნება · შედეგი გადაამოწმეთ</strong></p>':'')+
+  '<table><tr><th>წყვილი</th><th>პირველის მოგება</th><th>მეორის მოგება</th><th>ფრე / დრო</th><th>პირველის ქულა</th><th>მედიანა</th></tr>'+
+  s.results.map(r=>'<tr><td>'+name('pair',r.pair)+'</td><td>'+r.wins+'</td><td>'+r.losses+'</td><td>'+r.draws+'</td><td>'+((r.wins+.5*r.draws)*100/(r.wins+r.losses+r.draws)).toFixed(1)+'%</td><td>'+(r.median==null?'—':r.median+' წმ')+'</td></tr>').join('')+
+  '</table><small>ფრე ნახევარი ქულაა. მედიანა მხოლოდ შედეგიან დუელებს მოიცავს. მცირე სერია კლასის სიძლიერის დასადგენად არასაკმარისია.</small>'
+}
+function past(){$('past').innerHTML=report(previous[$('history').selectedIndex])}
+$('history').onchange=past
+$('setup').onchange=size
+async function refresh(){
+ if(busy)return
+ busy=true
+ try{
+  const d=await (await fetch('/state')).json()
+  if(!options){
+   options=d.options
+   for(const [k,vs] of Object.entries(options))for(const v of vs)$(k).add(new Option(name(k,v),v))
+   $('pair').value='BK-SM';$('reset').value='5';size()
+  }
+  const s=d.current
+  $('start').disabled=s.running
+  for(const k of Object.keys(options))$(k).disabled=s.running
+  if(s.error)$('live').textContent='გაშვება ვერ დასრულდა · '+s.error
+  else $('live').innerHTML=s.running?'<b>მიმდინარეობს · '+s.done+' / '+s.total+'</b><progress value="'+s.done+'" max="'+s.total+'"></progress>'+report(s):
+    '<h2>ბოლო სერია</h2>'+(report(d.history[0])||'აირჩიეთ წყვილი და გაუშვით სიმულაცია.')
+  if(previous[0]?.date!==d.history[0]?.date){
+   previous=d.history
+   $('history').replaceChildren(...previous.map(s=>new Option(new Date(s.date*1000).toLocaleString()+' · '+describe(s.params))))
+   past()
+  }
+ }catch{$('live').textContent='სიმულატორთან კავშირი გაწყდა';$('start').disabled=true}
+ finally{busy=false}
+}
+$('setup').onsubmit=async e=>{
+ e.preventDefault()
+ $('start').disabled=true
+ try{
+  const res=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params())})
+  if(!res.ok&&res.status!==409)throw Error()
+  await refresh()
+ }catch{$('live').textContent='გაშვება ვერ მოხერხდა'}
+}
+refresh();setInterval(refresh,4000)
+</script></html>
