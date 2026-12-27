@@ -719,6 +719,8 @@ body:has(#start:target) .nav [href="#start"] {
 .top-table .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 .top-table .name .dot { margin-right: 7px; vertical-align: 1px; width: 7px; height: 7px; }
 .top-table .name small { margin-left: 7px; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; }
+.top-table .class { color: var(--muted); text-align: left; }
+.top-table .name small.class-line { display: block; margin: 2px 0 0; font-weight: 500; letter-spacing: 0; }
 .top-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .top-table .empty { text-align: center; color: var(--muted); padding: 30px 6px; white-space: normal; }
 .top-table tbody tr:hover { background: rgba(92, 198, 255, 0.05); }
@@ -915,7 +917,7 @@ body:has(#start:target) .nav [href="#start"] {
   .info-card .cmd { white-space: normal; }
   .cmd-table td:first-child { white-space: normal; }
   .ranking-table td, .ranking-table th { padding: 10px 8px; }
-  .ranking-table .class, .ranking-table th:nth-child(3) { display: none; }
+  .ranking-table .class:not(.wide) { display: none; }
   .tabs button { padding: 8px 12px; font-size: 13px; }
   .section { padding-top: 72px; }
 }
@@ -1218,6 +1220,7 @@ body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
   /* All columns have to fit on a phone; a longer table scrolls inside its card. */
   .top-board { padding-inline: 10px; }
   .top-table { font-size: 13.5px; }
+  .top-table .class { white-space: normal; }
   .top-table th { letter-spacing: 0.02em; font-size: 10.5px; }
   .top-table th, .top-table td { padding-inline: 4px; }
   .top-table .rank { width: 22px; }

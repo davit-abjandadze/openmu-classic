@@ -306,6 +306,22 @@ app.MapGet("/api/rankings/{board}", async (string board, GameServerApi api, Canc
         return Results.Json(new { error = "The ranking is not available right now." }, statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
+    // The running week of the Olympiad is anonymous: only who takes part is told. The results come with the Heroes
+    // of the next week. The order of the server is the standing, so it must not be passed on, either.
+    if (path == "olympiad")
+    {
+        var participants = entries.OfType<JsonObject>()
+            .Select(entry => new
+            {
+                name = (string?)entry["name"] ?? string.Empty,
+                characterClass = (string?)entry["characterClass"] ?? string.Empty,
+            })
+            .OrderBy(entry => entry.name, StringComparer.OrdinalIgnoreCase)
+            .Select(entry => new { entry.name, entry.characterClass, online = status.Names.Contains(entry.name) })
+            .ToList();
+        return Results.Ok(new { board, players = status.Players, serverOnline = status.Online, entries = participants });
+    }
+
     // The server's fields are copied into new objects: the cached nodes must not get another parent,
     // and only the fields which the page shows are passed on.
     var rows = entries.OfType<JsonObject>().Select(entry =>

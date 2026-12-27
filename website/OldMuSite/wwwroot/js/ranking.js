@@ -19,14 +19,18 @@
     },
     olympiad: {
       note: pick({
-        en: 'All participants this week. Resets Monday at 00:00 in Tbilisi.',
-        ka: 'ამ კვირის ყველა მონაწილე. ახალი კვირა იწყება ორშაბათს 00:00-ზე, თბილისის დროით.',
-        ru: 'Все участники недели. Новая неделя начинается в понедельник в 00:00 по Тбилиси.',
+        en: 'Everybody who took part this week, in alphabetical order. The results stay hidden until the Heroes are named on Monday at 00:00 in Tbilisi.',
+        ka: 'ამ კვირის ყველა მონაწილე, ანბანის მიხედვით. შედეგები დამალულია, სანამ ორშაბათს 00:00-ზე (თბილისის დროით) გმირები არ გამოვლინდებიან.',
+        ru: 'Все участники недели по алфавиту. Результаты скрыты до понедельника, 00:00 по Тбилиси, когда станут известны Герои.',
       }),
-      columns: [['Score', (e) => number(e.score)], ['Wins', (e) => number(e.wins)], ['Losses', (e) => number(e.losses)]],
+      columns: [],
+      places: false, // anonymous until the Heroes are named: only the names and classes
+      classFamily: true,
+      empty: pick({ en: 'Nobody has taken part this week yet.', ru: 'На этой неделе участников пока нет.', ka: 'ამ კვირაში მონაწილე ჯერ არ არის.' }),
     },
     heroes: {
       note: 'Olympiad Hall of Fame. Class Heroes hold the title until Monday at midnight in Tbilisi.',
+      classFamily: true,
       columns: [['Score', (e) => number(e.score)], ['Wins', (e) => number(e.wins)], ['Losses', (e) => number(e.losses)]],
     },
     'pvp-week': {
@@ -72,10 +76,16 @@
     return badge;
   }
 
+  const titles = (board) => [...(boards[board].places === false ? [] : ['#']), 'Character', 'Class', ...boards[board].columns.map((c) => c[0])];
+
+  // Phones have only room for the class if there is nothing else to show.
+  const classColumn = (board) => boards[board].columns.length === 0 ? 'class wide' : 'class';
+
   function renderHead(board) {
     const row = document.createElement('tr');
-    for (const title of ['#', 'Character', 'Class', ...boards[board].columns.map((c) => c[0])]) {
+    for (const title of titles(board)) {
       const th = document.createElement('th');
+      if (title === 'Class') th.className = classColumn(board);
       th.textContent = t(title);
       row.append(th);
     }
@@ -84,35 +94,37 @@
 
   function emptyText(filter) {
     if (filter || family !== 'all') return 'No character found.';
-    return onlineOnly ? 'None of these characters is online now.' : 'Nobody is ranked here yet.';
+    return onlineOnly ? 'None of these characters is online now.' : boards[current].empty || 'Nobody is ranked here yet.';
   }
 
   function renderBody() {
-    const columns = boards[current].columns;
+    const { columns, places = true, classFamily } = boards[current];
     const filter = search.value.trim().toLowerCase();
     const matching = entries.filter((e) => Classes.matches(e.characterClass, family) && (!onlineOnly || e.online));
     const shown = matching.filter((e) => !filter || e.name.toLowerCase().includes(filter));
     if (shown.length === 0) {
       const row = document.createElement('tr');
       const td = cell(row, t(emptyText(filter)), 'empty');
-      td.colSpan = 3 + columns.length;
+      td.colSpan = titles(current).length;
       body.replaceChildren(row);
       return;
     }
 
     // With a filter, the places are counted within the shown class or the online characters.
     body.replaceChildren(...shown.map((entry) => {
-      const place = family === 'all' && !onlineOnly ? entry.rank : matching.indexOf(entry) + 1;
       const row = document.createElement('tr');
-      if (place <= 3) row.className = `top top-${place}`;
-      cell(row, place, 'rank');
+      if (places) {
+        const place = family === 'all' && !onlineOnly ? entry.rank : matching.indexOf(entry) + 1;
+        if (place <= 3) row.className = `top top-${place}`;
+        cell(row, place, 'rank');
+      }
       const name = cell(row, '', 'name');
       const dot = document.createElement('span');
       dot.className = entry.online ? 'dot online' : 'dot';
       dot.title = t(entry.online ? 'Online now' : 'Offline');
       name.append(dot, entry.name);
       if (entry.legend) name.append(legendBadge());
-      cell(row, t(entry.characterClass), 'class');
+      cell(row, classFamily ? Classes.familyName(entry.characterClass) : t(entry.characterClass), classColumn(current));
       for (const [, value] of columns) cell(row, value(entry), 'num');
       return row;
     }));
@@ -133,7 +145,7 @@
     note.textContent = t(source === 'online' ? 'The characters which are online now, by resets, then level.' : boards[board].note);
     renderHead(board);
     const row = document.createElement('tr');
-    cell(row, t('Loading…'), 'empty').colSpan = 3 + boards[board].columns.length;
+    cell(row, t('Loading…'), 'empty').colSpan = titles(board).length;
     body.replaceChildren(row);
 
     const id = ++request;
@@ -149,7 +161,7 @@
       if (id !== request) return;
       entries = [];
       const failed = document.createElement('tr');
-      cell(failed, t('The ranking is not available right now.'), 'empty').colSpan = 3 + boards[board].columns.length;
+      cell(failed, t('The ranking is not available right now.'), 'empty').colSpan = titles(board).length;
       body.replaceChildren(failed);
     }
   }

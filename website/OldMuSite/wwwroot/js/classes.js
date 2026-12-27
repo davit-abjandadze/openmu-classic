@@ -17,6 +17,10 @@ window.OldMuClasses = (() => {
 
   const family = (name) => (classes[name] || [null])[0];
 
+  // The Olympiad counts all promotions of a class together and reports the last one, which nobody has here.
+  // So its boards show the name of the family: "Dark Knight" instead of "Blade Master".
+  const familyName = (name) => t((families.find(([key]) => key === family(name)) || [null, name])[1]);
+
   // Short name for the table: the known abbreviation, or the initials of an unknown class.
   const short = (name) => (classes[name] || [null, (name || '').split(' ').map((w) => w[0]).join('')])[1];
 
@@ -40,5 +44,5 @@ window.OldMuClasses = (() => {
 
   const isFamily = (key) => families.some(([k]) => k === key);
 
-  return { family, short, matches, renderTabs, isFamily };
+  return { family, familyName, short, matches, renderTabs, isFamily };
 })();
