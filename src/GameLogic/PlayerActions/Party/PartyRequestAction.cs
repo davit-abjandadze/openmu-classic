@@ -81,13 +81,20 @@ public class PartyRequestAction
     }
 
     /// <summary>
-    /// Determines whether a <see cref="IPartyRequestingPlugIn"/> denies the party between the players.
+    /// Determines whether an Olympiad match or a <see cref="IPartyRequestingPlugIn"/> denies the party between the players.
     /// </summary>
     /// <param name="requester">The player which requested the party.</param>
     /// <param name="target">The requested player.</param>
     /// <returns><c>true</c>, if the party is denied; otherwise, <c>false</c>.</returns>
     internal static async ValueTask<bool> IsPartyDeniedAsync(Player requester, Player target)
     {
+        if (requester.OlympiadReturn is not null || target.OlympiadReturn is not null)
+        {
+            // Its own party may keep a slot for it until it's back from the arena.
+            await requester.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.PartyNotPossibleDuringEvent)).ConfigureAwait(false);
+            return true;
+        }
+
         if (requester.GameContext.PlugInManager.GetPlugInPoint<IPartyRequestingPlugIn>() is not { } plugInPoint)
         {
             return false;

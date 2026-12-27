@@ -30,6 +30,10 @@ public sealed class DevilSquareContext : MiniGameContext
     }
 
     /// <inheritdoc />
+    /// <remarks>The players compete by killing monsters, not each other.</remarks>
+    public override bool ProtectsPlayersFromEachOther => true;
+
+    /// <inheritdoc />
     protected override void OnMonsterDied(object? sender, DeathInformation e)
     {
         base.OnMonsterDied(sender, e);

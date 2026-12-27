@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>დონაცია – Old MU</title>
-  <meta name="description" content="დაუჭირეთ მხარი Old MU-ს და მიიღეთ VIP ან Legend სტატუსი, ან Magic Backpack – საბანკო გადარიცხვით, კრიპტოვალუტით ნებისმიერი საფულიდან ან Telegram-ით.">
+  <meta name="description" content="დაუჭირეთ მხარი Old MU-ს და მიიღეთ VIP ან Legend სტატუსი, ან Magic Backpack – საბანკო გადარიცხვით, PayPal-ით, კრიპტოვალუტით ნებისმიერი საფულიდან ან Telegram-ით.">
   <link rel="canonical" href="https://oldmu.evote.ge/ka/donate">
   <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate">
   <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="დონაცია – Old MU">
-  <meta property="og:description" content="დაუჭირეთ მხარი Old MU-ს და მიიღეთ VIP ან Legend სტატუსი, ან Magic Backpack – საბანკო გადარიცხვით, კრიპტოვალუტით ნებისმიერი საფულიდან ან Telegram-ით.">
+  <meta property="og:description" content="დაუჭირეთ მხარი Old MU-ს და მიიღეთ VIP ან Legend სტატუსი, ან Magic Backpack – საბანკო გადარიცხვით, PayPal-ით, კრიპტოვალუტით ნებისმიერი საფულიდან ან Telegram-ით.">
   <meta property="og:url" content="https://oldmu.evote.ge/ka/donate">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -28,12 +28,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=signin">
-  <script src="/js/localization.js?v=signin" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=frost-shop">
+  <script src="/js/localization.js?v=name" defer></script>
   <script src="/js/site.js?v=signin" defer></script>
-  <link rel="stylesheet" href="/css/stream.css?v=popup">
+  <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=popup5" defer></script>
-  <script src="/js/donate.js?v=shop" defer></script>
+  <script src="/js/donate.js?v=frost-shop" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -94,15 +94,27 @@
             <p>მეტი ადგილი ინვენტარში: თითო Backpack 4 რიგს ამატებს, ერთ პერსონაჟზე მაქსიმუმ ოთხი.</p>
             <div class="choice-grid" role="radiogroup" aria-label="Magic Backpack"></div>
           </section>
+          <section class="shop-group shop-name" data-group="name">
+            <h3>სახელის შეცვლა</h3>
+            <p>თქვენი პერსონაჟის ახალი სახელი. დონე, ნივთები, გილდია და მეგობრები რჩება.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="სახელის შეცვლა"></div>
+          </section>
         </div>
 
         <div class="donate-card shop-checkout" data-checkout>
           <h2 class="shop-step"><span>2</span>თქვენი პერსონაჟი</h2>
           <div class="field" data-field="character">
             <label for="character">პერსონაჟის სახელი</label>
-            <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" required>
+            <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" list="own-characters" required>
+            <datalist id="own-characters"></datalist>
             <div class="hint" data-hint="ჩაწერეთ ზუსტად ისე, როგორც თამაშშია: დიდ და პატარა ასოებს მნიშვნელობა აქვს.">ჩაწერეთ ზუსტად ისე, როგორც თამაშშია: დიდ და პატარა ასოებს მნიშვნელობა აქვს.</div>
           </div>
+          <div class="field" data-field="newName" hidden>
+            <label for="newName">ახალი სახელი</label>
+            <input id="newName" name="newName" type="text" autocapitalize="off" spellcheck="false" maxlength="10">
+            <div class="hint" data-hint="3-დან 10-მდე ლათინური ასო (a-z) ან ციფრი.">3-დან 10-მდე ლათინური ასო (a-z) ან ციფრი.</div>
+          </div>
+          <p class="pay-warning shop-signin" data-signin-needed hidden>სახელის შეცვლა მხოლოდ მფლობელს შეუძლია, ამიტომ ჯერ თქვენს ანგარიშზე <a href="/ka/account?for=name">შედით</a>.</p>
 
           <h2 class="shop-step"><span>3</span>აირჩიეთ გადახდის გზა</h2>
           <div class="shop-methods" role="radiogroup" aria-label="აირჩიეთ გადახდის გზა" data-methods></div>
@@ -128,6 +140,7 @@
           <ul>
             <li><b>150x EXP</b> 100x-ის ნაცვლად, ანგარიშის ყველა პერსონაჟზე.</li>
             <li><b>ოფლაინ ლეველინგი 24 საათამდე</b> ერთ ჯერზე, 9-ის ნაცვლად. ბრძანება: <span class="cmd">/offlevel</span>.</li>
+            <li><b>ნივთები ოფლაინ:</b> <span class="cmd">/offlevel</span>-ის დროს ნივთებს მხოლოდ VIP პერსონაჟი იღებს, VIP-ის გარეშე კი მხოლოდ ზენი აიღება.</li>
             <li><b>დღეები ემატება:</b> ახალი პაკეტი მიმდინარე VIP-ს აგრძელებს.</li>
           </ul>
         </div>
@@ -150,12 +163,21 @@
             <li><b>ეს ნივთი არ არის:</b> რიგები თავისით იხსნება. სანახავად თამაშში დააჭირეთ <span class="cmd">K</span>-ს.</li>
           </ul>
         </div>
+        <div class="vip-perks name-perks" data-name-perks hidden>
+          <h3>სახელის შეცვლა</h3>
+          <ul>
+            <li><b>ახალი სახელი ერთ პერსონაჟს.</b> დონე, ნივთები, გილდია, მეგობრები და სტატუსები უცვლელი რჩება.</li>
+            <li><b>მხოლოდ საკუთარ პერსონაჟზე:</b> ჯერ საიტზე უნდა შეხვიდეთ.</li>
+            <li><b>სახელს გადახდამდე ვამოწმებთ.</b> თუ გადახდის ჩამოსვლამდე ვინმემ დაიკავა, სხვას აირჩევთ და ხელახლა არ გადაიხდით.</li>
+            <li><b>ძველი სახელი თავისუფლდება</b> და სხვა მოთამაშეს შეუძლია მისი აღება.</li>
+          </ul>
+        </div>
       </div>
 
       <div class="donate-notes">
         <h2>რა უნდა იცოდეთ</h2>
         <dl>
-          <div><dt>როდის მივიღებ?</dt><dd>კრიპტოთი გადახდისას ავტომატურად. საბანკო გადარიცხვას ხელით ვამოწმებთ, ჩვეულებრივ 24 საათში.</dd></div>
+          <div><dt>როდის მივიღებ?</dt><dd>კრიპტოთი გადახდისას ავტომატურად. PayPal-ს და საბანკო გადარიცხვას ხელით ვამოწმებთ, ჩვეულებრივ 24 საათში.</dd></div>
           <div><dt>თამაშში ხართ?</dt><dd>დახურეთ თამაში და რამდენიმე წამი დაიცადეთ. პერსონაჟის არჩევაზე დაბრუნება საკმარისი არ არის.</dd></div>
           <div><dt>თანხის დაბრუნება</dt><dd>დონაცია ნებაყოფლობითია და ჯილდოს ჩარიცხვის შემდეგ არ ბრუნდება. იხილეთ <a href="/ka/terms#refunds">დაბრუნების წესები</a>.</dd></div>
           <div><dt>რამე ვერ გამოვიდა?</dt><dd>მოგვწერეთ <a href="#" data-discord>Discord-ზე</a> და მიუთითეთ შეკვეთის კოდი.</dd></div>

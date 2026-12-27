@@ -127,6 +127,17 @@ public class BossResetDamagePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     }
 
     /// <summary>
+    /// Determines whether the target of the attacker is a boss of the active plugin.
+    /// </summary>
+    /// <param name="attacker">The attacking player.</param>
+    /// <param name="target">The target.</param>
+    /// <returns><c>true</c>, if the plugin is active and the target is one of its bosses.</returns>
+    public static bool IsActiveBoss(Player attacker, IAttackable target)
+        => target is Monster { CurrentMap: { } map } monster
+            && attacker.GameContext.FeaturePlugIns.GetPlugIn<BossResetDamagePlugIn>() is { } plugIn
+            && plugIn.IsBoss(monster.Definition.Number, map.Definition.Number);
+
+    /// <summary>
     /// Gets the damage which the poison of the attacker deals to the monster at once.
     /// </summary>
     /// <param name="attacker">The attacker who poisoned the monster.</param>

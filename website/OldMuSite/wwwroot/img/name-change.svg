@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- A name plate and a quill which writes on it. -->
+  <defs>
+    <linearGradient id="plate" x2="0" y2="1">
+      <stop stop-color="#2b6d93"/>
+      <stop offset="1" stop-color="#0a2539"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".3" y2="1">
+      <stop stop-color="#e9fbff"/>
+      <stop offset=".45" stop-color="#6fc3ea"/>
+      <stop offset="1" stop-color="#2a7ba8"/>
+    </linearGradient>
+    <linearGradient id="feather" x1="1" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".6" stop-color="#9fdcf5"/>
+      <stop offset="1" stop-color="#3f93bd"/>
+    </linearGradient>
+  </defs>
+  <path d="M10 46h76l-6 13 6 13H10l6-13z" fill="url(#plate)" stroke="url(#edge)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M25 63c4-9 7-9 7-3s4 4 6 0 5-5 6 0" fill="none" stroke="#ffd76a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M44 62C46 40 58 18 84 10c1 16-8 32-25 38l-9 3z" fill="url(#feather)" stroke="#1b4f6d" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M43 64C50 46 62 28 78 17" fill="none" stroke="#1b4f6d" stroke-width="2" stroke-linecap="round"/>
+</svg>

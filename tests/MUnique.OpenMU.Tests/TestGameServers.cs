@@ -20,19 +20,25 @@ using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
 internal static class TestGameServers
 {
     /// <summary>
-    /// Creates a game server, without listeners, with the game configuration. Dispose it at the end of the test, because
+    /// Creates a game server, without listeners, with the game configuration, whose maps it hosts. Dispose it at the end of the test, because
     /// its game context starts timers.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
     /// <returns>The game server.</returns>
     public static GameServer Create(BasicModel.GameConfiguration gameConfiguration)
     {
+        var serverConfiguration = new BasicModel.GameServerConfiguration();
+        foreach (var map in gameConfiguration.Maps)
+        {
+            serverConfiguration.Maps.Add(map);
+        }
+
         return new GameServer(
             new BasicModel.GameServerDefinition
             {
                 ServerID = 1,
                 GameConfiguration = gameConfiguration,
-                ServerConfiguration = new BasicModel.GameServerConfiguration(),
+                ServerConfiguration = serverConfiguration,
             },
             new Mock<IGuildServer>().Object,
             new Mock<IEventPublisher>().Object,

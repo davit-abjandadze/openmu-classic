@@ -159,4 +159,13 @@ public interface IShopStorage : IStorage
     /// Gets the store lock.
     /// </summary>
     AsyncLock StoreLock { get; }
+
+    /// <summary>
+    /// Puts an item back whose sale failed. In contrast to <see cref="IStorage.AddItemAsync(byte, Item)"/>,
+    /// it works while the store is open.
+    /// </summary>
+    /// <param name="slot">The slot from which the item was sold.</param>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c>, if the item is in the store again.</returns>
+    ValueTask<bool> PutBackAsync(byte slot, Item item);
 }

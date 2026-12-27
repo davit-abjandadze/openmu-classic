@@ -25,7 +25,7 @@
     }
     else if (this.Item.IsStackable())
     {
-        <ByteField @bind-Value="@this._viewModel.Amount" Min="1" Max="@(this.Item.Definition?.Durability ?? 1)" />
+        <ByteField @bind-Value="@this._viewModel.Amount" Min="1" Max="@this.Item.GetMaximumStackSize()" />
     }
     
     @if (this._viewModel.Definition?.IsTrainablePet() ?? false)

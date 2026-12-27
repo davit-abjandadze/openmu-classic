@@ -54,6 +54,7 @@
       ru: `${count} ${{ one: 'день', few: 'дня', many: 'дней', other: 'дня' }[new Intl.PluralRules('ru-RU').select(count)]}`,
       ka: `${count} დღე`,
     });
+    if (order.newName) return `${t('Name change')}: ${order.newName}`;
     const parts = [];
     if (order.vipDays) parts.push(`VIP ${days(order.vipDays)}`);
     if (order.legendDays) parts.push(`Legend ${days(order.legendDays)}`);
@@ -113,19 +114,57 @@
     find('email-sent').hidden = true;
   }
 
+  function showTownNotice(text, good = false) {
+    find('town-notice').textContent = text;
+    find('town-notice').classList.toggle('ok', good);
+    find('town-notice').hidden = !text;
+  }
+
+  // The button of a character asks first; the answer is below, at the buttons of the question.
+  function townButton(name) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mini-btn';
+    button.textContent = t('To Lorencia');
+    button.setAttribute('aria-label', `${name}: ${button.textContent}`);
+    button.addEventListener('click', () => {
+      showTownNotice('');
+      find('town-name').textContent = name;
+      find('town-confirm').hidden = false;
+      find('town-confirm').scrollIntoView({ block: 'nearest' });
+      find('town-yes').focus({ preventScroll: true });
+    });
+    return button;
+  }
+
   function hideCode() {
     discord.hidden = false;
     find('discord-code').hidden = true;
     find('code').textContent = '';
   }
 
+  function showNotice(text, good = false) {
+    find('notice').textContent = text;
+    find('notice').classList.toggle('ok', good);
+    find('notice').hidden = !text;
+  }
+
   function render({ account: data, orders }) {
+    // The donation page sent the player here to sign in for a name change.
+    if (new URLSearchParams(location.search).get('for') === 'name') {
+      markSignedIn(true);
+      location.replace(`${page('/donate')}#name`);
+      return;
+    }
+
     find('login').textContent = data.loginName;
     find('registered').textContent = date(data.registeredUtc);
     find('online').hidden = !data.online;
+    find('kick-confirm').hidden = true;
+    find('town-confirm').hidden = true;
+    showTownNotice('');
     const notice = { Banned: 'This account is banned.', TemporarilyBanned: 'This account is banned for some time.' }[data.state];
-    find('notice').hidden = !notice;
-    find('notice').textContent = notice ? t(notice) : '';
+    showNotice(notice ? t(notice) : '');
     showEmail(data.eMail);
     showStatus('vip', data.vip);
     showStatus('legend', data.legend);
@@ -142,6 +181,7 @@
       cell(t(character.characterClass || '')),
       cell(number(character.level), 'num'),
       cell(number(character.resets), 'num'),
+      cell(townButton(character.name), 'num'),
     ]), 'There are no characters on this account yet.');
 
     fill(find('orders'), orders.map((order) => {
@@ -166,6 +206,8 @@
     account.querySelectorAll('tbody').forEach((body) => body.replaceChildren());
     find('login').textContent = '';
     find('discord-user').textContent = '';
+    find('town-name').textContent = '';
+    showTownNotice('');
     showEmail({ address: '', confirmed: false, canConfirm: false });
     hideCode();
     discord.reset();
@@ -311,6 +353,92 @@
     email.hidden = true;
   });
 
+  // Logs the account out of the game, e.g. when it's still in the game on another computer.
+  find('kick').addEventListener('click', () => {
+    showNotice('');
+    find('kick-confirm').hidden = false;
+    find('kick-yes').focus();
+  });
+  find('kick-no').addEventListener('click', () => {
+    find('kick-confirm').hidden = true;
+    find('kick').focus();
+  });
+  find('kick-yes').addEventListener('click', async () => {
+    const buttons = [find('kick'), find('kick-yes'), find('kick-no')];
+    buttons.forEach((button) => { button.disabled = true; });
+    let answer = null;
+    try {
+      const response = await post('game-logout', {});
+      answer = { response, result: await response.json().catch(() => ({})) };
+    } catch {
+      // Below: there is no answer.
+    }
+    buttons.forEach((button) => { button.disabled = false; });
+    if (answer?.response.status === 401) {
+      showSignIn(t('Your session is over. Sign in again.'));
+      return;
+    }
+
+    find('kick-confirm').hidden = true;
+    if (!answer?.response.ok) {
+      showNotice(t(answer ? answer.result.error || 'Something went wrong. Please try again.' : 'The server could not be reached. Please try again.'));
+      return;
+    }
+
+    // Shows what the game saved at the logout.
+    await load();
+    if (answer.result.loggedOut) {
+      // The save may still have been running, then the account still counted as online.
+      find('online').hidden = true;
+      showNotice(t('Your account left the game, the progress is saved.'), true);
+    } else if (find('online').hidden) {
+      showNotice(t('Your account isn\'t in the game anymore.'), true);
+    } else {
+      showNotice(t('Something went wrong. Please try again.'));
+    }
+  });
+
+  // Moves a character to Lorencia, e.g. when it's stuck.
+  find('town-no').addEventListener('click', () => { find('town-confirm').hidden = true; });
+  find('town-yes').addEventListener('click', async () => {
+    const name = find('town-name').textContent;
+    const buttons = [find('town-yes'), find('town-no'), ...find('characters').querySelectorAll('button')];
+    buttons.forEach((button) => { button.disabled = true; });
+    let answer = null;
+    try {
+      const response = await post('character-to-town', { character: name });
+      answer = { response, result: await response.json().catch(() => ({})) };
+    } catch {
+      // Below: there is no answer.
+    }
+    buttons.forEach((button) => { button.disabled = false; });
+    if (answer?.response.status === 401) {
+      showSignIn(t('Your session is over. Sign in again.'));
+      return;
+    }
+
+    find('town-confirm').hidden = true;
+    if (!answer?.response.ok) {
+      showTownNotice(t(answer ? answer.result.error || 'Something went wrong. Please try again.' : 'The server could not be reached. Please try again.'));
+      return;
+    }
+
+    const { status } = answer.result;
+    const text = {
+      moved: '{name} is in Lorencia now.',
+      moved_offline: '{name} is in Lorencia. You\'ll see it at the next login.',
+      busy: '{name} can\'t leave its place right now: it\'s dead, in an event, a duel or a trade, or a window with an NPC is open. Finish this, or disconnect from the game at the top of this page, then try again.',
+      other_character: 'Your account is in the game, but not with {name}. Disconnect from the game at the top of this page, then try again.',
+    }[status];
+    if (status === 'moved_offline') {
+      // An offline session of the account ended with this.
+      await load();
+      find('online').hidden = true;
+    }
+
+    showTownNotice(text ? t(text).replace('{name}', () => name) : t('Something went wrong. Please try again.'), !!status?.startsWith('moved'));
+  });
+
   const copy = find('copy');
   copy.textContent = t('Copy');
   copy.addEventListener('click', async () => {
@@ -334,8 +462,7 @@
     } catch {
       // Below: the cookie is still there, so don't look signed out.
     }
-    find('notice').textContent = t('The server could not be reached. Please try again.');
-    find('notice').hidden = false;
+    showNotice(t('The server could not be reached. Please try again.'));
   });
 
   document.querySelector('[data-retry]').addEventListener('click', () => {

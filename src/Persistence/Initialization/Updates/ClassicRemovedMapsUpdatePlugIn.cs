@@ -10,7 +10,7 @@ using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Deactivates the maps which the classic server doesn't offer, although they belong to Season 1 (Aida),
+/// Deactivates the maps which the classic server doesn't offer, although they belong to Season 1 (Aida and the Crywolf Fortress),
 /// in an existing classic (Season 1 content) database.
 /// </summary>
 /// <remarks>
@@ -24,12 +24,12 @@ public class ClassicRemovedMapsUpdatePlugIn : UpdatePlugInBase
     /// <summary>
     /// The plug in name.
     /// </summary>
-    internal const string PlugInName = "Classic: remove Aida";
+    internal const string PlugInName = "Classic: remove Aida and the Crywolf Fortress";
 
     /// <summary>
     /// The plug in description.
     /// </summary>
-    internal const string PlugInDescription = "Deactivates the map Aida, so that it's neither listed in the warp window nor reachable. Only applies to the classic (Season 1 content) data.";
+    internal const string PlugInDescription = "Deactivates the maps Aida and Crywolf Fortress, so that they are neither listed in the warp window nor reachable by a gate. The materials of the Fenrir only drop in the Crywolf Fortress. Only applies to the classic (Season 1 content) data.";
 
     /// <inheritdoc />
     public override string Name => PlugInName;
@@ -44,7 +44,14 @@ public class ClassicRemovedMapsUpdatePlugIn : UpdatePlugInBase
     public override bool IsMandatory => true;
 
     /// <inheritdoc />
+    /// <remarks>Version 2 also deactivates the Crywolf Fortress, which was reachable by the warp window and through the Valley of Loren.</remarks>
+    public override int Version => 2;
+
+    /// <inheritdoc />
     public override DateTime CreatedAt => new(2026, 11, 19, 18, 00, 0, DateTimeKind.Utc);
+
+    /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 12, 27, 19, 00, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)

@@ -13,6 +13,26 @@ using MUnique.OpenMU.DataModel.Entities;
 public static class ItemExtensions
 {
     /// <summary>
+    /// The group of the Silver Medal, which is a Box of Luck.
+    /// </summary>
+    public const byte SilverMedalGroup = 14;
+
+    /// <summary>
+    /// The number of the Silver Medal, which is a Box of Luck.
+    /// </summary>
+    public const short SilverMedalNumber = 11;
+
+    /// <summary>
+    /// The level of the Box of Luck which is the Silver Medal.
+    /// </summary>
+    public const byte SilverMedalLevel = 5;
+
+    /// <summary>
+    /// The maximum number of Silver Medals in one stack.
+    /// </summary>
+    private const byte SilverMedalStackSize = 255;
+
+    /// <summary>
     /// Determines whether this instance is a wing.
     /// </summary>
     /// <param name="item">The item.</param>
@@ -120,7 +140,35 @@ public static class ItemExtensions
     /// <returns>
     ///   <c>true</c> if the specified item is stackable; otherwise, <c>false</c>.
     /// </returns>
-    public static bool IsStackable(this Item item) => !item.IsWearable() && item.Definition?.Durability > 1;
+    public static bool IsStackable(this Item item) => item.GetMaximumStackSize() > 1;
+
+    /// <summary>
+    /// Gets the maximum number of pieces in one stack of this item. The number of pieces is the <see cref="Item.Durability"/>.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns>The maximum number of pieces; for an item which isn't stackable it's 1 or less.</returns>
+    /// <remarks>
+    /// It's usually the <see cref="ItemDefinition.Durability"/>. The Silver Medal is an exception: it's only one level
+    /// of the Box of Luck, and the other levels are boxes which are opened by dropping them. A dropped stack of boxes
+    /// would be opened just once, so the definition itself must not become stackable.
+    /// </remarks>
+    public static byte GetMaximumStackSize(this Item item)
+    {
+        if (item.Definition is not { } definition || item.IsWearable())
+        {
+            return 1;
+        }
+
+        return item.IsSilverMedal() ? SilverMedalStackSize : definition.Durability;
+    }
+
+    /// <summary>
+    /// Determines whether this item is a Silver Medal, which is the Box of Luck +5.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c>, if it's a Silver Medal; otherwise, <c>false</c>.</returns>
+    public static bool IsSilverMedal(this Item item)
+        => item.Definition is { Group: SilverMedalGroup, Number: SilverMedalNumber } && item.Level == SilverMedalLevel;
 
     /// <summary>
     /// Determines whether this item can be completely stacked on the specified other item.
@@ -131,7 +179,7 @@ public static class ItemExtensions
     /// <returns>
     ///   <c>true</c> if this item can be completely stacked on the specified other item; otherwise, <c>false</c>.
     /// </returns>
-    public static bool CanCompletelyStackOn(this Item item, Item otherItem) => item.IsStackable() && item.IsSameItemAs(otherItem) && (item.Durability + otherItem.Durability) <= item.Definition?.Durability;
+    public static bool CanCompletelyStackOn(this Item item, Item otherItem) => item.IsStackable() && item.IsSameItemAs(otherItem) && (item.Durability + otherItem.Durability) <= item.GetMaximumStackSize();
 
     /// <summary>
     /// Determines whether this item can be partially stacked on the specified other item.
@@ -142,7 +190,7 @@ public static class ItemExtensions
     /// <returns>
     ///   <c>true</c> if this item can be partially stacked on the specified other item; otherwise, <c>false</c>.
     /// </returns>
-    public static bool CanPartiallyStackOn(this Item item, Item otherItem) => item.IsStackable() && item.IsSameItemAs(otherItem) && otherItem.Durability < otherItem.Definition?.Durability;
+    public static bool CanPartiallyStackOn(this Item item, Item otherItem) => item.IsStackable() && item.IsSameItemAs(otherItem) && otherItem.Durability < otherItem.GetMaximumStackSize();
 
     /// <summary>
     /// Determines whether this item is of the same type as the specified other item.

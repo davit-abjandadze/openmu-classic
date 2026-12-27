@@ -90,6 +90,7 @@ public class LoginReservationTests
         Assert.That(player.Account, Is.SameAs(this._account));
         this.VerifyLoginResult(player, LoginResult.Ok);
         this._loginServer.Verify(l => l.LogOffAsync(It.IsAny<string>(), It.IsAny<byte>()), Times.Never);
+        this._playerContext.Verify(c => c.Detach(It.IsAny<object>()), Times.Never);
     }
 
     /// <summary>
@@ -108,6 +109,7 @@ public class LoginReservationTests
         this.VerifyLoginResult(player, LoginResult.AccountAlreadyConnected);
         this._eventPublisher.Verify(e => e.PlayerAlreadyLoggedInAsync(It.IsAny<byte>(), LoginName), Times.Once);
         this._loginServer.Verify(l => l.LogOffAsync(It.IsAny<string>(), It.IsAny<byte>()), Times.Never);
+        this._playerContext.Verify(c => c.Detach(this._account!), Times.Once);
     }
 
     /// <summary>
@@ -146,8 +148,32 @@ public class LoginReservationTests
     }
 
     /// <summary>
-    /// A session which gave up its account doesn't save anymore.
+    /// When the database fails during the login, the connection stays at the login screen, so that the player can try it again.
     /// </summary>
+    [Test]
+    public async ValueTask LoginWorksAfterAFailedOneAsync()
+    {
+        this.SetupReservation(true);
+        var isFailing = true;
+        this._playerContext
+            .Setup(c => c.GetAccountByLoginNameAsync(LoginName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => isFailing ? throw new InvalidOperationException("The database is away.") : this._account);
+        var player = await this.CreatePlayerAtLoginScreenAsync().ConfigureAwait(false);
+
+        await new LoginAction().LoginAsync(player, LoginName, "pw").ConfigureAwait(false);
+
+        this.VerifyLoginResult(player, LoginResult.ConnectionError);
+        this._loginServer.Verify(l => l.LogOffAsync(LoginName, It.IsAny<byte>()), Times.Once);
+        Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.LoginScreen));
+
+        isFailing = false;
+        await new LoginAction().LoginAsync(player, LoginName, "pw").ConfigureAwait(false);
+
+        this.VerifyLoginResult(player, LoginResult.Ok);
+        Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.Authenticated));
+        Assert.That(player.Account, Is.SameAs(this._account));
+    }
+
     private void SetupReservation(bool result)
     {
         this._loginServer

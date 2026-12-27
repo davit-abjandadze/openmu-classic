@@ -39,6 +39,11 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
     private bool _availableToPick = true;
 
     /// <summary>
+    /// The number of pieces which the database has for this item, if some of them were put on another stack since it was dropped.
+    /// </summary>
+    private double? _persistedDurability;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="DroppedItem" /> class.
     /// </summary>
     /// <param name="item">The item.</param>
@@ -266,7 +271,11 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
             if (!itemWasTemporary)
             {
                 // We already attach it here so that the next changes are in the context.
+                // That includes the pieces which were already taken; otherwise, they would come back with the next login.
+                var durability = this.Item.Durability;
+                this.Item.Durability = this._persistedDurability ?? durability;
                 player.PersistenceContext.Attach(this.Item);
+                this.Item.Durability = durability;
             }
 
             if (!await player.Inventory!.AddItemAsync((byte)slot, this.Item).ConfigureAwait(false))
@@ -329,12 +338,13 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
                 return;
             }
 
-            var partialAmount = (byte)Math.Min(partialTarget.Definition!.Durability - partialTarget.Durability, this.Item.Durability);
+            var partialAmount = (byte)Math.Min(partialTarget.GetMaximumStackSize() - partialTarget.Durability, this.Item.Durability);
             if (partialAmount <= 0)
             {
                 return;
             }
 
+            this._persistedDurability ??= this.Item.Durability;
             partialTarget.Durability += partialAmount;
             this.Item.Durability -= partialAmount;
         }

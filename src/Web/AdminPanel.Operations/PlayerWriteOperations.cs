@@ -31,7 +31,7 @@ public sealed class PlayerWriteOperations(IServerProvider servers, ILoginServer 
             new { loginName },
             async _ =>
             {
-                var server = await this.ResolveAsync(loginName).ConfigureAwait(false);
+                var server = await FindServerAsync(servers, login, loginName).ConfigureAwait(false);
                 var disconnected = server is not null && await server.DisconnectAccountAsync(loginName).ConfigureAwait(false);
                 return AdminReadResult.From(new { loginName, disconnected });
             },
@@ -59,7 +59,7 @@ public sealed class PlayerWriteOperations(IServerProvider servers, ILoginServer 
                     await executor.RequireAsync(AdminRoles.Administrator, cancellationToken).ConfigureAwait(false);
                 }
 
-                var server = await this.ResolveAsync(account.LoginName).ConfigureAwait(false)
+                var server = await FindServerAsync(servers, login, account.LoginName).ConfigureAwait(false)
                     ?? throw new AdminOperationException("The character is offline. Use accounts_set_state instead.");
                 if (!await server.BanPlayerAsync(characterName).ConfigureAwait(false))
                 {
@@ -70,7 +70,12 @@ public sealed class PlayerWriteOperations(IServerProvider servers, ILoginServer 
             },
             cancellationToken);
 
-    private async ValueTask<IGameServer?> ResolveAsync(string loginName)
+    /// <summary>Finds the game server on which an account is logged in.</summary>
+    /// <param name="servers">The server registry.</param>
+    /// <param name="login">The login server.</param>
+    /// <param name="loginName">The login name of the account.</param>
+    /// <returns>The game server, or <c>null</c> when the account isn't in the game.</returns>
+    internal static async ValueTask<IGameServer?> FindServerAsync(IServerProvider servers, ILoginServer login, string loginName)
     {
         var snapshot = await login.GetSnapshotAsync().ConfigureAwait(false);
         var entry = snapshot.FirstOrDefault(e => string.Equals(e.Key, loginName, StringComparison.OrdinalIgnoreCase));

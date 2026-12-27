@@ -32,6 +32,13 @@ public class DropItemAction
             return;
         }
 
+        if (player.BackupInventory is not null)
+        {
+            // If the trade or crafting is cancelled, the item would be back in the inventory while it's also on the ground.
+            await player.InvokeViewPlugInAsync<IItemDropResultPlugIn>(p => p.ItemDropResultAsync(slot, false)).ConfigureAwait(false);
+            return;
+        }
+
         if (player.IsTemplatePlayer)
         {
             player.Logger.LogWarning("Can't drop items of a template account.");

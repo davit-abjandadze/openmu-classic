@@ -107,6 +107,7 @@ public class ClassicContentRestriction
     private static readonly IReadOnlySet<short> RemovedMaps = new HashSet<short>
     {
         33, // Aida
+        34, // Crywolf Fortress, the only map where the materials of the Fenrir drop
     };
 
     /// <summary>

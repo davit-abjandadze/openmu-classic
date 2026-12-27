@@ -13,6 +13,9 @@ public enum PaymentMethod
     /// An invoice of NOWPayments, priced in USD and paid in crypto from any wallet or exchange; confirmed automatically.
     /// </summary>
     NowPayments,
+
+    /// <summary>A PayPal payment in USD with the order code as its note; an admin confirms it by hand.</summary>
+    PayPal,
 }
 
 /// <summary>The state of a donation order.</summary>
@@ -70,10 +73,16 @@ public sealed class DonationPackage
     /// </summary>
     public int Backpacks { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the package gives a character another name. It gives nothing else, and
+    /// only players who are signed in can choose it, for a character of their own account.
+    /// </summary>
+    public bool NameChange { get; set; }
+
     /// <summary>Gets or sets the price for a transfer to the Georgian bank account.</summary>
     public decimal PriceGel { get; set; }
 
-    /// <summary>Gets or sets the price of the crypto invoice; paid in crypto at the rate of the CryptoBot.</summary>
+    /// <summary>Gets or sets the price of a crypto invoice (paid in crypto at the rate of its provider) and of a PayPal payment.</summary>
     public decimal PriceUsd { get; set; }
 
     /// <summary>Gets or sets a value indicating whether donors can choose the package.</summary>
@@ -125,6 +134,22 @@ public sealed class NowPaymentsSettings
     public decimal MinimumUsd { get; set; } = 15;
 }
 
+/// <summary>
+/// The PayPal account. There is no connection to PayPal: the donor pays by the PayPal.Me link or to the e-mail
+/// address, writes the order code into the note, and an admin confirms the payment, as with a bank transfer.
+/// </summary>
+public sealed class PayPalSettings
+{
+    /// <summary>Gets or sets a value indicating whether donors can choose this method.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Gets or sets the name of the PayPal.Me link, e.g. <c>OldMu</c> of <c>paypal.me/OldMu</c>; empty for none.</summary>
+    public string MeName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the e-mail address which receives the payments; empty to show only the link.</summary>
+    public string Email { get; set; } = string.Empty;
+}
+
 /// <summary>The settings of the donation page, which the admin page edits.</summary>
 public sealed class DonationSettings
 {
@@ -140,6 +165,9 @@ public sealed class DonationSettings
     /// <summary>Gets or sets the NOWPayments method.</summary>
     public NowPaymentsSettings NowPayments { get; set; } = new();
 
+    /// <summary>Gets or sets the PayPal account.</summary>
+    public PayPalSettings PayPal { get; set; } = new();
+
     /// <summary>Creates the settings of a new site, with example packages.</summary>
     /// <returns>The settings.</returns>
     public static DonationSettings CreateDefault() => new()
@@ -151,6 +179,7 @@ public sealed class DonationSettings
             new() { Id = "vip90", Name = "VIP 90 days", VipDays = 90, PriceGel = 35, PriceUsd = 12 },
             new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceGel = 10, PriceUsd = 3 },
             new() { Id = "legend30", Name = "Legend 30 days", LegendDays = 30, PriceGel = 15, PriceUsd = 10 },
+            new() { Id = "name", Name = "Name change", NameChange = true, PriceGel = 15, PriceUsd = 10 },
         ],
     };
 }
@@ -182,6 +211,9 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the Magic Backpacks at the time of the order.</summary>
     public int Backpacks { get; set; }
 
+    /// <summary>Gets or sets the new name for the character; <c>null</c> if the order isn't for a name change.</summary>
+    public string? NewName { get; set; }
+
     /// <summary>Gets or sets the payment method.</summary>
     public PaymentMethod Method { get; set; }
 
@@ -212,7 +244,10 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the inventory extensions of the character after the reward.</summary>
     public int? InventoryExtensions { get; set; }
 
-    /// <summary>Gets or sets the login name which got the reward.</summary>
+    /// <summary>
+    /// Gets or sets the login name which got the reward; for a name change it's known from the start, because only
+    /// the owner of the character can order it.
+    /// </summary>
     public string? LoginName { get; set; }
 
     /// <summary>Gets or sets the invoice of the CryptoBot or of NOWPayments.</summary>

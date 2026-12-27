@@ -66,11 +66,16 @@ public sealed class ItemShopCurrencyExchange : IShopCurrencyExchange
             return ShopPaymentResult.SellerInventoryFull;
         }
 
+        // First all of them, so that nothing has been moved yet if it fails.
+        foreach (var (item, _) in selectedRows)
+        {
+            purchase.TradeContext.Attach(item);
+        }
+
         for (var i = 0; i < selectedRows.Count; i++)
         {
             var item = selectedRows[i].Item;
             var buyerSlot = item.ItemSlot;
-            purchase.TradeContext.Attach(item);
             await buyerInventory.RemoveItemAsync(item).ConfigureAwait(false);
             item.ItemSlot = sellerSlots[i];
             if (!await sellerInventory.AddItemAsync(sellerSlots[i], item).ConfigureAwait(false))
@@ -78,8 +83,7 @@ public sealed class ItemShopCurrencyExchange : IShopCurrencyExchange
                 // Shouldn't happen, because the slot was free. Undo everything.
                 item.ItemSlot = buyerSlot;
                 await buyerInventory.AddItemAsync(buyerSlot, item).ConfigureAwait(false);
-                await this.UndoAsync(purchase, buyerInventory, sellerInventory).ConfigureAwait(false);
-                purchase.TradeContext.Detach(item);
+                await this.UndoPaymentAsync(purchase).ConfigureAwait(false);
                 purchase.Buyer.Logger.LogError("Couldn't move {item} to the free slot {slot} of the inventory of {seller}.", item, sellerSlots[i], purchase.Seller);
                 return ShopPaymentResult.Failed;
             }
@@ -88,6 +92,23 @@ public sealed class ItemShopCurrencyExchange : IShopCurrencyExchange
         }
 
         return ShopPaymentResult.Success;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask UndoPaymentAsync(ShopPurchase purchase)
+    {
+        foreach (var (item, buyerSlot) in purchase.PaymentItems)
+        {
+            await purchase.Seller.Inventory!.RemoveItemAsync(item).ConfigureAwait(false);
+            item.ItemSlot = buyerSlot;
+            if (!await purchase.Buyer.Inventory!.AddItemAsync(buyerSlot, item).ConfigureAwait(false))
+            {
+                // Shouldn't happen, because the slot was free.
+                purchase.Buyer.Logger.LogCritical("Couldn't move {item} back to the slot {slot} of the inventory of {buyer} after a failed purchase.", item, buyerSlot, purchase.Buyer);
+            }
+        }
+
+        purchase.PaymentItems.Clear();
     }
 
     /// <inheritdoc />
@@ -201,18 +222,5 @@ public sealed class ItemShopCurrencyExchange : IShopCurrencyExchange
         }
 
         return rows;
-    }
-
-    private async ValueTask UndoAsync(ShopPurchase purchase, IStorage buyerInventory, IStorage sellerInventory)
-    {
-        foreach (var (item, buyerSlot) in purchase.PaymentItems)
-        {
-            await sellerInventory.RemoveItemAsync(item).ConfigureAwait(false);
-            item.ItemSlot = buyerSlot;
-            await buyerInventory.AddItemAsync(buyerSlot, item).ConfigureAwait(false);
-            purchase.TradeContext.Detach(item);
-        }
-
-        purchase.PaymentItems.Clear();
     }
 }

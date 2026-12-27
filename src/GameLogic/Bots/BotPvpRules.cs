@@ -39,6 +39,12 @@ public static class BotPvpRules
     /// <returns><c>true</c> if attacking is free of PK consequences; otherwise, <c>false</c>.</returns>
     public static bool IsLegalPvpTarget(Player bot, Player target)
     {
+        if (target.IsProtectedFrom(bot))
+        {
+            // E.g. in the Devil Square: the attack would have no effect.
+            return false;
+        }
+
         // A running mini game with free player killing (Chaos Castle): every fellow participant
         // is fair game - such kills never escalate the hero state (see Player.OnDeathAsync), the
         // game's self-defense bookkeeping doesn't even track them. Gated on the running state, so

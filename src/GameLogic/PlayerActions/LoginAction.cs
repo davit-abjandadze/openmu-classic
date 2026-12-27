@@ -104,11 +104,9 @@ public class LoginAction
     /// Refuses the login, because the game server is full. The connection stays at the login screen.
     /// </summary>
     /// <param name="player">The player.</param>
-    /// <param name="context">The context of the state change to <see cref="PlayerState.Authenticated"/>, which doesn't happen.</param>
     /// <returns>The result of the session establishment.</returns>
-    private static async ValueTask<(bool Success, Account? Account)> RefuseBecauseFullAsync(Player player, StateMachine.StateChangeContext context)
+    private static async ValueTask<(bool Success, Account? Account)> RefuseBecauseFullAsync(Player player)
     {
-        context.Allowed = false;
         await ReleaseLoginServerRegistrationAsync(player).ConfigureAwait(false);
         await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.ServerIsFull)).ConfigureAwait(false);
         return (false, null);
@@ -193,6 +191,7 @@ public class LoginAction
     {
         // Kept until the state change of the context below is done, see IGameContext.TryReserveLoginPlace.
         IDisposable? reservedPlace = null;
+        Account? refusedAccount = null;
         try
         {
             player.LoginNameInProgress = username;
@@ -203,9 +202,12 @@ public class LoginAction
                 return (false, null);
             }
 
+            // Only a login which succeeds changes the state. Otherwise, the player would count as logged in without
+            // an account, also after an exception, and couldn't try it again.
+            context.Allowed = false;
+
             if (player.GameContext is not IGameServerContext gameServerContext)
             {
-                context.Allowed = false;
                 return (false, null);
             }
 
@@ -217,21 +219,19 @@ public class LoginAction
                 reservedPlace = TryReservePlace(player, gameServerContext, username, offlinePlayer);
                 if (reservedPlace is null)
                 {
-                    return await RefuseBecauseFullAsync(player, context).ConfigureAwait(false);
+                    return await RefuseBecauseFullAsync(player).ConfigureAwait(false);
                 }
 
                 // Checked before the offline session is stopped, so that it keeps running when the account is rejected.
                 if (offlinePlayer!.Account is { } runningAccount
                     && !await this.CheckJoinRequirementsAsync(player, runningAccount, gameServerContext).ConfigureAwait(false))
                 {
-                    context.Allowed = false;
                     return (false, null);
                 }
 
                 if (!offlinePlayer.IsTemplatePlayer
                     && !await TryTakeOverLoginServerRegistrationAsync(player, offlinePlayer, gameServerContext, username).ConfigureAwait(false))
                 {
-                    context.Allowed = false;
                     await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.AccountAlreadyConnected)).ConfigureAwait(false);
                     await NotifyAlreadyLoggedInAsync(gameServerContext, username).ConfigureAwait(false);
                     return (false, null);
@@ -241,10 +241,10 @@ public class LoginAction
                 if (offlineAccount is null)
                 {
                     await ReleaseLoginServerRegistrationAsync(player).ConfigureAwait(false);
-                    context.Allowed = false;
                     return (false, null);
                 }
 
+                context.Allowed = true;
                 return (true, offlineAccount);
             }
 
@@ -268,24 +268,23 @@ public class LoginAction
                 reservedPlace = TryReservePlace(player, gameServerContext, username, null);
                 if (reservedPlace is null)
                 {
-                    return await RefuseBecauseFullAsync(player, context).ConfigureAwait(false);
+                    return await RefuseBecauseFullAsync(player).ConfigureAwait(false);
                 }
             }
 
             var loadedAccount = await player.PersistenceContext.GetAccountByLoginNameAsync(username).ConfigureAwait(false);
+            refusedAccount = loadedAccount;
             if (loadedAccount is null)
             {
                 await ReleaseLoginServerRegistrationAsync(player).ConfigureAwait(false);
                 player.Logger.LogError("Failed to load account {Username} after authentication.", username);
                 await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.ConnectionError)).ConfigureAwait(false);
-                context.Allowed = false;
                 return (false, null);
             }
 
             if (!await this.CheckJoinRequirementsAsync(player, loadedAccount, gameServerContext).ConfigureAwait(false))
             {
                 await ReleaseLoginServerRegistrationAsync(player).ConfigureAwait(false);
-                context.Allowed = false;
                 return (false, null);
             }
 
@@ -297,7 +296,6 @@ public class LoginAction
 
             if (!reserved && !loadedAccount.IsTemplate)
             {
-                context.Allowed = false;
                 await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.AccountAlreadyConnected)).ConfigureAwait(false);
                 await NotifyAlreadyLoggedInAsync(gameServerContext, username).ConfigureAwait(false);
                 return (false, null);
@@ -306,9 +304,11 @@ public class LoginAction
             reservedPlace ??= TryReservePlace(player, gameServerContext, username, null);
             if (reservedPlace is null)
             {
-                return await RefuseBecauseFullAsync(player, context).ConfigureAwait(false);
+                return await RefuseBecauseFullAsync(player).ConfigureAwait(false);
             }
 
+            refusedAccount = null;
+            context.Allowed = true;
             return (true, loadedAccount);
         }
         catch (Exception ex)
@@ -323,6 +323,14 @@ public class LoginAction
             // After the state change: the context is disposed when the try block is left.
             reservedPlace?.Dispose();
             player.LoginNameInProgress = null;
+            if (refusedAccount is not null)
+            {
+                // The connection stays at the login screen, and the next login uses the same persistence context.
+                // If the account stayed in there, a later login to it would continue with the state of now, although
+                // its other session went on. And after the login to another account, the player couldn't pick up
+                // anything which the owner of the refused account drops, because the item would be known already.
+                player.PersistenceContext.Detach(refusedAccount);
+            }
         }
     }
 

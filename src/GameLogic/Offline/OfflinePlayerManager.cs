@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.Views.Login;
+using MUnique.OpenMU.Pathfinding;
 
 /// <summary>
 /// Manages active <see cref="OfflinePlayer"/> sessions.
@@ -118,15 +119,19 @@ public sealed class OfflinePlayerManager
         => this._activePlayers.TryGetValue(loginName, out player);
 
     /// <summary>
-    /// Opens an offline store again after a restart of the server.
+    /// Lets an offline session go on after a restart of the server.
     /// </summary>
     /// <param name="gameContext">The game context.</param>
-    /// <param name="store">The saved store.</param>
-    /// <returns><c>true</c> if the character of the store is in the game again.</returns>
-    internal async ValueTask<bool> RestoreStoreAsync(IGameContext gameContext, OfflineStorePlugIn.SavedStore store)
+    /// <param name="session">The saved session.</param>
+    /// <param name="onlyStore">If set to <c>true</c>, the character only keeps its personal store open.</param>
+    /// <returns><c>true</c> if the character is in the game again.</returns>
+    /// <remarks>The start of the session was paid already, so it costs nothing again.</remarks>
+    internal async ValueTask<bool> RestoreAsync(IGameContext gameContext, SavedOfflineSession session, bool onlyStore)
     {
-        var player = new OfflineStorePlayer(gameContext) { ClientIpAddress = store.ClientIpAddress };
-        if (!this._activePlayers.TryAdd(store.LoginName, player))
+        var player = onlyStore
+            ? new OfflineStorePlayer(gameContext) { ClientIpAddress = session.ClientIpAddress }
+            : new OfflinePlayer(gameContext) { ClientIpAddress = session.ClientIpAddress };
+        if (!this._activePlayers.TryAdd(session.LoginName, player))
         {
             await player.DisposeAsync().ConfigureAwait(false);
             return false;
@@ -137,24 +142,35 @@ public sealed class OfflinePlayerManager
         {
             if (gameContext is IGameServerContext gameServerContext)
             {
-                if (!await gameServerContext.LoginServer.TryLoginAsync(store.LoginName, gameServerContext.Id).ConfigureAwait(false))
+                if (!await gameServerContext.LoginServer.TryLoginAsync(session.LoginName, gameServerContext.Id).ConfigureAwait(false))
                 {
                     // The owner was faster and plays already.
                     return false;
                 }
 
-                player.SetLoginServerRegistration(store.LoginName);
+                player.SetLoginServerRegistration(session.LoginName);
             }
 
-            isRestored = await player.InitializeAsync(store.LoginName, store.CharacterName).ConfigureAwait(false);
-            player.StartTimestamp = store.StartedAtUtc;
+            isRestored = await player.InitializeAsync(session.LoginName, session.CharacterName).ConfigureAwait(false);
+
+            // The maximum duration counts from the first start on.
+            player.StartTimestamp = session.StartedAtUtc;
+            if (isRestored && session.MapNumber is { } mapNumber)
+            {
+                // The character was saved where it stood at the restart, which may be at the edge of its hunting ground.
+                player.HuntingOrigin = new Point(session.OriginX, session.OriginY);
+
+                // It may enter the game on another map, e.g. in the town. There's nothing to hunt, but it would cost zen.
+                isRestored = player.CurrentMap?.Definition.Number == mapNumber;
+            }
+
             return isRestored;
         }
         finally
         {
             if (!isRestored)
             {
-                await this.RemoveAndDisposeAsync(store.LoginName, player).ConfigureAwait(false);
+                await this.RemoveAndDisposeAsync(session.LoginName, player).ConfigureAwait(false);
             }
         }
     }

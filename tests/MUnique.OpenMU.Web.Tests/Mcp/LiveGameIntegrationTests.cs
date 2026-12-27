@@ -131,6 +131,32 @@ public sealed class LiveGameIntegrationTests
         }
     }
 
+    /// <summary>The names in the Olympiad queue are only for administrators, and reading them needs the running host.</summary>
+    [Test]
+    public async Task OlympiadQueueAsync()
+    {
+        const string tool = "olympiad_queue";
+        var arguments = new Dictionary<string, object?>();
+        await using var client = await this.AdminAsync().ConfigureAwait(false);
+        Assert.That((await client.CallToolAsync(tool, arguments).ConfigureAwait(false)).IsError, Is.True, "No server hosts the Olympiad yet.");
+
+        var manager = new PlugInManager([new PlugInConfiguration { TypeId = typeof(OlympiadPlugIn).GUID, IsActive = true }], NullLoggerFactory.Instance, null, null);
+        var game = new Mock<IGameServerContext>();
+        game.SetupGet(g => g.PlugInManager).Returns(manager);
+        var server = new Mock<IGameServer>();
+        server.SetupGet(s => s.ServerState).Returns(ServerState.Started);
+        server.As<IGameServerContextProvider>().SetupGet(s => s.Context).Returns(game.Object);
+        Mock.Get(this._host.App.Services.GetRequiredService<IServerProvider>()).SetupGet(s => s.Servers).Returns([server.Object]);
+
+        var queue = await client.CallToolAsync(tool, arguments).ConfigureAwait(false);
+        Assert.That(queue.IsError, Is.Not.True, JsonSerializer.Serialize(queue));
+        Assert.That(JsonSerializer.SerializeToNode(queue.StructuredContent)!["total"]!.GetValue<int>(), Is.Zero);
+        Assert.That((await this._audit.ReadAsync(0, 100).ConfigureAwait(false)).Total, Is.Zero);
+
+        await using var other = await this._host.ConnectAsync("omu_live-operator").ConfigureAwait(false);
+        Assert.That((await other.ListToolsAsync().ConfigureAwait(false)).Select(t => t.Name), Does.Not.Contain(tool));
+    }
+
     /// <summary>Preview has no side effects; apply runs on the owner under a durable pending audit record.</summary>
     [Test]
     public async Task LevelPreviewApplyRoutesAndAuditsOnceAsync()

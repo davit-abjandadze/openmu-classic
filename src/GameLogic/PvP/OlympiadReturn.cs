@@ -38,6 +38,11 @@ internal sealed class OlympiadReturn(GameMap map, ExitGate gate)
         });
         player.OlympiadReturn = trip;
         trip._helperTime = await player.MuHelper.PauseAsync().ConfigureAwait(false);
+        if (player.Party is { } party)
+        {
+            // Nobody has company in the arena. The slot stays reserved until the player is back.
+            await party.StepOutAsync(player).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Defers the warp if the final hit is still being processed or the client is loading.</summary>
@@ -52,7 +57,7 @@ internal sealed class OlympiadReturn(GameMap map, ExitGate gate)
 
         if (!map.Definition.IsActive || map.IsTornDown || !map.Terrain.WalkMap[gate.X1, gate.Y1])
         {
-            player.OlympiadReturn = null;
+            await EndAsync(player).ConfigureAwait(false);
             await player.WarpToSafezoneAsync().ConfigureAwait(false);
             return;
         }
@@ -75,11 +80,18 @@ internal sealed class OlympiadReturn(GameMap map, ExitGate gate)
             return;
         }
 
-        player.OlympiadReturn = null;
+        await EndAsync(player).ConfigureAwait(false);
         if (this._helperTime is { } elapsed && player.CurrentMap == map && player.IsAlive
             && player.Position.X == gate.X1 && player.Position.Y == gate.Y1 && !player.IsAtSafezone())
         {
             await player.MuHelper.ResumeAsync(elapsed).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Forgets the trip and puts the player back into its party, if that still keeps the slot.</summary>
+    private static async ValueTask EndAsync(Player player)
+    {
+        player.OlympiadReturn = null;
+        await player.GameContext.PartyManager.OnMemberReconnectedAsync(player).ConfigureAwait(false);
     }
 }

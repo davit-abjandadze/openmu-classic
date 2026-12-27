@@ -23,17 +23,29 @@ using Nito.AsyncEx;
 /// <para>
 /// Invariant: never acquire another player's persistence lock (via their
 /// <see cref="Player.SaveProgressAsync"/> or <see cref="RunExclusiveAsync{T}"/>) from inside a
-/// packet handler, which already holds this player's lock, unless a global lock order is enforced.
-/// Today only the trade accept does a cross-player save, and it cannot form a cycle because a trade
-/// has a single accepting side (so the A-then-B acquisition order has no concurrent B-then-A
-/// counterpart). A second cross-player caller with the opposite order could deadlock.
+/// packet handler, which already holds this player's lock. An operation which changes two players,
+/// like the purchase in a personal store, takes both locks with <see cref="TryRunExclusiveWithAsync"/>:
+/// always in the same order, whoever starts it, and with a limited wait. So it can't be part of a
+/// deadlock, not even together with the few older callers which save another player in their own flow
+/// (e.g. the trade accept, which can't form a cycle on its own, because a trade has a single accepting side).
+/// </para>
+/// <para>
+/// The <see cref="IShopStorage.StoreLock"/> comes after the persistence locks: it may be taken while
+/// holding them, but none of them may be waited for while holding it.
 /// </para>
 /// </remarks>
 internal sealed class PlayerPersistence
 {
+    private static long _lastOrder;
+
     private readonly Player _player;
 
     private readonly AsyncLock _lock = new();
+
+    /// <summary>
+    /// The place of this instance in the order in which the locks of two players are taken.
+    /// </summary>
+    private readonly long _order = Interlocked.Increment(ref _lastOrder);
 
     /// <summary>
     /// Tracks, per asynchronous flow, whether <see cref="_lock"/> is already held, so the
@@ -42,6 +54,11 @@ internal sealed class PlayerPersistence
     /// still acquires player B's lock (e.g. during a trade) instead of wrongly skipping it.
     /// </summary>
     private readonly AsyncLocal<bool> _lockHeld = new();
+
+    /// <summary>
+    /// Releases <see cref="_lock"/>. It's only accessed by the flow which holds the lock.
+    /// </summary>
+    private IDisposable? _lockKey;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PlayerPersistence"/> class.
@@ -84,15 +101,14 @@ internal sealed class PlayerPersistence
             return await operation().ConfigureAwait(false);
         }
 
-        using var l = await this._lock.LockAsync(cancellationToken).ConfigureAwait(false);
-        this._lockHeld.Value = true;
+        this.Enter(await this._lock.LockAsync(cancellationToken).ConfigureAwait(false));
         try
         {
             return await operation().ConfigureAwait(false);
         }
         finally
         {
-            this._lockHeld.Value = false;
+            this.Exit();
         }
     }
 
@@ -110,15 +126,114 @@ internal sealed class PlayerPersistence
             return;
         }
 
-        using var l = await this._lock.LockAsync(cancellationToken).ConfigureAwait(false);
-        this._lockHeld.Value = true;
+        this.Enter(await this._lock.LockAsync(cancellationToken).ConfigureAwait(false));
         try
         {
             await operation().ConfigureAwait(false);
         }
         finally
         {
-            this._lockHeld.Value = false;
+            this.Exit();
         }
+    }
+
+    /// <summary>
+    /// Runs the given operation while holding the persistence locks of this and another player.
+    /// </summary>
+    /// <remarks>
+    /// The locks are always taken in the same order, so two players who do something with each other at the
+    /// same time don't wait for each other forever. When the calling flow already holds one of the locks, e.g.
+    /// because it handles a packet, that lock is released first and taken again afterwards. Another flow may
+    /// change the player in between, so everything which was checked before must be checked again in the operation.
+    /// </remarks>
+    /// <param name="other">The persistence of the other player.</param>
+    /// <param name="operation">The operation to run exclusively.</param>
+    /// <param name="maximumWait">The maximum time to wait for both locks.</param>
+    /// <returns><c>true</c>, if the operation ran; <c>false</c>, if one of the players was busy for too long, so that it didn't run.</returns>
+    public async ValueTask<bool> TryRunExclusiveWithAsync(PlayerPersistence other, Func<ValueTask> operation, TimeSpan maximumWait)
+    {
+        if (this == other || (this._lockHeld.Value && other._lockHeld.Value))
+        {
+            await this.RunExclusiveAsync(operation).ConfigureAwait(false);
+            return true;
+        }
+
+        var held = this._lockHeld.Value ? this : other._lockHeld.Value ? other : null;
+        held?.Exit();
+        try
+        {
+            var (first, second) = this._order < other._order ? (this, other) : (other, this);
+            using var timeout = new CancellationTokenSource(maximumWait);
+            if (await first.TryLockAsync(timeout.Token).ConfigureAwait(false) is not { } firstKey)
+            {
+                return false;
+            }
+
+            first.Enter(firstKey);
+            try
+            {
+                if (await second.TryLockAsync(timeout.Token).ConfigureAwait(false) is not { } secondKey)
+                {
+                    return false;
+                }
+
+                second.Enter(secondKey);
+                try
+                {
+                    await operation().ConfigureAwait(false);
+                    return true;
+                }
+                finally
+                {
+                    second.Exit();
+                }
+            }
+            finally
+            {
+                first.Exit();
+            }
+        }
+        finally
+        {
+            // No other lock is held here, so this wait can't be part of a deadlock.
+            held?.Enter(await held._lock.LockAsync().ConfigureAwait(false));
+        }
+    }
+
+    private async ValueTask<IDisposable?> TryLockAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await this._lock.LockAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Remembers that the current flow holds the lock.
+    /// </summary>
+    /// <remarks>
+    /// This and <see cref="Exit"/> must not be asynchronous: the change of an <see cref="AsyncLocal{T}"/>
+    /// in an asynchronous method isn't visible for its caller.
+    /// </remarks>
+    /// <param name="lockKey">The key which releases the lock.</param>
+    private void Enter(IDisposable lockKey)
+    {
+        this._lockKey = lockKey;
+        this._lockHeld.Value = true;
+    }
+
+    /// <summary>
+    /// Releases the lock which the current flow holds.
+    /// </summary>
+    private void Exit()
+    {
+        var lockKey = this._lockKey;
+        this._lockKey = null;
+        this._lockHeld.Value = false;
+        lockKey?.Dispose();
     }
 }

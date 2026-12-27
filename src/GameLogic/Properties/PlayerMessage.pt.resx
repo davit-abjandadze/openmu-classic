@@ -768,8 +768,14 @@
   <data name="OfflineLevelingNoCharacterSelected" xml:space="preserve">
     <value>Nenhum personagem selecionado.</value>
   </data>
+  <data name="OfflineLevelingNoSettings" xml:space="preserve">
+    <value>Salve primeiro as configurações do MU Helper e depois digite /offlevel novamente.</value>
+  </data>
   <data name="OfflineLevelingMuHelperNotRunning" xml:space="preserve">
     <value>O MU Helper precisa estar em execução para iniciar o upar offline.</value>
+  </data>
+  <data name="OfflineLevelingItemsOnlyForVip" xml:space="preserve">
+    <value>Sem VIP, o /offlevel pega apenas Zen, nenhum item.</value>
   </data>
   <data name="StatResetNotEnabled" xml:space="preserve">
     <value>O reset de atributos não está ativado.</value>
@@ -797,6 +803,12 @@
   </data>
   <data name="StatsResetSuccessfully" xml:space="preserve">
     <value>Seus atributos foram resetados. Você tem {0} pontos de level up disponíveis.</value>
+  </data>
+  <data name="InvasionMonsterKilledRemaining" xml:space="preserve">
+    <value>{0} matou {1}! Restam: {2}</value>
+  </data>
+  <data name="InvasionLastMonsterKilled" xml:space="preserve">
+    <value>{0} matou o último {1}! Não resta nenhum.</value>
   </data>
   <data name="InvasionMonsterDefeated" xml:space="preserve">
     <value>{0} derrotou {1} {2}!</value>
@@ -1072,6 +1084,9 @@ Extensões de inventário: {18}</value>
   <data name="PlayerShopCoinsPaid" xml:space="preserve">
     <value>Você pagou {0} {1}.</value>
   </data>
+  <data name="PlayerShopPurchaseFailed" xml:space="preserve">
+    <value>A compra falhou, nada foi trocado. Tente novamente.</value>
+  </data>
   <data name="PlayerShopPriceCommandUsage" xml:space="preserve">
     <value>Uso: {0} [posição 1-32] [quantidade] [moeda]. Sem argumentos, os preços da sua loja são listados.</value>
   </data>
@@ -1170,6 +1185,9 @@ Extensões de inventário: {18}</value>
   </data>
   <data name="MiniGamePlayerKillersCantEnter" xml:space="preserve">
     <value>Jogadores PK não podem entrar!</value>
+  </data>
+  <data name="MiniGameNoEntryLeftTodayFormat" xml:space="preserve">
+    <value>{0}: não há mais entradas para hoje ({1} por dia por IP, até a meia-noite).</value>
   </data>
   <data name="MiniGameAlreadyEnteredTodayFormat" xml:space="preserve">
     <value>Sua conta já entrou em {0} hoje. Só é possível entrar uma vez por dia por conta, até a meia-noite.</value>
@@ -1309,6 +1327,12 @@ Extensões de inventário: {18}</value>
   <data name="ItemExchangeConfirmHint" xml:space="preserve">
     <value>Para confirmar, digite /exchange {0} yes</value>
   </data>
+  <data name="ItemExchangeDuringTrade" xml:space="preserve">
+    <value>Você não pode trocar itens durante uma negociação ou com a Chaos Machine aberta. Nada foi tirado de você.</value>
+  </data>
+  <data name="ItemExchangeNoPlace" xml:space="preserve">
+    <value>Não há lugar livre para {0} no seu inventário. Nada foi tirado de você: libere espaço em um só lugar e tente de novo.</value>
+  </data>
   <data name="ItemExchangeDone" xml:space="preserve">
     <value>Você recebeu {0}!</value>
   </data>
@@ -1390,6 +1414,9 @@ Extensões de inventário: {18}</value>
   <data name="InstancedEventReasonPlayerKiller" xml:space="preserve">
     <value>é um player killer</value>
   </data>
+  <data name="InstancedEventReasonNoEntryLeftTodayFormat" xml:space="preserve">
+    <value>não tem mais entradas para hoje ({0} por dia por IP, até a meia-noite)</value>
+  </data>
   <data name="InstancedEventReasonAlreadyEnteredToday" xml:space="preserve">
     <value>já entrou hoje com esta conta (uma vez por dia, até a meia-noite)</value>
   </data>
@@ -1460,7 +1487,31 @@ Extensões de inventário: {18}</value>
     <value>Inscrição na Olimpíada: {0:hh\:mm} - {1:hh\:mm} (horário do servidor).</value>
   </data>
   <data name="OlyUnavailable" xml:space="preserve">
-    <value>Verifique os requisitos de duelo, saia da party e confira o limite diário.</value>
+    <value>Verifique os requisitos de duelo e o limite diário.</value>
+  </data>
+  <data name="OlyDailyLimit" xml:space="preserve">
+    <value>Olimpíada: você já jogou todas as {5} partidas de hoje. Volte amanhã.</value>
+  </data>
+  <data name="OlyLowLevel" xml:space="preserve">
+    <value>Olimpíada: você precisa ter pelo menos o nível {3}.</value>
+  </data>
+  <data name="OlyLowZen" xml:space="preserve">
+    <value>Olimpíada: você precisa de pelo menos {4:N0} Zen para a taxa de entrada.</value>
+  </data>
+  <data name="OlyMurderer" xml:space="preserve">
+    <value>Olimpíada: assassinos não podem participar. Limpe primeiro o seu status de PK.</value>
+  </data>
+  <data name="OlyInEvent" xml:space="preserve">
+    <value>Olimpíada: saia primeiro do evento e digite /oly open de novo.</value>
+  </data>
+  <data name="OlyInDuel" xml:space="preserve">
+    <value>Olimpíada: termine primeiro o seu duelo e digite /oly open de novo.</value>
+  </data>
+  <data name="OlyWindowOpen" xml:space="preserve">
+    <value>Olimpíada: feche primeiro a janela do NPC, do baú ou de troca e digite /oly open de novo.</value>
+  </data>
+  <data name="OlyNotInGame" xml:space="preserve">
+    <value>Olimpíada: espere até voltar ao jogo e digite /oly open de novo.</value>
   </data>
   <data name="OlyReward" xml:space="preserve">
     <value>Olimpíada: suas recompensas de herói foram colocadas no seu inventário.</value>
@@ -1475,7 +1526,7 @@ Extensões de inventário: {18}</value>
     <value>Olimpíada: retire a arma de herói antes de entrar.</value>
   </data>
   <data name="OlyDropped" xml:space="preserve">
-    <value>Olimpíada: você foi removido da fila. Verifique os requisitos de duelo, saia da party ou do evento e digite /oly open.</value>
+    <value>Olimpíada: você foi removido da fila. Verifique os requisitos de duelo, saia do evento e digite /oly open.</value>
   </data>
   <data name="OlySoon" xml:space="preserve">
     <value>A Olimpíada começa em {0} minuto(s)! Participe com /oly open.</value>
@@ -1487,7 +1538,13 @@ Extensões de inventário: {18}</value>
     <value>A Olimpíada decorre até às {0:hh\:mm} (hora do servidor)! Participe com /oly open.</value>
   </data>
   <data name="OlyQueued" xml:space="preserve">
-    <value>Olimpíada: continue a jogar sozinho em qualquer mapa. Um oponente aleatório é sorteado após pelo menos {2} min. /oly leave para cancelar.</value>
+    <value>Olimpíada: continue a jogar em qualquer mapa, também em party. Um oponente aleatório é sorteado após pelo menos {2} min. /oly leave para cancelar.</value>
+  </data>
+  <data name="OlyStillQueued" xml:space="preserve">
+    <value>Olimpíada: você já está na fila e o seu tempo de espera continua a contar. Um oponente aleatório é sorteado após pelo menos {2} min. /oly leave para cancelar.</value>
+  </data>
+  <data name="OlyHeld" xml:space="preserve">
+    <value>Olimpíada: um oponente espera por você! Feche a janela do NPC ou de troca. Numa guerra de guilds ou depois de atacar um jogador, a partida espera até isso acabar.</value>
   </data>
   <data name="OlyHelp" xml:space="preserve">
     <value>/oly open | leave | rank | heroes | shop | chat &lt;texto&gt;</value>

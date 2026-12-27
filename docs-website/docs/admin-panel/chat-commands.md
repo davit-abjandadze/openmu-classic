@@ -53,6 +53,14 @@ when the server's PvP rules allow self-defense. Other players in the area
 are spared. While the online MU Helper is running, its attacks cannot
 damage players; only the attacks which its user aims at a player himself (e.g. with Ctrl) do.
 
+An offline session picks up items only for accounts with VIP status; Zen is picked up for
+everyone, because the session costs Zen. You can change it with *Offline item pickup only for
+VIP* in the configuration of the MU Helper [plugin](plugins.md).
+
+The running sessions are saved in a file, so they go on after a restart of the server,
+with the time limit counted from their first start. If you clear the *Directory* in the
+configuration of the `/offlevel` plugin, they end with the restart.
+
 Some commands have their own configuration behind the ⚙ button, for example to
 change limits or messages. It is the same mechanism as for the other
 [plugins](plugins.md).
@@ -95,13 +103,22 @@ The Old MU home page shows the current title holders in the Hall of Heroes.
 Each card shows class artwork, the Hero's name, guild, points, wins and losses.
 Unclaimed titles appear with a muted portrait.
 
-On Classic servers, type `/oly` to see your points, wins and losses. Register solo on
+On Classic servers, type `/oly` to see your points, wins and losses. Register on
 server 0 between 20:00 and 23:00 Tbilisi time (UTC+4). You can keep farming online
-on any map while queued. Dying or changing the map keeps your registration; the match
-starts once you are back in the game. Joining a party or an event removes it,
+on any map while queued, alone or in a party. Dying or changing the map keeps your registration; the match
+starts once you are back in the game. Joining an event removes it,
 and a message tells you so. Once matched, both players warp to the arena even from
 different maps. The other duel requirements, including the entrance fee, still apply.
+While all arenas are taken, you stay registered and get the next free one. Typing
+`/oly open` again keeps the time you already waited. An unanswered party, trade or duel
+request is declined when you are drawn. Close NPC and trade windows, though: the draw
+passes you over while one is open, and a message tells you when an opponent waits.
+If `/oly open` is refused, the message names the exact reason, such as an event, an
+open window or the daily limit.
 After a win, loss or draw, you return to the spot where you left for the arena.
+A party member leaves the party for the match only: the party keeps the place, the
+leader stays the leader, and you are back in it when you return. During the match,
+you can't join another party.
 If MU Helper was running, it pauses for the match and resumes when you arrive
 without a second start fee. If the map or tile is unavailable, you go to a
 safe zone and the helper stays off.

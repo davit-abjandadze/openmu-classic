@@ -16,6 +16,17 @@ using MUnique.OpenMU.GameLogic.Views.Duel;
 /// </summary>
 public class DuelActions
 {
+    private readonly TimeSpan _requestTimeout;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DuelActions"/> class.
+    /// </summary>
+    /// <param name="requestTimeout">The time to answer a duel request; one minute, if not specified.</param>
+    public DuelActions(TimeSpan? requestTimeout = null)
+    {
+        this._requestTimeout = requestTimeout ?? TimeSpan.FromMinutes(1);
+    }
+
     /// <summary>
     /// Handles a duel request.
     /// </summary>
@@ -58,6 +69,8 @@ public class DuelActions
         {
             await plugInPoint.DuelRequestedAsync(player, target).ConfigureAwait(false);
         }
+
+        _ = duelRoom.ExpireRequestAsync(this._requestTimeout);
     }
 
     /// <summary>
@@ -194,6 +207,15 @@ public class DuelActions
         await duelRoom.RemoveSpectatorAsync(player).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Determines whether a guild war or an attack on another player keeps the player from starting a duel.
+    /// It's the silent counterpart of the messages which are shown when a duel is requested.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    internal static bool IsInOtherFight(Player player)
+        => player.GuildWarContext?.State is GuildWarState.Requested or GuildWarState.Started
+            || player.IsAnySelfDefenseActive();
+
     /// <summary>Starts a timed duel after both players have opted into matchmaking.</summary>
     /// <param name="first">First participant.</param>
     /// <param name="second">Second participant.</param>
@@ -246,6 +268,12 @@ public class DuelActions
         if (duelRoom != target.DuelRoom || duelRoom.Requester != target || duelRoom.State != DuelState.DuelRequested || duelRoom.Opponent != player)
         {
             player.Logger.LogWarning($"Player {player.Name} sent duel response, but the duel contexts didn't match.");
+            return;
+        }
+
+        if (!duelRoom.TryCloseRequest())
+        {
+            // It expired or one of both left at the same moment.
             return;
         }
 

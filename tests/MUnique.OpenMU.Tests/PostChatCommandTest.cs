@@ -31,6 +31,19 @@ public class PostChatCommandTest
     }
 
     /// <summary>
+    /// Tests that an item link of a post reaches the chat view, which resolves it for each receiver.
+    /// </summary>
+    [Test]
+    public async Task PostKeepsItemLinkAsync()
+    {
+        var (sender, receiver) = await CreatePlayersAsync().ConfigureAwait(false);
+
+        await new PostChatCommandPlugIn().HandleCommandAsync(sender, "/post Hello {item:12}").ConfigureAwait(false);
+
+        VerifyPosts(receiver, Times.Once(), "[POST] Hello {item:12}");
+    }
+
+    /// <summary>
     /// Tests that the post of a chat banned player isn't sent, and that the player is told about the ban.
     /// </summary>
     [Test]
@@ -61,9 +74,9 @@ public class PostChatCommandTest
         VerifyPosts(receiver, Times.Once());
     }
 
-    private static void VerifyPosts(Player receiver, Times times)
+    private static void VerifyPosts(Player receiver, Times times, string text = "[POST] Hello")
         => Mock.Get(receiver.ViewPlugIns.GetPlugIn<IChatViewPlugIn>()!)
-            .Verify(v => v!.ChatMessageAsync("[POST] Hello", "Sender", ChatMessageType.Gens), times);
+            .Verify(v => v!.ChatMessageAsync(text, "Sender", ChatMessageType.Gens), times);
 
     private static async ValueTask<(Player Sender, Player Receiver)> CreatePlayersAsync()
     {

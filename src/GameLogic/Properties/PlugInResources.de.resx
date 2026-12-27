@@ -1131,6 +1131,12 @@
   <data name="MuHelperConfiguration_MaximumVipOfflineSessionDuration_Description" xml:space="preserve">
     <value>Die maximale Dauer einer Offline-Leveling-Sitzung (/offlevel) eines Kontos mit VIP-Status. 0 bedeutet unbegrenzt.</value>
   </data>
+  <data name="MuHelperConfiguration_OfflineItemPickupOnlyForVip_Name" xml:space="preserve">
+    <value>Offline-Einsammeln von Gegenständen nur für VIP</value>
+  </data>
+  <data name="MuHelperConfiguration_OfflineItemPickupOnlyForVip_Description" xml:space="preserve">
+    <value>Falls aktiviert, sammeln nur Konten mit VIP-Status beim Offline-Leveling (/offlevel) Gegenstände ein. Zen wird immer eingesammelt.</value>
+  </data>
   <data name="MuHelperConfiguration_MinLevel_Name" xml:space="preserve">
     <value>Minimales Charakterlevel</value>
   </data>
@@ -1473,6 +1479,12 @@
   <data name="MaximumConnectionsPerIpPlugIn_Description" xml:space="preserve">
     <value>Begrenzt die maximale Anzahl paralleler Verbindungen von derselben IP-Adresse.</value>
   </data>
+  <data name="UnrequestedCharacterListPlugIn_Name" xml:space="preserve">
+    <value>Charakterliste für hängende Clients</value>
+  </data>
+  <data name="UnrequestedCharacterListPlugIn_Description" xml:space="preserve">
+    <value>Sendet die Charakterliste an einen Client, der sich erneut angemeldet hat, ohne sie je anzufordern, wie es Clients tun, deren automatische Wiederverbindung nach einem Neustart des Servers hängt.</value>
+  </data>
   <data name="LoginTimeoutPlugIn_Name" xml:space="preserve">
     <value>Anmelde-Zeitlimit</value>
   </data>
@@ -1710,6 +1722,7 @@
   <data name="InvasionSpawnConfiguration_IsSpawnOnAllMaps_Caption" xml:space="preserve">
     <value>Auf allen Karten spawnen</value>
   </data>
+  <data name="InvasionSpawnConfiguration_AnnounceRemaining_Caption" xml:space="preserve"><value>Verbleibende ankündigen</value></data>
   <data name="InvasionSpawnConfiguration_AnnounceDeath_Caption" xml:space="preserve">
     <value>Tod ankündigen</value>
   </data>

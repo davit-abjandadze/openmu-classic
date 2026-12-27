@@ -14,6 +14,7 @@ using MUnique.OpenMU.AttributeSystem;
 /// The character keeps the day of its last entry (see <see cref="MiniGameEntryStats"/>), so no job
 /// has to reset anything: an entry is possible when the stored day of every character of the account
 /// differs from the current one.
+/// The <see cref="EventAccountsPerIpPlugIn"/> can replace this limit by a number of entries per IP address and day.
 /// </remarks>
 public static class MiniGameDailyEntry
 {

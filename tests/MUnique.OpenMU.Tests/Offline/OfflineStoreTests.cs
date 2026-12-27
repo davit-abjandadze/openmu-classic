@@ -218,6 +218,22 @@ public class OfflineStoreTests
         Assert.That(restartedAgain.OfflinePlayerManager.IsActive(SellerLoginName), Is.False);
     }
 
+    /// <summary>The file of the previous version of the server, which doesn't know the hunting ground, opens the stores as well.</summary>
+    [Test]
+    public async Task FileOfPreviousVersionIsReadAsync()
+    {
+        Directory.CreateDirectory(this._directory);
+        var content = $$"""[{"LoginName":"{{SellerLoginName}}","CharacterName":"{{SellerName}}","ClientIpAddress":"10.0.0.1","StartedAtUtc":"{{DateTime.UtcNow.AddDays(-1):O}}"}]""";
+        await File.WriteAllTextAsync(Path.Combine(this._directory, "offline-stores-0.json"), content).ConfigureAwait(false);
+
+        await using var restarted = await this.CreateGameServerAsync(new LoginServer.LoginServer()).ConfigureAwait(false);
+        await this.CreatePlugIn().ExecuteTaskAsync(restarted).ConfigureAwait(false);
+
+        Assert.That(restarted.OfflinePlayerManager.TryGetPlayer(SellerLoginName, out var player), Is.True);
+        Assert.That(player, Is.InstanceOf<OfflineStorePlayer>());
+        Assert.That(player!.ClientIpAddress, Is.EqualTo("10.0.0.1"));
+    }
+
     /// <summary>After a restart, a store isn't opened again when its owner plays already or got banned.</summary>
     /// <param name="isOwnerLoggedIn">If set to <c>true</c>, the owner plays already.</param>
     /// <param name="state">The state of the account.</param>

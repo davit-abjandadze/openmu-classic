@@ -18,6 +18,11 @@ services:
     # limit of connections per IP refuses the same player.
     sysctls:
       net.ipv4.tcp_retries2: "8"
+    # Every connection of a player is an open file. The default of 1024 would end at about 400 players.
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 524288
     ports:
       # The admin panel is only reachable from the server itself; use an SSH tunnel to open it.
       - "127.0.0.1:${ADMIN_PANEL_PORT:-8080}:8080"

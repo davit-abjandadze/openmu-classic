@@ -83,6 +83,14 @@ public class InvasionSpawnConfiguration
     public bool AnnounceDeath { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether every player learns who killed one of these monsters,
+    /// and how many of all monsters with this setting are left in the invasion.
+    /// It replaces the message of <see cref="AnnounceDeath"/>.
+    /// </summary>
+    [System.ComponentModel.DataAnnotations.Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.InvasionSpawnConfiguration_AnnounceRemaining_Caption), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public bool AnnounceRemaining { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the monster spawns on all maps in <see cref="MapIds"/>.
     /// When set to <c>true</c>, <see cref="MapStrategy"/> is changed to <see cref="SpawnMapStrategy.AllMaps"/>.
     /// When set to <c>false</c>, <see cref="MapStrategy"/> is changed to <see cref="SpawnMapStrategy.RandomMap"/>.

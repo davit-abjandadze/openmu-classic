@@ -45,7 +45,9 @@ public sealed class TelegramNotifier : BackgroundService
     public void OrderCreated(DonationOrder order)
         => this.Send(order.Method is PaymentMethod.CryptoBot or PaymentMethod.NowPayments
             ? $"🆕 ახალი შეკვეთა (კრიპტო, გადახდას ელოდება)\n{Describe(order)}"
-            : $"🆕 ახალი შეკვეთა — შეამოწმე ბანკი!\n{Describe(order)}\nდანიშნულებაში უნდა ეწეროს: {order.Code}\n{this.AdminLink()}");
+            : order.Method is PaymentMethod.PayPal
+                ? $"🆕 ახალი შეკვეთა — შეამოწმე PayPal!\n{Describe(order)}\nშენიშვნაში (note) უნდა ეწეროს: {order.Code}\n{this.AdminLink()}"
+                : $"🆕 ახალი შეკვეთა — შეამოწმე ბანკი!\n{Describe(order)}\nდანიშნულებაში უნდა ეწეროს: {order.Code}\n{this.AdminLink()}");
 
     /// <summary>Reports a payment which the CryptoBot or NOWPayments confirmed.</summary>
     /// <param name="order">The order.</param>
@@ -62,7 +64,9 @@ public sealed class TelegramNotifier : BackgroundService
     /// <param name="result">The result of the reward.</param>
     public void OrderDelivered(DonationOrder order, RewardResult result)
     {
-        var detail = order.Backpacks > 0
+        var detail = order.NewName is not null
+            ? $"ახალი სახელი: {order.NewName}"
+            : order.Backpacks > 0
             ? $"ინვენტარის გაფართოება: {result.InventoryExtensions}/4"
             : string.Join(" · ", new[]
             {
@@ -109,7 +113,9 @@ public sealed class TelegramNotifier : BackgroundService
 
     private static string Describe(DonationOrder order)
     {
-        var reward = order.Backpacks > 0
+        var reward = order.NewName is not null
+            ? $"სახელის შეცვლა → {order.NewName}"
+            : order.Backpacks > 0
             ? (order.Backpacks == 1 ? "Magic Backpack" : $"Magic Backpack ×{order.Backpacks}")
             : string.Join(" + ", new[]
             {
@@ -123,6 +129,7 @@ public sealed class TelegramNotifier : BackgroundService
     {
         PaymentMethod.Bog => "BOG",
         PaymentMethod.NowPayments => "NOWPayments",
+        PaymentMethod.PayPal => "PayPal",
         _ => "CryptoBot",
     };
 

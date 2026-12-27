@@ -16,6 +16,7 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Discord;
 using MUnique.OpenMU.GameLogic.ItemFormulas;
 using MUnique.OpenMU.GameLogic.Legend;
+using MUnique.OpenMU.GameLogic.PlayerActions;
 using MUnique.OpenMU.GameLogic.Properties;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Guild;
@@ -34,6 +35,21 @@ using Nito.AsyncEx;
 /// </summary>
 public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposable, IGameServerContextProvider, IConnectionSource
 {
+    /// <summary>
+    /// The maximum time to wait until the last packet of a player is handled, before its account is disconnected.
+    /// </summary>
+    private static readonly TimeSpan MaximumWaitForPlayer = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// The maximum time to wait until the client of a player took the message about its disconnect.
+    /// </summary>
+    private static readonly TimeSpan MaximumWaitForClient = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// The maximum time to wait until the client closes the connection by itself. It's shorter than <see cref="MaximumWaitForClient"/>.
+    /// </summary>
+    private static readonly TimeSpan MaximumWaitForClosing = TimeSpan.FromSeconds(2);
+
     private readonly ILogger<GameServer> _logger;
 
     private readonly IGameServerContext _gameContext;
@@ -352,24 +368,35 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> DisconnectAccountAsync(string accountName)
+    public ValueTask<bool> DisconnectAccountAsync(string accountName)
+        => this.DisconnectAccountAsync(accountName, player => player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.DisconnectedByAdmin)));
+
+    /// <inheritdoc />
+    public ValueTask<bool> LogOutAccountAsync(string accountName)
+        => this.DisconnectAccountAsync(accountName, SendToLoginScreenAsync);
+
+    /// <inheritdoc />
+    public async ValueTask<TownMoveResult> MoveCharacterToTownAsync(string accountName, string characterName)
     {
         if (this._gameContext.OfflinePlayerManager.IsActive(accountName))
         {
             await this._gameContext.OfflinePlayerManager.StopAsync(accountName).ConfigureAwait(false);
-            return true;
+            return TownMoveResult.NotInGame;
         }
 
         var players = await this._gameContext.GetPlayersAsync().ConfigureAwait(false);
-        var player = players.FirstOrDefault(p => p.Account?.LoginName == accountName);
-        if (player != null)
+        if (players.FirstOrDefault(p => p.Account?.LoginName == accountName) is not { } player)
         {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.DisconnectedByAdmin)).ConfigureAwait(false);
-            await player.DisconnectAsync().ConfigureAwait(false);
-            return true;
+            return TownMoveResult.NotInGame;
         }
 
-        return false;
+        if (player.SelectedCharacter?.Name != characterName)
+        {
+            // Also at the character selection: the game client already has the place of the characters loaded.
+            return TownMoveResult.OtherCharacter;
+        }
+
+        return await new MoveToTownAction().TryMoveAsync(player).ConfigureAwait(false) ? TownMoveResult.Moved : TownMoveResult.Busy;
     }
 
     /// <inheritdoc />
@@ -573,6 +600,26 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
     /// They stay connected to their own game server, so they're just warped to their safezone.
     /// Since this game server is not available anymore, they end up on a map of another one.
     /// </summary>
+    private static async ValueTask SendToLoginScreenAsync(Player player)
+    {
+        await player.InvokeViewPlugInAsync<ILogoutPlugIn>(p => p.LogoutAsync(LogoutType.BackToServerSelection)).ConfigureAwait(false);
+        if (player is RemotePlayer)
+        {
+            // The client closes the connection when it got the message. If the server was faster, the message could get
+            // lost on its way. Then the client would take it for a lost connection, and log in again by itself.
+            await WaitForStateAsync(player, state => state.IsDisconnectedOrFinished(), MaximumWaitForClosing).ConfigureAwait(false);
+        }
+    }
+
+    private static async ValueTask WaitForStateAsync(Player player, Func<State, bool> isExpected, TimeSpan maximumWait)
+    {
+        var startedAt = Environment.TickCount64;
+        while (!isExpected(player.PlayerState.CurrentState) && Environment.TickCount64 - startedAt < maximumWait.TotalMilliseconds)
+        {
+            await Task.Delay(20).ConfigureAwait(false);
+        }
+    }
+
     private async ValueTask MoveGuestPlayersOffMapsAsync()
     {
         var maps = await this._gameContext.GetMapsAsync().ConfigureAwait(false);
@@ -613,6 +660,61 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
         await player.InvokeViewPlugInAsync<IShowLoginWindowPlugIn>(p => p.ShowLoginWindowAsync()).ConfigureAwait(false);
         await player.PlayerState.TryAdvanceToAsync(PlayerState.LoginScreen).ConfigureAwait(false);
         e.ConntectedPlayer.PlayerDisconnected += this.OnPlayerDisconnectedAsync;
+    }
+
+    private async ValueTask<bool> DisconnectAccountAsync(string accountName, Func<Player, ValueTask> informClientAsync)
+    {
+        if (this._gameContext.OfflinePlayerManager.IsActive(accountName))
+        {
+            await this._gameContext.OfflinePlayerManager.StopAsync(accountName).ConfigureAwait(false);
+            return true;
+        }
+
+        var players = await this._gameContext.GetPlayersAsync().ConfigureAwait(false);
+        var player = players.FirstOrDefault(p => p.Account?.LoginName == accountName);
+        if (player is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            await this.PrepareDisconnectAsync(player, informClientAsync).ConfigureAwait(false);
+        }
+        finally
+        {
+            await player.DisconnectAsync().ConfigureAwait(false);
+        }
+
+        // If the client closed the connection before, the player is already being removed, but maybe not saved yet.
+        await WaitForStateAsync(player, state => state == PlayerState.Finished, MaximumWaitForPlayer).ConfigureAwait(false);
+        return true;
+    }
+
+    private async ValueTask PrepareDisconnectAsync(Player player, Func<Player, ValueTask> informClientAsync)
+    {
+        var remotePlayer = player as RemotePlayer;
+        if (remotePlayer is not null)
+        {
+            await remotePlayer.StopHandlingPacketsAsync(MaximumWaitForPlayer).ConfigureAwait(false);
+        }
+
+        try
+        {
+            await informClientAsync(player).AsTask().WaitAsync(MaximumWaitForClient).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            this._logger.LogWarning(ex, "Couldn't inform the client of player {Player} about its disconnect.", player);
+            if (remotePlayer is not null)
+            {
+                // A client which doesn't receive anything anymore, e.g. because it's frozen, would also hold up the
+                // messages which are sent while the player is removed from the game. So its connection is closed before,
+                // which also ends the handling of a packet which waits for the client.
+                await remotePlayer.CloseConnectionAsync().ConfigureAwait(false);
+                await remotePlayer.StopHandlingPacketsAsync(MaximumWaitForPlayer).ConfigureAwait(false);
+            }
+        }
     }
 
     private async ValueTask OnPlayerDisconnectedAsync(Player remotePlayer)

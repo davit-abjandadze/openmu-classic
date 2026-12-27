@@ -1140,6 +1140,12 @@
   <data name="MuHelperConfiguration_MaximumVipOfflineSessionDuration_Description" xml:space="preserve">
     <value>The maximum duration of an offline leveling session (/offlevel) of an account with VIP status. 0 means unlimited.</value>
   </data>
+  <data name="MuHelperConfiguration_OfflineItemPickupOnlyForVip_Name" xml:space="preserve">
+    <value>Offline item pickup only for VIP</value>
+  </data>
+  <data name="MuHelperConfiguration_OfflineItemPickupOnlyForVip_Description" xml:space="preserve">
+    <value>If activated, only accounts with VIP status pick up items during offline leveling (/offlevel). Zen is always picked up.</value>
+  </data>
   <data name="MuHelperConfiguration_MinLevel_Name" xml:space="preserve">
     <value>Minimum character level</value>
   </data>
@@ -1419,7 +1425,9 @@
   <data name="EventAccountsPerIpPlugIn_Name" xml:space="preserve"><value>Accounts Per IP in Events</value></data>
   <data name="PartySoloExperiencePlugIn_Name" xml:space="preserve"><value>Solo Experience in a Party</value></data>
   <data name="PartySoloExperiencePlugIn_Description" xml:space="preserve"><value>Every party member near the killer gains the experience which it would gain if it had killed the monster alone, for its own level and experience rates, instead of a share of the party experience. There is no party bonus.</value></data>
-  <data name="EventAccountsPerIpPlugIn_Description" xml:space="preserve"><value>Limits the accounts of one IP address which take part in the same event (Devil Square, Blood Castle, Chaos Castle, Team vs Team, ...), by default to one. As soon as an account entered an event, another account of the same IP address can't enter it anymore, even after the first one left it. The events of all game servers of the process count together.</value></data>
+  <data name="EventAccountsPerIpPlugIn_Description" xml:space="preserve"><value>Limits the accounts of one IP address which take part in the same event (Devil Square, Blood Castle, Chaos Castle, Team vs Team, ...), by default to one. As soon as an account entered an event, another account of the same IP address can't enter it anymore, even after the first one left it. The events of all game servers of the process count together. The Devil Square, the Blood Castle and the Chaos Castle can be limited to a number of entries per IP address and day instead.</value></data>
+  <data name="UnrequestedCharacterListPlugIn_Name" xml:space="preserve"><value>Character list for hanging clients</value></data>
+  <data name="UnrequestedCharacterListPlugIn_Description" xml:space="preserve"><value>Sends the character list to a client which logged in again without ever asking for it, as clients do when their automatic reconnect hangs after a server restart.</value></data>
   <data name="LoginTimeoutPlugIn_Name" xml:space="preserve"><value>Login Timeout</value></data>
   <data name="LoginTimeoutPlugIn_Description" xml:space="preserve"><value>Disconnects clients which don't log in within the configured time after they connected.</value></data>
   <data name="SpeedHackDetectPlugIn_Name" xml:space="preserve"><value>Speedhack Anti-Cheat</value></data>
@@ -1489,6 +1497,10 @@
   <data name="MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Caption" xml:space="preserve"><value>Exempt Accounts</value></data>
   <data name="MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Description" xml:space="preserve"><value>The login names of the accounts which are exempt from the limit, separated by commas, e.g. "admin, admin2". Such an account can always log in, and it doesn't count toward the limit of its IP address.</value></data>
   <data name="EventAccountsPerIpConfiguration_MaximumAccountsPerIp_Caption" xml:space="preserve"><value>Maximum Accounts Per IP</value></data>
+  <data name="EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Caption" xml:space="preserve"><value>Entries Per IP and Day</value></data>
+  <data name="EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Description" xml:space="preserve"><value>The number of entries per day which one IP address has into each of the Devil Square, the Blood Castle and the Chaos Castle, no matter with which of its accounts. One account may use all of them. If it is 0, these events are limited by the maximum of accounts per IP, and every account enters each of them once per day.</value></data>
+  <data name="EventAccountsPerIpConfiguration_EntriesDirectoryPath_Caption" xml:space="preserve"><value>Entries Directory</value></data>
+  <data name="EventAccountsPerIpConfiguration_EntriesDirectoryPath_Description" xml:space="preserve"><value>The directory where the entries of the day are saved, so that a restart of the server does not give them back. If it is empty, they are only kept in memory.</value></data>
   <data name="LoginTimeoutPlugInConfiguration_Timeout_Caption" xml:space="preserve"><value>Timeout</value></data>
   <data name="SpeedHackDetectConfiguration_AttackSpeedMinIntervalMs_Caption" xml:space="preserve"><value>Attack Speed Min Interval Ms</value></data>
   <data name="SpeedHackDetectConfiguration_AttackSpeedScalingFactor_Caption" xml:space="preserve"><value>Attack Speed Scaling Factor</value></data>
@@ -1527,6 +1539,7 @@
   <data name="InvasionSpawnConfiguration_Y_Caption" xml:space="preserve"><value>Y</value></data>
   <data name="InvasionSpawnConfiguration_X_Caption" xml:space="preserve"><value>X</value></data>
   <data name="InvasionSpawnConfiguration_IsSpawnOnAllMaps_Caption" xml:space="preserve"><value>Is Spawn On All Maps</value></data>
+  <data name="InvasionSpawnConfiguration_AnnounceRemaining_Caption" xml:space="preserve"><value>Announce Remaining</value></data>
   <data name="InvasionSpawnConfiguration_AnnounceDeath_Caption" xml:space="preserve"><value>Announce Death</value></data>
   <data name="InvasionSpawnConfiguration_MapStrategy_Caption" xml:space="preserve"><value>Map Strategy</value></data>
   <data name="InvasionSpawnConfiguration_MapIds_Caption" xml:space="preserve"><value>Map Ids</value></data>
@@ -2390,6 +2403,12 @@
   </data>
   <data name="OfflineStoreConfiguration_MaximumDuration_Description" xml:space="preserve">
     <value>How long a store stays open without its owner. 0 means unlimited.</value>
+  </data>
+  <data name="OfflineLevelingConfiguration_DirectoryPath_Name" xml:space="preserve">
+    <value>Directory</value>
+  </data>
+  <data name="OfflineLevelingConfiguration_DirectoryPath_Description" xml:space="preserve">
+    <value>The directory where the running sessions are saved, so that they go on after a restart of the server. If it's empty, they end with the restart.</value>
   </data>
   <data name="OfflineStoreConfiguration_DirectoryPath_Name" xml:space="preserve">
     <value>Directory</value>

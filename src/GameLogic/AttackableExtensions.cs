@@ -632,6 +632,11 @@ public static class AttackableExtensions
             var terrain = map.Terrain;
             var playerTarget = target as Player;
             var isPvp = playerTarget is not null && attacker is Player && attacker != target;
+            if (playerTarget?.IsProtectedFrom(attacker) is true)
+            {
+                return;
+            }
+
             int offsetX;
             int offsetY;
             if (isPvp)

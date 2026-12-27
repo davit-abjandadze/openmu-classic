@@ -858,6 +858,12 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
                 }
             }
 
+            if (this.DuelRoom is { } requestedRoom && requestedRoom.IsDuelist(this))
+            {
+                // Without an answer, the request would occupy the room and the other player for good.
+                await requestedRoom.CancelRequestAsync().ConfigureAwait(false);
+            }
+
             this.DuelRoom = null;
 
             // A request to this player can't be answered anymore once the character left the world.
@@ -911,6 +917,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         }
 
         if (this.IsAttackBlockedBySafezone(attacker)
+            || this.IsProtectedFrom(attacker)
             || this.IsAttackPreventedByPlugIns(attacker))
         {
             return null;
@@ -1576,6 +1583,17 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         => this._persistence.RunExclusiveAsync(operation, cancellationToken);
 
     /// <summary>
+    /// Runs the given operation while holding the persistence locks of this and another player.
+    /// See <see cref="PlayerPersistence.TryRunExclusiveWithAsync"/>: what was checked before must be checked again in the operation.
+    /// </summary>
+    /// <param name="other">The other player.</param>
+    /// <param name="operation">The operation to run exclusively.</param>
+    /// <param name="maximumWait">The maximum time to wait for both locks.</param>
+    /// <returns><c>true</c>, if the operation ran; <c>false</c>, if one of the players was busy for too long, so that it didn't run.</returns>
+    internal ValueTask<bool> TryRunPersistenceExclusiveWithAsync(Player other, Func<ValueTask> operation, TimeSpan maximumWait)
+        => this._persistence.TryRunExclusiveWithAsync(other._persistence, operation, maximumWait);
+
+    /// <summary>
     /// Applies a class change of the selected character, which happened while it's in the game (quest
     /// evolution), to the running attribute system. The system is built with the class of the moment of
     /// entering the game, so without this a fresh master class would have no Master Level stat and no
@@ -1612,6 +1630,9 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         {
             attributes.AddElement(newValue, newValue.Definition);
         }
+
+        // The cached appearance still has the previous class; players who meet this one later would see it.
+        this.OnAppearanceChanged();
 
         this.Logger.LogInformation(
             "Character {Name} changed class in the game from {Previous} to {New}; master level {MasterLevel}, master points per level up {Points}.",
@@ -1930,6 +1951,12 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
 
     private async ValueTask HitAsync(HitInfo hitInfo, IAttacker attacker, Skill? skill, bool? isFinalStreakHit = null)
     {
+        if (this.IsProtectedFrom(attacker))
+        {
+            // E.g. the poison or the reflected damage of a hit which landed before the event was entered.
+            return;
+        }
+
         this._summon.RegisterHit(attacker);
         var healthDamage = hitInfo.HealthDamage;
         var initialShield = this.Attributes![Stats.CurrentShield];
@@ -2420,6 +2447,18 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         {
             this.Logger.LogError(ex, nameof(this.OnTransformationSkinChanged));
         }
+    }
+
+    /// <summary>
+    /// Determines whether the event of this player protects it from the attacker: from another player, its pet or its summoned monster.
+    /// </summary>
+    /// <param name="attacker">The attacker.</param>
+    /// <returns><c>true</c>, if the attacker can't harm this player; otherwise, <c>false</c>.</returns>
+    public bool IsProtectedFrom(IAttacker? attacker)
+    {
+        return this.CurrentMiniGame is { ProtectsPlayersFromEachOther: true }
+               && (attacker as Player ?? (attacker as IPlayerSurrogate)?.Owner ?? (attacker as Monster)?.SummonedBy) is { } attackerPlayer
+               && attackerPlayer != this;
     }
 
     /// <summary>

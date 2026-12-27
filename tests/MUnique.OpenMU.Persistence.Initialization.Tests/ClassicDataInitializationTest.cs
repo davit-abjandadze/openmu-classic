@@ -169,7 +169,7 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the warp list offers no warps to removed or newer maps (Aida, Kanturu, Elvenland, Karutan, ...),
+    /// Tests that the warp list offers no warps to removed or newer maps (Aida, Crywolf, Kanturu, Elvenland, Karutan, ...),
     /// while it still offers the classic ones.
     /// </summary>
     [Test]
@@ -179,9 +179,46 @@ internal class ClassicDataInitializationTest
         var warpIndexes = warps.Select(w => (int)w.Index).ToList();
 
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 33).IsActive, Is.False, "Aida");
+        Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 34).IsActive, Is.False, "Crywolf Fortress");
         Assert.That(warps.Select(w => w.Gate!.Map!).Where(m => !m.IsActive), Is.Empty);
         Assert.That(warpIndexes, Does.Contain(2).And.Contain(23), "Lorencia and Icarus");
-        Assert.That(warpIndexes, Has.None.AnyOf(25, 27, 28, 29, 30, 31, 32, 33, 34, 42, 43, 45, 46, 47, 48));
+        Assert.That(warpIndexes, Has.None.AnyOf(25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 42, 43, 45, 46, 47, 48));
+    }
+
+    /// <summary>
+    /// Tests that no active map drops the materials of the Fenrir, because the classic server doesn't offer it.
+    /// </summary>
+    [Test]
+    public void FenrirMaterialsDropNowhere()
+    {
+        bool IsMaterial(ItemDefinition item) => item.Group == 13 && item.Number is >= 32 and <= 37;
+
+        var dropMaps = this._gameConfiguration.Maps.Where(m => m.DropItemGroups.Any(g => g.PossibleItems.Any(IsMaterial))).ToList();
+        Assert.That(dropMaps.Select(m => m.Number), Is.EqualTo(new[] { 34 }));
+        Assert.That(dropMaps.Where(m => m.IsActive), Is.Empty);
+        Assert.That(this._gameConfiguration.Monsters.Where(m => m.DropItemGroups.Any(g => g.PossibleItems.Any(IsMaterial))), Is.Empty);
+        Assert.That(this._gameConfiguration.Items.SelectMany(i => i.DropItems).Where(g => g.PossibleItems.Any(IsMaterial)), Is.Empty);
+        Assert.That(this._gameConfiguration.Monsters.Where(m => m.MerchantStore?.Items.Any(i => i.Definition is { } item && IsMaterial(item)) is true), Is.Empty);
+    }
+
+    /// <summary>
+    /// Tests that the update closes the Crywolf Fortress of an existing classic database, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateRemovesCrywolfAsync()
+    {
+        var crywolf = this._gameConfiguration.Maps.Single(m => m.Number == 34);
+        var loren = this._gameConfiguration.Maps.Single(m => m.Number == 30);
+        Assert.That(loren.EnterGates.Any(g => g.TargetGate?.Map == crywolf), Is.True, "The way from the Valley of Loren.");
+        crywolf.IsActive = true;
+
+        var update = new ClassicRemovedMapsUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(update.Version, Is.EqualTo(2));
+        Assert.That(crywolf.IsActive, Is.False);
+        Assert.That(loren.IsActive, Is.True, "The Valley of Loren is needed for the Castle Siege.");
     }
 
     /// <summary>
@@ -842,15 +879,18 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that only one account of an IP address can take part in the same event.
+    /// Tests that one IP address has four entries per day into the events, that only one of its accounts can take part
+    /// in the same Team vs Team, and that the announcements of the events tell the limit.
     /// </summary>
     [Test]
-    public void EventAccountsPerIpIsActiveWithOne()
+    public void EventEntriesPerIpAreLimited()
     {
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpPlugIn).GUID);
         Assert.That(plugIn.IsActive, Is.True);
         var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         Assert.That(configuration?.MaximumAccountsPerIp, Is.EqualTo(1));
+        Assert.That(configuration?.MaximumEntriesPerIpAndDay, Is.EqualTo(4));
+        this.AssertAnnouncementsTellEntryLimit();
     }
 
     /// <summary>
@@ -865,6 +905,14 @@ internal class ClassicDataInitializationTest
         var existing = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
         existing.IsActive = false;
         existing.SetConfiguration(new MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpConfiguration { MaximumAccountsPerIp = 3 }, referenceHandler);
+        var startPlugIns = this.GetEventStartPlugIns();
+        foreach (var startPlugIn in startPlugIns)
+        {
+            // The texts of the live server, together with a time which was changed by hand and has to stay.
+            startPlugIn.CustomConfiguration = startPlugIn.CustomConfiguration!
+                .Replace("(4 per day per IP)", "(once per day)", StringComparison.Ordinal)
+                .Replace("00:02:00", "00:03:00", StringComparison.Ordinal);
+        }
 
         var update = new ClassicEventAccountsPerIpUpdatePlugIn();
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
@@ -872,7 +920,12 @@ internal class ClassicDataInitializationTest
 
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
         Assert.That(plugIn.IsActive, Is.True);
-        Assert.That(plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpConfiguration>(referenceHandler)?.MaximumAccountsPerIp, Is.EqualTo(1));
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpConfiguration>(referenceHandler);
+        Assert.That(configuration?.MaximumAccountsPerIp, Is.EqualTo(1));
+        Assert.That(configuration?.MaximumEntriesPerIpAndDay, Is.EqualTo(4));
+        this.AssertAnnouncementsTellEntryLimit();
+        Assert.That(startPlugIns.Select(p => p.CustomConfiguration), Has.All.Contains("00:03:00"));
+        Assert.That(new ClassicEventAccountsPerIpUpdatePlugIn().Version, Is.EqualTo(2));
     }
 
     /// <summary>
@@ -887,6 +940,26 @@ internal class ClassicDataInitializationTest
         await new ClassicEventAccountsPerIpUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         Assert.That(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId).IsActive, Is.True);
+    }
+
+    private IReadOnlyList<PlugInConfiguration> GetEventStartPlugIns()
+    {
+        Guid[] typeIds =
+        [
+            typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.DevilSquareStartPlugIn).GUID,
+            typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.BloodCastleStartPlugIn).GUID,
+            typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.ChaosCastleStartPlugIn).GUID,
+        ];
+        return typeIds.Select(id => this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == id)).ToList();
+    }
+
+    private void AssertAnnouncementsTellEntryLimit()
+    {
+        foreach (var startPlugIn in this.GetEventStartPlugIns())
+        {
+            Assert.That(startPlugIn.CustomConfiguration!.Split("(4 per day per IP)"), Has.Length.AtLeast(3), "in the announcement and the opening message");
+            Assert.That(startPlugIn.CustomConfiguration, Does.Not.Contain("once per day"));
+        }
     }
 
     /// <summary>
@@ -966,6 +1039,30 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         this.AssertCastleSiegeRewardsAndSignOfLordDrop();
+    }
+
+    /// <summary>
+    /// Tests that the Signs of Lord stack in the inventory, but not with a normal Rena.
+    /// </summary>
+    [Test]
+    public void SignOfLordIsStackable()
+    {
+        this.AssertSignOfLordStacks();
+    }
+
+    /// <summary>
+    /// Tests that the update makes the Signs of Lord of an existing classic database stackable, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateMakesSignOfLordStackableAsync()
+    {
+        this._gameConfiguration.CastleSiegeConfiguration!.SignOfLordItemDefinition!.Durability = 1;
+
+        var update = new ClassicSignOfLordStackUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertSignOfLordStacks();
     }
 
     /// <summary>
@@ -2282,6 +2379,15 @@ internal class ClassicDataInitializationTest
         }
     }
 
+    private async ValueTask<ConfigurationUpdate> SetInstalledBossesVersionAsync(ClassicBossesUpdatePlugIn update, int version)
+    {
+        var updates = await this._context.GetAsync<ConfigurationUpdate>().ConfigureAwait(false);
+        var entry = updates.FirstOrDefault(u => u.Key == update.Key) ?? this._context.CreateNew<ConfigurationUpdate>();
+        entry.Key = update.Key;
+        entry.Version = version;
+        return entry;
+    }
+
     private void AssertVipExperience()
     {
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.VipExperiencePlugIn).GUID);
@@ -2945,8 +3051,8 @@ internal class ClassicDataInitializationTest
         var box = ClassicBoxes.GetBoxOfLuck(this._gameConfiguration)!;
         var expected = new (short Monster, short Map, int BoxLevel, int Medals, int Minutes)[]
         {
-            (49, 7, 10, 1, 70), // Hydra, Atlans, Box of Kundun +3
-            (38, 4, 10, 1, 70), // Balrog, Lost Tower, Box of Kundun +3
+            (49, 7, 10, 2, 70), // Hydra, Atlans, Box of Kundun +3
+            (38, 4, 10, 2, 70), // Balrog, Lost Tower, Box of Kundun +3
             (59, 8, 11, 2, 120), // Zaikan, Tarkan, Box of Kundun +4
             (63, 8, 11, 2, 120), // Death Beam Knight, Tarkan, Box of Kundun +4
             (77, 10, 12, 6, 240), // Dark Phoenix, Icarus, Box of Kundun +5
@@ -3001,6 +3107,7 @@ internal class ClassicDataInitializationTest
         hellMaine.IsActive = false;
 
         var update = new ClassicBossesUpdatePlugIn();
+        await this.SetInstalledBossesVersionAsync(update, 1).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
@@ -3026,6 +3133,7 @@ internal class ClassicDataInitializationTest
         phoenix.RespawnDelay = TimeSpan.FromSeconds(10);
 
         var update = new ClassicBossesUpdatePlugIn();
+        await this.SetInstalledBossesVersionAsync(update, 1).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
@@ -3034,6 +3142,38 @@ internal class ClassicDataInitializationTest
         var boss = ClassicBosses.Bosses.Single(b => b.MonsterNumber == 77);
         var ids = Enumerable.Range(0, 7).Select(i => ClassicBosses.GetDropGroupId(boss, (byte)i)).ToList();
         Assert.That(this._gameConfiguration.DropItemGroups.Count(g => ids.Contains(g.GetId())), Is.EqualTo(7));
+    }
+
+    /// <summary>
+    /// Tests that the update adds the second silver medal of the Hydra and the Balrog to a database with the previous version,
+    /// and keeps the respawn delay and the health which were customized in the admin panel.
+    /// </summary>
+    /// <param name="monsterNumber">The number of the boss.</param>
+    /// <param name="mapNumber">The number of the map of the boss.</param>
+    [TestCase(49, 7)]
+    [TestCase(38, 4)]
+    public async Task BossesUpdateAddsSecondSilverMedalAsync(short monsterNumber, short mapNumber)
+    {
+        var boss = ClassicBosses.Bosses.Single(b => b.MonsterNumber == monsterNumber);
+        var monster = this._gameConfiguration.Monsters.Single(m => m.Number == monsterNumber);
+        var map = this._gameConfiguration.Maps.Single(m => m.Number == mapNumber);
+        var health = monster.Attributes.Single(a => a.AttributeDefinition == Stats.MaximumHealth.GetPersistent(this._gameConfiguration));
+        var secondMedal = map.DropItemGroups.Single(g => g.GetId() == ClassicBosses.GetDropGroupId(boss, 2));
+        map.DropItemGroups.Remove(secondMedal);
+        this._gameConfiguration.DropItemGroups.Remove(secondMedal);
+        monster.NumberOfMaximumItemDrops = 2 + ClassicBosses.NormalDrops;
+        monster.RespawnDelay = TimeSpan.FromMinutes(45);
+        health.Value = 700_000;
+
+        var update = new ClassicBossesUpdatePlugIn();
+        var entry = await this.SetInstalledBossesVersionAsync(update, 4).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(map.DropItemGroups.Count(g => g.Monster == monster && g.ItemLevel == MedalItems.SilverMedalLevel), Is.EqualTo(2));
+        Assert.That(monster.NumberOfMaximumItemDrops, Is.EqualTo(3 + ClassicBosses.NormalDrops));
+        Assert.That(monster.RespawnDelay, Is.EqualTo(TimeSpan.FromMinutes(45)));
+        Assert.That(health.Value, Is.EqualTo(700_000));
+        Assert.That(entry.Version, Is.EqualTo(update.Version));
     }
 
     /// <summary>
@@ -3668,6 +3808,20 @@ internal class ClassicDataInitializationTest
         });
     }
 
+    private void AssertSignOfLordStacks()
+    {
+        var castleSiege = this._gameConfiguration.CastleSiegeConfiguration!;
+        var definition = castleSiege.SignOfLordItemDefinition!;
+        Item Create(byte level, double pieces) => new() { Definition = definition, Level = level, Durability = pieces };
+        Assert.Multiple(() =>
+        {
+            Assert.That(definition.Durability, Is.EqualTo(ClassicCastleSiege.SignOfLordStackSize));
+            Assert.That(Create(castleSiege.SignOfLordItemLevel, 254).CanCompletelyStackOn(Create(castleSiege.SignOfLordItemLevel, 1)), Is.True);
+            Assert.That(Create(castleSiege.SignOfLordItemLevel, 255).CanCompletelyStackOn(Create(castleSiege.SignOfLordItemLevel, 1)), Is.False);
+            Assert.That(Create(castleSiege.SignOfLordItemLevel, 1).CanCompletelyStackOn(Create(0, 1)), Is.False);
+        });
+    }
+
     private void AssertCastleSiegeGameServer()
     {
         var plugInConfigurations = this._gameConfiguration.PlugInConfigurations.Where(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.CastleSiege.CastleSiegePlugIn).GUID).ToList();
@@ -4246,7 +4400,7 @@ internal class ClassicDataInitializationTest
             var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
             var configuration = plugInConfiguration.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
             Assert.That(plugInConfiguration.IsActive, Is.True, state);
-            Assert.That(configuration?.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6) }), state);
+            Assert.That(configuration?.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6), (80, 7), (82, 8) }), state);
             var plugIn = new MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn { Configuration = configuration };
             Assert.That(configuration!.Steps, Is.Empty, state);
             Assert.That(configuration.MaxDamage, Is.EqualTo(9_000), state);
@@ -4306,6 +4460,87 @@ internal class ClassicDataInitializationTest
         Assert.That(configuration.FurtherArrowFactor, Is.EqualTo(0.4f));
         Assert.That(configuration.MaxPoisonDamage, Is.EqualTo(1_000));
         Assert.That(configuration.ClassFactors, Has.Count.EqualTo(3));
-        Assert.That(configuration.Bosses, Has.Count.EqualTo(6));
+        Assert.That(configuration.Bosses, Has.Count.EqualTo(8));
+    }
+
+    /// <summary>
+    /// Tests that the Golden Lizard King and the Golden Tantallos are as strong as the Death Beam Knight, that 4 of each appear
+    /// in the Golden Invasion for 2 hours, and that their remaining number is announced.
+    /// </summary>
+    [Test]
+    public void GoldensWithKundunBoxAreAsStrongAsDeathBeamKnight() => this.AssertGoldenInvasion(ClassicBosses.MaxDamage);
+
+    /// <summary>
+    /// Tests that the <see cref="ClassicGoldenInvasionUpdatePlugIn"/> does the same in an existing database with the former golden monsters,
+    /// keeps the settings of the server owner, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async ValueTask UpdateStrengthensGoldensAsync()
+    {
+        var handler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        foreach (var number in new short[] { 80, 82 })
+        {
+            foreach (var attribute in this._gameConfiguration.Monsters.Single(m => m.Number == number).Attributes.Where(a => a.AttributeDefinition != Stats.Level))
+            {
+                attribute.Value = 1;
+            }
+        }
+
+        var bossRules = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn).GUID);
+        var bossConfiguration = ClassicBosses.CreateResetDamageConfiguration();
+        bossConfiguration.MaxDamage = 8_000;
+        foreach (var golden in bossConfiguration.Bosses.Where(b => b.MonsterNumber is 80 or 82).ToList())
+        {
+            bossConfiguration.Bosses.Remove(golden);
+        }
+
+        bossRules.SetConfiguration(bossConfiguration, handler);
+
+        var invasion = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.GoldenInvasionPlugIn).GUID);
+        var invasionConfiguration = (MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.PeriodicInvasionConfiguration)new MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.GoldenInvasionPlugIn().CreateDefaultConfig();
+        invasionConfiguration.Timetable = [ClassicEvents.GoldenInvasionTime];
+        invasion.SetConfiguration(invasionConfiguration, handler);
+
+        var update = new ClassicGoldenInvasionUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        this.AssertGoldenInvasion(8_000);
+
+        // The tests share the data, so the limit of the initialization is restored for the other tests.
+        ClassicPlugInDefaults.ActivateBossResetDamage(this._gameConfiguration, this._context, handler);
+    }
+
+    private void AssertGoldenInvasion(int maxDamage)
+    {
+        var handler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var knight = this._gameConfiguration.Monsters.Single(m => m.Number == 63);
+        foreach (var (number, level) in new (short, float)[] { (80, 83), (82, 90) })
+        {
+            var golden = this._gameConfiguration.Monsters.Single(m => m.Number == number);
+            foreach (var attribute in golden.Attributes.Where(a => a.AttributeDefinition != Stats.Level))
+            {
+                Assert.That(attribute.Value, Is.EqualTo(knight.Attributes.Single(a => a.AttributeDefinition == attribute.AttributeDefinition).Value), $"{number}: {attribute.AttributeDefinition}");
+            }
+
+            Assert.That(golden.Attributes, Has.Count.EqualTo(11));
+            Assert.That(golden.Attributes.Single(a => a.AttributeDefinition == Stats.Level).Value, Is.EqualTo(level));
+            Assert.That(golden.Attributes.Single(a => a.AttributeDefinition == Stats.MaximumHealth).Value, Is.EqualTo(2_000_000));
+            Assert.That(golden.NumberOfMaximumItemDrops, Is.EqualTo(1));
+            Assert.That(golden.DropItemGroups.Single(g => g.ItemLevel is not null).ItemLevel, Is.EqualTo(ClassicBoxes.BoxOfKundunPlus4Level));
+        }
+
+        var bosses = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn).GUID)
+            .GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration>(handler)!;
+        Assert.That(bosses.MaxDamage, Is.EqualTo(maxDamage));
+        Assert.That(bosses.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6), (80, 7), (82, 8) }));
+
+        var invasion = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.GoldenInvasionPlugIn).GUID)
+            .GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.PeriodicInvasionConfiguration>(handler)!;
+        Assert.That(invasion.TaskDuration, Is.EqualTo(TimeSpan.FromHours(2)));
+        Assert.That(invasion.Timetable, Is.EqualTo(new[] { new TimeOnly(23, 0) }));
+        Assert.That(
+            invasion.Mobs.Select(m => (m.MonsterId, m.Count, m.AnnounceRemaining)),
+            Is.EquivalentTo(new (ushort, ushort, bool)[] { (43, 20, false), (78, 20, false), (54, 20, false), (53, 10, false), (81, 20, false), (80, 4, true), (83, 20, false), (82, 4, true), (79, 10, false) }));
     }
 }

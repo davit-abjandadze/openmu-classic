@@ -8807,5 +8807,23 @@ namespace MUnique.OpenMU.Web.AdminPanel.Properties {
                 return ResourceManager.GetString("OlympiadNoHeroes", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting for an opponent: {0}.
+        /// </summary>
+        public static string OlympiadQueue {
+            get {
+                return ResourceManager.GetString("OlympiadQueue", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}, {2} min).
+        /// </summary>
+        public static string OlympiadQueueEntry {
+            get {
+                return ResourceManager.GetString("OlympiadQueueEntry", resourceCulture);
+            }
+        }
     }
 }

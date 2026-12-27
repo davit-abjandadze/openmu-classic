@@ -69,7 +69,8 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
     /// <param name="announceDeath">If set, a death-broadcast handler is attached to each spawned monster.</param>
     /// <param name="x">The optional fixed X coordinate.</param>
     /// <param name="y">The optional fixed Y coordinate.</param>
-    protected async ValueTask CreateMonstersAsync(IGameContext gameContext, ILogger logger, GameMap gameMap, MonsterDefinition monsterDefinition, ushort quantity, bool announceDeath = false, byte? x = null, byte? y = null)
+    /// <param name="announceRemaining">If set, the death of each spawned monster is announced together with the number of the remaining ones. It replaces <paramref name="announceDeath"/>.</param>
+    protected async ValueTask CreateMonstersAsync(IGameContext gameContext, ILogger logger, GameMap gameMap, MonsterDefinition monsterDefinition, ushort quantity, bool announceDeath = false, byte? x = null, byte? y = null, bool announceRemaining = false)
     {
         for (var i = 0; i < quantity; i++)
         {
@@ -112,9 +113,17 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
             var state = this.GetStateByGameContext(gameContext);
             state.AddMonster(monster);
 
-            if (announceDeath)
+            if (announceRemaining)
+            {
+                this.AttachRemainingBroadcast(monster, state);
+            }
+            else if (announceDeath)
             {
                 this.AttachDeathBroadcast(monster, state);
+            }
+            else
+            {
+                // The death isn't announced.
             }
         }
     }
@@ -139,7 +148,7 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
         {
             if (gameContext.Configuration.Monsters.FirstOrDefault(m => m.Number == spawn.MonsterId) is { } monsterDefinition)
             {
-                await this.CreateMonstersAsync(gameContext, logger, gameMap, monsterDefinition, spawn.Count, spawn.AnnounceDeath, spawn.X, spawn.Y).ConfigureAwait(false);
+                await this.CreateMonstersAsync(gameContext, logger, gameMap, monsterDefinition, spawn.Count, spawn.AnnounceDeath, spawn.X, spawn.Y, spawn.AnnounceRemaining).ConfigureAwait(false);
             }
             else
             {
@@ -366,6 +375,36 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
         }
     }
 
+    private static async Task BroadcastRemainingMonstersAsync(MonsterDefinition killedMonster, string killerName, IReadOnlyList<(MonsterDefinition Monster, int Count)> remaining, IGameContext gameContext)
+    {
+        try
+        {
+            await gameContext.ForEachPlayerAsync(async player =>
+            {
+                try
+                {
+                    var monsterName = killedMonster.Designation.GetTranslation(player.Culture);
+                    if (remaining.All(entry => entry.Count == 0))
+                    {
+                        await player.ShowLocalizedGoldenMessageAsync(nameof(PlayerMessage.InvasionLastMonsterKilled), killerName, monsterName).ConfigureAwait(false);
+                        return;
+                    }
+
+                    var counts = string.Join(", ", remaining.Select(entry => $"{entry.Monster.Designation.GetTranslation(player.Culture)} {entry.Count}"));
+                    await player.ShowLocalizedGoldenMessageAsync(nameof(PlayerMessage.InvasionMonsterKilledRemaining), killerName, monsterName, counts).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Ignore view invocation errors
+                }
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            gameContext.LoggerFactory.CreateLogger(typeof(BaseInvasionPlugIn<TConfiguration>)).LogError(ex, "Error during the broadcast of the remaining invasion monsters.");
+        }
+    }
+
     /// <summary>
     /// Selects a single map from the first mob's configuration and registers all mobs on it.
     /// Used when <see cref="PeriodicInvasionConfiguration.ForceSingleMap"/> is <c>true</c>.
@@ -519,7 +558,10 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
                 mob.MapStrategy,
                 mob.X,
                 mob.Y,
-                mob.AnnounceDeath))
+                mob.AnnounceDeath)
+            {
+                AnnounceRemaining = mob.AnnounceRemaining,
+            })
             .Where(mob => mob.MapIds.Count > 0)
             .ToList();
     }
@@ -550,6 +592,26 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
                 "Unexpected error sending map event state update, event type: {MapEventType}",
                 this.EventType);
         }
+    }
+
+    private void AttachRemainingBroadcast(Monster monster, InvasionGameServerState state)
+    {
+        void Handler(object? sender, DeathInformation e)
+        {
+            monster.Died -= Handler;
+
+            // It's counted right now and not in the task, so that the next kills aren't part of this message.
+            var remaining = this.GetActiveMobs(state.Context)
+                .Where(mob => mob.AnnounceRemaining)
+                .Select(mob => state.Context.Configuration.Monsters.FirstOrDefault(m => m.Number == mob.MonsterId))
+                .OfType<MonsterDefinition>()
+                .Distinct()
+                .Select(definition => (definition, state.GetAliveCount((ushort)definition.Number)))
+                .ToList();
+            _ = Task.Run(() => BroadcastRemainingMonstersAsync(monster.Definition, e.KillerName, remaining, state.Context));
+        }
+
+        monster.Died += Handler;
     }
 
     private void AttachDeathBroadcast(Monster monster, InvasionGameServerState state)

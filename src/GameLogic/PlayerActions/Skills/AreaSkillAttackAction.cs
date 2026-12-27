@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.Skills;
 using System.Diagnostics.CodeAnalysis;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views;
@@ -138,6 +139,58 @@ public class AreaSkillAttackAction
     }
 
     /// <summary>
+    /// Determines whether the projectiles of one cast spread over the monsters.
+    /// </summary>
+    /// <remarks>
+    /// All lanes overlap in front of the caster. If every projectile took the nearest target of its lane, they would
+    /// all hit the same monster as soon as the monsters come close, e.g. in the Devil Square and the Blood Castle.
+    /// Against a player, a boss, or an object like the gate of the Blood Castle, all projectiles which reach the target
+    /// should hit it, though.
+    /// </remarks>
+    /// <param name="player">The attacking player.</param>
+    /// <param name="lockedTarget">The locked target, if any.</param>
+    /// <returns><c>true</c> if each projectile should prefer a target which the cast didn't hit yet.</returns>
+    private static bool SpreadProjectiles(Player player, IAttackable? lockedTarget)
+    {
+        return lockedTarget is null || (lockedTarget is Monster && !BossResetDamagePlugIn.IsActiveBoss(player, lockedTarget));
+    }
+
+    /// <summary>
+    /// Selects the target of one projectile, so that the cast hits as many targets as possible: of the targets in its
+    /// lane which the cast didn't hit yet, the one which the following projectiles reach the least.
+    /// If the lane has no such target, the projectile hits the nearest one again.
+    /// </summary>
+    /// <param name="targets">All targets of the cast, the nearest first.</param>
+    /// <param name="hitTargets">The targets which the previous projectiles of the cast hit.</param>
+    /// <param name="lockedTarget">The locked target, if any. It's hit at the latest by the last projectile which reaches it.</param>
+    /// <param name="projectileIndex">The index of the projectile. The lanes are ordered from one side to the other.</param>
+    /// <param name="projectileCount">The number of projectiles.</param>
+    /// <param name="isInLane">Determines whether the target is in the lane of the projectile with the index.</param>
+    /// <returns>The target, if there's any in the lane.</returns>
+    private static IAttackable? SelectProjectileTarget(IReadOnlyList<IAttackable> targets, HashSet<IAttackable> hitTargets, IAttackable? lockedTarget, int projectileIndex, int projectileCount, Func<IAttackable, int, bool> isInLane)
+    {
+        int GetLastLane(IAttackable target)
+        {
+            var lane = projectileCount - 1;
+            while (lane > projectileIndex && !isInLane(target, lane))
+            {
+                lane--;
+            }
+
+            return lane;
+        }
+
+        var targetsInLane = targets.Where(target => isInLane(target, projectileIndex)).ToList();
+        var newTargets = targetsInLane.Where(target => !hitTargets.Contains(target)).ToList();
+        if (lockedTarget is not null && newTargets.Contains(lockedTarget) && GetLastLane(lockedTarget) == projectileIndex)
+        {
+            return lockedTarget;
+        }
+
+        return newTargets.MinBy(GetLastLane) ?? targetsInLane.FirstOrDefault();
+    }
+
+    /// <summary>
     /// Applies the party costs of Electric Spike: nearby party members lose
     /// some health and mana when the skill hits.
     /// </summary>
@@ -259,6 +312,8 @@ public class AreaSkillAttackAction
             return this.ApplySkillAsync(player, skillEntry, target, targetAreaCenter, isCombo, damageFactor, vanishedDamageFactor, bossSkillUse);
         }
 
+        var spreadProjectiles = filter is not null && SpreadProjectiles(player, extraTarget);
+        var hitTargets = new HashSet<IAttackable>();
         var scheduler = new DeferredHitScheduler(player, skillEntry, skill, areaSkillSettings, targetAreaCenter, effectiveRotation, extraTargetId, extraProjectiles, ApplyToTargetAsync);
 
         // Process each projectile separately
@@ -277,7 +332,14 @@ public class AreaSkillAttackAction
                     break;
                 }
 
-                foreach (var target in orderedTargets)
+                IEnumerable<IAttackable> roundTargets = orderedTargets;
+                if (spreadProjectiles)
+                {
+                    var projectileTarget = SelectProjectileTarget(orderedTargets, hitTargets, extraTarget, projectileIndex, projectileCount, (target, lane) => IsTargetAvailable(target, player, filter, effectiveRotation, lane, extraProjectiles));
+                    roundTargets = projectileTarget is null ? [] : [projectileTarget];
+                }
+
+                foreach (var target in roundTargets)
                 {
                     if (attackCount >= maxAttacks)
                     {
@@ -304,6 +366,7 @@ public class AreaSkillAttackAction
                     var distanceDelay = areaSkillSettings.DelayPerOneDistance * distance;
                     var attackDelay = currentDelay + distanceDelay;
                     attackCount++;
+                    hitTargets.Add(target);
 
                     await scheduler.DeliverHitAsync(target, attackDelay, projectileIndex).ConfigureAwait(false);
 
@@ -344,6 +407,12 @@ public class AreaSkillAttackAction
         if (skill.SkillType == SkillType.Buff)
         {
             await target.ApplyMagicEffectAsync(player, skillEntry).ConfigureAwait(false);
+            return;
+        }
+
+        if ((target as Player)?.IsProtectedFrom(player) is true)
+        {
+            // Neither the damage nor any other effect of the skill, e.g. a push or a stun.
             return;
         }
 

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="300" height="200">
+  <!-- Six square cells, ordered like the server facts. -->
+  <defs>
+    <linearGradient id="steel" x2=".24" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".33" stop-color="#8adfff"/>
+      <stop offset=".48" stop-color="#397ca5"/>
+      <stop offset=".51" stop-color="#d5ffff"/>
+      <stop offset="1" stop-color="#2586bf"/>
+    </linearGradient>
+    <linearGradient id="frost" x2=".12" y2="1">
+      <stop stop-color="#e3ffff"/>
+      <stop offset=".4" stop-color="#19efff"/>
+      <stop offset="1" stop-color="#0070db"/>
+    </linearGradient>
+    <g id="shard">
+      <path d="M0-25 17 0 0 25-17 0Z" fill="url(#frost)" stroke="#90faff" stroke-width="2"/>
+      <path d="M0-24V0L-16 0Z" fill="white"/>
+      <path d="M0 0 16 0 0 24Z" fill="#0755af"/>
+      <path d="M0-11 6 0 0 13-6 0Z" fill="#ceffff"/>
+    </g>
+    <path id="wing" d="M3 18 34 30 30 38 12 33ZM13 40 28 45 34 56 20 51ZM22 59 37 65 45 80 30 71Z"/>
+    <g id="sword" stroke="#031523" stroke-width="2">
+      <path d="M12 89 9 83 29 63 36 70 17 90Z" fill="#46bce5"/>
+      <path d="M26 62 73 10 92 6 87 26 38 73Z" fill="url(#steel)"/>
+      <path d="M33 66 90 9 81 25 38 71Z" fill="#087bab" stroke="none"/>
+      <path d="M14 47 31 54 46 67 51 85 37 76 35 69 28 63 21 61Z" fill="url(#frost)"/>
+    </g>
+    <path id="turn" d="M11 59V33L35 11H62L58 2 87 17 62 35 65 24H40L24 39V49Z"/>
+  </defs>
+  <g fill="url(#steel)">
+    <use href="#wing"/>
+    <use href="#wing" transform="translate(100) scale(-1 1)"/>
+    <path d="M29 28 50 5 71 28 50 17ZM31 64 50 80 69 64 50 96Z"/>
+    <use href="#shard" x="50" y="49"/>
+
+    <g transform="translate(100)">
+      <path d="M8 42V30L22 15H78L92 30V42ZM8 48H92V76L84 84H16L8 76Z"/>
+      <path d="M16 36 26 23H74L84 36ZM16 54H84V70L77 77H23L16 70Z" fill="#093354"/>
+      <path d="M21 26 31 17H36L30 33V76H22ZM79 26 69 17H64L70 33V76H78Z"/>
+      <path d="M9 42H91V48H9Z" fill="#4df6ff"/>
+      <path d="M50 20 71 45 50 71 29 45Z" fill="#051929"/>
+      <use href="#shard" transform="translate(50 45) scale(.78)"/>
+    </g>
+
+    <g transform="translate(200)">
+      <use href="#sword" transform="translate(100) scale(-1 1)"/>
+      <use href="#sword"/>
+      <use href="#shard" transform="translate(50 52) scale(.48)"/>
+    </g>
+
+    <g transform="translate(0 100)">
+      <use href="#turn"/>
+      <use href="#turn" transform="rotate(180 50 50)"/>
+      <use href="#shard" x="50" y="50"/>
+    </g>
+
+    <g transform="translate(100 100)">
+      <path d="M50 4 89 18 82 64 50 96 18 64 11 18Z"/>
+      <path d="M50 14 80 24 74 60 50 83 26 60 20 24Z" fill="#06243d"/>
+      <path d="M50 14 80 24 74 60 50 83Z" fill="#0b4c78"/>
+      <path d="M50 21 57 41 74 46 57 52 50 73 43 52 26 46 43 41Z" fill="url(#frost)"/>
+      <path d="M50 26V47H30L44 42Z" fill="white"/>
+    </g>
+
+    <g transform="translate(200 100)">
+      <path d="M5 24 33 45 50 7 67 45 95 24 82 68 50 76 18 68Z"/>
+      <path d="M16 41 35 55 50 25 65 55 84 41 76 62 50 69 24 62Z" fill="#063961"/>
+      <path d="M18 73 50 80 82 73 77 83 50 90 23 83Z" fill="url(#frost)"/>
+      <use href="#shard" transform="translate(50 49) scale(.69)"/>
+    </g>
+  </g>
+</svg>

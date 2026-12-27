@@ -15,17 +15,17 @@ public static class MedalItems
     /// <summary>
     /// The group of the Box of Luck, whose levels are the medals.
     /// </summary>
-    public const byte Group = 14;
+    public const byte Group = DataModel.ItemExtensions.SilverMedalGroup;
 
     /// <summary>
     /// The number of the Box of Luck, whose levels are the medals.
     /// </summary>
-    public const short Number = 11;
+    public const short Number = DataModel.ItemExtensions.SilverMedalNumber;
 
     /// <summary>
     /// The level of the Box of Luck which is the Silver Medal.
     /// </summary>
-    public const byte SilverMedalLevel = 5;
+    public const byte SilverMedalLevel = DataModel.ItemExtensions.SilverMedalLevel;
 
     /// <summary>
     /// Awards silver medals to the player, e.g. for winning an event, and tells the player about it.
@@ -55,42 +55,66 @@ public static class MedalItems
     }
 
     /// <summary>
-    /// Counts the silver medal items in the inventory of the player.
+    /// Counts the silver medals in the inventory of the player. A stack counts with all of its pieces.
     /// </summary>
     /// <param name="player">The player.</param>
-    /// <returns>The number of silver medal items.</returns>
+    /// <returns>The number of silver medals.</returns>
     public static int CountSilver(Player player)
-        => player.Inventory?.Items.Count(IsSilverMedal) ?? 0;
+        => player.Inventory?.Items.Where(IsSilverMedal).Sum(GetPieces) ?? 0;
 
     /// <summary>
-    /// Removes silver medal items from the inventory of the player, without adding them to the medals of the character.
+    /// Removes silver medals from the inventory of the player, without adding them to the medals of the character.
+    /// The smallest stacks are used first, and a stack is only removed when all of its pieces are used.
     /// </summary>
     /// <param name="player">The player.</param>
-    /// <param name="count">The number of silver medal items to remove.</param>
-    /// <param name="onRemoved">An action which is executed within the persistence lock, after the items were removed.</param>
-    /// <returns><c>true</c>, if the player had enough silver medal items and they were removed.</returns>
+    /// <param name="count">The number of silver medals to remove.</param>
+    /// <param name="onRemoved">An action which is executed within the persistence lock, after the medals were removed.</param>
+    /// <returns><c>true</c>, if the player had enough silver medals and they were removed.</returns>
     public static async ValueTask<bool> TryRemoveSilverAsync(Player player, int count, Action onRemoved)
     {
-        var medals = player.Inventory?.Items.Where(IsSilverMedal).Take(count).ToList() ?? [];
-        if (medals.Count < count)
+        var stacks = player.Inventory?.Items.Where(IsSilverMedal).OrderBy(GetPieces).ToList() ?? [];
+        if (stacks.Sum(GetPieces) < count)
         {
             return false;
         }
 
+        var removed = new List<Item>();
+        Item? reduced = null;
         await player.RunPersistenceExclusiveAsync(async () =>
         {
-            foreach (var medal in medals)
+            var remaining = count;
+            foreach (var stack in stacks)
             {
-                await player.Inventory!.RemoveItemAsync(medal).ConfigureAwait(false);
-                await player.PersistenceContext.DeleteAsync(medal).ConfigureAwait(false);
+                if (remaining <= 0)
+                {
+                    break;
+                }
+
+                var pieces = GetPieces(stack);
+                if (pieces > remaining)
+                {
+                    stack.Durability -= remaining;
+                    reduced = stack;
+                    break;
+                }
+
+                await player.Inventory!.RemoveItemAsync(stack).ConfigureAwait(false);
+                await player.PersistenceContext.DeleteAsync(stack).ConfigureAwait(false);
+                removed.Add(stack);
+                remaining -= pieces;
             }
 
             onRemoved();
         }).ConfigureAwait(false);
 
-        foreach (var medal in medals)
+        foreach (var medal in removed)
         {
             await player.InvokeViewPlugInAsync<IItemRemovedPlugIn>(p => p.RemoveItemAsync(medal.ItemSlot)).ConfigureAwait(false);
+        }
+
+        if (reduced is not null)
+        {
+            await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(reduced, false)).ConfigureAwait(false);
         }
 
         return true;
@@ -103,17 +127,19 @@ public static class MedalItems
     /// <param name="item">The item.</param>
     /// <returns><c>true</c>, if it's a silver medal.</returns>
     internal static bool IsSilverMedal(Item item)
-        => item.Definition is { Group: Group, Number: Number }
-           && item.Level == SilverMedalLevel
+        => item.IsSilverMedal()
            && item.ItemSlot > InventoryConstants.LastEquippableItemSlotIndex
            && item.ItemSlot < InventoryConstants.FirstStoreItemSlotIndex;
 
+    private static int GetPieces(Item item) => Math.Max(1, (int)item.Durability);
+
     /// <summary>
-    /// Puts silver medal items into the inventory of the player, as long as it has free space.
+    /// Puts silver medals into the inventory of the player: first onto the stacks which are already there,
+    /// the rest as a new stack, as long as there is free space.
     /// </summary>
     /// <param name="player">The player.</param>
-    /// <param name="count">The number of silver medal items to give.</param>
-    /// <returns>The number of silver medal items which were put into the inventory.</returns>
+    /// <param name="count">The number of silver medals to give.</param>
+    /// <returns>The number of silver medals which were put into the inventory.</returns>
     private static async ValueTask<int> TryGiveSilverAsync(Player player, int count)
     {
         if (RewardItems.FindDefinition(player, Group, Number) is not { } definition)
@@ -121,12 +147,58 @@ public static class MedalItems
             return 0;
         }
 
-        var given = 0;
-        while (given < count && await RewardItems.TryGiveAsync(player, definition, SilverMedalLevel).ConfigureAwait(false) is not null)
+        var given = await FillStacksAsync(player, count).ConfigureAwait(false);
+        while (given < count)
         {
-            given++;
+            var pieces = 0;
+            if (await RewardItems.TryGiveAsync(player, definition, SilverMedalLevel, configure: item => item.Durability = pieces = Math.Min(count - given, item.GetMaximumStackSize())).ConfigureAwait(false) is null)
+            {
+                break;
+            }
+
+            given += pieces;
         }
 
         return given;
+    }
+
+    /// <summary>
+    /// Adds silver medals to the stacks which are already in the inventory of the player.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="count">The number of silver medals to add.</param>
+    /// <returns>The number of silver medals which were added.</returns>
+    private static async ValueTask<int> FillStacksAsync(Player player, int count)
+    {
+        var added = 0;
+        var changed = new List<Item>();
+        await player.RunPersistenceExclusiveAsync(() =>
+        {
+            if (player.BackupInventory is not null)
+            {
+                // The player is trading or crafting. A traded stack is saved before, so the added pieces would be lost.
+                return ValueTask.CompletedTask;
+            }
+
+            foreach (var stack in player.Inventory?.Items.Where(IsSilverMedal).ToList() ?? [])
+            {
+                var pieces = Math.Min(count - added, stack.GetMaximumStackSize() - GetPieces(stack));
+                if (pieces > 0)
+                {
+                    stack.Durability = GetPieces(stack) + pieces;
+                    added += pieces;
+                    changed.Add(stack);
+                }
+            }
+
+            return ValueTask.CompletedTask;
+        }).ConfigureAwait(false);
+
+        foreach (var stack in changed)
+        {
+            await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(stack, false)).ConfigureAwait(false);
+        }
+
+        return added;
     }
 }

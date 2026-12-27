@@ -7,11 +7,13 @@ namespace MUnique.OpenMU.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.AttributeSystem;
+using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.MiniGames.Medals;
+using MUnique.OpenMU.GameLogic.Views.Inventory;
 
 /// <summary>
 /// Tests the medal calculation of the <see cref="MiniGameMedalsPlugIn"/>.
@@ -138,7 +140,7 @@ public class MiniGameMedalsPlugInTest
 
         await MiniGameMedalsPlugIn.AwardAsync(player, MiniGameType.ChaosCastle, 3, true).ConfigureAwait(false);
 
-        Assert.That(player.Inventory!.Items.Count(MedalItems.IsSilverMedal), Is.EqualTo(3));
+        Assert.That(MedalItems.CountSilver(player), Is.EqualTo(3));
         Assert.That(player.Attributes![MedalStats.DevilSquareWins], Is.EqualTo(0));
         Assert.That(player.Attributes[MedalStats.BloodCastleWins], Is.EqualTo(0));
     }
@@ -153,10 +155,110 @@ public class MiniGameMedalsPlugInTest
 
         await MiniGameMedalsPlugIn.AwardAsync(player, MiniGameType.DevilSquare, 4, true).ConfigureAwait(false);
 
-        Assert.That(player.Inventory!.Items.Count(MedalItems.IsSilverMedal), Is.EqualTo(4));
+        Assert.That(player.Inventory!.Items.Single(MedalItems.IsSilverMedal).Durability, Is.EqualTo(4));
         Assert.That(player.Attributes![MedalStats.SilverMedals], Is.EqualTo(0));
         Assert.That(player.Attributes[MedalStats.DevilSquareWins], Is.EqualTo(1));
         Assert.That(player.Attributes[MedalStats.BloodCastleWins], Is.EqualTo(0));
+    }
+
+    /// <summary>
+    /// Tests that new silver medals are added to the stack which is already in the inventory, and that the client is told its new size.
+    /// </summary>
+    [Test]
+    public async Task MedalsAreAddedToTheStackAsync()
+    {
+        var player = await CreateMedalPlayerAsync().ConfigureAwait(false);
+        await MiniGameMedalsPlugIn.AwardAsync(player, MiniGameType.DevilSquare, 4, true).ConfigureAwait(false);
+        var stack = player.Inventory!.Items.Single(MedalItems.IsSilverMedal);
+
+        await MiniGameMedalsPlugIn.AwardAsync(player, MiniGameType.BloodCastle, 3, true).ConfigureAwait(false);
+
+        Assert.That(player.Inventory.Items.Single(MedalItems.IsSilverMedal), Is.SameAs(stack));
+        Assert.That(stack.Durability, Is.EqualTo(7));
+        Assert.That(MedalItems.CountSilver(player), Is.EqualTo(7));
+        Assert.That(player.Attributes![MedalStats.SilverMedals], Is.EqualTo(0));
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IItemDurabilityChangedPlugIn>()!).Verify(p => p.ItemDurabilityChangedAsync(stack, false), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that a full stack takes no more medals: the rest becomes a new stack, and no medal is lost.
+    /// </summary>
+    [Test]
+    public async Task FullStackStartsNewStackAsync()
+    {
+        var player = await CreateMedalPlayerAsync().ConfigureAwait(false);
+        await MedalItems.AwardSilverAsync(player, 253).ConfigureAwait(false);
+
+        await MedalItems.AwardSilverAsync(player, 5).ConfigureAwait(false);
+        await MedalItems.AwardSilverAsync(player, 600).ConfigureAwait(false);
+
+        Assert.That(player.Inventory!.Items.Where(MedalItems.IsSilverMedal).Select(i => i.Durability), Is.EquivalentTo(new[] { 255, 255, 255, 93 }));
+        Assert.That(MedalItems.CountSilver(player), Is.EqualTo(858));
+        Assert.That(player.Attributes![MedalStats.SilverMedals], Is.EqualTo(0));
+    }
+
+    /// <summary>
+    /// Tests that medals are added to a stack even when the inventory has no free space.
+    /// </summary>
+    [Test]
+    public async Task MedalsAreAddedToTheStackOfFullInventoryAsync()
+    {
+        var player = await CreateMedalPlayerAsync().ConfigureAwait(false);
+        await MedalItems.AwardSilverAsync(player, 1).ConfigureAwait(false);
+        var filler = CreateDefinition(0, 1);
+        for (var i = 0; i < 500 && await player.Inventory!.AddItemAsync(CreateItem(player, filler)).ConfigureAwait(false); i++)
+        {
+            // Fills the inventory.
+        }
+
+        await MedalItems.AwardSilverAsync(player, 3).ConfigureAwait(false);
+
+        Assert.That(player.Inventory!.Items.Single(MedalItems.IsSilverMedal).Durability, Is.EqualTo(4));
+        Assert.That(player.Attributes![MedalStats.SilverMedals], Is.EqualTo(0));
+    }
+
+    /// <summary>
+    /// Tests that medals which are awarded while the player trades or crafts are added to the character, because the
+    /// inventory of before may be restored.
+    /// </summary>
+    [Test]
+    public async Task MedalsDuringTradeAreAddedToTheCharacterAsync()
+    {
+        var player = await CreateMedalPlayerAsync().ConfigureAwait(false);
+        await MedalItems.AwardSilverAsync(player, 1).ConfigureAwait(false);
+        player.BackupInventory = new BackupItemStorage(player.Inventory!.ItemStorage);
+
+        await MedalItems.AwardSilverAsync(player, 3).ConfigureAwait(false);
+
+        Assert.That(player.Inventory!.Items.Single(MedalItems.IsSilverMedal).Durability, Is.EqualTo(1));
+        Assert.That(player.Attributes![MedalStats.SilverMedals], Is.EqualTo(3));
+
+        player.BackupInventory = null;
+        await MedalItems.AwardSilverAsync(player, 5).ConfigureAwait(false);
+
+        Assert.That(player.Inventory!.Items.Single(MedalItems.IsSilverMedal).Durability, Is.EqualTo(6));
+        Assert.That(player.Attributes![MedalStats.SilverMedals], Is.EqualTo(3));
+    }
+
+    /// <summary>
+    /// Tests that only the Silver Medal stacks. The other levels of the same item are boxes which are opened by dropping them,
+    /// so a stack of them would be opened just once.
+    /// </summary>
+    /// <param name="level">The level of the Box of Luck.</param>
+    [Test]
+    public void OnlyTheSilverMedalStacks([Range(0, 15)] int level)
+    {
+        var definition = CreateDefinition(MedalItems.Group, MedalItems.Number);
+        Item Create(byte itemLevel, double pieces) => new() { Definition = definition, Level = itemLevel, Durability = pieces };
+        var isMedal = level == MedalItems.SilverMedalLevel;
+
+        Assert.That(Create((byte)level, 1).IsStackable(), Is.EqualTo(isMedal));
+        Assert.That(Create((byte)level, 254).CanCompletelyStackOn(Create((byte)level, 1)), Is.EqualTo(isMedal));
+        Assert.That(Create((byte)level, 1).CanPartiallyStackOn(Create((byte)level, 0.5)), Is.EqualTo(isMedal));
+        Assert.That(Create((byte)level, 254).CanCompletelyStackOn(Create((byte)level, 2)), Is.False);
+        Assert.That(Create((byte)level, 1).CanPartiallyStackOn(Create((byte)level, 255)), Is.False);
+        Assert.That(Create((byte)level, 1).CanCompletelyStackOn(Create((byte)(level + 1), 1)), Is.False);
+        Assert.That(Create((byte)(level + 1), 1).CanCompletelyStackOn(Create((byte)level, 1)), Is.False);
     }
 
     /// <summary>
@@ -174,9 +276,10 @@ public class MiniGameMedalsPlugInTest
 
         await player.Inventory!.RemoveItemAsync(player.Inventory.Items.Last(i => i.Definition == filler)).ConfigureAwait(false);
 
-        await MiniGameMedalsPlugIn.AwardAsync(player, MiniGameType.BloodCastle, 3, false).ConfigureAwait(false);
+        // One slot is free, which takes one stack.
+        await MiniGameMedalsPlugIn.AwardAsync(player, MiniGameType.BloodCastle, 257, false).ConfigureAwait(false);
 
-        Assert.That(player.Inventory.Items.Count(MedalItems.IsSilverMedal), Is.EqualTo(1));
+        Assert.That(player.Inventory.Items.Single(MedalItems.IsSilverMedal).Durability, Is.EqualTo(255));
         Assert.That(player.Attributes![MedalStats.SilverMedals], Is.EqualTo(2));
         Assert.That(player.Attributes[MedalStats.BloodCastleWins], Is.EqualTo(0));
     }

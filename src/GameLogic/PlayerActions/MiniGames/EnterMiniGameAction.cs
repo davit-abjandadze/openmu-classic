@@ -131,10 +131,21 @@ public class EnterMiniGameAction
             }
         }
 
-        // Mini games whose entry day is persisted with the character (see MiniGameEntryStats) can be entered once per day and account.
+        // Mini games whose entry day is persisted with the character (see MiniGameEntryStats) can be entered once per day and account,
+        // unless the entries are counted per IP address.
         var utcNow = DateTime.UtcNow;
         var isLimitedPerDay = MiniGameDailyEntry.IsTracked(player, miniGameType);
-        if (isLimitedPerDay && MiniGameDailyEntry.HasEnteredToday(player, miniGameType, utcNow))
+        var dailyLimit = EventAccountsPerIpPlugIn.GetDailyLimit(player.GameContext, miniGameType);
+        if (dailyLimit is not null)
+        {
+            if (!dailyLimit.HasEntryLeft(player, miniGameType, utcNow))
+            {
+                await ShowReasonAsync(player, dailyLimit.GetNoEntryLeftMessage(player, miniGameDefinition.Name)).ConfigureAwait(false);
+                await ShowFailedResultAsync(player, miniGameType, EnterResult.Failed).ConfigureAwait(false);
+                return;
+            }
+        }
+        else if (isLimitedPerDay && MiniGameDailyEntry.HasEnteredToday(player, miniGameType, utcNow))
         {
             await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameAlreadyEnteredTodayFormat), miniGameDefinition.Name).ConfigureAwait(false);
             await ShowFailedResultAsync(player, miniGameType, EnterResult.Failed).ConfigureAwait(false);
@@ -211,9 +222,11 @@ public class EnterMiniGameAction
     /// <param name="player">The player which tried to enter.</param>
     /// <param name="messageKey">The resource key of the reason, see <see cref="PlayerMessage"/>.</param>
     /// <param name="arguments">The format arguments of the message.</param>
-    private static async ValueTask ShowRefusalAsync(Player player, string messageKey, params object?[] arguments)
+    private static ValueTask ShowRefusalAsync(Player player, string messageKey, params object?[] arguments)
+        => ShowReasonAsync(player, player.GetLocalizedMessage(messageKey, arguments));
+
+    private static async ValueTask ShowReasonAsync(Player player, string reason)
     {
-        var reason = player.GetLocalizedMessage(messageKey, arguments);
         if (player.OpenedNpc is { } npc)
         {
             await player.InvokeViewPlugInAsync<IShowMessageOfObjectPlugIn>(p => p.ShowMessageOfObjectAsync(reason, npc)).ConfigureAwait(false);

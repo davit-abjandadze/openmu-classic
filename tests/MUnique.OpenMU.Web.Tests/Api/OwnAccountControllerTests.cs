@@ -35,7 +35,11 @@ public class OwnAccountControllerTests
     private OwnAccountController _controller = null!;
     private InMemoryAdminAuditRepository _audit = null!;
     private Dictionary<string, byte> _online = null!;
+    private Mock<IGameServer> _gameServer = null!;
+    private Mock<IGameServer> _otherGameServer = null!;
     private string _role = null!;
+    private int? _reservation;
+    private int _refusedReservations;
 
     /// <summary>
     /// Sets up an account with a VIP status and three characters.
@@ -81,10 +85,24 @@ public class OwnAccountControllerTests
         this._audit = new InMemoryAdminAuditRepository();
         var login = new Mock<ILoginServer>();
         login.Setup(l => l.GetSnapshotAsync()).Returns(() => ValueTask.FromResult(this._online));
+        (this._reservation, this._refusedReservations) = (null, 0);
+        login.Setup(l => l.TryReserveAccountAsync("player", It.IsAny<int>())).Returns((string _, int id) =>
+        {
+            this._reservation = this._refusedReservations-- > 0 ? null : id;
+            return ValueTask.FromResult(this._reservation == id);
+        });
+        login.Setup(l => l.ReleaseAccountReservationAsync("player", It.IsAny<int>())).Returns((string _, int id) =>
+        {
+            this._reservation = this._reservation == id ? null : this._reservation;
+            return ValueTask.CompletedTask;
+        });
+        (this._gameServer, this._otherGameServer) = (CreateGameServer(1), CreateGameServer(2));
+        var servers = new Mock<IServerProvider>();
+        servers.Setup(s => s.Servers).Returns([this._otherGameServer.Object, this._gameServer.Object]);
         var configurations = new Mock<IDataSource<GameConfiguration>>();
         configurations.Setup(c => c.GetOwnerAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(this._configuration);
         var executor = AdminOperationTestServices.CreateExecutor("api", this._audit, () => new AdminActor("website-id", "website", "api", [this._role]));
-        this._controller = new OwnAccountController(new OwnAccountOperations(this._persistence, configurations.Object, login.Object, new AccountMailSettings(), executor));
+        this._controller = new OwnAccountController(new OwnAccountOperations(this._persistence, configurations.Object, servers.Object, login.Object, new AccountMailSettings(), executor));
     }
 
     /// <summary>The right password shows the statuses and the characters, the strongest one first, but no secret.</summary>
@@ -206,6 +224,156 @@ public class OwnAccountControllerTests
         Assert.That(entries, Does.Not.Contain(Password));
     }
 
+    /// <summary>The owner logs the account out on the game server where it plays, and the stamp isn't audited.</summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task OwnerLogsOutOfGameAsync()
+    {
+        this._online["player"] = 1;
+        var stamp = await this.SignInAsync().ConfigureAwait(false);
+
+        var result = await this.LogOutOfGameAsync(stamp).ConfigureAwait(false);
+
+        Assert.That((bool?)result["loggedOut"], Is.True);
+        this._gameServer.Verify(s => s.LogOutAccountAsync("player"), Times.Once);
+        this._otherGameServer.Verify(s => s.LogOutAccountAsync(It.IsAny<string>()), Times.Never);
+        var (audited, _) = await this._audit.ReadAsync(0, 100).ConfigureAwait(false);
+        var entries = string.Join('\n', audited.Select(e => $"{e.Operation} {e.ArgumentsJson} {e.ResultJson}"));
+        Assert.That(entries, Does.Contain("accounts_log_out_of_game"));
+        Assert.That(entries, Does.Not.Contain(stamp));
+    }
+
+    /// <summary>An account which isn't in the game anymore gives no error.</summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task LogOutOfGameWhenOfflineAsync()
+    {
+        var result = await this.LogOutOfGameAsync(await this.SignInAsync().ConfigureAwait(false)).ConfigureAwait(false);
+
+        Assert.That((bool?)result["loggedOut"], Is.False);
+        this._gameServer.Verify(s => s.LogOutAccountAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    /// <summary>Nobody can throw a player out without the right stamp, or with the one of a game master.</summary>
+    /// <param name="isGameMaster">If set to <c>true</c>, the stamp is right, but the account became a game master.</param>
+    /// <returns>The task.</returns>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task LogOutOfGameNeedsOwnStampAsync(bool isGameMaster)
+    {
+        this._online["player"] = 1;
+        var stamp = isGameMaster ? await this.SignInAsync().ConfigureAwait(false) : new string('0', 64);
+        if (isGameMaster)
+        {
+            using var context = this._persistence.CreateNewPlayerContext(this._configuration);
+            (await context.GetAccountByLoginNameAsync("player").ConfigureAwait(false))!.State = AccountState.GameMaster;
+            await context.SaveChangesAsync().ConfigureAwait(false);
+        }
+
+        var error = Assert.ThrowsAsync<AdminOperationException>(async () => await this.LogOutOfGameAsync(stamp).ConfigureAwait(false));
+
+        Assert.That(error!.Kind, Is.EqualTo(AdminOperationErrorKind.InvalidInput));
+        this._gameServer.Verify(s => s.LogOutAccountAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    /// <summary>A character which isn't in the game is moved in the database, while the login is reserved.</summary>
+    /// <param name="hasOfflineSession">If set to <c>true</c>, the account has an offline session, which the game server ends.</param>
+    /// <returns>The task.</returns>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OwnerMovesSavedCharacterToTownAsync(bool hasOfflineSession)
+    {
+        this.AddLorencia();
+        if (hasOfflineSession)
+        {
+            // Its login ends a moment after the session.
+            this._online["player"] = 1;
+            this._refusedReservations = 2;
+        }
+
+        var stamp = await this.SignInAsync().ConfigureAwait(false);
+
+        var result = await this.MoveToTownAsync(stamp, "Hunter").ConfigureAwait(false);
+
+        Assert.That((string?)result["status"], Is.EqualTo("moved_offline"));
+        using var context = this._persistence.CreateNewPlayerContext(this._configuration);
+        var account = (await context.GetAccountByLoginNameAsync("player").ConfigureAwait(false))!;
+        var character = account.Characters.Single(c => c.Name == "Hunter");
+        Assert.That((character.CurrentMap?.Number, character.PositionX, character.PositionY), Is.EqualTo(((short?)0, (byte)130, (byte)120)));
+        Assert.That(account.Characters.Where(c => c.Name != "Hunter").Select(c => c.CurrentMap), Is.All.Null);
+        Assert.That(this._reservation, Is.Null, "The login is free again.");
+        this._gameServer.Verify(s => s.MoveCharacterToTownAsync("player", "Hunter"), hasOfflineSession ? Times.Once : Times.Never);
+        var (audited, _) = await this._audit.ReadAsync(0, 100).ConfigureAwait(false);
+        var entries = string.Join('\n', audited.Select(e => $"{e.Operation} {e.ArgumentsJson} {e.ResultJson}"));
+        Assert.That(entries, Does.Contain("accounts_move_character_to_town").And.Contain("Hunter"));
+        Assert.That(entries, Does.Not.Contain(stamp));
+    }
+
+    /// <summary>The answer of the game server is passed on, and the saved character isn't touched.</summary>
+    /// <param name="answer">The answer of the game server.</param>
+    /// <param name="expectedStatus">The expected status.</param>
+    /// <returns>The task.</returns>
+    [TestCase(TownMoveResult.Moved, "moved")]
+    [TestCase(TownMoveResult.Busy, "busy")]
+    [TestCase(TownMoveResult.OtherCharacter, "other_character")]
+    public async Task OwnerMovesCharacterInGameAsync(TownMoveResult answer, string expectedStatus)
+    {
+        this.AddLorencia();
+        this._online["player"] = 1;
+        this._gameServer.Setup(s => s.MoveCharacterToTownAsync("player", "Hunter")).ReturnsAsync(answer);
+
+        var result = await this.MoveToTownAsync(await this.SignInAsync().ConfigureAwait(false), "Hunter").ConfigureAwait(false);
+
+        Assert.That((string?)result["status"], Is.EqualTo(expectedStatus));
+        this._otherGameServer.Verify(s => s.MoveCharacterToTownAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        using var context = this._persistence.CreateNewPlayerContext(this._configuration);
+        Assert.That((await context.GetAccountByLoginNameAsync("player").ConfigureAwait(false))!.Characters.Select(c => c.CurrentMap), Is.All.Null);
+    }
+
+    /// <summary>Nobody moves the character of somebody else, and nobody without the right stamp.</summary>
+    /// <param name="isStampRight">If set to <c>true</c>, the stamp is right, but the character isn't one of the account.</param>
+    /// <param name="expected">The expected kind of the error.</param>
+    /// <returns>The task.</returns>
+    [TestCase(true, AdminOperationErrorKind.Conflict)]
+    [TestCase(false, AdminOperationErrorKind.InvalidInput)]
+    public async Task MoveToTownNeedsOwnCharacterAsync(bool isStampRight, AdminOperationErrorKind expected)
+    {
+        this.AddLorencia();
+        this._online["player"] = 1;
+        using (var context = this._persistence.CreateNewPlayerContext(this._configuration))
+        {
+            var stranger = context.CreateNew<Account>();
+            stranger.LoginName = "stranger";
+            var character = context.CreateNew<Character>();
+            character.Name = "Stranger";
+            stranger.Characters.Add(character);
+            await context.SaveChangesAsync().ConfigureAwait(false);
+        }
+
+        var stamp = isStampRight ? await this.SignInAsync().ConfigureAwait(false) : new string('0', 64);
+
+        var error = Assert.ThrowsAsync<AdminOperationException>(async () => await this.MoveToTownAsync(stamp, isStampRight ? "Stranger" : "Hunter").ConfigureAwait(false));
+
+        Assert.That(error!.Kind, Is.EqualTo(expected));
+        this._gameServer.Verify(s => s.MoveCharacterToTownAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    /// <summary>When the account logs in at the same moment, nothing is changed.</summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task MoveToTownDuringLoginAsync()
+    {
+        this.AddLorencia();
+        this._refusedReservations = int.MaxValue;
+        var stamp = await this.SignInAsync().ConfigureAwait(false);
+
+        var error = Assert.ThrowsAsync<AdminOperationException>(async () => await this.MoveToTownAsync(stamp, "Hunter").ConfigureAwait(false));
+
+        Assert.That(error!.Kind, Is.EqualTo(AdminOperationErrorKind.Conflict));
+        using var context = this._persistence.CreateNewPlayerContext(this._configuration);
+        Assert.That((await context.GetAccountByLoginNameAsync("player").ConfigureAwait(false))!.Characters.Select(c => c.CurrentMap), Is.All.Null);
+    }
+
     /// <summary>An API key without the registration role is refused.</summary>
     [Test]
     public void OtherRoleIsRefused()
@@ -215,6 +383,14 @@ public class OwnAccountControllerTests
         var error = Assert.ThrowsAsync<AdminOperationException>(async () => await this.SignInAsync().ConfigureAwait(false));
 
         Assert.That(error!.Kind, Is.EqualTo(AdminOperationErrorKind.Forbidden));
+    }
+
+    private static Mock<IGameServer> CreateGameServer(int id)
+    {
+        var server = new Mock<IGameServer>();
+        server.Setup(s => s.Id).Returns(id);
+        server.Setup(s => s.LogOutAccountAsync("player")).ReturnsAsync(true);
+        return server;
     }
 
     private AttributeDefinition GetAttribute(AttributeDefinition definition) => this._configuration.Attributes.Single(a => a.Id == definition.Id);
@@ -230,6 +406,27 @@ public class OwnAccountControllerTests
 
     private async Task<string> SignInAsync()
         => (string)(await this._controller.SignInAsync("player", new OwnAccountPassword { Password = Password }, CancellationToken.None).ConfigureAwait(false))["stamp"]!;
+
+    private async Task<JsonObject> LogOutOfGameAsync(string stamp)
+        => await this._controller.LogOutOfGameAsync("player", new OwnAccountSession { Stamp = stamp }, CancellationToken.None).ConfigureAwait(false);
+
+    private async Task<JsonObject> MoveToTownAsync(string stamp, string character)
+        => await this._controller.MoveCharacterToTownAsync("player", new OwnAccountCharacter { Stamp = stamp, Character = character }, CancellationToken.None).ConfigureAwait(false);
+
+    private void AddLorencia()
+    {
+        using var context = this._persistence.CreateNewContext();
+        var lorencia = context.CreateNew<GameMapDefinition>();
+        lorencia.Number = 0;
+        lorencia.IsActive = true;
+        lorencia.TerrainData = new byte[ushort.MaxValue + 3];
+        var gate = context.CreateNew<ExitGate>();
+        gate.Map = lorencia;
+        gate.IsSpawnGate = true;
+        (gate.X1, gate.X2, gate.Y1, gate.Y2) = (130, 130, 120, 120);
+        lorencia.ExitGates.Add(gate);
+        this._configuration.Maps.Add(lorencia);
+    }
 
     private async Task<JsonObject> GetAsync(string stamp)
         => await this._controller.GetAsync("player", new OwnAccountSession { Stamp = stamp }, CancellationToken.None).ConfigureAwait(false);

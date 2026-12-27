@@ -44,6 +44,7 @@ public static class PlayerTestHelper
     {
         var gameConfig = new Mock<GameConfiguration>();
         gameConfig.SetupAllProperties();
+        gameConfig.Object.ItemDropDuration = TimeSpan.FromMinutes(1);
         gameConfig.Setup(c => c.Maps).Returns(new List<GameMapDefinition>());
         gameConfig.Setup(c => c.Items).Returns(new List<ItemDefinition>());
         gameConfig.Setup(c => c.Skills).Returns(new List<Skill>());

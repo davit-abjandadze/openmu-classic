@@ -239,8 +239,14 @@ public sealed class DonationWorker : BackgroundService
         var waitingForLogout = false;
         using var scope = this._scopes.CreateScope();
         var api = scope.ServiceProvider.GetRequiredService<GameServerApi>();
-        foreach (var order in paid.OrderBy(o => o.PaidUtc))
+        foreach (var id in paid.OrderBy(o => o.PaidUtc).Select(o => o.Id))
         {
+            // Read again: a name change before it may have renamed the character of this order.
+            if (this._store.Get(id) is not { Status: OrderStatus.Paid } order)
+            {
+                continue;
+            }
+
             var result = await api.GrantDonationRewardAsync(order, cancellationToken).ConfigureAwait(false);
             this._store.Update(order.Id, [OrderStatus.Paid], o =>
             {
@@ -267,13 +273,18 @@ public sealed class DonationWorker : BackgroundService
             if (result.Status == RewardStatus.Granted)
             {
                 this._telegram.OrderDelivered(order, result);
+                this.FollowNameChange(order);
             }
             else if (result.Status is RewardStatus.Refused or RewardStatus.Uncertain)
             {
                 this._telegram.OrderProblem(order, result);
             }
 
-            if (result.Status == RewardStatus.Granted && order.Backpacks > 0)
+            if (result.Status == RewardStatus.Granted && order.NewName is not null)
+            {
+                this._logger.LogInformation("Order {Code}: {Character} ({Login}) is called {NewName} now.", order.Code, order.Character, result.LoginName, order.NewName);
+            }
+            else if (result.Status == RewardStatus.Granted && order.Backpacks > 0)
             {
                 this._logger.LogInformation("Order {Code}: {Count} Magic Backpacks given to {Character} ({Login}).", order.Code, order.Backpacks, order.Character, result.LoginName);
             }
@@ -297,5 +308,21 @@ public sealed class DonationWorker : BackgroundService
         }
 
         return waitingForLogout;
+    }
+
+    /// <summary>Lets the other orders of a renamed character follow it, so their rewards still find it.</summary>
+    /// <param name="renamed">The delivered order of the name change.</param>
+    private void FollowNameChange(DonationOrder renamed)
+    {
+        if (renamed.NewName is not { } newName)
+        {
+            return;
+        }
+
+        OrderStatus[] open = [OrderStatus.Pending, OrderStatus.Paid, OrderStatus.Failed, OrderStatus.Uncertain, OrderStatus.Expired];
+        foreach (var other in this._store.Find(o => o.Id != renamed.Id && o.Character == renamed.Character && open.Contains(o.Status)))
+        {
+            this._store.Update(other.Id, open, o => o.Character = newName);
+        }
     }
 }

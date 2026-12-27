@@ -76,7 +76,7 @@ internal sealed class InventoryProductDelivery : ICashShopProductDeliveryPlugIn
             var item = player.PersistenceContext.CreateNew<Item>();
             item.Definition = definition;
             item.Level = level;
-            var count = item.IsStackable() ? Math.Min(remaining, (int)definition.Durability) : 1;
+            var count = item.IsStackable() ? Math.Min(remaining, (int)item.GetMaximumStackSize()) : 1;
             item.Durability = item.IsStackable() ? count : definition.Durability;
             remaining -= count;
             yield return item;

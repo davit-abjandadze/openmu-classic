@@ -34,6 +34,12 @@ public class PickupItemAction
     public async ValueTask PickupItemAsync(Player player, ushort dropId)
     {
         var droppedLocateable = player.CurrentMap?.GetDrop(dropId);
+        if (droppedLocateable is not null && IsInTransaction(player))
+        {
+            LogRefusal(player, droppedLocateable, "trading or crafting");
+            await player.InvokeViewPlugInAsync<IItemPickUpFailedPlugIn>(p => p.ItemPickUpFailedAsync(ItemPickFailReason.General)).ConfigureAwait(false);
+            return;
+        }
 
         switch (droppedLocateable)
         {
@@ -120,6 +126,15 @@ public class PickupItemAction
         await player.ShowLocalizedBlueMessageAsync(messageKey).ConfigureAwait(false);
         return (false, null);
     }
+
+    /// <summary>
+    /// Determines whether the player is trading or crafting. Then a backup of the inventory and the zen exists, which is
+    /// restored when that's cancelled, so everything which was picked up in the meantime would be lost.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <returns><c>true</c>, if the player can't pick up anything now.</returns>
+    private static bool IsInTransaction(Player player)
+        => player.BackupInventory is not null && player.PlayerState.CurrentState != PlayerState.EnteredWorld;
 
     private static bool CanPickup(Player player, ILocateable droppedLocateable)
     {

@@ -60,6 +60,7 @@ public class ChatViewPlugIn : IChatViewPlugIn
             message = GensMessagePrefix + message;
         }
 
+        message = ChatItemLinks.ShortenToPacketSize(message);
         await this._player.Connection.SendChatMessageAsync(ConvertChatMessageType(type), sender, message).ConfigureAwait(false);
     }
 

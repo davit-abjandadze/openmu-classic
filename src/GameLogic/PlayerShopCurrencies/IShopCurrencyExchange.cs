@@ -22,11 +22,22 @@ public interface IShopCurrencyExchange
     /// If it fails, nothing is changed.
     /// </summary>
     /// <remarks>
-    /// It's called while the store lock of the seller is held, before the sold item is moved.
+    /// It's called while the persistence locks of both players and the store lock of the seller are held,
+    /// before the sold item is moved.
     /// </remarks>
     /// <param name="purchase">The purchase.</param>
     /// <returns>The result.</returns>
     ValueTask<ShopPaymentResult> TryPayAsync(ShopPurchase purchase);
+
+    /// <summary>
+    /// Gives the payment back to the buyer, because the sold item couldn't be handed over after the payment was successful.
+    /// </summary>
+    /// <remarks>
+    /// It's called while the same locks are held as in <see cref="TryPayAsync"/>. Both players are saved afterwards.
+    /// </remarks>
+    /// <param name="purchase">The purchase.</param>
+    /// <returns>The value task.</returns>
+    ValueTask UndoPaymentAsync(ShopPurchase purchase);
 
     /// <summary>
     /// Notifies the seller about the received payment, after it was successful.

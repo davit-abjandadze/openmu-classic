@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameServer.RemoteView;
 
 using System.Buffers;
+using System.Threading;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Views;
@@ -12,6 +13,7 @@ using MUnique.OpenMU.GameServer.MessageHandler;
 using MUnique.OpenMU.Network;
 using MUnique.OpenMU.Network.PlugIns;
 using MUnique.OpenMU.PlugIns;
+using Nito.AsyncEx;
 
 /// <summary>
 /// A player that is playing through a remote connection.
@@ -22,7 +24,15 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
 
     private readonly string? _ipAddress;
 
+    /// <summary>
+    /// It's held while a packet is handled. The persistence lock isn't enough for that, because a handler may release
+    /// it for a moment, e.g. to take the locks of two players in the right order.
+    /// </summary>
+    private readonly AsyncLock _packetLock = new();
+
     private ClientVersion _clientVersion;
+
+    private volatile bool _ignoresPackets;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RemotePlayer"/> class.
@@ -100,6 +110,46 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
 
     /// <inheritdoc />
     protected override bool IsPlayerStoreOpeningAfterEnterSupported => this.ClientVersion.Season > 100;
+
+    /// <summary>
+    /// Stops handling packets of the client, and waits until the packet which is being handled is done.
+    /// When the connection gets lost, that's always the case before the player is removed from the game, because the
+    /// packets are handled one after another. When the player is removed for another reason, this has to be called
+    /// before. Otherwise, a packet and the removal could change the player at the same time: e.g. an item which is
+    /// just being dropped would be neither in the inventory nor on the ground.
+    /// </summary>
+    /// <param name="maximumWait">The maximum time to wait.</param>
+    /// <returns>The task.</returns>
+    internal async ValueTask StopHandlingPacketsAsync(TimeSpan maximumWait)
+    {
+        this._ignoresPackets = true;
+        try
+        {
+            using var timeout = new CancellationTokenSource(maximumWait);
+            using (await this._packetLock.LockAsync(timeout.Token).ConfigureAwait(false))
+            {
+                // Nothing to do; the following packets are ignored.
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            this.Logger.LogWarning("The player {Player} is still busy after {MaximumWait}.", this, maximumWait);
+        }
+    }
+
+    /// <summary>
+    /// Closes the connection to the client, but doesn't remove the player from the game yet. The caller has to do that
+    /// with <see cref="Player.DisconnectAsync"/> afterwards.
+    /// </summary>
+    /// <returns>The task.</returns>
+    internal async ValueTask CloseConnectionAsync()
+    {
+        if (this.Connection is { } connection)
+        {
+            connection.Disconnected -= this.DisconnectAsync;
+            await connection.DisconnectAsync().ConfigureAwait(false);
+        }
+    }
 
     /// <inheritdoc />
     protected override ICustomPlugInContainer<IViewPlugIn> CreateViewPlugInContainer()
@@ -198,7 +248,13 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
                     this.Logger.LogDebug("[C->S] {0}", buffer.ToArray().AsString());
                 }
 
-                await this.RunPersistenceExclusiveAsync(() => this.MainPacketHandler.HandlePacketAsync(this, buffer)).ConfigureAwait(false);
+                using (await this._packetLock.LockAsync().ConfigureAwait(false))
+                {
+                    if (!this._ignoresPackets)
+                    {
+                        await this.RunPersistenceExclusiveAsync(() => this.MainPacketHandler.HandlePacketAsync(this, buffer)).ConfigureAwait(false);
+                    }
+                }
             }
             finally
             {

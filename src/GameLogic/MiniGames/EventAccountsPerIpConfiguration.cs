@@ -13,6 +13,28 @@ public class EventAccountsPerIpConfiguration
     /// Gets or sets the maximum number of accounts of one IP address which take part in the same event.
     /// Values below 1 count as 1.
     /// </summary>
+    /// <remarks>
+    /// It doesn't apply to the mini games which are limited by <see cref="MaximumEntriesPerIpAndDay"/>.
+    /// </remarks>
     [Display(Name = nameof(Properties.PlugInResources.EventAccountsPerIpConfiguration_MaximumAccountsPerIp_Caption), ResourceType = typeof(Properties.PlugInResources))]
     public int MaximumAccountsPerIp { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the number of entries per day which one IP address has into each of the Devil Square, the Blood Castle
+    /// and the Chaos Castle, no matter with which of its accounts. One account may use all of them.
+    /// </summary>
+    /// <remarks>
+    /// If it's 0, these events are limited like before: by <see cref="MaximumAccountsPerIp"/>, and to one entry per day and account.
+    /// </remarks>
+    [Display(Name = nameof(Properties.PlugInResources.EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Caption), Description = nameof(Properties.PlugInResources.EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Description), ResourceType = typeof(Properties.PlugInResources))]
+    public int MaximumEntriesPerIpAndDay { get; set; }
+
+    /// <summary>
+    /// Gets or sets the path of the directory where the entries of the day are saved.
+    /// </summary>
+    /// <remarks>
+    /// It's next to the files of the Olympiad by default, because this folder is kept over updates and backed up.
+    /// </remarks>
+    [Display(Name = nameof(Properties.PlugInResources.EventAccountsPerIpConfiguration_EntriesDirectoryPath_Caption), Description = nameof(Properties.PlugInResources.EventAccountsPerIpConfiguration_EntriesDirectoryPath_Description), ResourceType = typeof(Properties.PlugInResources))]
+    public string EntriesDirectoryPath { get; set; } = "Olympiad";
 }

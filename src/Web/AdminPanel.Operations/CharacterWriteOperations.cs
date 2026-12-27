@@ -233,7 +233,7 @@ public sealed class CharacterWriteOperations(IPersistenceContextProvider persist
                         var item = edit.CreateNew<Item>();
                         item.Definition = definition;
                         item.Level = level;
-                        item.Durability = definition.Durability;
+                        item.Durability = item.IsStackable() ? 1 : definition.Durability;
                         item.ItemSlot = freeSlot;
                         storage.Items.Add(item);
                     }

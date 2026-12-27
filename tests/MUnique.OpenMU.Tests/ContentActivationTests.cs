@@ -249,6 +249,31 @@ public class ContentActivationTests
     }
 
     /// <summary>
+    /// Tests that a character which was saved on a map before it got deactivated enters the game in the town of its home map,
+    /// and stays on the map as long as it's active.
+    /// </summary>
+    /// <param name="isActive">If set to <c>true</c>, the map is still active.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask CharacterOfAnInactiveMapEntersItsHomeMapAsync(bool isActive)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var configuration = player.GameContext.Configuration;
+        var fortress = AddMap(configuration, 34, isActive);
+        fortress.SafezoneMap = fortress;
+        var homeMap = AddMap(configuration, 3, isActive: true);
+        var character = player.SelectedCharacter!;
+        Mock.Get(character.CharacterClass!).Setup(c => c.HomeMap).Returns(homeMap);
+        await player.SetSelectedCharacterAsync(null).ConfigureAwait(false);
+        await player.PlayerState.TryAdvanceToAsync(PlayerState.CharacterSelection).ConfigureAwait(false);
+        character.CurrentMap = fortress;
+
+        await player.SetSelectedCharacterAsync(character).ConfigureAwait(false);
+
+        Assert.That(character.CurrentMap, Is.SameAs(isActive ? fortress : homeMap));
+    }
+
+    /// <summary>
     /// Tests that no character is created when the home map of its class is inactive,
     /// because the character would start on content which isn't available.
     /// </summary>

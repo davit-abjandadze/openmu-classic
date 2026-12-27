@@ -4624,6 +4624,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Announce Remaining.
+        /// </summary>
+        public static string InvasionSpawnConfiguration_AnnounceRemaining_Caption {
+            get {
+                return ResourceManager.GetString("InvasionSpawnConfiguration_AnnounceRemaining_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Announce Death.
         /// </summary>
         public static string InvasionSpawnConfiguration_AnnounceDeath_Caption {
@@ -5173,6 +5182,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Sends the character list to a client which logged in again without ever asking for it, as clients do when their automatic reconnect hangs after a server restart..
+        /// </summary>
+        public static string UnrequestedCharacterListPlugIn_Description {
+            get {
+                return ResourceManager.GetString("UnrequestedCharacterListPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Character list for hanging clients.
+        /// </summary>
+        public static string UnrequestedCharacterListPlugIn_Name {
+            get {
+                return ResourceManager.GetString("UnrequestedCharacterListPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Disconnects clients which don&apos;t log in within the configured time after they connected..
         /// </summary>
         public static string LoginTimeoutPlugIn_Description {
@@ -5376,6 +5403,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string EventAccountsPerIpConfiguration_MaximumAccountsPerIp_Caption {
             get {
                 return ResourceManager.GetString("EventAccountsPerIpConfiguration_MaximumAccountsPerIp_Caption", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Entries Per IP and Day.
+        /// </summary>
+        public static string EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Caption {
+            get {
+                return ResourceManager.GetString("EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Caption", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The number of entries per day which one IP address has into each of the Devil Square, the Blood Castle and the Chaos Castle, no matter with which of its accounts. One account may use all of them. If i.
+        /// </summary>
+        public static string EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Description {
+            get {
+                return ResourceManager.GetString("EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Entries Directory.
+        /// </summary>
+        public static string EventAccountsPerIpConfiguration_EntriesDirectoryPath_Caption {
+            get {
+                return ResourceManager.GetString("EventAccountsPerIpConfiguration_EntriesDirectoryPath_Caption", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The directory where the entries of the day are saved, so that a restart of the server does not give them back. If it is empty, they are only kept in memory..
+        /// </summary>
+        public static string EventAccountsPerIpConfiguration_EntriesDirectoryPath_Description {
+            get {
+                return ResourceManager.GetString("EventAccountsPerIpConfiguration_EntriesDirectoryPath_Description", resourceCulture);
             }
         }
 
@@ -5673,6 +5736,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string MuHelperConfiguration_MaximumVipOfflineSessionDuration_Name {
             get {
                 return ResourceManager.GetString("MuHelperConfiguration_MaximumVipOfflineSessionDuration_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to If activated, only accounts with VIP status pick up items during offline leveling (/offlevel). Zen is always picked up..
+        /// </summary>
+        public static string MuHelperConfiguration_OfflineItemPickupOnlyForVip_Description {
+            get {
+                return ResourceManager.GetString("MuHelperConfiguration_OfflineItemPickupOnlyForVip_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Offline item pickup only for VIP.
+        /// </summary>
+        public static string MuHelperConfiguration_OfflineItemPickupOnlyForVip_Name {
+            get {
+                return ResourceManager.GetString("MuHelperConfiguration_OfflineItemPickupOnlyForVip_Name", resourceCulture);
             }
         }
 
@@ -9382,6 +9463,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string OfflineStoreConfiguration_MaximumDuration_Description {
             get {
                 return ResourceManager.GetString("OfflineStoreConfiguration_MaximumDuration_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Directory.
+        /// </summary>
+        public static string OfflineLevelingConfiguration_DirectoryPath_Name {
+            get {
+                return ResourceManager.GetString("OfflineLevelingConfiguration_DirectoryPath_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The directory where the running sessions are saved, so that they go on after a restart of the server. If it's empty, they end with the restart..
+        /// </summary>
+        public static string OfflineLevelingConfiguration_DirectoryPath_Description {
+            get {
+                return ResourceManager.GetString("OfflineLevelingConfiguration_DirectoryPath_Description", resourceCulture);
             }
         }
 

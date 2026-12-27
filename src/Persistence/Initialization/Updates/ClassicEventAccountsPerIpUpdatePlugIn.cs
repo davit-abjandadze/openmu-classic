@@ -11,7 +11,8 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Activates the <see cref="GameLogic.MiniGames.EventAccountsPerIpPlugIn"/> on an existing classic (Season 1 content) database,
-/// so that at most <see cref="ClassicPlugInDefaults.MaximumAccountsPerIpInEvents"/> account of one IP address takes part in the same event.
+/// so that one IP address has <see cref="ClassicPlugInDefaults.EventEntriesPerIpAndDay"/> entries per day into each of the Devil Square, the Blood Castle
+/// and the Chaos Castle, and at most <see cref="ClassicPlugInDefaults.MaximumAccountsPerIpInEvents"/> of its accounts takes part in the same Team vs Team.
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
@@ -24,12 +25,12 @@ public class ClassicEventAccountsPerIpUpdatePlugIn : UpdatePlugInBase
     /// <summary>
     /// The plug in name.
     /// </summary>
-    internal const string PlugInName = "Classic: one account per IP address in events";
+    internal const string PlugInName = "Classic: event entries per IP address";
 
     /// <summary>
     /// The plug in description.
     /// </summary>
-    internal const string PlugInDescription = "Activates the plugin which lets only one account of an IP address take part in the same event (Devil Square, Blood Castle, Team vs Team, ...), over all game servers. As soon as an account entered the event, another account of the same IP address can't enter it anymore. The limit can be changed in the plugin configuration. Only applies to the classic (Season 1 content) data.";
+    internal const string PlugInDescription = "Limits the entries into events by IP address, over all game servers: one IP address has 4 entries per day into each of the Devil Square, the Blood Castle and the Chaos Castle, no matter with which of its accounts, and only one of its accounts takes part in the same Team vs Team. The limits can be changed in the plugin configuration. Only applies to the classic (Season 1 content) data.";
 
     /// <inheritdoc />
     public override string Name => PlugInName;
@@ -44,7 +45,17 @@ public class ClassicEventAccountsPerIpUpdatePlugIn : UpdatePlugInBase
     public override bool IsMandatory => true;
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Version 2: the Devil Square, the Blood Castle and the Chaos Castle are limited to a number of entries per IP address and day,
+    /// instead of one account per IP address and one entry per account and day.
+    /// </remarks>
+    public override int Version => 2;
+
+    /// <inheritdoc />
     public override DateTime CreatedAt => new(2026, 11, 26, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <inheritdoc />
+    public override DateTime UpdatedAt => new(2026, 12, 27, 20, 30, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
@@ -52,6 +63,7 @@ public class ClassicEventAccountsPerIpUpdatePlugIn : UpdatePlugInBase
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
         {
             ClassicPlugInDefaults.ActivateEventAccountsPerIp(gameConfiguration, context, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+            ClassicEvents.ApplyEntryLimitToAnnouncements(gameConfiguration);
         }
 
         return ValueTask.CompletedTask;

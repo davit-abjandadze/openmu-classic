@@ -203,6 +203,46 @@ public class ItemPickupHandlerTests
         Assert.That(player.Inventory.Items.Contains(droppedItem), Is.True, "The rest goes to the inventory");
     }
 
+    /// <summary>
+    /// Tests that a session which only picks up money leaves every item alone, but still takes the money.
+    /// </summary>
+    /// <param name="pickAllItems">Whether the player picks up everything, or the selected jewels and Zen.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask OnlyMoneyLeavesItemsAloneAsync(bool pickAllItems)
+    {
+        // Arrange
+        var player = await this.CreateOfflinePlayerAsync().ConfigureAwait(false);
+        var map = player.CurrentMap!;
+        this._gameContext.Configuration.MaximumInventoryMoney = 1000;
+        player.Attributes!.AddElement(new SimpleElement(1, AggregateType.AddRaw), Stats.MoneyAmountRate);
+        var config = new MuHelperSettings
+        {
+            PickAllItems = pickAllItems,
+            PickSelectItems = !pickAllItems,
+            PickJewel = true,
+            PickZen = true,
+            ObtainRange = 6,
+        };
+
+        var handler = new ItemPickupHandler(player, config, new MovementHandler(player, config), onlyMoney: true);
+        var nearJewel = new DroppedItem(this.CreateItem(14, 13), player.Position, map, player);
+        var farJewel = new DroppedItem(this.CreateItem(14, 13), new Point((byte)(player.Position.X + 5), player.Position.Y), map, player);
+        var money = new DroppedMoney(200, player.Position, map);
+        await map.AddAsync(nearJewel).ConfigureAwait(false);
+        await map.AddAsync(farJewel).ConfigureAwait(false);
+        await map.AddAsync(money).ConfigureAwait(false);
+
+        // Act
+        await handler.PickupItemsAsync().ConfigureAwait(false);
+
+        // Assert
+        Assert.That(map.GetObject(nearJewel.Id), Is.Not.Null, "The jewel stays on the ground");
+        Assert.That(player.Inventory!.Items, Is.Empty);
+        Assert.That(player.IsWalking, Is.False, "The player must not walk to an item which it doesn't pick up");
+        Assert.That(player.Money, Is.EqualTo(200));
+    }
+
     private async ValueTask<OfflinePlayer> CreateOfflinePlayerAsync()
     {
         return await PlayerTestHelper.CreateOfflineLevelingPlayerAsync(this._gameContext).ConfigureAwait(false);

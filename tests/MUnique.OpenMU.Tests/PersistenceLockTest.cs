@@ -111,4 +111,80 @@ public class PersistenceLockTest
         await other.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
         Assert.That(otherEntered, Is.True, "The competing flow never ran after the lock was released.");
     }
+
+    /// <summary>
+    /// An operation with two players releases the lock which the calling flow already holds, to take both locks in the
+    /// common order. Afterwards the calling flow must hold its lock again until its own operation ends.
+    /// </summary>
+    [Test]
+    public async Task LockOfCallerIsHeldAgainAfterOperationWithOtherPlayerAsync()
+    {
+        var first = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var second = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        foreach (var (caller, other) in new[] { (first, second), (second, first) })
+        {
+            var operationEnded = new TaskCompletionSource();
+            var mayRelease = new TaskCompletionSource();
+            var handler = Task.Run(async () => await caller.RunPersistenceExclusiveAsync(async () =>
+            {
+                var ran = await caller.TryRunPersistenceExclusiveWithAsync(
+                    other,
+                    async () =>
+                    {
+                        // Both locks are held, so a save of both players doesn't wait.
+                        await caller.SaveProgressAsync().ConfigureAwait(false);
+                        await other.SaveProgressAsync().ConfigureAwait(false);
+                    },
+                    TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                Assert.That(ran, Is.True);
+                operationEnded.SetResult();
+                await mayRelease.Task.ConfigureAwait(false);
+            }).ConfigureAwait(false));
+            await operationEnded.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+
+            await Task.Run(async () => await other.SaveProgressAsync().ConfigureAwait(false)).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+            var competingSave = Task.Run(async () => await caller.SaveProgressAsync().ConfigureAwait(false));
+            await Task.Delay(50).ConfigureAwait(false);
+            Assert.That(competingSave.IsCompleted, Is.False, "The lock of the caller wasn't taken again.");
+
+            mayRelease.SetResult();
+            await handler.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+            await competingSave.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// When the other player is busy for too long, the operation doesn't run, and no lock is left behind.
+    /// </summary>
+    [Test]
+    public async Task OperationWithBusyPlayerDoesntRunAsync()
+    {
+        var caller = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var busyPlayer = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var isBusy = new TaskCompletionSource();
+        var mayRelease = new TaskCompletionSource();
+        var holder = Task.Run(async () => await busyPlayer.RunPersistenceExclusiveAsync(async () =>
+        {
+            isBusy.SetResult();
+            await mayRelease.Task.ConfigureAwait(false);
+        }).ConfigureAwait(false));
+        await isBusy.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+
+        var hasRun = false;
+        var result = await caller.TryRunPersistenceExclusiveWithAsync(
+            busyPlayer,
+            () =>
+            {
+                hasRun = true;
+                return ValueTask.CompletedTask;
+            },
+            TimeSpan.FromMilliseconds(50)).ConfigureAwait(false);
+
+        Assert.That(result, Is.False);
+        Assert.That(hasRun, Is.False);
+        await caller.SaveProgressAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+        mayRelease.SetResult();
+        await holder.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+        await busyPlayer.SaveProgressAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+    }
 }

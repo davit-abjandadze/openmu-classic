@@ -67,6 +67,7 @@ public sealed class DuelRoom : AsyncDisposable
     private int _maximumScore;
     private Player? _forfeit;
     private int _maximumSpectators;
+    private int _isRequestClosed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DuelRoom" /> class.
@@ -353,6 +354,45 @@ public sealed class DuelRoom : AsyncDisposable
         finally
         {
             await this.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Closes the request, so that only one of the answer, the timeout and the logout of a player handles it.
+    /// </summary>
+    /// <returns><c>true</c>, if the caller has to handle it; <c>false</c>, if there is no open request anymore.</returns>
+    internal bool TryCloseRequest()
+        => this.State == DuelState.DuelRequested && Interlocked.Exchange(ref this._isRequestClosed, 1) == 0;
+
+    /// <summary>
+    /// Refuses the request, if nobody answered it yet. Otherwise, it would occupy the room and both players for good.
+    /// </summary>
+    internal async ValueTask CancelRequestAsync()
+    {
+        if (this.TryCloseRequest())
+        {
+            await this.ResetAndDisposeAsync(DuelStartResult.Refused).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Refuses the request, if nobody answers it in time, e.g. because the requested player is farming unattended.
+    /// </summary>
+    /// <param name="timeout">The time to answer.</param>
+    internal async Task ExpireRequestAsync(TimeSpan timeout)
+    {
+        try
+        {
+            await Task.Delay(timeout, this._cts?.Token ?? new CancellationToken(true)).ConfigureAwait(false);
+            await this.CancelRequestAsync().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // It was answered.
+        }
+        catch (Exception ex)
+        {
+            this.Requester.Logger.LogError(ex, "Error when the duel request in room {Index} expired.", this.Index);
         }
     }
 

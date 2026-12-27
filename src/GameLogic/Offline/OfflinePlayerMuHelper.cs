@@ -64,7 +64,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         this._buffHandler = new BuffHandler(player, config);
         this._healingHandler = new HealingHandler(player, config);
         this._movementHandler = new MovementHandler(player, config);
-        this._itemPickupHandler = new ItemPickupHandler(player, config, this._movementHandler);
+        this._itemPickupHandler = new ItemPickupHandler(player, config, this._movementHandler, PicksUpOnlyMoney(player));
         this._combatHandler = new CombatHandler(player, config, this._movementHandler);
         this._repairHandler = new RepairHandler(player, config);
         this._zenHandler = new ZenConsumptionHandler(player);
@@ -145,12 +145,25 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
             return TimeSpan.Zero;
         }
 
-        var configuration = player.GameContext.FeaturePlugIns.GetPlugIn<MuHelperFeaturePlugIn>()?.Configuration
-                            ?? new MuHelperConfiguration();
+        var configuration = GetConfiguration(player);
         return account.GetAccountAttributeValue(Stats.IsVip, DateTime.UtcNow) > 0
             ? configuration.MaximumVipOfflineSessionDuration
             : configuration.MaximumOfflineSessionDuration;
     }
+
+    /// <summary>
+    /// Determines whether the offline session of the player only picks up Zen, but no items, see
+    /// <see cref="MuHelperConfiguration.OfflineItemPickupOnlyForVip"/>. Like the maximum duration, it's decided once,
+    /// when the session starts.
+    /// </summary>
+    /// <param name="player">The offline player.</param>
+    /// <returns><c>true</c>, if the session only picks up Zen.</returns>
+    private static bool PicksUpOnlyMoney(OfflinePlayer player)
+        => player.Account is { } account && !GetConfiguration(player).PicksUpItemsOffline(account);
+
+    private static MuHelperConfiguration GetConfiguration(OfflinePlayer player)
+        => player.GameContext.FeaturePlugIns.GetPlugIn<MuHelperFeaturePlugIn>()?.Configuration
+           ?? new MuHelperConfiguration();
 
     private void OnPlayerDied(DeathInformation e)
     {

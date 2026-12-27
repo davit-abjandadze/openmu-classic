@@ -2,12 +2,14 @@ namespace OldMu.Site;
 
 using System.Security.Claims;
 using System.Text.Json.Nodes;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 
 /// <summary>
 /// The account page (<c>/account</c>): players sign in with the login and password of the game and see their
-/// characters, statuses and donation orders. It changes nothing of the game, only the e-mail address and, with the
-/// link of a letter to it, a forgotten password (<c>/recover</c>).
+/// characters, statuses and donation orders. They can log their account out of the game and move a character to the
+/// town; else it changes nothing of the game, only the e-mail address and, with the link of a letter to it, a forgotten
+/// password (<c>/recover</c>).
 /// </summary>
 /// <remarks>
 /// The site never keeps the password. The game server answers the right one with a stamp, which is kept in the
@@ -18,8 +20,18 @@ public static class PlayerEndpoints
     /// <summary>The authentication scheme of the players; the admin page has its own one, so neither opens the other.</summary>
     public const string Scheme = "Player";
 
-    private const string StampClaim = "stamp";
+    /// <summary>The claim with the stamp of <see cref="GameServerApi.SignInAsync"/>, for the requests about the own account.</summary>
+    internal const string StampClaim = "stamp";
+
     private const int MaximumOrders = 30;
+
+    /// <summary>One logout of the game per account and minute, so that an open page can't keep a player out of it.</summary>
+    private static readonly PartitionedRateLimiter<string> GameLogoutLimiter = PartitionedRateLimiter.Create<string, string>(
+        login => RateLimitPartition.GetFixedWindowLimiter(login, _ => new FixedWindowRateLimiterOptions { PermitLimit = 1, Window = TimeSpan.FromMinutes(1) }));
+
+    /// <summary>Three moves to the town per account and minute, because it's a help for stuck characters and not a way to travel.</summary>
+    private static readonly PartitionedRateLimiter<string> TownLimiter = PartitionedRateLimiter.Create<string, string>(
+        login => RateLimitPartition.GetFixedWindowLimiter(login, _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(1) }));
 
     /// <summary>Maps the endpoints of the account page.</summary>
     /// <param name="app">The app.</param>
@@ -95,6 +107,59 @@ public static class PlayerEndpoints
                 .Where(c => c?["name"] is not null)
                 .ToDictionary(c => (string)c!["name"]!, c => (DateTime?)c!["createdUtc"] ?? DateTime.MinValue, StringComparer.Ordinal);
             return Results.Ok(new { account, orders = donations.Find(order => IsOwn(order, login, characters)).Take(MaximumOrders).Select(ToView) });
+        }).RequireRateLimiting("player");
+
+        player.MapPost("/game-logout", async (HttpContext context, GameServerApi api, ILogger<LoginGuard> logger) =>
+        {
+            var login = context.User.Identity?.Name ?? string.Empty;
+            using var permit = GameLogoutLimiter.AttemptAcquire(login);
+            if (!permit.IsAcquired)
+            {
+                return Results.Json(new { error = "Wait a minute and try again." }, statusCode: StatusCodes.Status429TooManyRequests);
+            }
+
+            var (result, isLoggedOut) = await api.LogOutOfGameAsync(login, context.User.FindFirstValue(StampClaim) ?? string.Empty, context.RequestAborted).ConfigureAwait(false);
+            logger.LogInformation("Account {Login} logged out of the game from {Ip}: {Result}, was in the game: {LoggedOut}.", login, RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress), result, isLoggedOut);
+            switch (result)
+            {
+                case OwnAccountResult.Ok:
+                    return Results.Ok(new { loggedOut = isLoggedOut });
+                case OwnAccountResult.WrongPassword:
+                    // The password was changed after the sign-in.
+                    await context.SignOutAsync(Scheme).ConfigureAwait(false);
+                    return Results.Json(new { error = "Your session is over. Sign in again." }, statusCode: StatusCodes.Status401Unauthorized);
+                default:
+                    return Problem(result);
+            }
+        }).RequireRateLimiting("player");
+
+        player.MapPost("/character-to-town", async (PlayerCharacterRequest request, HttpContext context, GameServerApi api, ILogger<LoginGuard> logger) =>
+        {
+            if (request.Character is not { Length: > 0 and <= 10 } character)
+            {
+                return Results.BadRequest(new { error = "Something went wrong. Please try again." });
+            }
+
+            var login = context.User.Identity?.Name ?? string.Empty;
+            using var permit = TownLimiter.AttemptAcquire(login);
+            if (!permit.IsAcquired)
+            {
+                return Results.Json(new { error = "Wait a minute and try again." }, statusCode: StatusCodes.Status429TooManyRequests);
+            }
+
+            var (result, status) = await api.MoveCharacterToTownAsync(login, context.User.FindFirstValue(StampClaim) ?? string.Empty, character, context.RequestAborted).ConfigureAwait(false);
+            logger.LogInformation("Character {Character} of account {Login} moved to the town from {Ip}: {Result}, {Status}.", character, login, RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress), result, status);
+            switch (result)
+            {
+                case OwnAccountResult.Ok:
+                    return Results.Ok(new { status });
+                case OwnAccountResult.WrongPassword:
+                    // The password was changed after the sign-in.
+                    await context.SignOutAsync(Scheme).ConfigureAwait(false);
+                    return Results.Json(new { error = "Your session is over. Sign in again." }, statusCode: StatusCodes.Status401Unauthorized);
+                default:
+                    return Problem(result);
+            }
         }).RequireRateLimiting("player");
 
         player.MapPost("/discord-code", async (PlayerPasswordRequest request, HttpContext context, GameServerApi api, LoginGuard guard, ILogger<LoginGuard> logger) =>
@@ -246,6 +311,7 @@ public static class PlayerEndpoints
         order.VipDays,
         order.LegendDays,
         order.Backpacks,
+        order.NewName,
         order.Amount,
         order.Currency,
         status = order.Status.ToString().ToLowerInvariant(),
@@ -268,6 +334,10 @@ public static class PlayerEndpoints
 /// <param name="Login">The login name.</param>
 /// <param name="Password">The password.</param>
 public sealed record PlayerLoginRequest(string? Login, string? Password);
+
+/// <summary>The character with which something is done.</summary>
+/// <param name="Character">The name.</param>
+public sealed record PlayerCharacterRequest(string? Character);
 
 /// <summary>The password, asked again for something important.</summary>
 /// <param name="Password">The password.</param>

@@ -17,6 +17,7 @@ using MUnique.OpenMU.GameLogic.MiniGames.Medals;
 using MUnique.OpenMU.GameLogic.PlugIns.UnlockCharacterClass;
 using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.TeamVsTeam;
+using DataModelItemDefinition = MUnique.OpenMU.Persistence.BasicModel.ItemDefinition;
 
 /// <summary>
 /// Tests for the hunting points, the item exchange, the Team vs Team and the prestige for duels.
@@ -95,6 +96,79 @@ public class ClassicFeaturesTest
 
         Assert.That(selected, Is.EquivalentTo(new[] { first, second, higher }), "the three cheapest items of drop level 26 and more");
         Assert.That(configuration.FindTier("Dragon Armor")!.Accepts(43), Is.False, "a lower item never gives a higher one");
+    }
+
+    /// <summary>
+    /// Tests that nothing is taken when the wanted item wouldn't find a place, although enough single slots get free,
+    /// and that the exchange works as soon as there is a place, also when only the exchanged items themselves free it.
+    /// </summary>
+    /// <param name="itemsOfferPlace">If set to <c>true</c>, the exchanged items lie next to each other, so that they free a place of 2x2 slots.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ItemExchangeKeepsItemsWithoutPlaceForNewOneAsync(bool itemsOfferPlace)
+    {
+        var first = InventoryConstants.LastEquippableItemSlotIndex + 1;
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var inventory = player.Inventory!;
+        var target = new DataModelItemDefinition { Name = "Dragon Armor", Width = 2, Height = 2, Durability = 50, IsActive = true };
+        player.GameContext.Configuration.Items.Add(target);
+        int[] slots = itemsOfferPlace ? [first, first + 1, first + InventoryConstants.RowSize, first + InventoryConstants.RowSize + 1] : [first, first + 2, first + 4, first + 6];
+        var items = new List<Item>();
+        foreach (var slot in slots)
+        {
+            items.Add(await AddItemAsync(player, dropLevel: 50, excellent: true, (byte)slot).ConfigureAwait(false));
+        }
+
+        foreach (var slot in inventory.FreeSlots.ToList())
+        {
+            await AddItemAsync(player, dropLevel: 1, excellent: false, slot).ConfigureAwait(false);
+        }
+
+        var itemsBefore = inventory.Items.ToDictionary(i => i.ItemSlot);
+        var plugIn = new ItemExchangeChatCommandPlugIn { Configuration = new ItemExchangeConfiguration { RequiredItems = 4 } };
+
+        await plugIn.HandleCommandAsync(player, "/exchange Dragon Armor yes").ConfigureAwait(false);
+
+        if (itemsOfferPlace)
+        {
+            Assert.That(inventory.Items, Has.None.Matches<Item>(items.Contains));
+            Assert.That(inventory.GetItem((byte)first)?.Definition, Is.SameAs(target));
+            Assert.That(inventory.Items.Count(), Is.EqualTo(itemsBefore.Count - 3));
+        }
+        else
+        {
+            Assert.That(inventory.Items.ToDictionary(i => i.ItemSlot), Is.EqualTo(itemsBefore), "nothing was taken or moved");
+            Assert.That(player.SelectedCharacter!.Inventory!.Items, Is.EquivalentTo(itemsBefore.Values));
+            Assert.That(inventory.FreeSlots, Is.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Tests that nothing is exchanged during a trade or crafting. Cancelling it restores the inventory of before, with
+    /// the items which the exchange already deleted.
+    /// </summary>
+    [Test]
+    public async Task ItemExchangeIsRefusedDuringTradeAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var inventory = player.Inventory!;
+        var target = new DataModelItemDefinition { Name = "Dragon Armor", Width = 1, Height = 1, Durability = 50, IsActive = true };
+        player.GameContext.Configuration.Items.Add(target);
+        var items = new List<Item>();
+        for (var i = 1; i <= 4; i++)
+        {
+            items.Add(await AddItemAsync(player, dropLevel: 50, excellent: true, (byte)(InventoryConstants.LastEquippableItemSlotIndex + i)).ConfigureAwait(false));
+        }
+
+        var plugIn = new ItemExchangeChatCommandPlugIn { Configuration = new ItemExchangeConfiguration { RequiredItems = 4 } };
+        player.BackupInventory = new BackupItemStorage(inventory.ItemStorage);
+
+        await plugIn.HandleCommandAsync(player, "/exchange Dragon Armor yes").ConfigureAwait(false);
+        Assert.That(inventory.Items, Is.EquivalentTo(items));
+
+        player.BackupInventory = null;
+        await plugIn.HandleCommandAsync(player, "/exchange Dragon Armor yes").ConfigureAwait(false);
+        Assert.That(inventory.Items.Select(i => i.Definition), Is.EqualTo(new[] { target }));
     }
 
     /// <summary>
@@ -197,10 +271,10 @@ public class ClassicFeaturesTest
         await TeamVsTeamPlugIn.AwardWinnerAsync(mostValuablePlayer, true, configuration).ConfigureAwait(false);
         await TeamVsTeamPlugIn.AwardWinnerAsync(teamMate, false, configuration).ConfigureAwait(false);
 
-        Assert.That(mostValuablePlayer.Inventory!.Items.Count(MedalItems.IsSilverMedal), Is.EqualTo(3));
+        Assert.That(MedalItems.CountSilver(mostValuablePlayer), Is.EqualTo(3));
         Assert.That(mostValuablePlayer.Attributes![TeamVsTeamStats.Wins], Is.EqualTo(1));
         Assert.That(mostValuablePlayer.Attributes[TeamVsTeamStats.MostValuablePlayer], Is.EqualTo(1));
-        Assert.That(teamMate.Inventory!.Items.Count(MedalItems.IsSilverMedal), Is.EqualTo(1));
+        Assert.That(MedalItems.CountSilver(teamMate), Is.EqualTo(1));
         Assert.That(teamMate.Attributes![TeamVsTeamStats.Wins], Is.EqualTo(1));
         Assert.That(teamMate.Attributes[TeamVsTeamStats.MostValuablePlayer], Is.EqualTo(0));
     }

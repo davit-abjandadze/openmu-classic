@@ -14,6 +14,7 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.AccountLinking;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Legend;
+using MUnique.OpenMU.GameLogic.PlayerActions;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
@@ -22,6 +23,7 @@ using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
 /// <summary>Lets the website show players their own account, after they gave its password.</summary>
 /// <param name="persistence">The persistence provider.</param>
 /// <param name="configurations">The shared configuration source.</param>
+/// <param name="servers">The server registry.</param>
 /// <param name="login">The login server.</param>
 /// <param name="mailSettings">The settings of the letters to players.</param>
 /// <param name="executor">The authorization and audit service.</param>
@@ -31,9 +33,13 @@ using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
 /// right password gives. The stamp changes with the password, so a password change ends all sessions.
 /// Accounts of game masters and other privileged accounts are never shown.
 /// </remarks>
-public sealed class OwnAccountOperations(IPersistenceContextProvider persistence, IDataSource<GameConfiguration> configurations, ILoginServer login, AccountMailSettings mailSettings, AdminOperationExecutor executor)
+public sealed class OwnAccountOperations(IPersistenceContextProvider persistence, IDataSource<GameConfiguration> configurations, IServerProvider servers, ILoginServer login, AccountMailSettings mailSettings, AdminOperationExecutor executor)
 {
+    private const int MaximumReservationAttempts = 6;
+
     private const string NotExposedReason = "Players see their own account on the website with their password. Agents read accounts with accounts_get.";
+
+    private static readonly TimeSpan ReservationRetryDelay = TimeSpan.FromMilliseconds(500);
 
     /// <summary>Checks the password of an account.</summary>
     /// <param name="loginName">The exact login name.</param>
@@ -61,13 +67,7 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
     {
         await executor.RequireAsync(AdminRoles.Registration, cancellationToken).ConfigureAwait(false);
         using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
-        var account = await context.GetAccountByLoginNameAsync(loginName, cancellationToken).ConfigureAwait(false);
-        if (account is null || IsPrivileged(account.State)
-            || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(stamp), Encoding.UTF8.GetBytes(CreateStamp(account))))
-        {
-            throw new AdminOperationException("The session is over. Sign in again.", AdminOperationErrorKind.InvalidInput);
-        }
-
+        var account = await GetSignedInAsync(context, loginName, stamp, cancellationToken).ConfigureAwait(false);
         var now = DateTime.UtcNow;
         var online = (await login.GetSnapshotAsync().ConfigureAwait(false)).Keys.Contains(account.LoginName, StringComparer.OrdinalIgnoreCase);
         var link = await context.GetAccountExternalLinkAsync(account.GetId(), AccountLinkService.DiscordProvider, cancellationToken).ConfigureAwait(false);
@@ -92,6 +92,78 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
             }),
         });
     }
+
+    /// <summary>Logs the account of a signed in player out of the game; an offline session ends, too.</summary>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether the account was in the game.</returns>
+    /// <remarks>
+    /// The stamp is enough: whoever has the password can do the same with a login into the game, and nothing gets
+    /// lost, because the game server saves the progress like at every other logout.
+    /// </remarks>
+    [AdminOperation("Registration", ReadOnly = false)]
+    [NotExposedToAgents("Players log themselves out on the website. Agents disconnect an account with players_disconnect.")]
+    public ValueTask<JsonObject> LogOutOfGameAsync(string loginName, string stamp, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.Registration,
+            "accounts_log_out_of_game",
+            new { loginName },
+            async _ =>
+            {
+                using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
+                var account = await GetSignedInAsync(context, loginName, stamp, cancellationToken).ConfigureAwait(false);
+                var server = await PlayerWriteOperations.FindServerAsync(servers, login, account.LoginName).ConfigureAwait(false);
+                var loggedOut = server is not null && await server.LogOutAccountAsync(account.LoginName).ConfigureAwait(false);
+                return AdminReadResult.From(new { loginName = account.LoginName, loggedOut });
+            },
+            cancellationToken);
+
+    /// <summary>Moves a character of a signed in player to the town Lorencia, e.g. because it's stuck.</summary>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="characterName">The exact name of the character.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The status: <c>moved</c> in the game, <c>moved_offline</c>, <c>busy</c> or <c>other_character</c>.</returns>
+    /// <remarks>
+    /// The stamp is enough: whoever has the password can do the same in the game. A character in the game is moved
+    /// by its game server; otherwise the saved one is changed, while the login of the account is blocked.
+    /// </remarks>
+    [AdminOperation("Registration", ReadOnly = false)]
+    [NotExposedToAgents("Players move their own characters on the website. Agents change the place of a character with characters_update.")]
+    public ValueTask<JsonObject> MoveCharacterToTownAsync(string loginName, string stamp, string characterName, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.Registration,
+            "accounts_move_character_to_town",
+            new { loginName, characterName },
+            async _ =>
+            {
+                Account account;
+                using (var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    account = await GetSignedInAsync(context, loginName, stamp, cancellationToken).ConfigureAwait(false);
+                    GetOwnCharacter(account, characterName);
+                }
+
+                var server = await PlayerWriteOperations.FindServerAsync(servers, login, account.LoginName).ConfigureAwait(false);
+                var result = server is null
+                    ? TownMoveResult.NotInGame
+                    : await server.MoveCharacterToTownAsync(account.LoginName, characterName).ConfigureAwait(false);
+                if (result == TownMoveResult.NotInGame)
+                {
+                    await this.MoveSavedCharacterToTownAsync(account.LoginName, characterName, cancellationToken).ConfigureAwait(false);
+                }
+
+                var status = result switch
+                {
+                    TownMoveResult.NotInGame => "moved_offline",
+                    TownMoveResult.Moved => "moved",
+                    TownMoveResult.OtherCharacter => "other_character",
+                    _ => "busy",
+                };
+                return AdminReadResult.From(new { loginName = account.LoginName, characterName, status });
+            },
+            cancellationToken);
 
     /// <summary>Creates the one-time code with which the owner links a Discord user to the account.</summary>
     /// <param name="loginName">The exact login name.</param>
@@ -162,6 +234,23 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
     /// <returns><c>true</c>, if it's privileged.</returns>
     internal static bool IsPrivileged(AccountState state) => state is not (AccountState.Normal or AccountState.Banned or AccountState.TemporarilyBanned);
 
+    /// <summary>Gets the account of a signed in player, if the stamp is still valid.</summary>
+    private static async ValueTask<Account> GetSignedInAsync(IPlayerContext context, string loginName, string stamp, CancellationToken cancellationToken)
+    {
+        var account = await context.GetAccountByLoginNameAsync(loginName, cancellationToken).ConfigureAwait(false);
+        if (account is null || IsPrivileged(account.State)
+            || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(stamp), Encoding.UTF8.GetBytes(CreateStamp(account))))
+        {
+            throw new AdminOperationException("The session is over. Sign in again.", AdminOperationErrorKind.InvalidInput);
+        }
+
+        return account;
+    }
+
+    private static Character GetOwnCharacter(Account account, string characterName)
+        => account.Characters.FirstOrDefault(c => c.Name == characterName)
+           ?? throw new AdminOperationException("The account has no such character.", AdminOperationErrorKind.Conflict);
+
     private static async ValueTask<object?> GetStatusAsync(IPlayerContext context, Account account, Guid attributeId, DateTime now, CancellationToken cancellationToken)
     {
         var ends = await context.GetValidAttributeGrantEndsAsync([account.LoginName], attributeId, now, cancellationToken).ConfigureAwait(false);
@@ -179,6 +268,45 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
     /// <summary>A loaded timestamp may come back as a local or an unspecified one.</summary>
     private static DateTime AsUtc(DateTime value)
         => value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime();
+
+    /// <summary>Changes the place of a saved character, while nobody can log in to the account.</summary>
+    private async ValueTask MoveSavedCharacterToTownAsync(string loginName, string characterName, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(1));
+        var reservationId = RandomNumberGenerator.GetInt32(byte.MaxValue + 1, int.MaxValue);
+        try
+        {
+            // The login of an offline session, which just ended, may need a moment to end, too.
+            var attempts = 1;
+            while (!await login.TryReserveAccountAsync(loginName, reservationId).ConfigureAwait(false))
+            {
+                if (attempts++ == MaximumReservationAttempts)
+                {
+                    throw new AdminOperationException("The account is just being used. Try again in a moment.", AdminOperationErrorKind.Conflict);
+                }
+
+                await Task.Delay(ReservationRetryDelay, timeout.Token).ConfigureAwait(false);
+            }
+
+            // Loaded after the reservation: the game may have saved the character just before.
+            var configuration = await configurations.GetOwnerAsync(cancellationToken: timeout.Token).ConfigureAwait(false);
+            using var context = persistence.CreateNewPlayerContext(configuration);
+            var account = await context.GetAccountByLoginNameAsync(loginName, timeout.Token).ConfigureAwait(false)
+                ?? throw new AdminOperationException("The account no longer exists.", AdminOperationErrorKind.Conflict);
+            if (!new MoveToTownAction().TryMoveSavedCharacter(GetOwnCharacter(account, characterName), configuration))
+            {
+                throw new AdminOperationException("The town isn't available.", AdminOperationErrorKind.Unavailable);
+            }
+
+            await AdminChangeExecution.SaveAsync(context, timeout.Token).ConfigureAwait(false);
+        }
+        finally
+        {
+            // Also after a lost answer: only the own reservation is released.
+            await login.ReleaseAccountReservationAsync(loginName, reservationId).ConfigureAwait(false);
+        }
+    }
 
     private async ValueTask<IPlayerContext> CreateContextAsync(CancellationToken cancellationToken)
         => persistence.CreateNewPlayerContext(await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false));

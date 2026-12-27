@@ -37,6 +37,11 @@ public class MuHelper : AsyncDisposable
     private DateTime _startTimestamp;
 
     /// <summary>
+    /// Whether the player was told already that an offline leveling session wouldn't pick up items.
+    /// </summary>
+    private bool _isOfflinePickupHintShown;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="MuHelper"/> class.
     /// </summary>
     /// <param name="player">current player.</param>
@@ -155,7 +160,28 @@ public class MuHelper : AsyncDisposable
         this._stopCts = new CancellationTokenSource();
         var cts = this._stopCts.Token;
         this._runTask = this.RunLoopAsync(cts, elapsed.GetValueOrDefault());
+        await this.ShowOfflinePickupHintAsync().ConfigureAwait(false);
         return true;
+    }
+
+    /// <summary>
+    /// Tells the player once that an offline leveling session wouldn't pick up items for its account.
+    /// </summary>
+    /// <remarks>
+    /// It's shown here and not at <c>/offlevel</c>, because that closes the game client at once. An offline
+    /// leveling session needs a running MU Helper, so every player gets to see it before.
+    /// </remarks>
+    private async ValueTask ShowOfflinePickupHintAsync()
+    {
+        if (this._isOfflinePickupHintShown
+            || this._player.Account is not { } account
+            || this._configuration.PicksUpItemsOffline(account))
+        {
+            return;
+        }
+
+        this._isOfflinePickupHintShown = true;
+        await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OfflineLevelingItemsOnlyForVip)).ConfigureAwait(false);
     }
 
     private int CalculateRequiredMoney() =>

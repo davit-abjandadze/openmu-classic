@@ -91,6 +91,21 @@ public sealed partial class GameServerClient : ManageableServerClient, IGameServ
     }
 
     /// <inheritdoc />
+    /// <returns><c>true</c>, when the request got published. The result of the game server which hosts the account is unknown.</returns>
+    public async ValueTask<bool> LogOutAccountAsync(string accountName)
+    {
+        await this.PublishCommandAsync(nameof(this.LogOutAccountAsync), accountName).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <inheritdoc />
+    /// <returns>
+    /// Always <see cref="TownMoveResult.Busy"/>: a published request has no result, so the account has to leave the game before.
+    /// </returns>
+    public ValueTask<TownMoveResult> MoveCharacterToTownAsync(string accountName, string characterName)
+        => ValueTask.FromResult(TownMoveResult.Busy);
+
+    /// <inheritdoc />
     /// <returns><c>true</c>, when the request got published. The result of the game server which hosts the player is unknown.</returns>
     public async ValueTask<bool> BanPlayerAsync(string playerName)
     {

@@ -1400,6 +1400,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} killed {1}! Left: {2}.
+        /// </summary>
+        public static string InvasionMonsterKilledRemaining {
+            get {
+                return ResourceManager.GetString("InvasionMonsterKilledRemaining", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} killed the last {1}! None are left..
+        /// </summary>
+        public static string InvasionLastMonsterKilled {
+            get {
+                return ResourceManager.GetString("InvasionLastMonsterKilled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} has defeated the {1} {2}!.
         /// </summary>
         public static string InvasionMonsterDefeated {
@@ -1855,6 +1873,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string PlayerShopPriceTooHigh {
             get {
                 return ResourceManager.GetString("PlayerShopPriceTooHigh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The purchase failed, nothing was exchanged. Please try again..
+        /// </summary>
+        public static string PlayerShopPurchaseFailed {
+            get {
+                return ResourceManager.GetString("PlayerShopPurchaseFailed", resourceCulture);
             }
         }
         
@@ -2885,6 +2912,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to {0}: no entry left for today ({1} per day per IP, until midnight)..
+        /// </summary>
+        public static string MiniGameNoEntryLeftTodayFormat {
+            get {
+                return ResourceManager.GetString("MiniGameNoEntryLeftTodayFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Your account already entered {0} today. It can be entered once per day and account, until midnight..
         /// </summary>
         public static string MiniGameAlreadyEnteredTodayFormat {
@@ -3191,11 +3227,29 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Save your MU Helper settings first (button "Save Setting"), then type /offlevel again..
+        /// </summary>
+        public static string OfflineLevelingNoSettings {
+            get {
+                return ResourceManager.GetString("OfflineLevelingNoSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Mu Helper is not running..
         /// </summary>
         public static string OfflineLevelingMuHelperNotRunning {
             get {
                 return ResourceManager.GetString("OfflineLevelingMuHelperNotRunning", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Without VIP, /offlevel picks up only Zen, no items..
+        /// </summary>
+        public static string OfflineLevelingItemsOnlyForVip {
+            get {
+                return ResourceManager.GetString("OfflineLevelingItemsOnlyForVip", resourceCulture);
             }
         }
         
@@ -3641,6 +3695,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to You can&apos;t exchange items during a trade or while the Chaos Machine is open. Nothing was taken from you..
+        /// </summary>
+        public static string ItemExchangeDuringTrade {
+            get {
+                return ResourceManager.GetString("ItemExchangeDuringTrade", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no free place for {0} in your inventory. Nothing was taken from you: make space in one spot and try again..
+        /// </summary>
+        public static string ItemExchangeNoPlace {
+            get {
+                return ResourceManager.GetString("ItemExchangeNoPlace", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to You received {0}!.
         /// </summary>
         public static string ItemExchangeDone {
@@ -3844,6 +3916,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string InstancedEventReasonPlayerKiller {
             get {
                 return ResourceManager.GetString("InstancedEventReasonPlayerKiller", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to has no entry left for today ({0} per day per IP, until midnight).
+        /// </summary>
+        public static string InstancedEventReasonNoEntryLeftTodayFormat {
+            get {
+                return ResourceManager.GetString("InstancedEventReasonNoEntryLeftTodayFormat", resourceCulture);
             }
         }
 
@@ -4091,7 +4172,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Olympiad: you were removed from the queue. Check duel requirements, leave party or event, then type /oly open..
+        ///   Looks up a localized string similar to Olympiad: you were removed from the queue. Check duel requirements, leave the event, then type /oly open..
         /// </summary>
         public static string OlyDropped {
             get {
@@ -4136,6 +4217,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Olympiad: you are registered already and your waiting time keeps running. A random opponent is drawn after at least {2} min. /oly leave to cancel..
+        /// </summary>
+        public static string OlyStillQueued {
+            get {
+                return ResourceManager.GetString("OlyStillQueued", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: an opponent is waiting for you! Close the NPC or trade window. In a guild war or after attacking a player, the match waits until it's over..
+        /// </summary>
+        public static string OlyHeld {
+            get {
+                return ResourceManager.GetString("OlyHeld", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Olympiad result: {0:+0;-0;0} points..
         /// </summary>
         public static string OlyResult {
@@ -4154,11 +4253,83 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Check duel requirements, leave party and check daily limit..
+        ///   Looks up a localized string similar to Check duel requirements and daily limit..
         /// </summary>
         public static string OlyUnavailable {
             get {
                 return ResourceManager.GetString("OlyUnavailable", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: you played all {5} matches of today. Come back tomorrow..
+        /// </summary>
+        public static string OlyDailyLimit {
+            get {
+                return ResourceManager.GetString("OlyDailyLimit", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: you need at least level {3}..
+        /// </summary>
+        public static string OlyLowLevel {
+            get {
+                return ResourceManager.GetString("OlyLowLevel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: you need at least {4:N0} Zen for the entrance fee..
+        /// </summary>
+        public static string OlyLowZen {
+            get {
+                return ResourceManager.GetString("OlyLowZen", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: murderers can't take part. Clear your PK status first..
+        /// </summary>
+        public static string OlyMurderer {
+            get {
+                return ResourceManager.GetString("OlyMurderer", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: leave the event first, then type /oly open again..
+        /// </summary>
+        public static string OlyInEvent {
+            get {
+                return ResourceManager.GetString("OlyInEvent", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: finish your duel first, then type /oly open again..
+        /// </summary>
+        public static string OlyInDuel {
+            get {
+                return ResourceManager.GetString("OlyInDuel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: close the NPC, vault or trade window first, then type /oly open again..
+        /// </summary>
+        public static string OlyWindowOpen {
+            get {
+                return ResourceManager.GetString("OlyWindowOpen", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Olympiad: wait until you are back in the game, then type /oly open again..
+        /// </summary>
+        public static string OlyNotInGame {
+            get {
+                return ResourceManager.GetString("OlyNotInGame", resourceCulture);
             }
         }
 
