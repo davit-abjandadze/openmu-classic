@@ -51,6 +51,15 @@ public sealed class RankingController : ControllerBase
     public async ValueTask<IActionResult> PvpAsync([FromServices] RankingReadOperations operations, CancellationToken cancellationToken, [FromQuery] bool allTime = false, [FromQuery] int limit = 50)
         => await this.ExecuteAsync(() => operations.PvpAsync(allTime, limit, cancellationToken)).ConfigureAwait(false);
 
+    /// <summary>Reads the best guilds by score and number of members.</summary>
+    /// <param name="operations">The guild operations.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="limit">The maximum number of guilds (1 to 100).</param>
+    /// <returns>The guilds.</returns>
+    [HttpGet("guilds")]
+    public async ValueTask<IActionResult> GuildsAsync([FromServices] GuildReadOperations operations, CancellationToken cancellationToken, [FromQuery] int limit = 50)
+        => await this.ExecuteAsync(() => operations.RankingAsync(limit, cancellationToken)).ConfigureAwait(false);
+
     /// <summary>Reads the leaderboard of a mini game type, like Devil Square or Blood Castle.</summary>
     /// <param name="operations">The mini game operations.</param>
     /// <param name="type">The mini game type.</param>

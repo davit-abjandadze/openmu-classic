@@ -285,6 +285,7 @@ var rankingBoards = new Dictionary<string, string>(StringComparer.OrdinalIgnoreC
     ["pvp-all"] = "pvp?allTime=true&limit=50",
     ["devil-square"] = "minigames/DevilSquare",
     ["blood-castle"] = "minigames/BloodCastle",
+    ["guilds"] = GameServerApi.GuildRankingPath,
 };
 
 app.MapGet("/api/rankings/{board}", async (string board, GameServerApi api, CancellationToken cancellationToken) =>
@@ -320,6 +321,22 @@ app.MapGet("/api/rankings/{board}", async (string board, GameServerApi api, Canc
             .Select(entry => new { entry.name, entry.characterClass, online = status.Names.Contains(entry.name) })
             .ToList();
         return Results.Ok(new { board, players = status.Players, serverOnline = status.Online, entries = participants });
+    }
+
+    if (path == GameServerApi.GuildRankingPath)
+    {
+        var guilds = entries.OfType<JsonObject>().Select(entry => new
+        {
+            rank = (int?)entry["rank"] ?? 0,
+            name = (string?)entry["name"] ?? string.Empty,
+            master = (string?)entry["master"],
+            members = (int?)entry["members"] ?? 0,
+            score = (int?)entry["score"] ?? 0,
+            alliance = (string?)entry["alliance"],
+            logo = (string?)entry["logo"],
+            online = (string?)entry["master"] is { } master && status.Names.Contains(master),
+        }).ToList();
+        return Results.Ok(new { board, players = status.Players, serverOnline = status.Online, entries = guilds });
     }
 
     // The server's fields are copied into new objects: the cached nodes must not get another parent,

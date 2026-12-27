@@ -130,6 +130,9 @@ public sealed class GameServerApi
     /// <summary>The path of the ranking of the characters which are in the game right now.</summary>
     public const string OnlineRankingPath = "characters/online?limit=100";
 
+    /// <summary>The path of the guild list for <see cref="GetRankingAsync"/>.</summary>
+    public const string GuildRankingPath = "guilds?limit=100";
+
     private static readonly TimeSpan StatusCacheDuration = TimeSpan.FromSeconds(30);
 
     /// <summary>The rankings change slowly and their queries are expensive.</summary>

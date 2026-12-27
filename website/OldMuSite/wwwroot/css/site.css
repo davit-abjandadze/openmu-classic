@@ -686,10 +686,15 @@ body:has(#start:target) .nav [href="#start"] {
 .ranking-table .rank { width: 48px; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
 .ranking-table .name { font-weight: 600; }
 .ranking-table .name span:first-child { margin-right: 10px; vertical-align: 1px; }
-.ranking-table .class { color: var(--muted); }
+.ranking-table :is(.class, .master) { color: var(--muted); }
+.ranking-table .guild-emblem { width: 24px; height: 24px; margin-right: 10px; vertical-align: -7px; image-rendering: pixelated; }
+.ranking-table .guild small { display: block; margin: 2px 0 0 34px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.ranking-table :is(.master, .phone-master) .dot { margin-right: 8px; }
+.ranking-table .guild .phone-master { display: none; }
 .ranking-table .num, .ranking-table th:nth-child(n+4) { text-align: right; font-variant-numeric: tabular-nums; }
 .ranking-table .empty { text-align: center; color: var(--muted); padding: 36px 12px; }
 .ranking-table .top .rank { font-family: var(--display); font-size: 17px; }
+.class-tabs[hidden] { display: none; }
 .legend-badge { margin-left: 8px; padding: 1px 7px; border: 1px solid rgba(255, 138, 101, 0.55); border-radius: 999px; background: rgba(255, 112, 67, 0.14); color: #ffa07f; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; vertical-align: 1px; }
 .top-table .legend-badge { margin-left: 5px; padding: 0; border: 0; background: none; font-size: 13px; }
 .ranking-table .top-1 .rank, .ranking-table .top-1 .name { color: #ffd76a; }
@@ -917,7 +922,8 @@ body:has(#start:target) .nav [href="#start"] {
   .info-card .cmd { white-space: normal; }
   .cmd-table td:first-child { white-space: normal; }
   .ranking-table td, .ranking-table th { padding: 10px 8px; }
-  .ranking-table .class:not(.wide) { display: none; }
+  .ranking-table .class:not(.wide), .ranking-table .master { display: none; }
+  .ranking-table .guild .phone-master { display: block; }
   .tabs button { padding: 8px 12px; font-size: 13px; }
   .section { padding-top: 72px; }
 }
