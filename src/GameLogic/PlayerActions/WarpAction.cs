@@ -29,6 +29,14 @@ public class WarpAction
             return;
         }
 
+        // The same limit as in the warp list of the game client, which offers no maps to murderers. The chat command
+        // of the client doesn't check it. Gates, scrolls and /pkclear stay available, so nobody gets stuck.
+        if (player.SelectedCharacter is { State: >= HeroState.PlayerKiller1stStage, CharacterStatus: not CharacterStatus.GameMaster })
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.WarpNotForMurderers)).ConfigureAwait(false);
+            return;
+        }
+
         if (warpInfo.Gate is { } gate
             && player.GameContext.PlugInManager.GetPlugInPoint<IWarpGateEnteringPlugIn>() is { } plugInPoint)
         {

@@ -1195,6 +1195,9 @@ Extensões de inventário: {18}</value>
   <data name="MiniGameTicketRequired" xml:space="preserve">
     <value>Você precisa de um ingresso para entrar neste evento.</value>
   </data>
+  <data name="WarpNotForMurderers" xml:space="preserve">
+    <value>Assassinos não podem usar o comando move. Limpe primeiro o seu status de PK.</value>
+  </data>
   <data name="WarpOnlyForGameMasters" xml:space="preserve">
     <value>Este warp está disponível apenas para game masters.</value>
   </data>

@@ -1036,6 +1036,9 @@ Inventarerweiterungen: {18}</value>
   <data name="MapIsNotActive" xml:space="preserve">
     <value>Diese Karte ist nicht verfügbar.</value>
   </data>
+  <data name="WarpNotForMurderers" xml:space="preserve">
+    <value>Mörder können den Move-Befehl nicht benutzen. Entferne zuerst deinen PK-Status.</value>
+  </data>
   <data name="WarpOnlyForGameMasters" xml:space="preserve">
     <value>Dieser Warp ist nur für Game Master verfügbar.</value>
   </data>

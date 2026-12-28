@@ -1195,6 +1195,9 @@ Inventory Extensions: {18}</value>
   <data name="MapIsNotActive" xml:space="preserve">
     <value>This map is not available.</value>
   </data>
+  <data name="WarpNotForMurderers" xml:space="preserve">
+    <value>Murderers can't use the move command. Clear your PK status first.</value>
+  </data>
   <data name="WarpOnlyForGameMasters" xml:space="preserve">
     <value>This warp is only available to game masters.</value>
   </data>

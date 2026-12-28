@@ -178,6 +178,49 @@ public class WarpListTests
     }
 
     /// <summary>
+    /// Tests that murderers are refused every warp with a message and don't pay for it, while the first stage
+    /// (the warning after a single kill) and heroes can still use it. That's the limit of the game client's warp list.
+    /// </summary>
+    /// <param name="state">The state of the character.</param>
+    /// <param name="isRefused">If set to <c>true</c>, the warp is expected to be refused.</param>
+    [TestCase(DataModel.Entities.HeroState.New, false)]
+    [TestCase(DataModel.Entities.HeroState.Hero, false)]
+    [TestCase(DataModel.Entities.HeroState.Normal, false)]
+    [TestCase(DataModel.Entities.HeroState.PlayerKillWarning, false)]
+    [TestCase(DataModel.Entities.HeroState.PlayerKiller1stStage, true)]
+    [TestCase(DataModel.Entities.HeroState.PlayerKiller2ndStage, true)]
+    public async Task MurderersCantWarpAsync(DataModel.Entities.HeroState state, bool isRefused)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        player.Money = 100000;
+        player.SelectedCharacter!.State = state;
+        var warp = CreateWarp(2, "Lorencia", 0, 0, 2000);
+
+        await new WarpAction().WarpToAsync(player, warp).ConfigureAwait(false);
+
+        var message = player.GetLocalizedMessage(nameof(PlayerMessage.WarpNotForMurderers));
+        var view = Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!);
+        view.Verify(v => v.ShowMessageAsync(message, MessageType.BlueNormal), isRefused ? Times.Once() : Times.Never());
+        Assert.That(player.Money, Is.EqualTo(isRefused ? 100000 : 98000));
+    }
+
+    /// <summary>
+    /// Tests that a game master with the state of a murderer can still warp.
+    /// </summary>
+    [Test]
+    public async Task GameMasterCanWarpAsMurdererAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        player.Money = 100000;
+        player.SelectedCharacter!.CharacterStatus = DataModel.Entities.CharacterStatus.GameMaster;
+        player.SelectedCharacter.State = DataModel.Entities.HeroState.PlayerKiller2ndStage;
+
+        await new WarpAction().WarpToAsync(player, CreateWarp(2, "Lorencia", 0, 0, 2000)).ConfigureAwait(false);
+
+        Assert.That(player.Money, Is.EqualTo(98000));
+    }
+
+    /// <summary>
     /// Tests that the warp list is shown when the character entered the game, and not when the player
     /// gets back into the world after a map change.
     /// </summary>

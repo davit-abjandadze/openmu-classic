@@ -3101,6 +3101,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Murderers can&apos;t use the move command. Clear your PK status first..
+        /// </summary>
+        public static string WarpNotForMurderers {
+            get {
+                return ResourceManager.GetString("WarpNotForMurderers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This warp is only available to game masters..
         /// </summary>
         public static string WarpOnlyForGameMasters {
