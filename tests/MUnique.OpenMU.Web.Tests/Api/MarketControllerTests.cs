@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.Web.Tests.Api;
 
 using System.Threading;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
@@ -15,6 +16,7 @@ using MUnique.OpenMU.Persistence.InMemory;
 using MUnique.OpenMU.Web.AdminPanel.API;
 using MUnique.OpenMU.Web.AdminPanel.Operations;
 using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
+using MUnique.OpenMU.Web.AdminPanel.Operations.PlayerTelegram;
 using MUnique.OpenMU.Web.Tests.Mcp;
 
 /// <summary>
@@ -31,6 +33,7 @@ public class MarketControllerTests
     private MarketController _controller = null!;
     private Mock<IGlobalMarket> _market = null!;
     private InMemoryAdminAuditRepository _audit = null!;
+    private PlayerTelegramBot _telegramBot = null!;
     private string _role = null!;
     private string _stamp = null!;
 
@@ -77,11 +80,16 @@ public class MarketControllerTests
         servers.Setup(s => s.Servers).Returns([gameServer.Object]);
         var configurations = new Mock<IDataSource<GameConfiguration>>();
         configurations.Setup(c => c.GetOwnerAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(this._configuration);
+        this._telegramBot = new PlayerTelegramBot(this._persistence, new PlayerTelegramSettings(), NullLogger<PlayerTelegramBot>.Instance);
         var executor = AdminOperationTestServices.CreateExecutor("api", this._audit, () => new AdminActor("website-id", "website", "api", [this._role]));
         this._controller = new MarketController(new MarketOperations(this._persistence, configurations.Object, servers.Object, login.Object, executor));
-        var accounts = new OwnAccountController(new OwnAccountOperations(this._persistence, configurations.Object, servers.Object, login.Object, new AccountMailSettings(), executor));
+        var accounts = new OwnAccountController(new OwnAccountOperations(this._persistence, configurations.Object, servers.Object, login.Object, new AccountMailSettings(), this._telegramBot, executor));
         this._stamp = (string)(await accounts.SignInAsync("player", new OwnAccountPassword { Password = Password }, CancellationToken.None).ConfigureAwait(false))["stamp"]!;
     }
+
+    /// <summary>Disposes the Telegram bot.</summary>
+    [TearDown]
+    public void TearDown() => this._telegramBot.Dispose();
 
     /// <summary>Everybody sees the items on sale, but not to which account they belong.</summary>
     /// <returns>The task.</returns>
