@@ -28,6 +28,14 @@ public class CastleSiegeStatusPlugIn : ICastleSiegeStatusPlugIn
     /// </summary>
     private const byte SuccessResult = 1;
 
+    /// <summary>
+    /// The owner name which is sent as long as the castle has no owner.
+    /// The client disables its button to announce the guild when the owner's name equals the name of the guild
+    /// or its alliance. A guild without an alliance has an empty alliance name there, so an empty owner name
+    /// would lock out every guild without an alliance.
+    /// </summary>
+    private const string NoOwnerName = "-";
+
     private readonly RemotePlayer _player;
 
     /// <summary>
@@ -67,7 +75,7 @@ public class CastleSiegeStatusPlugIn : ICastleSiegeStatusPlugIn
             (byte)siegeStart.Day,
             (byte)siegeStart.Hour,
             (byte)siegeStart.Minute,
-            status.OwnerGuildName,
+            string.IsNullOrEmpty(status.OwnerGuildName) ? NoOwnerName : status.OwnerGuildName,
             status.OwnerGuildMasterName,
             remainingSeconds);
     }

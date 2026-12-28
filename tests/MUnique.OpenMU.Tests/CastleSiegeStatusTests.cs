@@ -198,6 +198,34 @@ public class CastleSiegeStatusTests
     }
 
     /// <summary>
+    /// Verifies that the owner name is never empty on the wire. The client locks its announce button when the owner's name equals
+    /// the alliance name of the player's guild, which is empty for every guild without an alliance.
+    /// </summary>
+    [Test]
+    public async ValueTask SerializeStatusWithoutOwnerAsync()
+    {
+        var (player, output) = CastleSiegeRemoteViewTestHelper.CreatePlayer();
+        var status = new CastleSiegeStatus(
+            CastleSiegeState.RegisterGuild,
+            new DateTime(2026, 8, 3, 0, 0, 0),
+            new DateTime(2026, 8, 4, 0, 0, 0),
+            new DateTime(2026, 8, 8, 20, 0, 0),
+            string.Empty,
+            string.Empty,
+            TimeSpan.FromHours(10));
+
+        await new CastleSiegeStatusPlugIn(player).ShowStatusAsync(status).ConfigureAwait(false);
+
+        var packet = (CastleSiegeStatusResponse)output.ToArray().AsMemory();
+        Assert.Multiple(() =>
+        {
+            Assert.That(packet.Result, Is.EqualTo(1));
+            Assert.That(packet.GuildName, Is.EqualTo("-"));
+            Assert.That(packet.GuildMasterName, Is.Empty);
+        });
+    }
+
+    /// <summary>
     /// Verifies that an unavailable status is reported with the failure result, which the client shows as an error message.
     /// </summary>
     [Test]
