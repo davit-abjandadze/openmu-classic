@@ -38,6 +38,8 @@
   <script src="/js/stream.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/bosses.css?v=frost1">
   <script src="/js/bosses.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/next-event.css?v=1">
+  <script src="/js/next-event.js?v=1" defer></script>
   <script src="/js/classes.js?v=olymp" defer></script>
   <link rel="stylesheet" href="/css/hall.css?v=frost1">
   <script src="/js/hall.js?v=es" defer></script>
@@ -98,6 +100,11 @@
       </div>
       <div class="hero-side">
         <section class="boss-board" data-boss-board hidden></section>
+        <a class="next-event-card" href="#events" data-next-event-card data-now="Сейчас" hidden>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M5 1h22v4h-2c0 6-3 9-6 11 3 2 6 5 6 11h2v4H5v-4h2c0-6 3-9 6-11-3-2-6-5-6-11H5z M10 5c0 5 3 8 6 9 3-1 6-4 6-9z M16 18c-3 1-6 4-6 9l6-4 6 4c0-5-3-8-6-9z"/></svg>
+          <span><small>Следующее событие</small><strong data-event-name></strong></span>
+          <span><small data-event-start></small><b data-event-left></b></span>
+        </a>
         <div class="countdown" data-countdown hidden>
           <b class="countdown-title" data-countdown-title>Открытие сервера</b>
           <span class="countdown-date" data-countdown-date></span>

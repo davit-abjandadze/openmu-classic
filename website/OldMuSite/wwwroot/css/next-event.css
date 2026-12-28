@@ -1,0 +1,58 @@
+/* The next event below the boss panel, in the same glass. */
+.next-event-card {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 15px;
+  position: relative;
+  border: 1px solid #6ca5cb91;
+  border-radius: var(--radius);
+  color: var(--text);
+  background: linear-gradient(118deg, #0b1c2be8, #040c17de 65%);
+  box-shadow: inset 0 0 0 3px #04111b8f, 0 12px 40px #01050d99;
+  backdrop-filter: blur(9px);
+  text-decoration: none;
+  transition: border-color .2s;
+}
+.next-event-card[hidden] { display: none; }
+.next-event-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 6% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #a0efff, transparent);
+}
+.next-event-card:is(:hover, :focus-visible) { color: var(--text); border-color: var(--bright); }
+/* The frame of the boss portraits. */
+.next-event-card svg {
+  --rim: #81bbd5;
+  width: 42px;
+  height: 42px;
+  padding: 8px;
+  fill: var(--accent);
+  border: 1px solid var(--rim);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  background:
+    linear-gradient(135deg, var(--rim) 6.5px, transparent 7px) border-box,
+    linear-gradient(-45deg, var(--rim) 6.5px, transparent 7px) border-box,
+    radial-gradient(circle at 50% 40%, #1d5d8a, #07131f 75%);
+}
+.next-event-card:hover svg { --rim: #c4f7ff; }
+.next-event-card small { display: block; color: var(--muted); font: 400 12px/1.35 var(--sans); }
+.next-event-card strong { display: block; color: var(--text); font: 600 14px/1.3 var(--sans); }
+.next-event-card > span:last-child { text-align: right; }
+.next-event-card b {
+  display: block;
+  color: #ffd79b;
+  font: 600 15px/1.3 ui-monospace, Consolas, monospace;
+  letter-spacing: .03em;
+}
+.next-event-card.open b { color: #6be5ac; font-family: var(--sans); letter-spacing: 0; }
+@media (max-width: 390px) {
+  .next-event-card { padding-inline: 9px; gap: 6px; grid-template-columns: 38px 1fr auto; }
+  .next-event-card svg { width: 36px; height: 36px; padding: 6px; }
+  .next-event-card strong { font-size: 13px; }
+}
