@@ -43,6 +43,36 @@ public class WizardTeleportActionTest
     }
 
     /// <summary>
+    /// Tests that an accepted teleport starts a cooldown of 2 seconds, the same as in the skill_eng.bmd of the client.
+    /// </summary>
+    [Test]
+    public async ValueTask AcceptedTeleportStartsCooldownAsync()
+    {
+        var player = await CreatePlayerAsync().ConfigureAwait(false);
+
+        var before = DateTime.UtcNow;
+        await new WizardTeleportAction().TryTeleportWithSkillAsync(player, new Point((byte)(Start.X + 3), Start.Y)).ConfigureAwait(false);
+        var after = DateTime.UtcNow;
+
+        Assert.That(player.TeleportCooldownUntil, Is.InRange(before.AddSeconds(2), after.AddSeconds(2)));
+    }
+
+    /// <summary>
+    /// Tests that a player who is still vanished in a teleport can't start the next one, even when the cooldown
+    /// (minus its tolerance) is already over: it is hardly longer than the teleport itself.
+    /// </summary>
+    [Test]
+    public async ValueTask RunningTeleportPreventsNextOneAsync()
+    {
+        var player = await CreatePlayerAsync().ConfigureAwait(false);
+        player.IsTeleporting = true;
+
+        await new WizardTeleportAction().TryTeleportWithSkillAsync(player, new Point((byte)(Start.X + 3), Start.Y)).ConfigureAwait(false);
+
+        AssertTeleport(player, false);
+    }
+
+    /// <summary>
     /// Tests that a standing player can teleport exactly as far as the skill range, but not farther.
     /// </summary>
     /// <param name="distance">The distance of the target.</param>
