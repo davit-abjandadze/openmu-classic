@@ -4107,4 +4107,170 @@ public class PacketStructureTests
         Assert.That(4 + 16, Is.LessThanOrEqualTo(expectedLength), 
             "Field 'Data' exceeds packet boundary");
     }
+
+    /// <summary>
+    /// Tests the packet size calculation for MarketListRequest.
+    /// </summary>
+    [Test]
+    public void MarketListRequest_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 49;
+        var actualLength = MarketListRequestRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'Page' boundary
+        Assert.That(4 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Page' exceeds packet boundary");
+        
+        // Validate field 'Category' boundary
+        Assert.That(6 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Category' exceeds packet boundary");
+        
+        // Validate field 'CharacterClass' boundary
+        Assert.That(7 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'CharacterClass' exceeds packet boundary");
+        
+        // Validate field 'Currency' boundary
+        Assert.That(8 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Currency' exceeds packet boundary");
+        
+        // Validate field 'MinimumLevel' boundary
+        Assert.That(9 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'MinimumLevel' exceeds packet boundary");
+        
+        // Validate field 'MinimumOptionLevel' boundary
+        Assert.That(10 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'MinimumOptionLevel' exceeds packet boundary");
+        
+        // Validate field 'SortOrder' boundary
+        Assert.That(11 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'SortOrder' exceeds packet boundary");
+        
+        // Validate field 'Options' boundary
+        Assert.That(12 + 4, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Options' exceeds packet boundary");
+        
+        // Validate field 'SearchText' boundary
+        Assert.That(16 + 32, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'SearchText' exceeds packet boundary");
+        
+        // Validate field 'PageSize' boundary
+        Assert.That(48 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'PageSize' exceeds packet boundary");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for MarketOwnListRequest.
+    /// </summary>
+    [Test]
+    public void MarketOwnListRequest_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 4;
+        var actualLength = MarketOwnListRequestRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for MarketSellRequest.
+    /// </summary>
+    [Test]
+    public void MarketSellRequest_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 48;
+        var actualLength = MarketSellRequestRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'ItemId' boundary
+        Assert.That(4 + 16, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ItemId' exceeds packet boundary");
+        
+        // Validate field 'ItemVersion' boundary
+        Assert.That(20 + 8, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ItemVersion' exceeds packet boundary");
+        
+        // Validate field 'Bless' boundary
+        Assert.That(28 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Bless' exceeds packet boundary");
+        
+        // Validate field 'Soul' boundary
+        Assert.That(30 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Soul' exceeds packet boundary");
+        
+        // Validate field 'Life' boundary
+        Assert.That(32 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Life' exceeds packet boundary");
+        
+        // Validate field 'Chaos' boundary
+        Assert.That(34 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Chaos' exceeds packet boundary");
+        
+        // Validate field 'SilverMedal' boundary
+        Assert.That(36 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'SilverMedal' exceeds packet boundary");
+        
+        // Validate field 'Kundun1' boundary
+        Assert.That(38 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun1' exceeds packet boundary");
+        
+        // Validate field 'Kundun2' boundary
+        Assert.That(40 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun2' exceeds packet boundary");
+        
+        // Validate field 'Kundun3' boundary
+        Assert.That(42 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun3' exceeds packet boundary");
+        
+        // Validate field 'Kundun4' boundary
+        Assert.That(44 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun4' exceeds packet boundary");
+        
+        // Validate field 'Kundun5' boundary
+        Assert.That(46 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun5' exceeds packet boundary");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for MarketBuyRequest.
+    /// </summary>
+    [Test]
+    public void MarketBuyRequest_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 20;
+        var actualLength = MarketBuyRequestRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'ListingId' boundary
+        Assert.That(4 + 16, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ListingId' exceeds packet boundary");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for MarketTakeRequest.
+    /// </summary>
+    [Test]
+    public void MarketTakeRequest_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 20;
+        var actualLength = MarketTakeRequestRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'ListingId' boundary
+        Assert.That(4 + 16, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ListingId' exceeds packet boundary");
+    }
 }

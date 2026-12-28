@@ -4452,6 +4452,214 @@
         </Field>
       </Fields>
     </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>00</SubCode>
+      <Name>MarketListRequest</Name>
+      <Length>49</Length>
+      <Direction>ClientToServer</Direction>
+      <SentWhen>The player of the open source client opened the window of the global market, turned a page of it or changed the filter.</SentWhen>
+      <CausedReaction>The server sends the requested page of the items on sale.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Page</Name>
+          <Description>The number of the page, starting with 0.</Description>
+        </Field>
+        <Field>
+          <Index>6</Index>
+          <Type>Byte</Type>
+          <Name>Category</Name>
+          <Description>0 = all, 1 = weapons, 2 = shields, 3 = armor, 4 = wings, 5 = other items.</Description>
+        </Field>
+        <Field>
+          <Index>7</Index>
+          <Type>Byte</Type>
+          <Name>CharacterClass</Name>
+          <Description>The class which can use the item: 0 = all, 1 = Dark Wizard, 2 = Dark Knight, 3 = Fairy Elf, 4 = Magic Gladiator.</Description>
+        </Field>
+        <Field>
+          <Index>8</Index>
+          <Type>Byte</Type>
+          <Name>Currency</Name>
+          <Description>The currency which the price contains: 0 = all, otherwise the position of the currency in the price, starting with 1.</Description>
+        </Field>
+        <Field>
+          <Index>9</Index>
+          <Type>Byte</Type>
+          <Name>MinimumLevel</Name>
+          <Description>The minimum level of the item.</Description>
+        </Field>
+        <Field>
+          <Index>10</Index>
+          <Type>Byte</Type>
+          <Name>MinimumOptionLevel</Name>
+          <Description>The minimum level of the usual option of the item, e.g. 4 for +16 damage.</Description>
+        </Field>
+        <Field>
+          <Index>11</Index>
+          <Type>Byte</Type>
+          <Name>SortOrder</Name>
+          <Description>0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price. The price orders need a currency.</Description>
+        </Field>
+        <Field>
+          <Index>12</Index>
+          <Type>IntegerLittleEndian</Type>
+          <Name>Options</Name>
+          <Description>The options which the item must have, one bit for each.</Description>
+        </Field>
+        <Field>
+          <Index>16</Index>
+          <Type>String</Type>
+          <Name>SearchText</Name>
+          <Description>A part of the name of the item or of its seller.</Description>
+          <Length>32</Length>
+        </Field>
+        <Field>
+          <Index>48</Index>
+          <Type>Byte</Type>
+          <Name>PageSize</Name>
+          <Description>The number of items on a page.</Description>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>01</SubCode>
+      <Name>MarketOwnListRequest</Name>
+      <Length>4</Length>
+      <Direction>ClientToServer</Direction>
+      <SentWhen>The player of the open source client looks at the own sales in the window of the global market, or wants to sell an item.</SentWhen>
+      <CausedReaction>The server sends the own listings and the items of the inventory which can be sold.</CausedReaction>
+      <Fields />
+    </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>02</SubCode>
+      <Name>MarketSellRequest</Name>
+      <Length>48</Length>
+      <Direction>ClientToServer</Direction>
+      <SentWhen>The player of the open source client puts an item on the global market.</SentWhen>
+      <CausedReaction>The item leaves the inventory and the server sends the result.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>Binary</Type>
+          <Name>ItemId</Name>
+          <Description>The identifier of the item, from the list of the items which can be sold.</Description>
+          <Length>16</Length>
+        </Field>
+        <Field>
+          <Index>20</Index>
+          <Type>Binary</Type>
+          <Name>ItemVersion</Name>
+          <Description>The version of the item, from the list of the items which can be sold.</Description>
+          <Length>8</Length>
+        </Field>
+        <Field>
+          <Index>28</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Bless</Name>
+          <Description>The amount of the currency Jewel of Bless.</Description>
+        </Field>
+        <Field>
+          <Index>30</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Soul</Name>
+          <Description>The amount of the currency Jewel of Soul.</Description>
+        </Field>
+        <Field>
+          <Index>32</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Life</Name>
+          <Description>The amount of the currency Jewel of Life.</Description>
+        </Field>
+        <Field>
+          <Index>34</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Chaos</Name>
+          <Description>The amount of the currency Jewel of Chaos.</Description>
+        </Field>
+        <Field>
+          <Index>36</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>SilverMedal</Name>
+          <Description>The amount of the currency Silver Medal.</Description>
+        </Field>
+        <Field>
+          <Index>38</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun1</Name>
+          <Description>The amount of the currency Box of Kundun +1.</Description>
+        </Field>
+        <Field>
+          <Index>40</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun2</Name>
+          <Description>The amount of the currency Box of Kundun +2.</Description>
+        </Field>
+        <Field>
+          <Index>42</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun3</Name>
+          <Description>The amount of the currency Box of Kundun +3.</Description>
+        </Field>
+        <Field>
+          <Index>44</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun4</Name>
+          <Description>The amount of the currency Box of Kundun +4.</Description>
+        </Field>
+        <Field>
+          <Index>46</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun5</Name>
+          <Description>The amount of the currency Box of Kundun +5.</Description>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>03</SubCode>
+      <Name>MarketBuyRequest</Name>
+      <Length>20</Length>
+      <Direction>ClientToServer</Direction>
+      <SentWhen>The player of the open source client buys an item on the global market.</SentWhen>
+      <CausedReaction>The price leaves the inventory, the item comes into it and the server sends the result.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>Binary</Type>
+          <Name>ListingId</Name>
+          <Description>The identifier of the listing.</Description>
+          <Length>16</Length>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>04</SubCode>
+      <Name>MarketTakeRequest</Name>
+      <Length>20</Length>
+      <Direction>ClientToServer</Direction>
+      <SentWhen>The player of the open source client takes an own item off sale or collects a payment.</SentWhen>
+      <CausedReaction>The item or the payment comes into the inventory and the server sends the result.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>Binary</Type>
+          <Name>ListingId</Name>
+          <Description>The identifier of the listing.</Description>
+          <Length>16</Length>
+        </Field>
+      </Fields>
+    </Packet>
   </Packets>
   <Enums>
     <Enum>

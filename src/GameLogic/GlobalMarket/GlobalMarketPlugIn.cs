@@ -36,6 +36,11 @@ public class GlobalMarketPlugIn : IPeriodicTaskPlugIn, ISupportCustomConfigurati
     public GlobalMarketConfiguration? Configuration { get; set; }
 
     /// <summary>
+    /// Gets the items on sale, for the window in the game client.
+    /// </summary>
+    internal MarketOfferCache Offers { get; } = new();
+
+    /// <summary>
     /// Gets the active instance of this plug-in of the game, if there is one.
     /// </summary>
     /// <param name="gameContext">The game context.</param>

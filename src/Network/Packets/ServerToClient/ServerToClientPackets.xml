@@ -227,6 +227,106 @@
         </Field>
       </Fields>
     </Structure>
+    <Structure>
+      <Name>MarketListing</Name>
+      <Description>An item on the global market.</Description>
+      <Length>63</Length>
+      <Fields>
+        <Field>
+          <Index>0</Index>
+          <Type>Binary</Type>
+          <Name>Id</Name>
+          <Description>The identifier of the listing.</Description>
+          <Length>16</Length>
+        </Field>
+        <Field>
+          <Index>16</Index>
+          <Type>Byte</Type>
+          <Name>State</Name>
+          <Description>0 = on sale by somebody else, 1 = on sale by the player, 2 = sold by the player, the payment waits.</Description>
+        </Field>
+        <Field>
+          <Index>17</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Bless</Name>
+          <Description>The amount of the currency Jewel of Bless.</Description>
+        </Field>
+        <Field>
+          <Index>19</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Soul</Name>
+          <Description>The amount of the currency Jewel of Soul.</Description>
+        </Field>
+        <Field>
+          <Index>21</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Life</Name>
+          <Description>The amount of the currency Jewel of Life.</Description>
+        </Field>
+        <Field>
+          <Index>23</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Chaos</Name>
+          <Description>The amount of the currency Jewel of Chaos.</Description>
+        </Field>
+        <Field>
+          <Index>25</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>SilverMedal</Name>
+          <Description>The amount of the currency Silver Medal.</Description>
+        </Field>
+        <Field>
+          <Index>27</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun1</Name>
+          <Description>The amount of the currency Box of Kundun +1.</Description>
+        </Field>
+        <Field>
+          <Index>29</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun2</Name>
+          <Description>The amount of the currency Box of Kundun +2.</Description>
+        </Field>
+        <Field>
+          <Index>31</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun3</Name>
+          <Description>The amount of the currency Box of Kundun +3.</Description>
+        </Field>
+        <Field>
+          <Index>33</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun4</Name>
+          <Description>The amount of the currency Box of Kundun +4.</Description>
+        </Field>
+        <Field>
+          <Index>35</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Kundun5</Name>
+          <Description>The amount of the currency Box of Kundun +5.</Description>
+        </Field>
+        <Field>
+          <Index>37</Index>
+          <Type>String</Type>
+          <Name>CharacterName</Name>
+          <Description>The name of the seller; when it's sold, the one of the buyer.</Description>
+          <Length>10</Length>
+        </Field>
+        <Field>
+          <Index>47</Index>
+          <Type>Byte</Type>
+          <Name>ItemDataLength</Name>
+          <Description>The length of the used part of the item data.</Description>
+        </Field>
+        <Field>
+          <Index>48</Index>
+          <Type>Binary</Type>
+          <Name>ItemData</Name>
+          <Description>The item, serialized as in the inventory messages of the open source client. A sold item has no options, because the buyer has it.</Description>
+          <Length>15</Length>
+        </Field>
+      </Fields>
+    </Structure>
   </Structures>
   <Packets>
     <Packet>
@@ -16842,6 +16942,287 @@
           </Fields>
         </Structure>
       </Structures>
+    </Packet>
+    <Packet>
+      <HeaderType>C2HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>00</SubCode>
+      <Name>MarketList</Name>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The player of the open source client requested a page of the global market.</SentWhen>
+      <CausedReaction>The client shows the items on sale.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>5</Index>
+          <Type>Boolean</Type>
+          <Name>IsOpen</Name>
+          <Description>If it's false, nobody can sell or buy anything now.</Description>
+        </Field>
+        <Field>
+          <Index>6</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Page</Name>
+          <Description>The number of the page, starting with 0.</Description>
+        </Field>
+        <Field>
+          <Index>8</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>PageCount</Name>
+        </Field>
+        <Field>
+          <Index>10</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>MaximumAmount</Name>
+          <Description>The maximum amount of each currency of a price.</Description>
+        </Field>
+        <Field>
+          <Index>12</Index>
+          <Type>Byte</Type>
+          <Name>MaximumListings</Name>
+          <Description>The maximum number of items which an account can have on the market.</Description>
+        </Field>
+        <Field>
+          <Index>13</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>AllCount</Name>
+          <Description>The number of found items of the category 0.</Description>
+        </Field>
+        <Field>
+          <Index>15</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>WeaponsCount</Name>
+          <Description>The number of found items of the category 1.</Description>
+        </Field>
+        <Field>
+          <Index>17</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>ShieldsCount</Name>
+          <Description>The number of found items of the category 2.</Description>
+        </Field>
+        <Field>
+          <Index>19</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>ArmorCount</Name>
+          <Description>The number of found items of the category 3.</Description>
+        </Field>
+        <Field>
+          <Index>21</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>WingsCount</Name>
+          <Description>The number of found items of the category 4.</Description>
+        </Field>
+        <Field>
+          <Index>23</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>OthersCount</Name>
+          <Description>The number of found items of the category 5.</Description>
+        </Field>
+        <Field>
+          <Index>25</Index>
+          <Type>Byte</Type>
+          <Name>ListingCount</Name>
+        </Field>
+        <Field>
+          <Index>26</Index>
+          <Type>Structure[]</Type>
+          <TypeName>MarketListing</TypeName>
+          <Name>Listings</Name>
+          <ItemCountField>ListingCount</ItemCountField>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C2HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>01</SubCode>
+      <Name>MarketOwnListings</Name>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The player of the open source client requested the own sales, or something changed about them.</SentWhen>
+      <CausedReaction>The client shows the own sales.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>5</Index>
+          <Type>Byte</Type>
+          <Name>ListingCount</Name>
+        </Field>
+        <Field>
+          <Index>6</Index>
+          <Type>Structure[]</Type>
+          <TypeName>MarketListing</TypeName>
+          <Name>Listings</Name>
+          <ItemCountField>ListingCount</ItemCountField>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C2HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>02</SubCode>
+      <Name>MarketSellableItems</Name>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The player of the open source client requested the own sales, or something changed about them.</SentWhen>
+      <CausedReaction>The client shows the items which can be sold.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>5</Index>
+          <Type>Byte</Type>
+          <Name>ItemCount</Name>
+        </Field>
+        <Field>
+          <Index>6</Index>
+          <Type>Structure[]</Type>
+          <TypeName>MarketSellableItem</TypeName>
+          <Name>Items</Name>
+          <ItemCountField>ItemCount</ItemCountField>
+        </Field>
+      </Fields>
+      <Structures>
+        <Structure>
+          <Name>MarketSellableItem</Name>
+          <Description>An item of the inventory which can be sold.</Description>
+          <Length>25</Length>
+          <Fields>
+            <Field>
+              <Index>0</Index>
+              <Type>Byte</Type>
+              <Name>Slot</Name>
+              <Description>The slot of the item in the inventory.</Description>
+            </Field>
+            <Field>
+              <Index>1</Index>
+              <Type>Binary</Type>
+              <Name>Id</Name>
+              <Description>The identifier of the item.</Description>
+              <Length>16</Length>
+            </Field>
+            <Field>
+              <Index>17</Index>
+              <Type>Binary</Type>
+              <Name>Version</Name>
+              <Description>The version of the item. It changes with the item.</Description>
+              <Length>8</Length>
+            </Field>
+          </Fields>
+        </Structure>
+      </Structures>
+    </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>03</SubCode>
+      <Name>MarketActionResponse</Name>
+      <Length>6</Length>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The player of the open source client sold, bought or took something on the global market.</SentWhen>
+      <CausedReaction>The client shows the result.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>Enum</Type>
+          <TypeName>MarketAction</TypeName>
+          <Name>Action</Name>
+        </Field>
+        <Field>
+          <Index>5</Index>
+          <Type>Enum</Type>
+          <TypeName>MarketResult</TypeName>
+          <Name>Result</Name>
+        </Field>
+      </Fields>
+      <Enums>
+        <Enum>
+          <Name>MarketAction</Name>
+          <Description>Defines what the player did.</Description>
+          <Values>
+            <EnumValue>
+              <Name>Sell</Name>
+              <Description>An item was put on the market.</Description>
+              <Value>0</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>Buy</Name>
+              <Description>An item was bought.</Description>
+              <Value>1</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>Take</Name>
+              <Description>An item was taken off sale or a payment was collected.</Description>
+              <Value>2</Value>
+            </EnumValue>
+          </Values>
+        </Enum>
+        <Enum>
+          <Name>MarketResult</Name>
+          <Description>Defines how it went.</Description>
+          <Values>
+            <EnumValue>
+              <Name>Success</Name>
+              <Description>It worked.</Description>
+              <Value>0</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>Closed</Name>
+              <Description>The market is closed.</Description>
+              <Value>1</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>NotInGame</Name>
+              <Description>The player isn't in the game.</Description>
+              <Value>2</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>Busy</Name>
+              <Description>The player does something else, e.g. a trade.</Description>
+              <Value>3</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>ItemNotAvailable</Name>
+              <Description>The item isn't in the inventory anymore, has changed or can't be sold.</Description>
+              <Value>4</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>InvalidPrice</Name>
+              <Description>The price isn't possible.</Description>
+              <Value>5</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>TooManyListings</Name>
+              <Description>The account has no free place on the market.</Description>
+              <Value>6</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>ListingNotAvailable</Name>
+              <Description>The item isn't on sale anymore.</Description>
+              <Value>7</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>OwnListing</Name>
+              <Description>The item belongs to the player.</Description>
+              <Value>8</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>LackOfCurrency</Name>
+              <Description>The player hasn't enough for the price.</Description>
+              <Value>9</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>ExactAmountNeeded</Name>
+              <Description>The player has only bundles which would have to be split.</Description>
+              <Value>10</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>InventoryFull</Name>
+              <Description>There is not enough space in the inventory. What didn't fit waits on the market.</Description>
+              <Value>11</Value>
+            </EnumValue>
+            <EnumValue>
+              <Name>Failed</Name>
+              <Description>It didn't work and nothing changed.</Description>
+              <Value>12</Value>
+            </EnumValue>
+          </Values>
+        </Enum>
+      </Enums>
     </Packet>
   </Packets>
   <Enums>

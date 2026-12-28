@@ -204,3 +204,8 @@
   * [C1 F8 03 - GensLeaveRequest (by client)](C1-F8-03-GensLeaveRequest_by-client.md)
   * [C1 F8 09 - GensRewardRequest (by client)](C1-F8-09-GensRewardRequest_by-client.md)
   * [C1 F8 0B - GensRankingRequest (by client)](C1-F8-0B-GensRankingRequest_by-client.md)
+  * [C1 FD 00 - MarketListRequest (by client)](C1-FD-00-MarketListRequest_by-client.md)
+  * [C1 FD 01 - MarketOwnListRequest (by client)](C1-FD-01-MarketOwnListRequest_by-client.md)
+  * [C1 FD 02 - MarketSellRequest (by client)](C1-FD-02-MarketSellRequest_by-client.md)
+  * [C1 FD 03 - MarketBuyRequest (by client)](C1-FD-03-MarketBuyRequest_by-client.md)
+  * [C1 FD 04 - MarketTakeRequest (by client)](C1-FD-04-MarketTakeRequest_by-client.md)

@@ -233,6 +233,80 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the structure size calculation for MarketListing.
+    /// </summary>
+    [Test]
+    public void MarketListing_SizeValidation()
+    {
+        // Fixed-length structure validation
+        const int expectedLength = 63;
+        var actualLength = MarketListing.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Structure length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'Id' boundary
+        Assert.That(0 + 16, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Id' exceeds structure boundary");
+        
+        // Validate field 'State' boundary
+        Assert.That(16 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'State' exceeds structure boundary");
+        
+        // Validate field 'Bless' boundary
+        Assert.That(17 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Bless' exceeds structure boundary");
+        
+        // Validate field 'Soul' boundary
+        Assert.That(19 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Soul' exceeds structure boundary");
+        
+        // Validate field 'Life' boundary
+        Assert.That(21 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Life' exceeds structure boundary");
+        
+        // Validate field 'Chaos' boundary
+        Assert.That(23 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Chaos' exceeds structure boundary");
+        
+        // Validate field 'SilverMedal' boundary
+        Assert.That(25 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'SilverMedal' exceeds structure boundary");
+        
+        // Validate field 'Kundun1' boundary
+        Assert.That(27 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun1' exceeds structure boundary");
+        
+        // Validate field 'Kundun2' boundary
+        Assert.That(29 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun2' exceeds structure boundary");
+        
+        // Validate field 'Kundun3' boundary
+        Assert.That(31 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun3' exceeds structure boundary");
+        
+        // Validate field 'Kundun4' boundary
+        Assert.That(33 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun4' exceeds structure boundary");
+        
+        // Validate field 'Kundun5' boundary
+        Assert.That(35 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kundun5' exceeds structure boundary");
+        
+        // Validate field 'CharacterName' boundary
+        Assert.That(37 + 10, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'CharacterName' exceeds structure boundary");
+        
+        // Validate field 'ItemDataLength' boundary
+        Assert.That(47 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ItemDataLength' exceeds structure boundary");
+        
+        // Validate field 'ItemData' boundary
+        Assert.That(48 + 15, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ItemData' exceeds structure boundary");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for GameServerEntered.
     /// </summary>
     [Test]
@@ -9968,5 +10042,113 @@ public class PacketStructureTests
         // Field 'Count' starts at index 5 with size 1
         Assert.That(5, Is.GreaterThanOrEqualTo(0), 
             "Field 'Count' has invalid negative index");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for MarketList.
+    /// </summary>
+    [Test]
+    public void MarketList_PacketSizeValidation()
+    {
+        // Basic packet validation
+        // Validate header type and field boundaries
+        
+        // Field 'IsOpen' starts at index 5 with size 1
+        Assert.That(5, Is.GreaterThanOrEqualTo(0), 
+            "Field 'IsOpen' has invalid negative index");
+        
+        // Field 'Page' starts at index 6 with size 2
+        Assert.That(6, Is.GreaterThanOrEqualTo(0), 
+            "Field 'Page' has invalid negative index");
+        
+        // Field 'PageCount' starts at index 8 with size 2
+        Assert.That(8, Is.GreaterThanOrEqualTo(0), 
+            "Field 'PageCount' has invalid negative index");
+        
+        // Field 'MaximumAmount' starts at index 10 with size 2
+        Assert.That(10, Is.GreaterThanOrEqualTo(0), 
+            "Field 'MaximumAmount' has invalid negative index");
+        
+        // Field 'MaximumListings' starts at index 12 with size 1
+        Assert.That(12, Is.GreaterThanOrEqualTo(0), 
+            "Field 'MaximumListings' has invalid negative index");
+        
+        // Field 'AllCount' starts at index 13 with size 2
+        Assert.That(13, Is.GreaterThanOrEqualTo(0), 
+            "Field 'AllCount' has invalid negative index");
+        
+        // Field 'WeaponsCount' starts at index 15 with size 2
+        Assert.That(15, Is.GreaterThanOrEqualTo(0), 
+            "Field 'WeaponsCount' has invalid negative index");
+        
+        // Field 'ShieldsCount' starts at index 17 with size 2
+        Assert.That(17, Is.GreaterThanOrEqualTo(0), 
+            "Field 'ShieldsCount' has invalid negative index");
+        
+        // Field 'ArmorCount' starts at index 19 with size 2
+        Assert.That(19, Is.GreaterThanOrEqualTo(0), 
+            "Field 'ArmorCount' has invalid negative index");
+        
+        // Field 'WingsCount' starts at index 21 with size 2
+        Assert.That(21, Is.GreaterThanOrEqualTo(0), 
+            "Field 'WingsCount' has invalid negative index");
+        
+        // Field 'OthersCount' starts at index 23 with size 2
+        Assert.That(23, Is.GreaterThanOrEqualTo(0), 
+            "Field 'OthersCount' has invalid negative index");
+        
+        // Field 'ListingCount' starts at index 25 with size 1
+        Assert.That(25, Is.GreaterThanOrEqualTo(0), 
+            "Field 'ListingCount' has invalid negative index");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for MarketOwnListings.
+    /// </summary>
+    [Test]
+    public void MarketOwnListings_PacketSizeValidation()
+    {
+        // Basic packet validation
+        // Validate header type and field boundaries
+        
+        // Field 'ListingCount' starts at index 5 with size 1
+        Assert.That(5, Is.GreaterThanOrEqualTo(0), 
+            "Field 'ListingCount' has invalid negative index");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for MarketSellableItems.
+    /// </summary>
+    [Test]
+    public void MarketSellableItems_PacketSizeValidation()
+    {
+        // Basic packet validation
+        // Validate header type and field boundaries
+        
+        // Field 'ItemCount' starts at index 5 with size 1
+        Assert.That(5, Is.GreaterThanOrEqualTo(0), 
+            "Field 'ItemCount' has invalid negative index");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for MarketActionResponse.
+    /// </summary>
+    [Test]
+    public void MarketActionResponse_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 6;
+        var actualLength = MarketActionResponseRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'Action' boundary
+        Assert.That(4 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Action' exceeds packet boundary");
+        
+        // Validate field 'Result' boundary
+        Assert.That(5 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Result' exceeds packet boundary");
     }
 }

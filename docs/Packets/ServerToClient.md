@@ -393,3 +393,7 @@
   * [C3 F9 01 - OpenNpcDialog (by server)](C3-F9-01-OpenNpcDialog_by-server.md)
   * [C2 FB - BossMapMarkersExtended (by server)](C2-FB-BossMapMarkersExtended_by-server.md)
   * [C2 FC - FarmSpotMapMarkersExtended (by server)](C2-FC-FarmSpotMapMarkersExtended_by-server.md)
+  * [C2 FD 00 - MarketList (by server)](C2-FD-00-MarketList_by-server.md)
+  * [C2 FD 01 - MarketOwnListings (by server)](C2-FD-01-MarketOwnListings_by-server.md)
+  * [C2 FD 02 - MarketSellableItems (by server)](C2-FD-02-MarketSellableItems_by-server.md)
+  * [C1 FD 03 - MarketActionResponse (by server)](C1-FD-03-MarketActionResponse_by-server.md)

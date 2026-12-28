@@ -129,6 +129,37 @@ public sealed record MarketItemDescription(
     /// <returns>The version.</returns>
     public string GetVersion() => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(this.ToJson())))[..VersionLength];
 
+    /// <summary>
+    /// Creates an item which looks like the described one, e.g. for showing an item which already belongs to somebody else.
+    /// </summary>
+    /// <param name="definition">The definition of the item.</param>
+    /// <returns>The item, which isn't stored anywhere.</returns>
+    public Item CreateItem(ItemDefinition definition)
+    {
+        var item = new TemporaryItem
+        {
+            Definition = definition,
+            Level = (byte)this.Level,
+            Durability = this.Pieces ?? this.Durability ?? definition.Durability,
+            HasSkill = this.Skill,
+        };
+
+        // An option of a Jewel of Harmony can have the same description as a usual one, which is far more likely.
+        var remaining = this.Options.ToList();
+        foreach (var option in definition.PossibleItemOptions.SelectMany(options => options.PossibleOptions).OrderBy(option => option.OptionType == ItemOptionTypes.HarmonyOption))
+        {
+            var link = option.LevelDependentOptions.Select(o => o.Level).Prepend(0)
+                .Select(level => new ItemOptionLink { ItemOption = option, Level = level })
+                .FirstOrDefault(link => option.OptionType == ItemOptionTypes.Luck ? this.Luck : DescribeOption(link, item.Level) is { } described && remaining.Remove(described));
+            if (link is not null)
+            {
+                item.ItemOptions.Add(link);
+            }
+        }
+
+        return item;
+    }
+
     private static MarketItemOption? DescribeOption(ItemOptionLink link, byte itemLevel)
     {
         var option = link.ItemOption!;
