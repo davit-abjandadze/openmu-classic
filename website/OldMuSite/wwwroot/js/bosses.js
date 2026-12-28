@@ -5,7 +5,8 @@
   const strings = {
     en: ['World bosses', 'Server', 'Alive', 'Slain', 'Respawns in', 'Checking…', 'Boss status unavailable', 'Loading…'],
     ka: ['ბოსები', 'სერვერი', 'ცოცხალი', 'მოკლული', 'დაბრუნებამდე', 'მოწმდება…', 'ბოსების სტატუსი დროებით მიუწვდომელია', 'იტვირთება…'],
-    ru: ['Боссы мира', 'Сервер', 'Жив', 'Убит', 'До появления', 'Проверка…', 'Статус боссов временно недоступен', 'Загрузка…']
+    ru: ['Боссы мира', 'Сервер', 'Жив', 'Убит', 'До появления', 'Проверка…', 'Статус боссов временно недоступен', 'Загрузка…'],
+    es: ['Jefes', 'Servidor', 'Vivo', 'Muerto', 'Reaparece en', 'Comprobando…', 'El estado de los jefes no está disponible', 'Cargando…']
   };
   // The names of the servers in the server list of the game client.
   const serverNames = { 0: 'Goddard', 1: 'Goddard – VIP' };
@@ -28,7 +29,8 @@
   }
   const [collapse, expand] = ({
     ka: ['ბოსების პანელის ჩაკეცვა', 'ბოსების პანელის გახსნა'],
-    ru: ['Свернуть панель боссов', 'Развернуть панель боссов']
+    ru: ['Свернуть панель боссов', 'Развернуть панель боссов'],
+    es: ['Plegar el panel de jefes', 'Desplegar el panel de jefes']
   })[document.documentElement.lang] || ['Collapse boss panel', 'Expand boss panel'];
   board.innerHTML = '<div class="boss-head"><h2>' + crest('crown') + title +
     '</h2><select></select><button type="button" aria-controls="boss-list boss-summary" aria-expanded="true"></button></div>' +

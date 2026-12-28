@@ -6,7 +6,8 @@
   const labels = {
     en: ['Hall of Heroes','Weekly champions','Points','Wins','Losses','Title unclaimed','Waiting for results','Loading…'],
     ka: ['გმირთა დარბაზი','კვირის გმირები','ქულა','მოგება','წაგება','ტიტული თავისუფალია','შედეგები მიუწვდომელია','იტვირთება…'],
-    ru: ['Зал героев','Герои недели','Очки','Победы','Поражения','Титул свободен','Результаты недоступны','Загрузка…']
+    ru: ['Зал героев','Герои недели','Очки','Победы','Поражения','Титул свободен','Результаты недоступны','Загрузка…'],
+    es: ['Salón de los Héroes','Héroes de la semana','Puntos','Victorias','Derrotas','Título libre','Resultados no disponibles','Cargando…']
   };
   const [title, week, points, wins, losses, vacant, unavailable, loading] = labels[lang] || labels.en;
   hall.innerHTML = `<header><small>${week}</small><h3 id="hall-title">${title}</h3></header>

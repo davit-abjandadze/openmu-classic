@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recuperar contraseña – Old MU</title>
+  <meta name="description" content="Una contraseña nueva para tu cuenta de Old MU con un correo a tu dirección.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://oldmu.evote.ge/es/recover">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/recover">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/recover">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/recover">
+  <link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/recover">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/recover">
+  <meta name="theme-color" content="#090a10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Old MU">
+  <meta property="og:title" content="Recuperar contraseña – Old MU">
+  <meta property="og:description" content="Una contraseña nueva para tu cuenta de Old MU con un correo a tu dirección.">
+  <meta property="og:url" content="https://oldmu.evote.ge/es/recover">
+  <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Old MU – Legend Never Dies">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="ka_GE">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=es">
+  <script src="/js/localization.js?v=es" defer></script>
+  <script src="/js/site.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=frost1">
+  <script src="/js/stream.js?v=es" defer></script>
+  <script src="/js/recover.js?v=1" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/es/" aria-label="Inicio de Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Cambiar idioma">
+        <a lang="en" hreflang="en" aria-label="English" href="/recover" data-language-link>EN</a>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/recover" data-language-link>RU</a>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/recover" data-language-link>GE</a>
+        <span lang="es" aria-current="true" aria-label="Español">ES</span>
+      </div>
+      <a class="account-link" href="/es/account"><span data-signin-text>Entrar</span></a>
+      <button class="menu-toggle" type="button" aria-label="Menú" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/es/#info">Servidor</a>
+        <a href="/es/guide">Guía</a>
+        <a href="/es/#events">Eventos</a>
+        <a href="/es/#olympiad">Olimpiada</a>
+        <a href="/es/ranking">Ranking</a>
+        <a href="/es/vote">Votar</a>
+        <a href="/es/donate">Donar</a>
+        <a href="/es/#start">Descargar</a>
+        <a class="status-pill" href="/es/ranking" data-status><span class="dot"></span><span data-status-text>Comprobando…</span></a>
+        <a class="btn btn-small signin-link" href="/es/account" data-signin-text>Entrar</a>
+        <a class="btn btn-red btn-small" href="/es/register">Registrarse</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="register-page">
+    <div class="register-art">
+      <img class="art-logo" src="/img/logo.webp" alt="" width="680" height="455">
+    </div>
+    <div class="register-side">
+      <div class="card">
+        <!-- One page for the letters: without a link it asks for the letter, #password= and #email= are the links in it. -->
+        <div data-view="request">
+          <form id="request-form" novalidate>
+            <h1>Recuperar contraseña</h1>
+            <p class="lead">Escribe tu usuario o tu correo. Si la dirección de la cuenta está confirmada, te enviaremos un enlace para poner una contraseña nueva.</p>
+            <div class="form-message" role="alert" data-message></div>
+            <div class="field" data-field="account">
+              <label for="account">Usuario o correo</label>
+              <input id="account" name="account" type="text" autocapitalize="off" autocomplete="username" spellcheck="false" maxlength="100" required>
+              <div class="hint" data-hint="Basta con uno de los dos. En el usuario importan las mayúsculas.">Basta con uno de los dos. En el usuario importan las mayúsculas.</div>
+            </div>
+            <button class="btn btn-red" type="submit" data-submit>Enviar el enlace</button>
+            <p class="below">¿No confirmaste la dirección? Si tu cuenta está vinculada con Discord, el comando <span class="cmd">/password</span> de nuestro bot en <a href="#" data-discord>Discord</a> te da una contraseña nueva. Si no, escríbenos allí.</p>
+          </form>
+          <div class="success" role="status" data-success>
+            <div class="check">✓</div>
+            <h1>Revisa tu correo</h1>
+            <p>Si existe una cuenta así con una dirección confirmada, el correo llegará pronto. Su enlace es válido durante 1 hora. Mira también en la carpeta de spam.</p>
+            <p class="below"><a href="/es/recover" data-restart>¿No llegó el correo? Pídelo otra vez en unos minutos</a></p>
+          </div>
+        </div>
+
+        <div data-view="password" hidden>
+          <form id="password-form" novalidate>
+            <h1>Contraseña nueva</h1>
+            <p class="lead">Sal del juego antes de cambiar la contraseña.</p>
+            <div class="form-message" role="alert" data-message></div>
+            <div class="field" data-field="password">
+              <label for="password">Contraseña nueva</label>
+              <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="20" required>
+              <div class="hint" data-hint="De 6 a 20 caracteres, sin espacios.">De 6 a 20 caracteres, sin espacios.</div>
+            </div>
+            <div class="field" data-field="repeat">
+              <label for="repeat">Repite la contraseña nueva</label>
+              <input id="repeat" name="repeat" type="password" autocomplete="new-password" maxlength="20" required>
+              <div class="hint" data-hint="Escribe otra vez la contraseña nueva.">Escribe otra vez la contraseña nueva.</div>
+            </div>
+            <button class="btn btn-red" type="submit" data-submit>Guardar la contraseña</button>
+            <p class="below"><a href="/es/recover" data-restart>Pedir otro correo</a></p>
+          </form>
+          <div class="success" role="status" data-success>
+            <div class="check">✓</div>
+            <h1>Contraseña cambiada</h1>
+            <p>La contraseña nueva de <b data-login></b> ya está activa, en el juego y en el sitio.</p>
+            <a class="btn btn-red" href="/es/account">Entrar</a>
+          </div>
+        </div>
+
+        <div data-view="email" hidden>
+          <form id="email-form" novalidate>
+            <h1>Confirma tu correo</h1>
+            <p class="lead">Con una dirección confirmada puedes conseguir aquí una contraseña nueva si olvidas la anterior.</p>
+            <div class="form-message" role="alert" data-message></div>
+            <button class="btn btn-red" type="submit" data-submit>Confirmar la dirección</button>
+            <p class="below">Puedes pedir otro correo en la página <a href="/es/account">Mi cuenta</a>.</p>
+          </form>
+          <div class="success" role="status" data-success>
+            <div class="check">✓</div>
+            <h1>Dirección confirmada</h1>
+            <p>Si olvidas la contraseña de <b data-login></b>, pide una nueva en esta página.</p>
+            <a class="btn btn-red" href="/es/account">Entrar</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

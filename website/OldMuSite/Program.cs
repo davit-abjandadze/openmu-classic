@@ -158,7 +158,7 @@ app.Use(async (context, next) =>
 app.UseRateLimiter();
 // Only route site pages. Verification files and downloads keep their original URLs.
 var pages = new Dictionary<string, string>(StringComparer.Ordinal);
-foreach (var prefix in new[] { "/", "/ka/", "/ru/" })
+foreach (var prefix in new[] { "/", "/ka/", "/ru/", "/es/" })
 {
     foreach (var file in app.Environment.WebRootFileProvider.GetDirectoryContents(prefix))
     {

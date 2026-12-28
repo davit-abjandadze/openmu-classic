@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía – Old MU</title>
+  <meta name="description" content="Cómo jugar en Old MU: primeros pasos, stats, resets, eventos, Silver Medals, jefes, PvP, intercambio de ítems y todos los comandos del chat.">
+  <link rel="canonical" href="https://oldmu.evote.ge/es/guide">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide">
+  <link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/guide">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide">
+  <meta name="theme-color" content="#090a10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Old MU">
+  <meta property="og:title" content="Guía – Old MU">
+  <meta property="og:description" content="Cómo jugar en Old MU: primeros pasos, stats, resets, eventos, Silver Medals, jefes, PvP, intercambio de ítems y todos los comandos del chat.">
+  <meta property="og:url" content="https://oldmu.evote.ge/es/guide">
+  <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Old MU – Legend Never Dies">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="ka_GE">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=es">
+  <script src="/js/localization.js?v=es" defer></script>
+  <script src="/js/site.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=frost1">
+  <script src="/js/stream.js?v=es" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/es/" aria-label="Inicio de Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Cambiar idioma">
+        <a lang="en" hreflang="en" aria-label="English" href="/guide" data-language-link>EN</a>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/guide" data-language-link>RU</a>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/guide" data-language-link>GE</a>
+        <span lang="es" aria-current="true" aria-label="Español">ES</span>
+      </div>
+      <a class="account-link" href="/es/account"><span data-signin-text>Entrar</span></a>
+      <button class="menu-toggle" type="button" aria-label="Menú" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/es/#info">Servidor</a>
+        <a href="/es/guide" aria-current="page">Guía</a>
+        <a href="/es/#events">Eventos</a>
+        <a href="/es/#olympiad">Olimpiada</a>
+        <a href="/es/ranking">Ranking</a>
+        <a href="/es/vote">Votar</a>
+        <a href="/es/donate">Donar</a>
+        <a href="/es/#start">Descargar</a>
+        <a class="status-pill" href="/es/ranking" data-status><span class="dot"></span><span data-status-text>Comprobando…</span></a>
+        <a class="btn btn-small signin-link" href="/es/account" data-signin-text>Entrar</a>
+        <a class="btn btn-red btn-small" href="/es/register">Registrarse</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>Guía</h1>
+        <span class="ornament"></span>
+        <p class="page-lead">Todo lo que necesitas saber para jugar en Old MU.</p>
+      </div>
+    </section>
+
+    <div class="wrap guide-layout">
+      <nav class="guide-toc" aria-label="Contenido">
+        <b>Contenido</b>
+        <a href="#start">Primeros pasos</a>
+        <a href="#keys">Teclas</a>
+        <a href="#stats">Stats</a>
+        <a href="#resets">Resets</a>
+        <a href="#events">Eventos</a>
+        <a href="#medals">Silver Medals</a>
+        <a href="#bosses">Jefes</a>
+        <a href="#pvp">PvP</a>
+        <a href="#olympiad">Olimpiada</a>
+        <a href="#siege">Castle Siege</a>
+        <a href="#exchange">Intercambio de ítems</a>
+        <a href="#offline">Offline leveling</a>
+        <a href="#offline-store">Tienda offline</a>
+        <a href="#notifications">Mensajes por Telegram y Discord</a>
+        <a href="#chat">Chat y guilds</a>
+        <a href="#rules">Reglas</a>
+        <a href="#commands">Todos los comandos</a>
+      </nav>
+
+      <div class="guide-content">
+        <section class="guide-section" id="start">
+          <h2>Primeros pasos</h2>
+          <ol class="guide-steps">
+            <li><b>Crea una cuenta</b> en la <a href="/es/register">página de registro</a>: un usuario, un correo y una contraseña.</li>
+            <li><b>Descarga el juego</b> para <a href="/es/#start">Windows o Android</a>. En Windows, descomprímelo donde quieras y abre <b>OldMuLauncher.exe</b>; en Android, instala <b>OldMu.apk</b> y abre la app Old MU.</li>
+            <li>Pulsa <b>Start Game</b>, entra y crea tu personaje: <b>Dark Knight</b>, <b>Dark Wizard</b>, <b>Fairy Elf</b> o <b>Magic Gladiator</b>. El Magic Gladiator se puede crear desde el principio.</li>
+            <li>Empiezas en Lorencia (las elfas, en Noria). Caza, sube de nivel y activa el <b>MU Helper</b> para que cace por ti.</li>
+          </ol>
+          <p>Escribe los comandos de esta guía en el chat (Enter y después el comando). <span class="cmd">/list</span> muestra todos los comandos en el juego; <span class="cmd">/help /reset</span> explica uno de ellos.</p>
+          <p><b>Party:</b> cada miembro de la party que esté cerca recibe toda la experiencia de la muerte, la misma que cazando a solas: la experiencia no se reparte.</p>
+        </section>
+
+        <section class="guide-section" id="keys">
+          <h2>Teclas</h2>
+          <p>Las teclas de la versión de Windows. En algunos portátiles hay que mantener pulsada <b>Fn</b> para F1 – F11.</p>
+          <p><b>Teclas de función</b></p>
+          <table class="cmd-table">
+            <tr><th>Tecla</th><th>Qué hace</th></tr>
+            <tr><td><span class="cmd">F1</span></td><td>Abre la ayuda. Púlsala otra vez para pasar de página y para cerrarla.</td></tr>
+            <tr><td><span class="cmd">F2</span></td><td>Cambia el chat entre todos los mensajes y solo los susurros.</td></tr>
+            <tr><td><span class="cmd">F3</span></td><td>Activa o desactiva los susurros en la línea del chat: si están desactivados, tu texto va al chat normal.</td></tr>
+            <tr><td><span class="cmd">F4</span></td><td>Cambia el tamaño de la ventana del chat mientras su fondo está activado (F5).</td></tr>
+            <tr><td><span class="cmd">F5</span></td><td>Muestra u oculta el fondo de la ventana del chat mientras la línea del chat está abierta (Enter).</td></tr>
+            <tr><td><span class="cmd">F8</span></td><td>Muestra u oculta las barras de vida sobre los monstruos.</td></tr>
+            <tr><td><span class="cmd">F9</span></td><td>Cambia entre la cámara normal y la 3D. En la cámara 3D, mantén pulsada la rueda del ratón y mueve el ratón para mirar alrededor.</td></tr>
+            <tr><td><span class="cmd">F10</span></td><td>Desbloquea o bloquea el zoom. Mientras está desbloqueado, la rueda del ratón acerca y aleja. Se bloquea cada vez que abres el juego.</td></tr>
+            <tr><td><span class="cmd">F11</span></td><td>Devuelve la cámara a su zoom y ángulo normales.</td></tr>
+            <tr><td><span class="cmd">Impr Pant (Print Screen)</span></td><td>Guarda una captura de pantalla en la carpeta <span class="cmd">%APPDATA%\<wbr>MuMain\<wbr>OldMu\<wbr>Screenshots</span></td></tr>
+          </table>
+          <p><b>Ventanas</b></p>
+          <table class="cmd-table">
+            <tr><th>Tecla</th><th>Qué hace</th></tr>
+            <tr><td><span class="cmd">C</span></td><td>Personaje y stats.</td></tr>
+            <tr><td><span class="cmd">I</span> <span class="cmd">V</span></td><td>Inventario.</td></tr>
+            <tr><td><span class="cmd">M</span></td><td>Moverse a otro mapa.</td></tr>
+            <tr><td><span class="cmd">Tab</span></td><td>Mapa, con los <a href="#bosses">jefes</a> y su tiempo de reaparición.</td></tr>
+            <tr><td><span class="cmd">P</span></td><td>Party.</td></tr>
+            <tr><td><span class="cmd">G</span></td><td>Guild.</td></tr>
+            <tr><td><span class="cmd">F</span></td><td>Amigos (desde el nivel 6).</td></tr>
+            <tr><td><span class="cmd">D</span></td><td>Comandos para otro jugador: comercio, party, susurro, guild, duelo y más.</td></tr>
+            <tr><td><span class="cmd">T</span></td><td>Misiones.</td></tr>
+            <tr><td><span class="cmd">J</span></td><td>Lista de los comandos del chat.</td></tr>
+            <tr><td><span class="cmd">U</span></td><td>Menú de las ventanas.</td></tr>
+            <tr><td><span class="cmd">Esc</span></td><td>Cierra la ventana abierta o abre el menú del juego.</td></tr>
+          </table>
+          <p><b>Caza y combate</b></p>
+          <table class="cmd-table">
+            <tr><th>Tecla</th><th>Qué hace</th></tr>
+            <tr><td><span class="cmd">Inicio (Home)</span></td><td>Inicia o detiene el <b>MU Helper</b>.</td></tr>
+            <tr><td><span class="cmd">Z</span></td><td>Ajustes del MU Helper.</td></tr>
+            <tr><td><span class="cmd">1 … 0</span></td><td>Selecciona la habilidad de ese número. Se usa con el clic derecho.</td></tr>
+            <tr><td><span class="cmd">Ctrl</span> + <span class="cmd">1 … 0</span></td><td>Asigna un número a una habilidad: abre la lista de habilidades, apunta a la habilidad y pulsa las teclas.</td></tr>
+            <tr><td><span class="cmd">Q</span> <span class="cmd">W</span> <span class="cmd">E</span> <span class="cmd">R</span></td><td>Usa una poción: Q vida, W maná, E antídoto, R escudo.</td></tr>
+            <tr><td><span class="cmd">Ctrl</span> + <span class="cmd">Q W E R</span></td><td>Pone otra poción en la tecla: apunta a ella en el inventario y pulsa las teclas.</td></tr>
+            <tr><td><span class="cmd">Ctrl</span> + clic</td><td>Ataca a otro jugador.</td></tr>
+            <tr><td><span class="cmd">Shift</span> + clic</td><td>Tu personaje no camina cuando haces clic en el suelo.</td></tr>
+            <tr><td><span class="cmd">Espacio</span></td><td>Recoge un ítem que está a tu lado.</td></tr>
+            <tr><td><span class="cmd">Alt</span></td><td>Muestra u oculta los nombres de todos los ítems del suelo.</td></tr>
+            <tr><td><span class="cmd">Alt</span> + clic derecho</td><td>Sobre un jugador a tu lado: comercio, party, seguir o duelo.</td></tr>
+          </table>
+          <p><b>Con el inventario abierto</b></p>
+          <table class="cmd-table">
+            <tr><th>Tecla</th><th>Qué hace</th></tr>
+            <tr><td><span class="cmd">S</span></td><td>Tu tienda personal.</td></tr>
+            <tr><td><span class="cmd">L</span></td><td>Repara ítems sin un comerciante (desde el nivel 50).</td></tr>
+            <tr><td><span class="cmd">K</span></td><td>El espacio adicional de la <a href="#medals">Magic Backpack</a>.</td></tr>
+            <tr><td><span class="cmd">Shift</span> + clic derecho</td><td>Sobre un ítem, mientras la línea del chat está abierta: pone un enlace al ítem en el chat.</td></tr>
+          </table>
+          <p>El juego también muestra una lista de teclas: pulsa <b>F1</b>.</p>
+        </section>
+
+        <section class="guide-section" id="stats">
+          <h2>Stats</h2>
+          <p>Cada nivel te da puntos para fuerza, agilidad, vitalidad y energía. Añádelos en la ventana del personaje (<b>C</b>) o más rápido con un comando:</p>
+          <table class="cmd-table">
+            <tr><td><span class="cmd">/addstr 100</span></td><td>Suma 100 puntos a la fuerza.</td></tr>
+            <tr><td><span class="cmd">/addagi 100</span></td><td>Agilidad.</td></tr>
+            <tr><td><span class="cmd">/addvit 100</span></td><td>Vitalidad.</td></tr>
+            <tr><td><span class="cmd">/addene 100</span></td><td>Energía.</td></tr>
+          </table>
+          <p>¿Repartiste mal los puntos? <span class="cmd">/resetstats</span> recupera todos los puntos que añadiste a tus stats para que los repartas de nuevo. Cuesta 1.000.000.000 de zen y funciona desde el nivel 50, solo en una zona segura (ciudad). Después vuelves a la selección de personaje.</p>
+        </section>
+
+        <section class="guide-section" id="resets">
+          <h2>Resets</h2>
+          <p>Cuando tu personaje sea lo bastante fuerte, haz un reset para llegar todavía más lejos:</p>
+          <ul>
+            <li>Escribe <span class="cmd">/reset</span> desde el <b>nivel 350</b>. Cada reset pide 10 niveles más, hasta el nivel 400.</li>
+            <li>El reset es <b>gratis</b>. Tu personaje vuelve al <b>nivel 1</b>, sus stats se reinician y recibes <b>500 puntos por cada reset</b> que tengas (5 resets = 2.500 puntos; el Magic Gladiator recibe 600 puntos por reset). Pasas a la ciudad y se cierra tu sesión.</li>
+            <li>Como máximo <b>55 resets</b>. Cuantos más resets tienes, menos experiencia recibes.</li>
+            <li><span class="cmd">/resetinfo</span> muestra qué pide y qué da tu próximo reset.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="events">
+          <h2>Eventos</h2>
+          <p>Todos los eventos son <b>gratis</b>, sin tickets. Las horas son de Georgia (Tiflis, UTC+4). La entrada está abierta 5 minutos; el juego avisa 5 y 2 minutos antes.</p>
+          <table class="cmd-table">
+            <tr><th>Evento</th><th>Inicio</th><th>Entrar</th></tr>
+            <tr><td>Devil Square</td><td>13:00 · 19:00 · 22:00</td><td><span class="cmd">/joinds</span></td></tr>
+            <tr><td>Blood Castle</td><td>13:30 · 19:30 · 22:30</td><td><span class="cmd">/joinbc</span></td></tr>
+            <tr><td>Chaos Castle</td><td>14:00 · 17:00 · 21:00</td><td><span class="cmd">/joincc</span></td></tr>
+            <tr><td>Golden Invasion</td><td>23:00</td><td>Aparecen monstruos dorados en los mapas durante 2 horas. Los 4 Golden Lizard Kings (Atlans) y los 4 Golden Tantallos (Tarkan) son tan fuertes como el Death Beam Knight y sueltan una Box of Kundun +4. Tras cada muerte, el juego dice cuántos quedan.</td></tr>
+            <tr><td>Team vs Team</td><td>23:30</td><td><span class="cmd">/jointvt</span></td></tr>
+          </table>
+          <p>Puedes entrar en Devil Square y Blood Castle <b>4 veces al día</b> en cada uno desde una misma IP, sin importar con qué cuenta. El nuevo día empieza a medianoche. Juegas en la sala de tu nivel, contra jugadores de tu nivel, y allí la experiencia es doble. En Devil Square los jugadores no pueden hacerse daño entre sí. Los mejores reciben <a href="#medals">Silver Medals</a>.</p>
+          <p><b>Olimpiada</b>: combates uno contra uno cada día de 20:00 a 23:00. Ponte en cola con <span class="cmd">/oly open</span>. <a href="#olympiad">Reglas y recompensas de Héroe →</a></p>
+          <p><b>Chaos Castle</b> es un todos contra todos: los jugadores de tu nivel entran en un mismo castillo (hasta 70), sin party, y cada uno lucha contra todos, monstruos y jugadores. Si mueres, la partida termina para ti. El castillo se hace más pequeño a medida que caen los monstruos, y un monstruo que explota puede lanzarte fuera del borde. Gana quien quede en pie al final o, si se cumplen los 10 minutos, quien tenga más puntos (un monstruo 2 puntos, un jugador 1). Puedes entrar <b>4 veces al día</b> desde una misma IP; no se permiten monturas (Uniria, Dinorant, Fenrir) ni anillos de transformación. Quien gana recibe una joya y 3 <a href="#medals">Silver Medals</a>.</p>
+        </section>
+
+        <section class="guide-section" id="medals">
+          <h2>Silver Medals</h2>
+          <p>Las Silver Medals son la recompensa de los eventos y de los jefes. Van a tu inventario; si está lleno, se guardan para ti y las cobras con Thompson.</p>
+          <ul>
+            <li><b>Devil Square</b>: 1.er puesto 4 medallas, 2.º y 3.er puesto 2.</li>
+            <li><b>Blood Castle</b>: el ganador 3, el resto de la party ganadora 1.</li>
+            <li><b>Chaos Castle</b>: el ganador 3, si sigue vivo.</li>
+            <li>Mata al menos <b>50 monstruos</b> en una partida de Devil Square o Blood Castle y quédate hasta el final: <b>1 Silver Medal extra</b>, además de las otras.</li>
+            <li><b>Team vs Team</b>: el mejor jugador 3, el equipo ganador 1.</li>
+            <li><b>Jefes</b>: 2 Silver Medals; Dark Phoenix y Hell Maine, 6 (mira <a href="#bosses">Jefes</a>).</li>
+          </ul>
+          <p><b>Thompson the Merchant</b> está junto a la fuente de Lorencia, y también en Devias y Noria. Cambia medallas por:</p>
+          <table class="cmd-table">
+            <tr><td>Box of Kundun +3</td><td>5 Silver Medals</td></tr>
+            <tr><td>Box of Kundun +4</td><td>10 Silver Medals</td></tr>
+            <tr><td>Box of Kundun +5</td><td>15 Silver Medals</td></tr>
+            <tr><td>Magic Backpack</td><td>30 Silver Medals</td></tr>
+          </table>
+          <p>La <b>Magic Backpack</b> amplía tu inventario, hasta 4 veces. Vuelve a seleccionar tu personaje para usar el espacio nuevo.</p>
+        </section>
+
+        <section class="guide-section" id="bosses">
+          <h2>Jefes</h2>
+          <p>Pulsa <b>Tab</b> para ver los jefes en el mapa con su tiempo de reaparición, o escribe <span class="cmd">/bosses</span> para ver todos los mapas. Los jefes sueltan Boxes of Kundun y Silver Medals.</p>
+          <table class="cmd-table">
+            <tr><th>Jefe</th><th>Mapa</th><th>Reaparición</th><th>Drop</th></tr>
+            <tr><td>Hydra</td><td>Atlans</td><td>70 min</td><td>Box of Kundun +3, 2 Silver Medals</td></tr>
+            <tr><td>Balrog</td><td>Lost Tower</td><td>70 min</td><td>Box of Kundun +3, 2 Silver Medals</td></tr>
+            <tr><td>Zaikan</td><td>Tarkan</td><td>120 min</td><td>Box of Kundun +4, 2 Silver Medals</td></tr>
+            <tr><td>Death Beam Knight</td><td>Tarkan</td><td>120 min</td><td>Box of Kundun +4, 2 Silver Medals</td></tr>
+            <tr><td>Dark Phoenix</td><td>Icarus</td><td>240 min</td><td>Box of Kundun +5, 6 Silver Medals</td></tr>
+            <tr><td>Hell Maine</td><td>Arena</td><td>240 min</td><td>Box of Kundun +5, 6 Silver Medals</td></tr>
+          </table>
+          <p>Hell Maine es el jefe más fuerte: ve con una party.</p>
+        </section>
+
+        <section class="guide-section" id="pvp">
+          <h2>PvP</h2>
+          <ul>
+            <li>Las <b>zonas PvP</b> son lugares donde matar jugadores da <b>prestigio</b> y no te convierte en asesino. <span class="cmd">/zones</span> muestra la lista.</li>
+            <li>Al entrar en una zona PvP aparece un mensaje azul del sistema.</li>
+            <li>Ganar un <b>duelo</b> también da prestigio.</li>
+            <li><span class="cmd">/ranking</span> muestra el ranking de esta semana; <span class="cmd">/ranking all</span>, el de siempre. También está en la <a href="/es/ranking">página del ranking</a>.</li>
+            <li>Un asesino (PK) fuera de las zonas PvP puede quitarse el estado con <span class="cmd">/pkclear</span> por 1.000.000.000 de zen, sin importar cuántas kills tenga.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="olympiad">
+          <h2>Olimpiada <a class="list-link" href="/es/ranking#olympiad">(participantes)</a></h2>
+          <p>Duelos clasificatorios uno contra uno, cada día de <b>20:00 a 23:00</b> (hora de Tiflis). El mejor jugador de cada clase se convierte en <b>Héroe</b> durante una semana.</p>
+          <ol class="guide-steps">
+            <li>Entra en el servidor <b>Goddard</b> (no en Goddard – VIP), sin party. Necesitas nivel 30, y cada combate cuesta 30.000 de zen.</li>
+            <li>Escribe <span class="cmd">/oly open</span> para ponerte en cola. Mientras esperas, puedes seguir cazando en cualquier mapa. Puedes estar en una party: sales de ella solo durante el combate y después vuelves. Si entras en un evento, sales de la cola.</li>
+            <li>Tras al menos 2 minutos, el servidor sortea un rival de cualquier clase y os lleva a los dos a la arena.</li>
+            <li>Después del combate vuelves al lugar donde estabas, y tu MU Helper continúa si estaba activado. Escribe <span class="cmd">/oly open</span> otra vez para el siguiente combate.</li>
+          </ol>
+          <table class="cmd-table">
+            <tr><th>Resultado</th><th>Puntos</th><th>Olympiad Coins</th></tr>
+            <tr><td>Victoria</td><td>+10</td><td>3</td></tr>
+            <tr><td>Empate</td><td>0</td><td>1</td></tr>
+            <tr><td>Derrota</td><td>−10</td><td>1</td></tr>
+            <tr><td>Abandonar el combate</td><td>−10</td><td>0</td></tr>
+          </table>
+          <p>Si tu rival abandona, recibes los 10 puntos, pero no monedas. Los puntos de la Olimpiada son independientes del prestigio de <a href="#pvp">PvP</a>.</p>
+          <p><b>Reglas del combate</b></p>
+          <ul>
+            <li>Un combate dura hasta <b>3 minutos</b>. Gana quien llegue primero a <b>10 kills</b> o quien tenga más cuando se acabe el tiempo. Con el mismo número de kills es empate.</li>
+            <li>Antes de empezar se quitan todos los buffs. Puedes volver a lanzar los tuyos; los buffs y las curaciones de otros jugadores están bloqueados.</li>
+            <li>Puedes usar <b>todas las pociones</b>.</li>
+            <li>Como máximo <b>10 combates al día</b> por personaje, y como máximo <b>2 al día</b> contra la misma cuenta.</li>
+            <li>Todos empiezan la semana con <b>100 puntos</b>.</li>
+            <li>No puedes participar como asesino (PK) de 2.ª fase ni durante una guerra de guilds.</li>
+          </ul>
+          <p><b>Cómo ser Héroe:</b> cada lunes a las 00:00, el jugador con más puntos de cada clase recibe el título durante una semana, con al menos <b>5 victorias</b> en la semana anterior. Todas las promociones de una clase cuentan juntas. A igualdad de puntos deciden más victorias y después menos derrotas. Un Héroe recibe:</p>
+          <ul>
+            <li><b>+5% de experiencia</b>, un aura dorada y el chat de Héroes: <span class="cmd">/oly chat mensaje</span> escribe a todo el servidor.</li>
+            <li><b>5 Boxes of Kundun +4</b>.</li>
+            <li>Un <b>arma Divine Archangel +9</b> con +16 de daño adicional durante la semana: una espada para el Dark Knight, un bastón para el Dark Wizard y el Magic Gladiator, una ballesta para la Fairy Elf. No puedes tirarla, venderla, sacarla del inventario ni usarla en la Olimpiada. Se retira cuando termina el título.</li>
+            <li>Una <b>estatua</b> en Lorencia (141, 128), Devias (208, 45) y Tarkan (196, 60).</li>
+          </ul>
+          <p>Los ítems llegan la próxima vez que entres en un mapa, así que deja espacio en el inventario. Los Héroes actuales están en la <a href="/es/ranking#heroes">página del ranking</a>.</p>
+          <p><b>Olympiad Coins:</b> <span class="cmd">/oly shop</span> muestra tus monedas y lo que puedes comprar. Las monedas no caducan al final de la semana.</p>
+          <table class="cmd-table">
+            <tr><th>Comando</th><th>Recompensa</th><th>Monedas</th></tr>
+            <tr><td><span class="cmd">/oly buy chaos</span></td><td>Jewel of Chaos</td><td>15</td></tr>
+            <tr><td><span class="cmd">/oly buy bless</span></td><td>Jewel of Bless</td><td>30</td></tr>
+            <tr><td><span class="cmd">/oly buy soul</span></td><td>Jewel of Soul</td><td>30</td></tr>
+            <tr><td><span class="cmd">/oly buy life</span></td><td>Jewel of Life</td><td>45</td></tr>
+            <tr><td><span class="cmd">/oly buy creation</span></td><td>Jewel of Creation</td><td>45</td></tr>
+            <tr><td><span class="cmd">/oly buy box1</span></td><td>Box of Kundun +1</td><td>60</td></tr>
+            <tr><td><span class="cmd">/oly buy box2</span></td><td>Box of Kundun +2</td><td>120</td></tr>
+          </table>
+          <p><a href="#commands">Todos los comandos /oly →</a></p>
+        </section>
+
+        <section class="guide-section" id="siege">
+          <h2>Castle Siege</h2>
+          <p>Cada semana las guilds luchan por el castillo del Valley of Loren, en el servidor <b>Goddard</b> (las horas son de Tiflis):</p>
+          <ul>
+            <li><b>Lunes</b>: los guild masters registran su guild con el guardia del puente del Valley of Loren. El guild master necesita nivel 200, y la guild, 10 miembros.</li>
+            <li><b>Miércoles</b>: las guilds registradas entregan sus <b>Signs of Lord</b> (Rena +3, los sueltan los monstruos desde el nivel 50). Atacan hasta 3 guilds, las que tengan más signs y miembros.</li>
+            <li><b>Sábado 20:00 – 22:00</b>: la batalla. La guild cuyo master tome la corona por última vez se queda con el castillo al terminar la batalla y cobra sus impuestos.</li>
+          </ul>
+          <p>Cada miembro que luchó al menos 30 minutos recibe <b>5 Boxes of Kundun +4</b>, aunque esté desconectado al final. Pamela y Angela venden pociones a atacantes y defensores en el Valley of Loren. El Chaos Goblin mezcla la Life Stone y las pociones de asedio.</p>
+        </section>
+
+        <section class="guide-section" id="exchange">
+          <h2>Intercambio de ítems <a class="list-link" href="/es/exchange">(lista)</a></h2>
+          <p>Convierte los ítems Excellent que no necesitas en el que quieres. Con <span class="cmd">/exchange</span> entregas <b data-exchange="requiredItems">3</b> ítems Excellent y recibes uno a tu elección. Los ítems bajos, medios y altos aceptan ítems Excellent con al menos su mismo nivel de drop; así, los ítems Excellent bajos también valen algo, y con uno alto puedes conseguir uno bajo.</p>
+          <ol class="guide-steps">
+            <li>Pon en tu inventario (sin equipar) los ítems Excellent que quieres entregar. Guarda en el almacén los que quieras conservar: primero se toman los más baratos.</li>
+            <li>Escribe <span class="cmd">/exchange</span> para ver los ítems que puedes conseguir.</li>
+            <li>Escribe <span class="cmd">/exchange Dragon Armor</span>. El juego muestra cuáles de tus ítems se entregarían.</li>
+            <li>Confirma con <span class="cmd">/exchange Dragon Armor yes</span>. El ítem nuevo aparece en tu inventario.</li>
+          </ol>
+          <p>El ítem nuevo es <b>+0</b> con al menos una opción Excellent. Las demás opciones son aleatorias. <a href="/es/exchange">Mira la lista de ítems y cuáles cuentan →</a></p>
+        </section>
+
+        <section class="guide-section" id="offline">
+          <h2>Offline leveling</h2>
+          <p>Tu personaje puede seguir cazando con el juego cerrado:</p>
+          <ol class="guide-steps">
+            <li>Ve a tu lugar de caza y activa el <b>MU Helper</b>.</li>
+            <li>Escribe <span class="cmd">/offlevel</span>. El juego se cierra y tu personaje sigue cazando con los ajustes de tu MU Helper.</li>
+            <li>Para detenerlo, vuelve a entrar o desconecta tu cuenta en la página <a href="/es/account">Mi cuenta</a>. Se detiene solo después de 9 horas (24 horas con VIP).</li>
+          </ol>
+          <p>Después de un reinicio del servidor, tu personaje sigue cazando por sí solo. No funciona en eventos, y tu personaje tiene que estar vivo. <a href="#notifications">Podemos escribirte por Telegram o Discord</a> si muere. El personaje offline cuenta como una de las diez cuentas de tu IP.</p>
+          <p><b>Sin VIP, el personaje offline solo recoge Zen.</b> Con VIP también recoge ítems.</p>
+        </section>
+
+        <section class="guide-section" id="offline-store">
+          <h2>Tienda offline</h2>
+          <p>Tu tienda personal puede seguir vendiendo con el juego cerrado:</p>
+          <ol class="guide-steps">
+            <li>Ve a una zona segura, por ejemplo la ciudad de Lorencia. Abre tu tienda personal desde el inventario: pon los ítems, fija sus precios, escribe un nombre y ábrela.</li>
+            <li>Escribe <span class="cmd">/offtrade</span>. El juego se cierra, y tu personaje se queda allí y sigue vendiendo.</li>
+            <li>Vuelve a entrar cuando quieras: el zen está en tu inventario y la tienda sigue abierta hasta que la cierres. Mientras no estás, se cierra sola cuando se vende todo o después de 3 días.</li>
+          </ol>
+          <p>La tienda offline cuenta como una de las diez cuentas de tu IP, y tu personaje sale de su party.</p>
+        </section>
+
+        <section class="guide-section" id="notifications">
+          <h2>Mensajes por Telegram y Discord</h2>
+          <p>¿Dejaste a tu personaje cazando y no estás frente al ordenador? Te escribimos por Telegram o Discord cuando le pasa algo. Es gratis y puedes activar los dos.</p>
+          <table class="cmd-table table-wrap-first">
+            <tr><th>Cuándo escribimos</th><th>Qué dice el mensaje</th></tr>
+            <tr><td>Tu personaje murió</td><td>Qué personaje, en qué mapa y quién lo mató. Si estaba en <a href="#offline">offline leveling</a>, también que este ha terminado.</td></tr>
+            <tr><td>El servidor se reinició y tu personaje volvió</td><td>Si sigue cazando o está parado porque el MU Helper está desactivado.</td></tr>
+            <tr><td>El servidor se reinició y tu personaje quedó fuera</td><td>No ha vuelto después de 5 minutos, así que tienes que entrar otra vez.</td></tr>
+          </table>
+          <h3>Telegram, paso a paso</h3>
+          <ol class="guide-steps">
+            <li>Abre la página <a href="/es/account">Mi cuenta</a> y entra con el usuario y la contraseña del juego.</li>
+            <li>Busca la sección <b>Mensajes sobre mi personaje</b> y pulsa el botón <b>Vincular Telegram</b>.</li>
+            <li>Pulsa <b>Abrir Telegram</b>. Se abre el chat con nuestro bot.</li>
+            <li>En el chat, pulsa <b>Iniciar</b> (Start) abajo. El bot responde “✅ Done!” con el nombre de tu personaje. Los dos tipos de mensajes ya están activados; no hay que hacer nada más.</li>
+          </ol>
+          <p><b>¿Telegram no se abrió o lo tienes en el teléfono?</b> La misma página muestra el nombre del bot y un texto que empieza por <span class="cmd">/start</span>. Escribe el nombre del bot en la búsqueda de Telegram, abre el chat y envía ese texto tal como está. Sirve durante 10 minutos y una sola vez; después, pulsa el botón otra vez.</p>
+          <p>Qué puedes escribirle al bot:</p>
+          <table class="cmd-table">
+            <tr><td><span class="cmd">/status</span></td><td>Muestra qué está activado.</td></tr>
+            <tr><td><span class="cmd">/death</span></td><td>Desactiva o activa los mensajes sobre una muerte.</td></tr>
+            <tr><td><span class="cmd">/restart</span></td><td>Desactiva o activa los mensajes después de un reinicio.</td></tr>
+            <tr><td><span class="cmd">/stop</span></td><td>No más mensajes: el bot olvida tu cuenta.</td></tr>
+          </table>
+          <p><b>¿Tienes varias cuentas?</b> Repite los pasos con cada una. Todos los mensajes llegan al mismo chat.</p>
+          <h3>Discord, paso a paso</h3>
+          <ol class="guide-steps">
+            <li>Únete a <a href="#" data-discord>nuestro servidor de Discord</a>.</li>
+            <li>En la página <a href="/es/account">Mi cuenta</a>, en la sección <b>Discord</b>, escribe tu contraseña y pulsa <b>Obtener el código</b>. En el juego consigues el código con <span class="cmd">/discord link</span>.</li>
+            <li>En cualquier canal de nuestro servidor de Discord, escribe <span class="cmd">/link</span>, elige el comando de la lista, pega el código y pulsa Enter. Solo tú ves la respuesta. El código sirve durante 10 minutos.</li>
+            <li>Vuelve a la página <a href="/es/account">Mi cuenta</a>. En la sección <b>Mensajes sobre mi personaje</b>, debajo de Discord, marca lo que quieres saber: la muerte, el reinicio o ambos.</li>
+            <li>Permite que nuestro bot te escriba: en Discord, haz clic derecho en nuestro servidor, elige <b>Ajustes de privacidad</b> y activa <b>Mensajes directos</b>.</li>
+          </ol>
+          <p>También puedes activarlos en el chat del juego: <span class="cmd">/discord notify death</span> y <span class="cmd">/discord notify restart</span>. El mismo comando los desactiva. Un usuario de Discord solo se puede vincular a una cuenta; si tienes varias, usa Telegram.</p>
+          <h3>Conviene saberlo</h3>
+          <ul>
+            <li>No escribimos sobre muertes en eventos, duelos, la Olimpiada ni el Castle Siege.</li>
+            <li>Si un personaje muere varias veces seguidas, recibes como máximo un mensaje cada 5 minutos.</li>
+            <li>Si saliste del juego por tu cuenta o se cortó tu conexión a internet, no escribimos: solo cuenta un reinicio del servidor.</li>
+            <li>El bot nunca pide tu contraseña. No se la escribas a nadie.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="chat">
+          <h2>Chat y guilds</h2>
+          <table class="cmd-table">
+            <tr><td><span class="cmd">/world texto</span></td><td>Escribe a todos los jugadores de todos los servidores. El chat normal solo llega a los jugadores cercanos.</td></tr>
+            <tr><td><span class="cmd">/post texto</span></td><td>Envía tu texto como mensaje azul a todos los jugadores del servidor en el que estás.</td></tr>
+            <tr><td><span class="cmd">/legend texto</span></td><td>Escribe a todos los jugadores de todos los servidores con la etiqueta [Legend], para cuentas con el <a href="/es/donate">estado Legend</a>.</td></tr>
+            <tr><td><span class="cmd">/war guild</span></td><td>Pide una guerra de guilds al master de otra guild.</td></tr>
+            <tr><td><span class="cmd">/battlesoccer guild</span></td><td>Pide un partido de battle soccer a otra guild.</td></tr>
+          </table>
+        </section>
+
+        <section class="guide-section" id="rules">
+          <h2>Reglas</h2>
+          <ul>
+            <li>Como máximo pueden estar en el juego a la vez <b>10 cuentas por IP</b> (cuentan el offline leveling y las tiendas offline). Si tu cuenta sigue en el juego en otro ordenador, puedes desconectarla en la página <a href="/es/account">Mi cuenta</a>.</li>
+            <li>¿Tu personaje se quedó atascado? En la página <a href="/es/account">Mi cuenta</a>, el botón “A Lorencia” lo lleva gratis a la ciudad.</li>
+            <li>Una IP puede entrar en Devil Square, Blood Castle y Chaos Castle <b>4 veces al día</b> en cada uno, con una o varias cuentas. En Team vs Team solo puede participar <b>una cuenta por IP</b>.</li>
+            <li>Los ítems se pueden mejorar hasta <b>+11</b>.</li>
+            <li>Sin trampas, bots ni abuso de bugs. Respeta a los demás jugadores.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="commands">
+          <h2>Todos los comandos</h2>
+          <table class="cmd-table">
+            <tr><th>Comando</th><th>Qué hace</th></tr>
+            <tr><td><span class="cmd">/oly</span></td><td>Mira tus puntos, victorias y derrotas.</td></tr>
+            <tr><td><span class="cmd">/oly open</span></td><td>Ponte en cola contra cualquier clase.</td></tr>
+            <tr><td><span class="cmd">/oly leave</span></td><td>Sal de la cola antes del emparejamiento.</td></tr>
+            <tr><td><span class="cmd">/oly rank</span></td><td>Mira quién lidera cada clase esta semana.</td></tr>
+            <tr><td><span class="cmd">/oly heroes</span></td><td>Mira los Héroes actuales.</td></tr>
+            <tr><td><span class="cmd">/oly shop</span></td><td>Mira tus monedas y las recompensas.</td></tr>
+            <tr><td><span class="cmd">/oly buy chaos</span></td><td>Compra un Chaos. Para otras recompensas usa otra clave de /oly shop.</td></tr>
+            <tr><td><span class="cmd">/oly chat mensaje</span></td><td>Como Héroe, envía un mensaje a todo el servidor.</td></tr>
+            <tr><td><span class="cmd">/list</span></td><td>Muestra todos los comandos.</td></tr>
+            <tr><td><span class="cmd">/help comando</span></td><td>Explica un comando; por ejemplo, <span class="cmd">/help /reset</span>.</td></tr>
+            <tr><td><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span> <i>puntos</i></td><td>Añade puntos de stats.</td></tr>
+            <tr><td><span class="cmd">/resetstats</span></td><td>Recupera todos los puntos que añadiste a tus stats para que los repartas de nuevo (desde el nivel 50, 1.000.000.000 de zen, solo en una zona segura).</td></tr>
+            <tr><td><span class="cmd">/reset</span></td><td>Hace un reset de tu personaje (desde el nivel 350).</td></tr>
+            <tr><td><span class="cmd">/resetinfo</span></td><td>Muestra qué pide y qué da tu próximo reset.</td></tr>
+            <tr><td><span class="cmd">/joinds</span> <span class="cmd">/joinbc</span> <span class="cmd">/joincc</span> <span class="cmd">/jointvt</span></td><td>Entra en Devil Square, Blood Castle, Chaos Castle o Team vs Team mientras la entrada está abierta.</td></tr>
+            <tr><td><span class="cmd">/bosses</span></td><td>Muestra todos los jefes y cuándo vuelven.</td></tr>
+            <tr><td><span class="cmd">/zones</span></td><td>Muestra las zonas PvP.</td></tr>
+            <tr><td><span class="cmd">/ranking</span> <span class="cmd">/ranking all</span></td><td>Ranking PvP de esta semana o de siempre.</td></tr>
+            <tr><td><span class="cmd">/pkclear</span></td><td>Quita el estado de asesino (PK) por 1.000.000.000 de zen.</td></tr>
+            <tr><td><span class="cmd">/exchange</span></td><td>Intercambia ítems Excellent; mira <a href="/es/exchange">la lista</a>.</td></tr>
+            <tr><td><span class="cmd">/offlevel</span></td><td>Tu personaje sigue cazando con el MU Helper mientras no estás.</td></tr>
+            <tr><td><span class="cmd">/offtrade</span></td><td>Tu tienda abierta sigue vendiendo mientras no estás; mira <a href="#offline-store">Tienda offline</a>.</td></tr>
+            <tr><td><span class="cmd">/openware</span></td><td>Abre tu almacén en cualquier lugar.</td></tr>
+            <tr><td><span class="cmd">/move mapa</span></td><td>Te lleva a un mapa, como la ventana de movimiento (M); por ejemplo, <span class="cmd">/move devias</span>.</td></tr>
+            <tr><td><span class="cmd">/waiting</span></td><td>Muestra las recompensas que esperan espacio en tu inventario.</td></tr>
+            <tr><td><span class="cmd">/world texto</span> <span class="cmd">/post texto</span></td><td>Escribe a todos los jugadores: /world en todos los servidores, /post en tu servidor.</td></tr>
+            <tr><td><span class="cmd">/legend</span></td><td>Muestra cuánto dura todavía tu estado Legend.</td></tr>
+            <tr><td><span class="cmd">/legend texto</span></td><td>Escribe a todos los jugadores de todos los servidores con la etiqueta [Legend], para cuentas con el <a href="/es/donate">estado Legend</a>.</td></tr>
+            <tr><td><span class="cmd">/legend aura</span> <span class="cmd">/legend fire</span></td><td>Oculta o muestra el aura Legend; fuegos artificiales en una zona segura.</td></tr>
+            <tr><td><span class="cmd">/war guild</span> <span class="cmd">/battlesoccer guild</span></td><td>Guerra de guilds y battle soccer.</td></tr>
+            <tr><td><span class="cmd">/partyleader nombre</span></td><td>Hace líder de tu party a otro miembro.</td></tr>
+            <tr><td><span class="cmd">/language código</span></td><td>Cambia el idioma de los mensajes del juego.</td></tr>
+            <tr><td><span class="cmd">/discord link</span></td><td>Vincula tu cuenta con Discord. El juego te da un código; envíalo en nuestro servidor de Discord con /link en menos de 10 minutos. También puedes obtener el código en la página <a href="/es/account">Mi cuenta</a>. Si olvidas tu contraseña, <span class="cmd">/password</span> en Discord te da una nueva.</td></tr>
+            <tr><td><span class="cmd">/discord notify death</span> <span class="cmd">/discord notify restart</span></td><td>Activa o desactiva los mensajes de Discord sobre la muerte de tu personaje o sobre qué pasó con él tras un reinicio del servidor. <a href="#notifications">Cómo funciona</a></td></tr>
+          </table>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© Old MU. MU Online es una marca registrada de Webzen. Este es un servidor privado y no comercial.</span>
+      <span><a href="/es/register">Registrarse</a> · <a href="/es/ranking">Ranking</a> · <a href="/es/vote">Votar</a> · <a href="/es/">Inicio</a> · <a href="/es/terms">Términos</a> · <a href="/es/privacy">Privacidad</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+    </div>
+    <div class="wrap toplists">
+      <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>
+      <a href="https://mu.mmotop.ru/en/servers/39966/votes/new" target="_blank" rel="noopener"><img src="https://mmotop.ru/uploads/rating_img/mmo_39966.png" alt="MMOTOP server rating" title="MMOTOP server rating" width="88" height="31"></a>
+      <a href="https://mu.bestgames.to/ru/project/2751" target="_blank" rel="noopener"><img src="https://bestgames.to/images/bg_botton_88x31_1.png" alt="BestGames.to server rating" title="BestGames.to server rating" width="88" height="31"></a>
+      <a href="https://www.arena-top100.com/index.php?a=in&amp;u=OldMu" target="_blank" rel="noopener"><img src="https://www.arena-top100.com/images/vote/mu-private-servers.png" alt="MU Online Private Servers" title="MU Online Private Servers" width="88" height="53"></a>
+      <a href="https://www.top100arena.com/category/mu-online?vote=103039" target="_blank" rel="noopener"><img src="https://www.top100arena.com/hit/103039/small" alt="Mu online private server" title="Old MU on Top100Arena" width="88" height="31"></a>
+      <a href="https://nostalgic.gg/en/mu-online/old-mu#vote" target="_blank" rel="noopener"><img src="https://nostalgic.gg/api/widgets/banner/2639.svg" alt="Vote on Nostalgic.gg" title="Vote on Nostalgic.gg" width="200" height="80"></a>
+      <a href="https://muonline.net/vote/old-mu-id160" target="_blank" rel="noopener"><img src="https://muonline.net/assets/uploads/muonline.png" alt="Vote for Old MU" title="Vote for Old MU on Mu Online" width="88" height="53"></a>
+      <a href="https://topservers200.com/mu-online/3792/evote" target="_blank" rel="noopener"><img src="https://topservers200.com/images/banners/88x31_1.jpg" alt="MU Online private servers" title="MU Online private servers" width="88" height="31"></a>
+      <a href="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/?src=badge" target="_blank" rel="noopener"><img src="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/badge" alt="Old MU on RageZone" title="Old MU on RageZone" width="96" height="96"></a>
+      <a href="https://muonline.io/mu-online/rating/oldmuevotege" target="_blank" rel="noopener"><img src="https://muonline.io/assets/img/materials/button-88x31.png" alt="Vote for us on MuOnline.io" title="MU Online Private Servers" width="88" height="31"></a>
+      <a href="https://gamehot.net/vote/mu-online/old-mu-classic-season-1-x100-opens-25-dec-2026" target="_blank" rel="noopener"><img src="https://gamehot.net/media/vote/gamehot.png" alt="Mu Online" title="Vote for Old MU on GameHot" width="150" height="69"></a>
+      <a href="https://www.mutop100.com/muonline/old-mu-classic-1-season-579" target="_blank" rel="noopener"><img src="https://www.mutop100.com/badge/old-mu-classic-1-season-579.svg" alt="Old MU on MU Top 100" title="Old MU on MU Top 100" width="240" height="60"></a>
+      <a class="toplist-text" href="https://topg.org/mu-private-servers/server-689320" target="_blank" rel="noopener">Vota por Old MU en TopG</a>
+      <a class="toplist-text" href="https://mmtop200.com/vote/5406" target="_blank" rel="noopener">Vota por Old MU en MMTop 200</a>
+      <a class="toplist-text" href="https://private-server.ws/index.php?a=in&amp;u=David" target="_blank" rel="noopener">Vota por Old MU en Private-Server.ws</a>
+    </div>
+  </footer>
+  <script src="/js/guide.js" defer></script>
+</body>
+</html>

@@ -15,7 +15,7 @@
   const details = document.querySelector('[data-details]');
   const orderBox = document.querySelector('[data-order]');
   const empty = document.querySelector('[data-empty]');
-  const locale = { en: 'en-US', ru: 'ru-RU', ka: 'ka-GE' }[language];
+  const locale = { en: 'en-US', ru: 'ru-RU', ka: 'ka-GE', es: 'es-ES' }[language];
   let options = null;
   let pollTimer = null;
 
@@ -48,6 +48,7 @@
     en: `${count} ${count === 1 ? 'day' : 'days'}`,
     ru: `${count} ${{ one: 'день', few: 'дня', many: 'дней', other: 'дня' }[new Intl.PluralRules('ru-RU').select(count)]}`,
     ka: `${count} დღე`,
+    es: `${count} ${count === 1 ? 'día' : 'días'}`,
   });
   // One Magic Backpack unlocks one inventory extension of four rows.
   const backpacks = (count) => count === 1 ? t('Magic Backpack') : `${t('Magic Backpack')} ×${count}`;
@@ -170,6 +171,7 @@
         en: `+${rows} rows`,
         ru: `+${rows} ${{ one: 'ряд', few: 'ряда', many: 'рядов', other: 'ряда' }[new Intl.PluralRules('ru-RU').select(rows)]}`,
         ka: `+${rows} რიგი`,
+        es: `+${rows} filas`,
       });
     }
     return item.vipDays && item.legendDays && item.vipDays !== item.legendDays ? packageName(item) : days(item.vipDays || item.legendDays);

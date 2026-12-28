@@ -45,6 +45,7 @@
       en: 'You went through the whole list today. Thank you! Come back tomorrow.',
       ru: 'Сегодня вы прошли весь список. Спасибо! Возвращайтесь завтра.',
       ka: 'დღეს მთელი სია გაიარეთ. გმადლობთ! დაბრუნდით ხვალ.',
+      es: 'Hoy recorriste toda la lista. ¡Gracias! Vuelve mañana.',
     });
   }
 

@@ -56,7 +56,7 @@
       if (!meta.length) return;
       const head = await fetch(`/updates/${release.Apk}.bin`, { method: 'HEAD', cache: 'no-store' });
       const megabytes = Math.round(Number(head.headers.get('Content-Length')) / (1024 * 1024));
-      const size = megabytes > 0 ? ` · ${number(megabytes)} ${pick({ en: 'MB', ru: 'МБ', ka: 'MB' })}` : '';
+      const size = megabytes > 0 ? ` · ${number(megabytes)} ${pick({ en: 'MB', ru: 'МБ', ka: 'MB', es: 'MB' })}` : '';
       meta.forEach((el) => { el.textContent = `v${release.Version}${size}`; });
     } catch {
       // The plain link still gives the latest app.
@@ -76,6 +76,7 @@
             en: `Online · ${count} ${status.players === 1 ? 'player' : 'players'}`,
             ru: `${count} ${playerLabel(status.players)}`,
             ka: `ონლაინ · ${count} მოთამაშე`,
+            es: `En línea · ${count} ${status.players === 1 ? 'jugador' : 'jugadores'}`,
           })
           : t('Offline');
       });
@@ -132,17 +133,18 @@
     const hours = Math.floor(best.wait / 60);
     const minutes = best.wait % 60;
     const left = best.wait === 0
-      ? pick({ en: 'now', ru: 'сейчас', ka: 'ახლა' })
+      ? pick({ en: 'now', ru: 'сейчас', ka: 'ახლა', es: 'ahora' })
       : pick({
         en: `in ${hours ? hours + ' h ' : ''}${minutes} min`,
         ru: `через ${hours ? hours + ' ч ' : ''}${minutes} мин`,
         ka: `${hours ? hours + ' სთ ' : ''}${minutes} წთ-ში`,
+        es: `en ${hours ? hours + ' h ' : ''}${minutes} min`,
       });
     target.innerHTML = '';
-    target.append(pick({ en: 'Next: ', ru: 'Далее: ', ka: 'შემდეგი: ' }));
+    target.append(pick({ en: 'Next: ', ru: 'Далее: ', ka: 'შემდეგი: ', es: 'Siguiente: ' }));
     const b = document.createElement('b');
     b.textContent = best.name;
-    target.append(b, pick({ en: ` at ${best.time} – ${left}`, ru: ` в ${best.time} · ${left}`, ka: ` ${best.time}-ზე · ${left}` }));
+    target.append(b, pick({ en: ` at ${best.time} – ${left}`, ru: ` в ${best.time} · ${left}`, ka: ` ${best.time}-ზე · ${left}`, es: ` a las ${best.time} – ${left}` }));
   }
 
   loadStatus();

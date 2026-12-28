@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacidad – Old MU</title>
+  <meta name="description" content="Qué datos guarda Old MU, para qué, durante cuánto tiempo y quién más los recibe.">
+  <link rel="canonical" href="https://oldmu.evote.ge/es/privacy">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy">
+  <link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/privacy">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy">
+  <meta name="theme-color" content="#090a10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Old MU">
+  <meta property="og:title" content="Privacidad – Old MU">
+  <meta property="og:description" content="Qué datos guarda Old MU, para qué, durante cuánto tiempo y quién más los recibe.">
+  <meta property="og:url" content="https://oldmu.evote.ge/es/privacy">
+  <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Old MU – Legend Never Dies">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="ka_GE">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=es">
+  <script src="/js/localization.js?v=es" defer></script>
+  <script src="/js/site.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=frost1">
+  <script src="/js/stream.js?v=es" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/es/" aria-label="Inicio de Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Cambiar idioma">
+        <a lang="en" hreflang="en" aria-label="English" href="/privacy" data-language-link>EN</a>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/privacy" data-language-link>RU</a>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/privacy" data-language-link>GE</a>
+        <span lang="es" aria-current="true" aria-label="Español">ES</span>
+      </div>
+      <a class="account-link" href="/es/account"><span data-signin-text>Entrar</span></a>
+      <button class="menu-toggle" type="button" aria-label="Menú" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/es/#info">Servidor</a>
+        <a href="/es/guide">Guía</a>
+        <a href="/es/#events">Eventos</a>
+        <a href="/es/#olympiad">Olimpiada</a>
+        <a href="/es/ranking">Ranking</a>
+        <a href="/es/vote">Votar</a>
+        <a href="/es/donate">Donar</a>
+        <a href="/es/#start">Descargar</a>
+        <a class="status-pill" href="/es/ranking" data-status><span class="dot"></span><span data-status-text>Comprobando…</span></a>
+        <a class="btn btn-small signin-link" href="/es/account" data-signin-text>Entrar</a>
+        <a class="btn btn-red btn-small" href="/es/register">Registrarse</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>Privacidad</h1>
+        <span class="ornament"></span>
+        <p class="page-lead">Guardamos lo menos posible sobre ti: ni nombre real ni número de teléfono.</p>
+      </div>
+    </section>
+
+    <div class="wrap legal">
+      <p class="legal-date">Último cambio: 24 de diciembre de 2026</p>
+
+      <section class="guide-section" id="data">
+        <h2>1. Qué guardamos</h2>
+        <ul>
+          <li><b>Cuenta:</b> tu usuario, tu correo electrónico y tu contraseña. Usamos el correo solo para tu cuenta: para confirmarlo, para que puedas poner una contraseña nueva y para comprobar que la cuenta es tuya. No es público y no enviamos publicidad. Guardamos la contraseña solo como un hash irreversible (bcrypt), así que nadie puede leerla, tampoco el equipo.</li>
+          <li><b>Datos del juego:</b> personajes, ítems, zen, guilds, amigos, rankings y ajustes. Los nombres de los personajes y los rankings son públicos en este sitio.</li>
+          <li><b>Direcciones IP:</b> cuando te registras, entras en el juego o en este sitio, cambias la contraseña o haces un pedido de donación. Los registros del servidor también guardan las entradas y los sucesos del juego.</li>
+          <li><b>Donaciones:</b> el código del pedido, el personaje, el paquete, el importe, el método de pago, el número del pago y el estado. En una transferencia bancaria vemos el nombre y la cuenta de donde viene el dinero, y en un pago de PayPal, el nombre y el correo, como en cualquier transferencia.</li>
+          <li><b>Discord:</b> tu id y tu nombre de usuario de Discord, solo si vinculas la cuenta con Discord.</li>
+          <li><b>Telegram:</b> el número de tu chat con nuestro bot, solo si vinculas la cuenta con Telegram. Lo usamos para los mensajes sobre tus personajes; <span class="cmd">/stop</span> en el chat lo borra.</li>
+        </ul>
+        <p>No te pedimos tu número de teléfono, tu nombre real ni tu dirección.</p>
+      </section>
+
+      <section class="guide-section" id="purpose">
+        <h2>2. Para qué</h2>
+        <ul>
+          <li>Para que funcionen tu cuenta y el juego.</li>
+          <li>Para frenar bots y abusos, por ejemplo con los límites de cuentas por IP y de registros.</li>
+          <li>Para encontrar tramposos, investigar reportes y corregir errores.</li>
+          <li>Para entregar las recompensas de las donaciones y responder preguntas sobre ellas.</li>
+        </ul>
+        <p>No vendemos tus datos, no los usamos para publicidad y no mostramos anuncios.</p>
+      </section>
+
+      <section class="guide-section" id="others">
+        <h2>3. Quién más recibe datos</h2>
+        <ul>
+          <li><b>Cloudflare</b> transporta el tráfico de este sitio y ve tu dirección IP.</li>
+          <li><b>Google Fonts</b> sirve las fuentes de este sitio, así que tu navegador le envía tu dirección IP.</li>
+          <li><b>Twitch</b>, cuando nuestro stream está en directo: este sitio muestra su imagen, así que tu navegador envía tu dirección IP a Twitch. El reproductor solo se carga cuando inicias el stream.</li>
+          <li><b>El servicio de correo</b> que entrega nuestros mensajes recibe tu dirección y el mensaje con tu usuario y el enlace. Solo enviamos uno cuando te registras, cambias la dirección o pides una contraseña nueva.</li>
+          <li><b>MEGA</b>, cuando descargas el juego desde allí.</li>
+          <li><b>Los proveedores de pago</b> (Bank of Georgia, PayPal, CryptoBot (Telegram) o NOWPayments) procesan tu pago según sus propias políticas de privacidad. Solo les damos el código del pedido, el importe, el paquete y el nombre del personaje.</li>
+          <li>El equipo recibe un mensaje de Telegram sobre cada pedido de donación (código, personaje, paquete, estado).</li>
+          <li>Las autoridades, solo si la ley lo exige.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" id="cookies">
+        <h2>4. Cookies</h2>
+        <p>Este sitio no usa seguimiento ni analítica. Solo pone cookies cuando entras en <a href="/es/account">Mi cuenta</a>: mantienen tu sesión y terminan cuando la cierras o cierras el navegador. Tras 2 horas sin usar la página tienes que entrar otra vez. La página de administración del equipo tiene su propia cookie de sesión. Si inicias el stream, el reproductor de Twitch puede poner sus propias cookies.</p>
+      </section>
+
+      <section class="guide-section" id="storage">
+        <h2>5. Dónde y cuánto tiempo</h2>
+        <ul>
+          <li>Los datos se guardan en nuestro propio servidor y en copias de seguridad. Las copias se borran como máximo a los 60 días.</li>
+          <li>Los datos de la cuenta y del juego se guardan mientras exista la cuenta.</li>
+          <li>Las direcciones IP del registro se guardan durante un día para los límites de registro.</li>
+          <li>Los pedidos de donación se guardan para preguntas, disputas y nuestra propia contabilidad.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" id="rights">
+        <h2>6. Tus derechos</h2>
+        <p>Puedes preguntarnos qué datos guardamos sobre tu cuenta, pedir que los corrijamos o que borremos la cuenta con todos sus personajes. Escríbenos en <a href="#" data-discord>Discord</a>; te pediremos que demuestres que la cuenta es tuya. Una cuenta borrada no se puede recuperar. Los pedidos de donación se conservan incluso después del borrado.</p>
+      </section>
+
+      <section class="guide-section" id="contact">
+        <h2>7. Contacto</h2>
+        <p>Preguntas sobre tus datos: <a href="#" data-discord>Discord</a>. Mira también los <a href="/es/terms">términos</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© Old MU. MU Online es una marca registrada de Webzen. Este es un servidor privado y no comercial.</span>
+      <span><a href="/es/register">Registrarse</a> · <a href="/es/ranking">Ranking</a> · <a href="/es/vote">Votar</a> · <a href="/es/">Inicio</a> · <a href="/es/terms">Términos</a> · <a href="/es/privacy">Privacidad</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+    </div>
+    <div class="wrap toplists">
+      <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>
+      <a href="https://mu.mmotop.ru/en/servers/39966/votes/new" target="_blank" rel="noopener"><img src="https://mmotop.ru/uploads/rating_img/mmo_39966.png" alt="MMOTOP server rating" title="MMOTOP server rating" width="88" height="31"></a>
+      <a href="https://mu.bestgames.to/ru/project/2751" target="_blank" rel="noopener"><img src="https://bestgames.to/images/bg_botton_88x31_1.png" alt="BestGames.to server rating" title="BestGames.to server rating" width="88" height="31"></a>
+      <a href="https://www.arena-top100.com/index.php?a=in&amp;u=OldMu" target="_blank" rel="noopener"><img src="https://www.arena-top100.com/images/vote/mu-private-servers.png" alt="MU Online Private Servers" title="MU Online Private Servers" width="88" height="53"></a>
+      <a href="https://www.top100arena.com/category/mu-online?vote=103039" target="_blank" rel="noopener"><img src="https://www.top100arena.com/hit/103039/small" alt="Mu online private server" title="Old MU on Top100Arena" width="88" height="31"></a>
+      <a href="https://nostalgic.gg/en/mu-online/old-mu#vote" target="_blank" rel="noopener"><img src="https://nostalgic.gg/api/widgets/banner/2639.svg" alt="Vote on Nostalgic.gg" title="Vote on Nostalgic.gg" width="200" height="80"></a>
+      <a href="https://muonline.net/vote/old-mu-id160" target="_blank" rel="noopener"><img src="https://muonline.net/assets/uploads/muonline.png" alt="Vote for Old MU" title="Vote for Old MU on Mu Online" width="88" height="53"></a>
+      <a href="https://topservers200.com/mu-online/3792/evote" target="_blank" rel="noopener"><img src="https://topservers200.com/images/banners/88x31_1.jpg" alt="MU Online private servers" title="MU Online private servers" width="88" height="31"></a>
+      <a href="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/?src=badge" target="_blank" rel="noopener"><img src="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/badge" alt="Old MU on RageZone" title="Old MU on RageZone" width="96" height="96"></a>
+      <a href="https://muonline.io/mu-online/rating/oldmuevotege" target="_blank" rel="noopener"><img src="https://muonline.io/assets/img/materials/button-88x31.png" alt="Vote for us on MuOnline.io" title="MU Online Private Servers" width="88" height="31"></a>
+      <a href="https://gamehot.net/vote/mu-online/old-mu-classic-season-1-x100-opens-25-dec-2026" target="_blank" rel="noopener"><img src="https://gamehot.net/media/vote/gamehot.png" alt="Mu Online" title="Vote for Old MU on GameHot" width="150" height="69"></a>
+      <a href="https://www.mutop100.com/muonline/old-mu-classic-1-season-579" target="_blank" rel="noopener"><img src="https://www.mutop100.com/badge/old-mu-classic-1-season-579.svg" alt="Old MU on MU Top 100" title="Old MU on MU Top 100" width="240" height="60"></a>
+      <a class="toplist-text" href="https://topg.org/mu-private-servers/server-689320" target="_blank" rel="noopener">Vota por Old MU en TopG</a>
+      <a class="toplist-text" href="https://mmtop200.com/vote/5406" target="_blank" rel="noopener">Vota por Old MU en MMTop 200</a>
+      <a class="toplist-text" href="https://private-server.ws/index.php?a=in&amp;u=David" target="_blank" rel="noopener">Vota por Old MU en Private-Server.ws</a>
+    </div>
+  </footer>
+</body>
+</html>

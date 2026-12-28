@@ -124,6 +124,7 @@ body:has(#start:target) .nav [href="#start"] {
 .language-switch > [lang="en"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath fill='%23012169' d='M0 0h60v40H0z'/%3E%3Cpath stroke='%23fff' stroke-width='8' d='M0 0l60 40M60 0L0 40'/%3E%3Cpath stroke='%23c8102e' stroke-width='3' d='M0 0l60 40M60 0L0 40'/%3E%3Cpath stroke='%23fff' stroke-width='14' d='M30 0v40M0 20h60'/%3E%3Cpath stroke='%23c8102e' stroke-width='8' d='M30 0v40M0 20h60'/%3E%3C/svg%3E"); }
 .language-switch > [lang="ru"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath fill='%23fff' d='M0 0h60v40H0z'/%3E%3Cpath fill='%230039a6' d='M0 13.3h60V40H0z'/%3E%3Cpath fill='%23d52b1e' d='M0 26.7h60V40H0z'/%3E%3C/svg%3E"); }
 .language-switch > [lang="ka"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath fill='%23fff' d='M0 0h60v40H0z'/%3E%3Cpath stroke='%23e8112d' stroke-width='8' d='M30 0v40M0 20h60'/%3E%3Cpath stroke='%23e8112d' stroke-width='3' d='M13 3.5v9M8.5 8h9M47 3.5v9M42.5 8h9M13 27.5v9M8.5 32h9M47 27.5v9M42.5 32h9'/%3E%3C/svg%3E"); }
+.language-switch > [lang="es"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath fill='%23aa151b' d='M0 0h60v40H0z'/%3E%3Cpath fill='%23f1bf00' d='M0 10h60v20H0z'/%3E%3C/svg%3E"); }
 /* Only the flags where the menu leaves no room for the letters, too. */
 @media (max-width: 480px), (min-width: 1201px) and (max-width: 1660px) {
   .language-switch > * { gap: 0; padding: 9px 7px; font-size: 0; }
@@ -898,17 +899,17 @@ body:has(#start:target) .nav [href="#start"] {
   .nav a, .nav .status-pill { padding: 12px 16px; }
   .nav .status-pill { border: 0; }
 }
-/* The Georgian and Russian menus are wider, so they go into the menu button earlier. */
+/* The Georgian, Spanish and Russian menus are wider, so they go into the menu button earlier. */
 @media (min-width: 1201px) and (max-width: 1329px) {
-  html:lang(ka) .site-header .wrap { gap: 12px; }
-  html:lang(ka) .language-switch { margin-left: auto; }
-  html:lang(ka) .menu-toggle { display: block; margin-left: 0; }
-  html:lang(ka) .account-link { display: flex; }
-  html:lang(ka) .nav .signin-link { display: none; }
-  html:lang(ka) .nav { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; gap: 0; background: rgba(5, 6, 12, 0.97); border-bottom: 1px solid var(--line); padding: 8px 0; }
-  html:lang(ka) .nav.open { display: flex; }
-  html:lang(ka) .nav a, html:lang(ka) .nav .status-pill { padding: 12px 16px; }
-  html:lang(ka) .nav .status-pill { border: 0; }
+  html:is(:lang(ka), :lang(es)) .site-header .wrap { gap: 12px; }
+  html:is(:lang(ka), :lang(es)) .language-switch { margin-left: auto; }
+  html:is(:lang(ka), :lang(es)) .menu-toggle { display: block; margin-left: 0; }
+  html:is(:lang(ka), :lang(es)) .account-link { display: flex; }
+  html:is(:lang(ka), :lang(es)) .nav .signin-link { display: none; }
+  html:is(:lang(ka), :lang(es)) .nav { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; gap: 0; background: rgba(5, 6, 12, 0.97); border-bottom: 1px solid var(--line); padding: 8px 0; }
+  html:is(:lang(ka), :lang(es)) .nav.open { display: flex; }
+  html:is(:lang(ka), :lang(es)) .nav a, html:is(:lang(ka), :lang(es)) .nav .status-pill { padding: 12px 16px; }
+  html:is(:lang(ka), :lang(es)) .nav .status-pill { border: 0; }
 }
 @media (min-width: 1201px) and (max-width: 1305px) {
   html:lang(ru) .site-header .wrap { gap: 12px; }

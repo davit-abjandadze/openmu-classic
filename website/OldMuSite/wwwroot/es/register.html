@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro – Old MU</title>
+  <meta name="description" content="Crea tu cuenta de Old MU: solo un usuario, un correo y una contraseña.">
+  <link rel="canonical" href="https://oldmu.evote.ge/es/register">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register">
+  <link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/register">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register">
+  <meta name="theme-color" content="#090a10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Old MU">
+  <meta property="og:title" content="Registro – Old MU">
+  <meta property="og:description" content="Crea tu cuenta de Old MU: solo un usuario, un correo y una contraseña.">
+  <meta property="og:url" content="https://oldmu.evote.ge/es/register">
+  <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Old MU – Legend Never Dies">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="ka_GE">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=es">
+  <script src="/js/localization.js?v=es" defer></script>
+  <script src="/js/site.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=frost1">
+  <script src="/js/stream.js?v=es" defer></script>
+  <script src="/js/register.js?v=letter" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/es/" aria-label="Inicio de Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Cambiar idioma">
+        <a lang="en" hreflang="en" aria-label="English" href="/register" data-language-link>EN</a>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/register" data-language-link>RU</a>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/register" data-language-link>GE</a>
+        <span lang="es" aria-current="true" aria-label="Español">ES</span>
+      </div>
+      <a class="account-link" href="/es/account"><span data-signin-text>Entrar</span></a>
+      <button class="menu-toggle" type="button" aria-label="Menú" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/es/#info">Servidor</a>
+        <a href="/es/guide">Guía</a>
+        <a href="/es/#events">Eventos</a>
+        <a href="/es/#olympiad">Olimpiada</a>
+        <a href="/es/ranking">Ranking</a>
+        <a href="/es/vote">Votar</a>
+        <a href="/es/donate">Donar</a>
+        <a href="/es/#start">Descargar</a>
+        <a class="status-pill" href="/es/ranking" data-status><span class="dot"></span><span data-status-text>Comprobando…</span></a>
+        <a class="btn btn-small signin-link" href="/es/account" data-signin-text>Entrar</a>
+        <a class="btn btn-red btn-small" href="/es/register" aria-current="page">Registrarse</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="register-page">
+    <div class="register-art">
+      <img class="art-logo" src="/img/logo.webp" alt="" width="680" height="455">
+    </div>
+
+    <div class="register-side">
+      <div class="card">
+        <form id="register-form" novalidate autocomplete="off">
+          <h1>Crear cuenta</h1>
+          <p class="lead">Un usuario, un correo y una contraseña: eso es todo.</p>
+
+          <div class="form-message" role="alert" data-message></div>
+
+          <div class="field" data-field="login">
+            <label for="login">Usuario</label>
+            <input id="login" name="login" type="text" autocapitalize="off" autocomplete="username" spellcheck="false"
+                   minlength="4" maxlength="10" pattern="[A-Za-z0-9]{4,10}" required>
+            <div class="hint" data-hint="De 4 a 10 letras (a–z) o números.">De 4 a 10 letras (a–z) o números.</div>
+          </div>
+
+          <div class="field" data-field="email">
+            <label for="email">Correo electrónico</label>
+            <input id="email" name="email" type="email" autocapitalize="off" autocomplete="email" spellcheck="false" maxlength="100" required>
+            <div class="hint" data-hint="Tu correo real: con él puedes recuperar una contraseña olvidada.">Tu correo real: con él puedes recuperar una contraseña olvidada.</div>
+          </div>
+
+          <div class="field" data-field="password">
+            <label for="password">Contraseña</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="20" required>
+            <div class="hint" data-hint="De 6 a 20 caracteres, sin espacios.">De 6 a 20 caracteres, sin espacios.</div>
+          </div>
+
+          <div class="field" data-field="repeat">
+            <label for="repeat">Repite la contraseña</label>
+            <input id="repeat" name="repeat" type="password" autocomplete="new-password" maxlength="20" required>
+            <div class="hint" data-hint="Escribe otra vez la contraseña.">Escribe otra vez la contraseña.</div>
+          </div>
+
+          <div class="field field-check" data-field="terms">
+            <label for="terms"><input id="terms" name="terms" type="checkbox" required><span>Acepto los <a href="/es/terms" target="_blank">términos y reglas</a> y la <a href="/es/privacy" target="_blank">política de privacidad</a>.</span></label>
+            <div class="hint" data-hint=""></div>
+          </div>
+
+          <!-- Left empty by people; filled by form bots. -->
+          <div class="hp" aria-hidden="true">
+            <label for="website">Sitio web</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+
+          <div class="security" data-security><span class="spinner"></span><span data-security-text>Preparando la comprobación de seguridad…</span></div>
+
+          <button class="btn btn-red" type="submit" data-submit>Crear cuenta</button>
+          <p class="below">¿Ya tienes una cuenta? <a href="/es/#start">Descarga el juego</a> · <a href="/es/account">Mi cuenta</a> · <a href="/es/password">Cambiar contraseña</a></p>
+        </form>
+
+        <div class="success" data-success>
+          <div class="check">✓</div>
+          <h1>¡Te damos la bienvenida!</h1>
+          <p>Tu cuenta <b data-success-login></b> está lista. Descarga el juego, abre el launcher y entra.</p>
+          <p data-success-letter hidden>Hemos enviado un correo a <b data-success-email></b>. Ábrelo y confirma la dirección para poder recuperar una contraseña olvidada.</p>
+          <a class="btn btn-red" href="/es/#start" data-download>Descargar</a>
+          <p class="below"><a href="/es/account">Mi cuenta</a> · <a href="/es/register">Crear otra cuenta</a></p>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

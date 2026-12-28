@@ -8,6 +8,7 @@
     en: { open: 'Open the stream', play: 'Watch the stream', full: 'Full screen', small: 'Exit full screen', close: 'Close the stream', live: 'Live' },
     ru: { open: 'Открыть стрим', play: 'Смотреть стрим', full: 'На весь экран', small: 'Выйти из полноэкранного режима', close: 'Закрыть стрим', live: 'В эфире' },
     ka: { open: 'სთრიმის გახსნა', play: 'სთრიმის ყურება', full: 'სრულ ეკრანზე გაშლა', small: 'სრული ეკრანიდან გამოსვლა', close: 'სთრიმის გათიშვა', live: 'ლაივი' },
+    es: { open: 'Abrir el stream', play: 'Ver el stream', full: 'Pantalla completa', small: 'Salir de pantalla completa', close: 'Cerrar el stream', live: 'En directo' },
   });
 
   // The next page goes on like the last one: closed or playing. A new visit starts anew.

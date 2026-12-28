@@ -50,6 +50,11 @@
 .account-card .account-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .account-code b { color: var(--bright); font: 700 24px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.06em; }
 
+/* The heading of a service, with its logo. */
+.service-title { display: flex; align-items: center; gap: 10px; }
+.service-title .icon-discord, .service-title img { flex: none; width: 24px; height: 24px; }
+.service-title .icon-discord { background: #7983f5; }
+
 /* The messages about the characters: one part for each service, side by side where there is place. */
 .account-messages { grid-column: 1 / -1; }
 .account-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px 30px; margin-top: 16px; }

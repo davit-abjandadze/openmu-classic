@@ -322,6 +322,8 @@
     field('ტექსტი (RU)', 'textRu', post.textRu, true);
     field('სათაური (KA)', 'titleKa', post.titleKa);
     field('ტექსტი (KA)', 'textKa', post.textKa, true);
+    field('სათაური (ES)', 'titleEs', post.titleEs);
+    field('ტექსტი (ES)', 'textEs', post.textEs, true);
     const remove = element('button', 'mini-btn bad', 'პოსტის წაშლა');
     remove.type = 'button';
     remove.addEventListener('click', () => { if (confirm('წავშალო ეს პოსტი?')) box.remove(); });
@@ -344,7 +346,7 @@
     event.preventDefault();
     const posts = [...postsBox.querySelectorAll('.news-edit')].map((box) => {
       const get = (name) => box.querySelector(`[name="${name}"]`).value;
-      return { dateUtc: `${get('date')}T00:00:00Z`, titleEn: get('titleEn'), textEn: get('textEn'), titleRu: get('titleRu'), textRu: get('textRu'), titleKa: get('titleKa'), textKa: get('textKa') };
+      return { dateUtc: `${get('date')}T00:00:00Z`, titleEn: get('titleEn'), textEn: get('textEn'), titleRu: get('titleRu'), textRu: get('textRu'), titleKa: get('titleKa'), textKa: get('textKa'), titleEs: get('titleEs'), textEs: get('textEs') };
     });
     try {
       await api('/api/admin/news', { method: 'PUT', body: JSON.stringify({ openingUtc: fromTbilisiInput(openingInput.value), twitchChannel: twitchInput.value, posts }) });

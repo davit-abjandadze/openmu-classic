@@ -144,7 +144,7 @@
       const ul = el('ul');
       for (const item of list) {
         const li = el('li');
-        const level = pick({ en: `drop level ${item.dropLevel}`, ru: `уровень выпадения ${item.dropLevel}`, ka: `დროპის დონე ${item.dropLevel}` });
+        const level = pick({ en: `drop level ${item.dropLevel}`, ru: `уровень выпадения ${item.dropLevel}`, ka: `დროპის დონე ${item.dropLevel}`, es: `nivel de drop ${item.dropLevel}` });
         li.append(el('span', '', item.name), el('small', '', level));
         ul.append(li);
       }

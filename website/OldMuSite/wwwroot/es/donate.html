@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Donar – Old MU</title>
+  <meta name="description" content="Apoya a Old MU y consigue el estado VIP o Legend o una Magic Backpack, con PayPal, criptomonedas desde cualquier monedero o por Telegram, o una transferencia bancaria en Georgia.">
+  <link rel="canonical" href="https://oldmu.evote.ge/es/donate">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate">
+  <link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/donate">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate">
+  <meta name="theme-color" content="#090a10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Old MU">
+  <meta property="og:title" content="Donar – Old MU">
+  <meta property="og:description" content="Apoya a Old MU y consigue el estado VIP o Legend o una Magic Backpack, con PayPal, criptomonedas desde cualquier monedero o por Telegram, o una transferencia bancaria en Georgia.">
+  <meta property="og:url" content="https://oldmu.evote.ge/es/donate">
+  <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Old MU – Legend Never Dies">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="ka_GE">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=es">
+  <script src="/js/localization.js?v=es" defer></script>
+  <script src="/js/site.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=frost1">
+  <script src="/js/stream.js?v=es" defer></script>
+  <script src="/js/donate.js?v=es" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/es/" aria-label="Inicio de Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Cambiar idioma">
+        <a lang="en" hreflang="en" aria-label="English" href="/donate" data-language-link>EN</a>
+        <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/donate" data-language-link>RU</a>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/donate" data-language-link>GE</a>
+        <span lang="es" aria-current="true" aria-label="Español">ES</span>
+      </div>
+      <a class="account-link" href="/es/account"><span data-signin-text>Entrar</span></a>
+      <button class="menu-toggle" type="button" aria-label="Menú" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/es/#info">Servidor</a>
+        <a href="/es/guide">Guía</a>
+        <a href="/es/#events">Eventos</a>
+        <a href="/es/#olympiad">Olimpiada</a>
+        <a href="/es/ranking">Ranking</a>
+        <a href="/es/vote">Votar</a>
+        <a href="/es/donate" aria-current="page">Donar</a>
+        <a href="/es/#start">Descargar</a>
+        <a class="status-pill" href="/es/ranking" data-status><span class="dot"></span><span data-status-text>Comprobando…</span></a>
+        <a class="btn btn-small signin-link" href="/es/account" data-signin-text>Entrar</a>
+        <a class="btn btn-red btn-small" href="/es/register">Registrarse</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero donate-hero">
+      <div class="wrap">
+        <h1>Donar</h1>
+        <p class="page-lead">Elige un paquete, escribe el nombre de tu personaje y paga.</p>
+      </div>
+    </section>
+
+    <section class="wrap donate-section">
+      <form id="donate-form" class="shop" novalidate autocomplete="off" hidden>
+        <div class="shop-packages" data-packages>
+          <h2 class="shop-step"><span>1</span>Elige un paquete</h2>
+          <section class="shop-group shop-vip" data-group="vip">
+            <h3>VIP</h3>
+            <p><b>150x EXP</b> en lugar de 100x y offline leveling de hasta 24 horas.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="VIP"></div>
+          </section>
+          <section class="shop-group shop-legend" data-group="legend">
+            <h3>Legend</h3>
+            <p>El aura dorada de un Héroe y tu propio chat para todos los servidores. Sin fuerza adicional.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="Legend"></div>
+          </section>
+          <section class="shop-group shop-both" data-group="both">
+            <h3>VIP + Legend</h3>
+            <p>Los dos estados en un solo paquete.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="VIP + Legend"></div>
+          </section>
+          <section class="shop-group shop-backpack" data-group="backpack">
+            <h3>Magic Backpack</h3>
+            <p>Más espacio en el inventario: 4 filas por mochila, hasta 4 mochilas por personaje.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="Magic Backpack"></div>
+          </section>
+          <section class="shop-group shop-name" data-group="name">
+            <h3>Cambio de nombre</h3>
+            <p>Otro nombre para tu personaje. Conserva su nivel, ítems, guild y amigos.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="Cambio de nombre"></div>
+          </section>
+        </div>
+
+        <div class="donate-card shop-checkout" data-checkout>
+          <h2 class="shop-step"><span>2</span>Tu personaje</h2>
+          <div class="field" data-field="character">
+            <label for="character">Nombre del personaje</label>
+            <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" list="own-characters" required>
+            <datalist id="own-characters"></datalist>
+            <div class="hint" data-hint="Escríbelo exactamente como en el juego: importan las mayúsculas y minúsculas.">Escríbelo exactamente como en el juego: importan las mayúsculas y minúsculas.</div>
+          </div>
+          <div class="field" data-field="newName" hidden>
+            <label for="newName">Nombre nuevo</label>
+            <input id="newName" name="newName" type="text" autocapitalize="off" spellcheck="false" maxlength="10">
+            <div class="hint" data-hint="De 3 a 10 letras (a-z) o números.">De 3 a 10 letras (a-z) o números.</div>
+          </div>
+          <p class="pay-warning shop-signin" data-signin-needed hidden>Solo el dueño puede cambiar el nombre de un personaje, así que primero <a href="/es/account?for=name">entra</a> en tu cuenta.</p>
+
+          <h2 class="shop-step"><span>3</span>Elige cómo pagar</h2>
+          <div class="shop-methods" role="radiogroup" aria-label="Elige cómo pagar" data-methods></div>
+
+          <div class="shop-total">
+            <span>A pagar</span>
+            <b data-total></b>
+            <small data-chosen></small>
+          </div>
+          <div class="form-message" role="alert" data-message></div>
+          <button class="btn btn-red" type="submit" data-submit>Ir al pago</button>
+          <p class="shop-after">Sal del juego después de pagar: la recompensa solo se puede entregar con tu cuenta fuera del juego.</p>
+        </div>
+      </form>
+
+      <div class="donate-card" data-order hidden></div>
+      <p class="donate-empty" data-empty>Cargando…</p>
+
+      <div class="donate-details" data-details>
+        <h2>Qué recibes</h2>
+        <div class="vip-perks">
+          <h3>VIP</h3>
+          <ul>
+            <li><b>150x EXP</b> en lugar de 100x, para todos los personajes de la cuenta.</li>
+            <li><b>Offline leveling de hasta 24 horas</b> seguidas en lugar de 9, con <span class="cmd">/offlevel</span>.</li>
+            <li><b>Ítems mientras no estás:</b> con <span class="cmd">/offlevel</span>, solo los personajes VIP recogen ítems. Sin VIP solo recogen Zen.</li>
+            <li><b>Los días se suman:</b> otro paquete prolonga tu estado VIP.</li>
+          </ul>
+        </div>
+        <div class="vip-perks legend-perks">
+          <h3>Legend</h3>
+          <ul>
+            <li><b>El aura de un Héroe,</b> que todos ven. <span class="cmd">/legend aura</span> la oculta o la muestra.</li>
+            <li><b>Tu propio chat:</b> <span class="cmd">/legend texto</span> escribe a los jugadores de todos los servidores, una vez cada 30 segundos.</li>
+            <li><b>Fuegos artificiales</b> en una zona segura con <span class="cmd">/legend fire</span>, una vez cada 5 minutos.</li>
+            <li><b>Tu nombre destaca:</b> un anuncio cuando entras al juego y una insignia en el <a href="/es/ranking">ranking</a>.</li>
+            <li><b>Los días se suman:</b> otro paquete prolonga tu estado Legend.</li>
+            <li><b>Sin fuerza adicional:</b> ni daño, ni ítems, ni experiencia. El título de Héroe solo se gana en la <a href="/es/guide#olympiad">Olimpiada</a>.</li>
+          </ul>
+        </div>
+        <div class="vip-perks backpack-perks">
+          <h3>Magic Backpack</h3>
+          <ul>
+            <li><b>4 filas más de inventario</b> por mochila, 16 con las cuatro.</li>
+            <li><b>Solo para un personaje,</b> aquel cuyo nombre escribas.</li>
+            <li><b>No es un ítem:</b> las filas se abren solas. Pulsa <span class="cmd">K</span> en el juego para verlas.</li>
+          </ul>
+        </div>
+        <div class="vip-perks name-perks" data-name-perks hidden>
+          <h3>Cambio de nombre</h3>
+          <ul>
+            <li><b>Un nombre nuevo para un personaje.</b> El nivel, los ítems, la guild, los amigos y los estados se quedan como están.</li>
+            <li><b>Solo para tu propio personaje:</b> primero tienes que entrar en tu cuenta en el sitio.</li>
+            <li><b>Comprobamos el nombre antes de que pagues.</b> Si alguien lo toma antes de que llegue tu pago, eliges otro y no pagas de nuevo.</li>
+            <li><b>El nombre antiguo queda libre,</b> así que otro jugador puede usarlo.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="donate-notes">
+        <h2>Conviene saberlo</h2>
+        <dl>
+          <div><dt>¿Cuándo lo recibo?</dt><dd>Con criptomonedas, automáticamente después del pago. Los pagos de PayPal y las transferencias bancarias los comprobamos a mano, normalmente en menos de 24 horas.</dd></div>
+          <div><dt>¿Estás en el juego?</dt><dd>Cierra el juego y espera unos segundos. No basta con volver a la selección de personaje.</dd></div>
+          <div><dt>Reembolsos</dt><dd>Una donación es voluntaria y no se puede reembolsar una vez entregada la recompensa. Mira las <a href="/es/terms#refunds">reglas de reembolso</a>.</dd></div>
+          <div><dt>¿Algo salió mal?</dt><dd>Escríbenos en <a href="#" data-discord>Discord</a> con el código de tu pedido.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="shop-bar" data-bar hidden>
+      <div class="wrap">
+        <span data-bar-chosen></span>
+        <b data-bar-total></b>
+        <button class="btn btn-red btn-small" type="button" data-bar-button>Continuar</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© Old MU. MU Online es una marca registrada de Webzen.</span>
+      <span><a href="/es/register">Registrarse</a> · <a href="/es/ranking">Ranking</a> · <a href="/es/vote">Votar</a> · <a href="/es/">Inicio</a> · <a href="/es/terms">Términos</a> · <a href="/es/privacy">Privacidad</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+    </div>
+    <div class="wrap toplists">
+      <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>
+      <a href="https://mu.mmotop.ru/en/servers/39966/votes/new" target="_blank" rel="noopener"><img src="https://mmotop.ru/uploads/rating_img/mmo_39966.png" alt="MMOTOP server rating" title="MMOTOP server rating" width="88" height="31"></a>
+      <a href="https://mu.bestgames.to/ru/project/2751" target="_blank" rel="noopener"><img src="https://bestgames.to/images/bg_botton_88x31_1.png" alt="BestGames.to server rating" title="BestGames.to server rating" width="88" height="31"></a>
+      <a href="https://www.arena-top100.com/index.php?a=in&amp;u=OldMu" target="_blank" rel="noopener"><img src="https://www.arena-top100.com/images/vote/mu-private-servers.png" alt="MU Online Private Servers" title="MU Online Private Servers" width="88" height="53"></a>
+      <a href="https://www.top100arena.com/category/mu-online?vote=103039" target="_blank" rel="noopener"><img src="https://www.top100arena.com/hit/103039/small" alt="Mu online private server" title="Old MU on Top100Arena" width="88" height="31"></a>
+      <a href="https://nostalgic.gg/en/mu-online/old-mu#vote" target="_blank" rel="noopener"><img src="https://nostalgic.gg/api/widgets/banner/2639.svg" alt="Vote on Nostalgic.gg" title="Vote on Nostalgic.gg" width="200" height="80"></a>
+      <a href="https://muonline.net/vote/old-mu-id160" target="_blank" rel="noopener"><img src="https://muonline.net/assets/uploads/muonline.png" alt="Vote for Old MU" title="Vote for Old MU on Mu Online" width="88" height="53"></a>
+      <a href="https://topservers200.com/mu-online/3792/evote" target="_blank" rel="noopener"><img src="https://topservers200.com/images/banners/88x31_1.jpg" alt="MU Online private servers" title="MU Online private servers" width="88" height="31"></a>
+      <a href="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/?src=badge" target="_blank" rel="noopener"><img src="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/badge" alt="Old MU on RageZone" title="Old MU on RageZone" width="96" height="96"></a>
+      <a href="https://muonline.io/mu-online/rating/oldmuevotege" target="_blank" rel="noopener"><img src="https://muonline.io/assets/img/materials/button-88x31.png" alt="Vote for us on MuOnline.io" title="MU Online Private Servers" width="88" height="31"></a>
+      <a href="https://gamehot.net/vote/mu-online/old-mu-classic-season-1-x100-opens-25-dec-2026" target="_blank" rel="noopener"><img src="https://gamehot.net/media/vote/gamehot.png" alt="Mu Online" title="Vote for Old MU on GameHot" width="150" height="69"></a>
+      <a href="https://www.mutop100.com/muonline/old-mu-classic-1-season-579" target="_blank" rel="noopener"><img src="https://www.mutop100.com/badge/old-mu-classic-1-season-579.svg" alt="Old MU on MU Top 100" title="Old MU on MU Top 100" width="240" height="60"></a>
+      <a class="toplist-text" href="https://topg.org/mu-private-servers/server-689320" target="_blank" rel="noopener">Vota por Old MU en TopG</a>
+      <a class="toplist-text" href="https://mmtop200.com/vote/5406" target="_blank" rel="noopener">Vota por Old MU en MMTop 200</a>
+      <a class="toplist-text" href="https://private-server.ws/index.php?a=in&amp;u=David" target="_blank" rel="noopener">Vota por Old MU en Private-Server.ws</a>
+    </div>
+  </footer>
+</body>
+</html>

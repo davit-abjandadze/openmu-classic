@@ -22,11 +22,12 @@
         en: 'Everybody who took part this week, in alphabetical order. The results stay hidden until the Heroes are named on Monday at 00:00 in Tbilisi.',
         ka: 'ამ კვირის ყველა მონაწილე, ანბანის მიხედვით. შედეგები დამალულია, სანამ ორშაბათს 00:00-ზე (თბილისის დროით) გმირები არ გამოვლინდებიან.',
         ru: 'Все участники недели по алфавиту. Результаты скрыты до понедельника, 00:00 по Тбилиси, когда станут известны Герои.',
+        es: 'Todos los que participaron esta semana, por orden alfabético. Los resultados quedan ocultos hasta que se nombran los Héroes el lunes a las 00:00 en Tiflis.',
       }),
       columns: [],
       places: false, // anonymous until the Heroes are named: only the names and classes
       classFamily: true,
-      empty: pick({ en: 'Nobody has taken part this week yet.', ru: 'На этой неделе участников пока нет.', ka: 'ამ კვირაში მონაწილე ჯერ არ არის.' }),
+      empty: pick({ en: 'Nobody has taken part this week yet.', ru: 'На этой неделе участников пока нет.', ka: 'ამ კვირაში მონაწილე ჯერ არ არის.', es: 'Esta semana todavía no ha participado nadie.' }),
     },
     heroes: {
       note: 'Olympiad Hall of Fame. Class Heroes hold the title until Monday at midnight in Tbilisi.',

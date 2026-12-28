@@ -5,6 +5,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/"/>
     <priority>1.0</priority>
   </url>
@@ -13,6 +14,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/"/>
     <priority>1.0</priority>
   </url>
@@ -21,6 +23,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/"/>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/"/>
     <priority>1.0</priority>
   </url>
@@ -29,6 +41,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/guide"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide"/>
     <priority>0.8</priority>
   </url>
@@ -37,6 +50,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/guide"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide"/>
     <priority>0.8</priority>
   </url>
@@ -45,6 +59,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/guide"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/guide</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/guide"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/guide"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/guide"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/guide"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/guide"/>
     <priority>0.8</priority>
   </url>
@@ -53,6 +77,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/ranking"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking"/>
     <priority>0.8</priority>
   </url>
@@ -61,6 +86,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/ranking"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking"/>
     <priority>0.8</priority>
   </url>
@@ -69,6 +95,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/ranking"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/ranking</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/ranking"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/ranking"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/ranking"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/ranking"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/ranking"/>
     <priority>0.8</priority>
   </url>
@@ -77,6 +113,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/exchange"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange"/>
     <priority>0.7</priority>
   </url>
@@ -85,6 +122,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/exchange"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange"/>
     <priority>0.7</priority>
   </url>
@@ -93,6 +131,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/exchange"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/exchange</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/exchange"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/exchange"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/exchange"/>
     <priority>0.7</priority>
   </url>
@@ -101,6 +149,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/register"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register"/>
     <priority>0.7</priority>
   </url>
@@ -109,6 +158,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/register"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register"/>
     <priority>0.7</priority>
   </url>
@@ -117,6 +167,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/register"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/register</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/register"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/register"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/register"/>
     <priority>0.7</priority>
   </url>
@@ -125,6 +185,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/donate"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate"/>
     <priority>0.5</priority>
   </url>
@@ -133,6 +194,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/donate"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate"/>
     <priority>0.5</priority>
   </url>
@@ -141,6 +203,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/donate"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate"/>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/donate</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/donate"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/donate"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/donate"/>
     <priority>0.5</priority>
   </url>
@@ -149,6 +221,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/vote"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote"/>
     <priority>0.7</priority>
   </url>
@@ -157,6 +230,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/vote"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote"/>
     <priority>0.7</priority>
   </url>
@@ -165,6 +239,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/vote"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/vote</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/vote"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/vote"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/vote"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/vote"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/vote"/>
     <priority>0.7</priority>
   </url>
@@ -173,6 +257,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/terms"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms"/>
     <priority>0.3</priority>
   </url>
@@ -181,6 +266,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/terms"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms"/>
     <priority>0.3</priority>
   </url>
@@ -189,6 +275,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms"/>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/terms"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/terms"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/terms"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/terms"/>
     <priority>0.3</priority>
   </url>
@@ -197,6 +293,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/privacy"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy"/>
     <priority>0.3</priority>
   </url>
@@ -205,6 +302,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/privacy"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy"/>
     <priority>0.3</priority>
   </url>
@@ -213,6 +311,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy"/>
     <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy"/>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/privacy"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/privacy"/>
     <priority>0.3</priority>
   </url>

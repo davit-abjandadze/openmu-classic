@@ -1,10 +1,10 @@
 'use strict';
 
 window.OldMuLocale = (() => {
-  // The pages are written in English; the Russian ones are in /ru/, the Georgian ones in /ka/.
-  const language = ['ru', 'ka'].includes(document.documentElement.lang) ? document.documentElement.lang : 'en';
+  // The pages are written in English; the Russian ones are in /ru/, the Georgian ones in /ka/, the Spanish ones in /es/.
+  const language = ['ru', 'ka', 'es'].includes(document.documentElement.lang) ? document.documentElement.lang : 'en';
   const georgian = language === 'ka';
-  const locale = { en: 'en-US', ru: 'ru-RU', ka: 'ka-GE' }[language];
+  const locale = { en: 'en-US', ru: 'ru-RU', ka: 'ka-GE', es: 'es-ES' }[language];
   const numbers = new Intl.NumberFormat(locale);
   const plurals = new Intl.PluralRules('ru-RU');
   const russianTexts = {
@@ -492,9 +492,261 @@ window.OldMuLocale = (() => {
     'Being checked': 'მოწმდება',
   };
 
-  const translations = { ru: russianTexts, ka: georgianTexts }[language] || {};
+  // Class names, events and items keep the English names of the game client in Spanish, too.
+  const spanishTexts = {
+    'Checking…': 'Comprobando…',
+    'Offline': 'Sin conexión',
+    'Online now': 'En línea ahora',
+    'server offline': 'servidor sin conexión',
+    'Coming soon': 'Próximamente',
+    'Status unknown': 'Estado desconocido',
+    'Loading…': 'Cargando…',
+    'Open ranking': 'Abrir el ranking',
+    'Nobody is ranked here yet.': 'Aquí todavía no hay nadie en el ranking.',
+    'There is no guild yet.': 'Todavía no hay ninguna guild.',
+    'No guild found.': 'No se encontró ninguna guild.',
+    'Find a guild…': 'Buscar una guild…',
+    'Guild': 'Guild',
+    'Guild master': 'Guild master',
+    'Members': 'Miembros',
+    'Alliance': 'Alianza',
+    'All guilds by score, then by number of members. A guild scores in guild wars and in the Castle Siege.':
+      'Todas las guilds por puntuación y después por número de miembros. Una guild suma puntos en las guerras de guilds y en el Castle Siege.',
+    'No character found.': 'No se encontró ningún personaje.',
+    'None of these characters is online now.': 'Ninguno de estos personajes está en línea ahora.',
+    'The characters which are online now, by resets, then level.': 'Los personajes que están en línea ahora, por resets y después por nivel.',
+    'The ranking is not available right now.': 'El ranking no está disponible en este momento.',
+    'All': 'Todos',
+    'Character': 'Personaje',
+    'Class': 'Clase',
+    'Level': 'Nivel',
+    'Resets': 'Resets',
+    'Prestige': 'Prestigio',
+    'Kills': 'Kills',
+    'Deaths': 'Muertes',
+    'Score': 'Puntuación',
+    'Games': 'Partidas',
+    'Wins': 'Victorias',
+    'Losses': 'Derrotas',
+    'Olympiad Hall of Fame. Class Heroes hold the title until Monday at midnight in Tbilisi.':
+      'Salón de la fama de la Olimpiada. Los Héroes de cada clase conservan el título hasta la medianoche del lunes en Tiflis.',
+    'The best characters by resets, then level.': 'Los mejores personajes por resets y después por nivel.',
+    'PvP prestige of this week – kill players on the PvP spots and win duels. Resets every week.':
+      'Prestigio PvP de esta semana: mata jugadores en las zonas PvP y gana duelos. Se reinicia cada semana.',
+    'PvP prestige of all time.': 'Prestigio PvP de siempre.',
+    'The sum of all Devil Square scores of a character.': 'La suma de todas las puntuaciones de un personaje en Devil Square.',
+    'The sum of all Blood Castle scores of a character.': 'La suma de todas las puntuaciones de un personaje en Blood Castle.',
+    'Sword': 'Espada',
+    'Axe': 'Hacha',
+    'Mace': 'Maza',
+    'Spear': 'Lanza',
+    'Bow': 'Arco',
+    'Staff': 'Bastón',
+    'Shield': 'Escudo',
+    'Helm': 'Casco',
+    'Armor': 'Armadura',
+    'Weapons': 'Armas',
+    'Swords': 'Espadas',
+    'Axes': 'Hachas',
+    'Maces': 'Mazas',
+    'Spears': 'Lanzas',
+    'Bows': 'Arcos',
+    'Staffs': 'Bastones',
+    'Shields': 'Escudos',
+    'Helms': 'Cascos',
+    'Armors': 'Armaduras',
+    'Pants': 'Pantalones',
+    'Gloves': 'Guantes',
+    'Boots': 'Botas',
+    'Strength': 'Fuerza',
+    'Agility': 'Agilidad',
+    'Vitality': 'Vitalidad',
+    'Energy': 'Energía',
+    'Leadership': 'Liderazgo',
+    'Item': 'Ítem',
+    'No item for this choice.': 'No hay ítems para esta selección.',
+    'Requires (excellent +0)': 'Requisitos (Excellent +0)',
+    'Copy the command': 'Copiar el comando',
+    'Low items': 'Ítems bajos',
+    'Middle items': 'Ítems medios',
+    'High items': 'Ítems altos',
+    'Tier': 'Rango',
+    'drop level': 'nivel de drop',
+    'Give in': 'Entregar',
+    'Copied!': '¡Copiado!',
+    'The item exchange is switched off at the moment.': 'El intercambio de ítems está desactivado en este momento.',
+    'The list is not available right now.': 'La lista no está disponible en este momento.',
+    'The login must have 4 to 10 letters (a–z) or digits.': 'El usuario debe tener de 4 a 10 letras (a–z) o números.',
+    'The login must have 4 to 10 letters (a-z) or digits.': 'El usuario debe tener de 4 a 10 letras (a–z) o números.',
+    'The password must have 6 to 20 characters (latin letters, digits, symbols), without spaces.':
+      'La contraseña debe tener de 6 a 20 caracteres (letras latinas, números, símbolos), sin espacios.',
+    'The password must have 6 to 20 characters, without spaces.': 'La contraseña debe tener de 6 a 20 caracteres, sin espacios.',
+    'The password must not be the same as the login.': 'La contraseña no puede ser igual que el usuario.',
+    "The passwords don't match.": 'Las contraseñas no coinciden.',
+    'Accept the terms to create an account.': 'Acepta los términos para crear una cuenta.',
+    'Preparing the security check…': 'Preparando la comprobación de seguridad…',
+    'The security check could not be loaded.': 'No se pudo cargar la comprobación de seguridad.',
+    'Your browser could not run the security check.': 'Tu navegador no pudo hacer la comprobación de seguridad.',
+    'Security check passed': 'Comprobación de seguridad superada',
+    'Please wait…': 'Espera…',
+    'Something went wrong. Please try again.': 'Algo salió mal. Inténtalo de nuevo.',
+    'The server could not be reached. Please try again.': 'No se pudo conectar con el servidor. Inténtalo de nuevo.',
+    'Create account': 'Crear cuenta',
+    'Too many requests. Wait a few minutes and try again.': 'Demasiadas solicitudes. Espera unos minutos e inténtalo de nuevo.',
+    'The security check is missing. Reload the page and try again.': 'Falta la comprobación de seguridad. Recarga la página e inténtalo de nuevo.',
+    'The security check is invalid. Reload the page and try again.':
+      'La comprobación de seguridad no es válida. Recarga la página e inténtalo de nuevo.',
+    'That was too fast. Wait a moment and try again.': 'Demasiado rápido. Espera un momento e inténtalo de nuevo.',
+    'The security check has expired. Try again.': 'La comprobación de seguridad ha caducado. Inténtalo de nuevo.',
+    'The security check failed. Try again.': 'La comprobación de seguridad falló. Inténtalo de nuevo.',
+    'The security check was already used. Try again.': 'La comprobación de seguridad ya se usó. Inténtalo de nuevo.',
+    'Too many accounts were created in the last hour. Please try again later.':
+      'Se crearon demasiadas cuentas en la última hora. Inténtalo más tarde.',
+    'This login is already taken.': 'Este usuario ya está ocupado.',
+    'The server refused this login, e-mail or password.': 'El servidor rechazó este usuario, correo o contraseña.',
+    'Registration is not available right now. Please try again later.': 'El registro no está disponible en este momento. Inténtalo más tarde.',
+    'Enter your current password.': 'Escribe tu contraseña actual.',
+    'The new password must be different from the current one.': 'La contraseña nueva debe ser distinta de la actual.',
+    'The login or the current password is wrong.': 'El usuario o la contraseña actual no son correctos.',
+    'The account is in the game. Log out first, then try again.': 'La cuenta está en el juego. Sal primero e inténtalo de nuevo.',
+    "The password of this account can't be changed here.": 'La contraseña de esta cuenta no se puede cambiar aquí.',
+    'The password change is not available right now. Please try again later.':
+      'El cambio de contraseña no está disponible en este momento. Inténtalo más tarde.',
+    'Change password': 'Cambiar contraseña',
+    'Crypto (Telegram)': 'Criptomonedas (Telegram)',
+    'USDT, TON, BTC and more through @CryptoBot. Confirmed automatically.': 'USDT, TON, BTC y más con @CryptoBot. Se confirma automáticamente.',
+    'Crypto (any wallet)': 'Criptomonedas (cualquier monedero)',
+    'USDT, USDC, BTC, ETH, LTC and more. Confirmed automatically.': 'USDT, USDC, BTC, ETH, LTC y más. Se confirma automáticamente.',
+    'Pay with crypto': 'Pagar con criptomonedas',
+    'Less than the price has arrived. Send the rest to the same address on the payment page, or contact us with the order code.':
+      'Llegó menos del precio. Envía el resto a la misma dirección de la página de pago o escríbenos con el código del pedido.',
+    'Your payment was seen. Waiting for the confirmations of the network, which can take a while. This page updates by itself.':
+      'Hemos visto tu pago. Esperamos las confirmaciones de la red, que pueden tardar un poco. Esta página se actualiza sola.',
+    'In USD. We check it by hand, usually within 24 hours.': 'En USD. Lo comprobamos a mano, normalmente en menos de 24 horas.',
+    'PayPal e-mail': 'Correo de PayPal',
+    'Note / message': 'Nota / mensaje',
+    "Write only the code {code} into the note of the payment. Without it we can't match your payment.":
+      'Escribe solo el código {code} en la nota del pago. Sin él no podemos encontrar tu pago.',
+    'Waiting for your payment. We check PayPal by hand, usually within 24 hours. Keep this page or the code.':
+      'Esperando tu pago. Comprobamos PayPal a mano, normalmente en menos de 24 horas. Guarda esta página o el código.',
+    'Pay with PayPal': 'Pagar con PayPal',
+    'Georgian bank transfer': 'Transferencia bancaria en Georgia',
+    'In GEL. We check it by hand, usually within 24 hours.': 'En GEL. Lo comprobamos a mano, normalmente en menos de 24 horas.',
+    'for the whole account': 'para toda la cuenta',
+    'only for this character': 'solo para este personaje',
+    'Donations are not open yet. Please come back later.': 'Las donaciones aún no están abiertas. Vuelve más tarde.',
+    'Copy': 'Copiar',
+    'Order': 'Pedido',
+    'for': 'para',
+    'Amount': 'Importe',
+    'Recipient': 'Destinatario',
+    'Bank': 'Banco',
+    'Purpose / reference': 'Concepto / referencia',
+    "Write only the code {code} into the purpose of the transfer. Without it we can't match your payment.":
+      'Escribe solo el código {code} en el concepto de la transferencia. Sin él no podemos encontrar tu pago.',
+    'Waiting for your transfer. We check the bank by hand, usually within 24 hours. Keep this page or the code.':
+      'Esperando tu transferencia. Comprobamos el banco a mano, normalmente en menos de 24 horas. Guarda esta página o el código.',
+    'in crypto': 'en criptomonedas',
+    'Pay with @CryptoBot': 'Pagar con @CryptoBot',
+    'Waiting for the payment. This page updates by itself.': 'Esperando el pago. Esta página se actualiza sola.',
+    'Payment received. You are still in the game: leave it (close the game or go back to the server selection) and wait here a few seconds until it says Done. Then log in again.':
+      'Pago recibido. Todavía estás en el juego: sal (cierra el juego o vuelve a la selección de servidor) y espera aquí unos segundos hasta que ponga “¡Listo!”. Después vuelve a entrar.',
+    'Payment received. The reward is being given…': 'Pago recibido. Estamos entregando la recompensa…',
+    'until {date}': 'hasta el {date}',
+    'Done! The account of {character} has: {status}.': '¡Listo! La cuenta de {character} tiene: {status}.',
+    'Thank you for your support!': '¡Gracias por tu apoyo!',
+    'The invoice has expired without a payment. Start a new order.': 'La factura caducó sin un pago. Haz un pedido nuevo.',
+    'This order was cancelled.': 'Este pedido fue cancelado.',
+    'We are checking this order. If it takes long, contact us with the order code.':
+      'Estamos comprobando este pedido. Si tarda mucho, escríbenos con el código del pedido.',
+    'Start a new order': 'Hacer un pedido nuevo',
+    'Enter the name of your character.': 'Escribe el nombre de tu personaje.',
+    'Choose a package.': 'Elige un paquete.',
+    'Choose a payment method.': 'Elige un método de pago.',
+    'The price of this package is too low for this method.': 'El precio de este paquete es demasiado bajo para este método.',
+    "This package can't be paid this way. Choose another payment method.": 'Este paquete no se puede pagar así. Elige otro método de pago.',
+    'The game server is not reachable right now. Please try again later.':
+      'No se puede conectar con el servidor del juego en este momento. Inténtalo más tarde.',
+    'There is no character with this name. Check the spelling, upper and lower case included.':
+      'No hay ningún personaje con este nombre. Revisa cómo se escribe, también las mayúsculas y minúsculas.',
+    'The crypto payment is not available right now. Please try again later.':
+      'El pago con criptomonedas no está disponible en este momento. Inténtalo más tarde.',
+    'Go to payment': 'Ir al pago',
+    'Name change': 'Cambio de nombre',
+    'New name': 'Nombre nuevo',
+    'Use this name': 'Usar este nombre',
+    'The name must have 3 to 10 letters (a-z) or digits.': 'El nombre debe tener de 3 a 10 letras (a-z) o números.',
+    'The character already has this name.': 'El personaje ya tiene este nombre.',
+    "The game server doesn't allow this name. Choose another one.": 'El servidor del juego no permite este nombre. Elige otro.',
+    'This name is already taken. Choose another one.': 'Este nombre ya está ocupado. Elige otro.',
+    "The name of this order can't be changed anymore. Reload the page.": 'El nombre de este pedido ya no se puede cambiar. Recarga la página.',
+    'Sign in first: only the owner can change the name of a character.':
+      'Primero entra en tu cuenta: solo el dueño puede cambiar el nombre de un personaje.',
+    "This character isn't on your account.": 'Este personaje no está en tu cuenta.',
+    'Done! {character} is called {name} now.': '¡Listo! {character} ahora se llama {name}.',
+    "We have your payment, but {name} can't be used: somebody else has this name now. Choose another one, you don't pay again.":
+      'Tenemos tu pago, pero {name} no se puede usar: ahora lo tiene otra persona. Elige otro nombre; no pagas de nuevo.',
+    'Magic Backpack': 'Magic Backpack',
+    'Payment received. The Magic Backpack is being given…': 'Pago recibido. Estamos entregando la Magic Backpack…',
+    "Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.":
+      '¡Listo! El inventario de {character} ahora es más grande: no es un ítem, las filas nuevas ya están abiertas. En el juego, pulsa K (o el botón de ampliar del inventario) para verlas; si estabas en el juego, vuelve a seleccionar antes el personaje.',
+    'This character already has the largest inventory.': 'Este personaje ya tiene el inventario más grande.',
+    "This character can't take that many Magic Backpacks anymore.": 'Este personaje ya no puede recibir tantas Magic Backpacks.',
+    'Enter your password.': 'Escribe tu contraseña.',
+    'Enter your login.': 'Escribe tu usuario.',
+    'Sign in': 'Entrar',
+    'Account': 'Cuenta',
+    'No address yet': 'Aún no hay dirección',
+    'Confirmed. If you forget your password, you get a new one with a letter to this address.':
+      'Confirmada. Si olvidas tu contraseña, recibes una nueva con un correo a esta dirección.',
+    'Not confirmed yet. Without this, a forgotten password can\'t be recovered with a letter.':
+      'Aún sin confirmar. Sin esto, una contraseña olvidada no se puede recuperar por correo.',
+    'We\'ve sent a letter to {email}. Open it and confirm the address within 3 days.':
+      'Hemos enviado un correo a {email}. Ábrelo y confirma la dirección en un plazo de 3 días.',
+    'A letter was sent just now. Wait a few minutes and try again.': 'Se acaba de enviar un correo. Espera unos minutos e inténtalo de nuevo.',
+    'This link isn\'t valid anymore. Ask for a new letter.': 'Este enlace ya no es válido. Pide otro correo.',
+    'We can\'t send letters right now. Try again later or write to us on Discord.':
+      'No podemos enviar correos en este momento. Inténtalo más tarde o escríbenos en Discord.',
+    'Enter your login or your e-mail address.': 'Escribe tu usuario o tu correo.',
+    'Enter a valid e-mail address.': 'Escribe un correo válido.',
+    'The login or the password is wrong.': 'El usuario o la contraseña no son correctos.',
+    'The password is wrong.': 'La contraseña no es correcta.',
+    'Too many wrong passwords for this account. Try again in 15 minutes.':
+      'Demasiadas contraseñas incorrectas para esta cuenta. Inténtalo de nuevo en 15 minutos.',
+    'Your session is over. Sign in again.': 'Tu sesión ha terminado. Entra otra vez.',
+    "This account can't be opened here.": 'Esta cuenta no se puede abrir aquí.',
+    'Your account left the game, the progress is saved.': 'Tu cuenta salió del juego y el progreso está guardado.',
+    "Your account isn't in the game anymore.": 'Tu cuenta ya no está en el juego.',
+    'Wait a minute and try again.': 'Espera un minuto e inténtalo de nuevo.',
+    'To Lorencia': 'A Lorencia',
+    '{name} is in Lorencia now.': '{name} ya está en Lorencia.',
+    '{name} is in Lorencia. You\'ll see it at the next login.': '{name} está en Lorencia. Lo verás la próxima vez que entres.',
+    '{name} can\'t leave its place right now: it\'s dead, in an event, a duel or a trade, or a window with an NPC is open. Finish this, or disconnect from the game at the top of this page, then try again.':
+      '{name} no puede salir de su sitio ahora: está muerto, en un evento, un duelo o un comercio, o tiene abierta una ventana con un NPC. Termina eso, o desconecta la cuenta del juego en la parte de arriba de esta página, e inténtalo de nuevo.',
+    'Your account is in the game, but not with {name}. Disconnect from the game at the top of this page, then try again.':
+      'Tu cuenta está en el juego, pero no con {name}. Desconéctala del juego en la parte de arriba de esta página e inténtalo de nuevo.',
+    'The account page is not available right now. Please try again later.':
+      'La página de la cuenta no está disponible en este momento. Inténtalo más tarde.',
+    'Not active': 'Inactivo',
+    'Active without an end': 'Activo sin fecha de fin',
+    'Active until {date}': 'Activo hasta el {date}',
+    'Linked to {name}': 'Vinculado a {name}',
+    'The code is valid for {minutes} minutes and works once.': 'El código es válido durante {minutes} minutos y funciona una sola vez.',
+    'There are no characters on this account yet.': 'Todavía no hay personajes en esta cuenta.',
+    'There are no donations of this account.': 'Esta cuenta no tiene donaciones.',
+    'This account is banned.': 'Esta cuenta tiene un ban.',
+    'This account is banned for some time.': 'Esta cuenta tiene un ban temporal.',
+    'Waiting for the payment': 'Esperando el pago',
+    'Paid, not delivered yet': 'Pagado, aún sin entregar',
+    'Delivered': 'Entregado',
+    'Cancelled': 'Cancelado',
+    'Expired': 'Caducado',
+    'Being checked': 'En comprobación',
+  };
+
+  const translations = { ru: russianTexts, ka: georgianTexts, es: spanishTexts }[language] || {};
   const t = (text) => Object.hasOwn(translations, text) ? translations[text] : text;
-  // Picks the text of the page's language from { en, ru, ka }.
+  // Picks the text of the page's language from { en, ru, ka, es }.
   const pick = (texts) => texts[language] ?? texts.en;
   const number = (value) => numbers.format(value ?? 0);
 
@@ -513,6 +765,7 @@ window.OldMuLocale = (() => {
     en: count === 1 ? 'player online' : 'players online',
     ru: { one: 'игрок онлайн', few: 'игрока онлайн', many: 'игроков онлайн', other: 'игрока онлайн' }[plurals.select(count)],
     ka: 'მოთამაშე ონლაინ',
+    es: count === 1 ? 'jugador en línea' : 'jugadores en línea',
   });
 
   function registrationError(error, fallback) {
@@ -529,6 +782,13 @@ window.OldMuLocale = (() => {
         return limit
           ? `დღეს უკვე შექმენით ${number(limit[1])} ანგარიში. სცადეთ ხელახლა ${duration}-ის შემდეგ.`
           : `ზედიზედ უკვე შექმენით ${number(cooldown[1])} ანგარიში. სცადეთ ხელახლა ${duration}-ის შემდეგ.`;
+      }
+
+      if (language === 'es') {
+        const duration = wait.replace('a minute', '1 min');
+        return limit
+          ? `Hoy ya creaste ${number(limit[1])} cuentas. Inténtalo de nuevo en ${duration}.`
+          : `Creaste ${number(cooldown[1])} cuentas seguidas. Inténtalo de nuevo en ${duration}.`;
       }
 
       const duration = wait.replace('a minute', '1 мин').replace(' h ', ' ч ').replace(' min', ' мин');

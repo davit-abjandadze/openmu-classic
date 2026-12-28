@@ -4,7 +4,7 @@
 // the Discord link and the donations. The session is a cookie which scripts can't read; nothing is kept here.
 (() => {
   const { language, georgian, georgianDate, page, pick, number, t } = window.OldMuLocale;
-  const locale = { en: 'en-US', ru: 'ru-RU', ka: 'ka-GE' }[language];
+  const locale = { en: 'en-US', ru: 'ru-RU', ka: 'ka-GE', es: 'es-ES' }[language];
   const views = ['loading', 'unavailable', 'signin', 'account'].map((name) => [name, document.querySelector(`[data-${name}]`)]);
   const account = document.querySelector('[data-account]');
   const signIn = document.getElementById('signin-form');
@@ -56,6 +56,7 @@
       en: `${count} ${count === 1 ? 'day' : 'days'}`,
       ru: `${count} ${{ one: 'день', few: 'дня', many: 'дней', other: 'дня' }[new Intl.PluralRules('ru-RU').select(count)]}`,
       ka: `${count} დღე`,
+      es: `${count} ${count === 1 ? 'día' : 'días'}`,
     });
     if (order.newName) return `${t('Name change')}: ${order.newName}`;
     const parts = [];

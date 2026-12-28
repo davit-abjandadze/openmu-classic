@@ -63,7 +63,7 @@
     if (matching.length === 0) {
       link.textContent = participants ? '' : t('Open ranking');
       message(card, participants
-        ? pick({ en: 'Nobody has taken part this week yet.', ru: 'На этой неделе участников пока нет.', ka: 'ამ კვირაში მონაწილე ჯერ არ არის.' })
+        ? pick({ en: 'Nobody has taken part this week yet.', ru: 'На этой неделе участников пока нет.', ka: 'ამ კვირაში მონაწილე ჯერ არ არის.', es: 'Esta semana todavía no ha participado nadie.' })
         : guilds ? 'There is no guild yet.' : 'Nobody is ranked here yet.');
       return;
     }
@@ -72,6 +72,7 @@
       en: `See all ${matching.length}`,
       ru: `${participants ? 'Все участники' : 'Весь рейтинг'} (${number(matching.length)})`,
       ka: `ყველას ნახვა (${number(matching.length)})`,
+      es: `Ver todos (${number(matching.length)})`,
     });
 
     card.querySelector('tbody').replaceChildren(...matching.slice(0, 10).map((entry, index) => {

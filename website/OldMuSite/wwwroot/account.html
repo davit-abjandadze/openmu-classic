@@ -10,6 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/account">
   <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/account">
   <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/account">
+  <link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/account">
   <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/account">
   <meta name="theme-color" content="#090a10">
   <meta property="og:type" content="website">
@@ -24,18 +25,19 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="ru_RU">
   <meta property="og:locale:alternate" content="ka_GE">
+  <meta property="og:locale:alternate" content="es_ES">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=frost-shop">
-  <script src="/js/localization.js?v=town" defer></script>
-  <script src="/js/site.js?v=signin" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=es">
+  <script src="/js/localization.js?v=es" defer></script>
+  <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost2">
-  <script src="/js/stream.js?v=popup5" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=notify">
-  <script src="/js/account.js?v=notify" defer></script>
+  <script src="/js/stream.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/account.css?v=es">
+  <script src="/js/account.js?v=es" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -45,6 +47,7 @@
         <span lang="en" aria-current="true" aria-label="English">EN</span>
         <a lang="ru" hreflang="ru" aria-label="Русский" href="/ru/account" data-language-link>RU</a>
         <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/account" data-language-link>GE</a>
+        <a lang="es" hreflang="es" aria-label="Español" href="/es/account" data-language-link>ES</a>
       </div>
       <a class="account-link" aria-current="page" href="/account"><span data-signin-text>Sign in</span></a>
       <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
@@ -157,7 +160,7 @@
           <p class="account-value on" role="status" data-email-sent hidden></p>
         </section>
         <section class="account-card account-wide">
-          <h2>Discord</h2>
+          <h2 class="service-title"><span class="icon-discord" aria-hidden="true"></span>Discord</h2>
           <div data-discord-linked hidden>
             <p class="account-value on" data-discord-user></p>
             <p>If you forget your password, leave the game and use the command <span class="cmd">/password</span> on <a href="#" data-discord>our Discord server</a>. To remove the link, use <span class="cmd">/unlink</span> there.</p>
@@ -185,7 +188,7 @@
           <p class="account-notice" role="status" data-messages-notice hidden></p>
           <div class="account-services">
             <div data-tg hidden>
-              <h3>Telegram</h3>
+              <h3 class="service-title"><img src="/img/pay/telegram.svg" width="24" height="24" alt="">Telegram</h3>
               <div data-tg-unlinked>
                 <button class="mini-btn" type="button" data-tg-link>Link Telegram</button>
                 <div data-tg-steps hidden>
@@ -208,7 +211,7 @@
               </div>
             </div>
             <div>
-              <h3>Discord</h3>
+              <h3 class="service-title"><span class="icon-discord" aria-hidden="true"></span>Discord</h3>
               <p data-dc-unlinked>First link your account in the section "Discord" above. After that you can turn the messages on here.</p>
               <div data-dc-linked hidden>
                 <p class="account-value on">We write to you about:</p>
