@@ -86,11 +86,15 @@ public class PetExperiencePlugIn : IPlayerGainedExperiencePlugIn
                && (!pet.IsDarkRaven() || pet.GetDarkRavenLeadershipRequirement(pet.Level + 1) <= player.Attributes![Stats.TotalLeadership]))
         {
             pet.Level++;
-            player.Attributes!.ItemPowerUps[pet] = player.Attributes.ItemPowerUps[pet]
-                .Append(new PowerUpWrapper(
-                    new SimpleElement(1, AggregateType.AddRaw),
-                    pet.IsDarkRaven() ? Stats.RavenLevel : Stats.HorseLevel,
-                    player.Attributes)).ToList();
+            var attributes = player.Attributes!;
+            lock (attributes.ItemPowerUpsLock)
+            {
+                attributes.ItemPowerUps[pet] = attributes.ItemPowerUps[pet]
+                    .Append(new PowerUpWrapper(
+                        new SimpleElement(1, AggregateType.AddRaw),
+                        pet.IsDarkRaven() ? Stats.RavenLevel : Stats.HorseLevel,
+                        attributes)).ToList();
+            }
 
             await player.InvokeViewPlugInAsync<IPetInfoViewPlugIn>(p => p.ShowPetInfoAsync(pet, pet.ItemSlot, PetStorageLocation.InventoryPetSlot)).ConfigureAwait(false);
         }

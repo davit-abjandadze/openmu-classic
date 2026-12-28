@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.Attributes;
 
+using System.Collections.Concurrent;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 
@@ -24,7 +25,7 @@ public sealed class ItemAwareAttributeSystem : AttributeSystem
             character.CharacterClass!.BaseAttributeValues.Concat(gameConfiguration.GlobalBaseAttributeValues),
             character.CharacterClass.AttributeCombinations.Concat(gameConfiguration.GlobalAttributeCombinations))
     {
-        this.ItemPowerUps = new Dictionary<Item, IReadOnlyList<PowerUpWrapper>>();
+        this.ItemPowerUps = new ConcurrentDictionary<Item, IReadOnlyList<PowerUpWrapper>>();
         foreach (var attribute in this)
         {
             this.OnAttributeAdded(attribute);
@@ -37,7 +38,17 @@ public sealed class ItemAwareAttributeSystem : AttributeSystem
     public event EventHandler<IAttribute>? AttributeValueChanged;
 
     /// <summary>
-    /// Gets the item power ups.
+    /// Gets the object to lock while <see cref="ItemPowerUps"/> or <see cref="ItemSetPowerUps"/> are exchanged.
+    /// </summary>
+    /// <remarks>
+    /// A <see cref="PowerUpWrapper"/> takes effect as soon as it's created. The hits of an area skill land in
+    /// parallel, so without the lock two of them could apply the power-ups of the same item twice, and the ones
+    /// which are not kept in <see cref="ItemPowerUps"/> would stay in effect until the player leaves the game.
+    /// </remarks>
+    public object ItemPowerUpsLock { get; } = new();
+
+    /// <summary>
+    /// Gets the item power ups. Changes require the <see cref="ItemPowerUpsLock"/>, reading doesn't.
     /// </summary>
     public IDictionary<Item, IReadOnlyList<PowerUpWrapper>> ItemPowerUps { get; }
 
@@ -101,7 +112,10 @@ public sealed class ItemAwareAttributeSystem : AttributeSystem
                 attribute.ValueChanged -= this.OnAttributeValueChanged;
             }
 
-            this.ReleaseItemPowerUps();
+            lock (this.ItemPowerUpsLock)
+            {
+                this.ReleaseItemPowerUps();
+            }
         }
 
         base.Dispose(disposing);

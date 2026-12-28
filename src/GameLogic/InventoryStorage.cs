@@ -207,79 +207,86 @@ public class InventoryStorage : Storage, IInventoryStorage
             p => p.AppearanceChangedAsync(this._player, item, isEquipped),
             false).ConfigureAwait(false); // in my tests it was not needed to send the appearance to the own players client.
 
-        if (this._player.Attributes is null)
+        if (this._player.Attributes is not { } attributes)
         {
             return;
         }
 
-        if (this._player.Attributes.ItemPowerUps.Remove(item, out var itemPowerUps))
+        bool itemAdded;
+        lock (attributes.ItemPowerUpsLock)
         {
-            foreach (var powerUp in itemPowerUps)
+            if (attributes.ItemPowerUps.Remove(item, out var itemPowerUps))
             {
-                powerUp.Dispose();
+                foreach (var powerUp in itemPowerUps)
+                {
+                    powerUp.Dispose();
+                }
+            }
+
+            this.UpdateSetPowerUps(attributes);
+
+            itemAdded = this.EquippedItems.Contains(item);
+            if (itemAdded)
+            {
+                var factory = this._gameContext.ItemPowerUpFactory;
+                attributes.ItemPowerUps.Add(item, factory.GetPowerUps(item, attributes).ToList());
             }
         }
 
-        this.UpdateSetPowerUps();
-
-        var itemAdded = this.EquippedItems.Contains(item);
-        if (itemAdded)
+        // Reset the player's equipped ammunition amount. It's done outside of the lock, because it may destroy the ammunition item.
+        if (itemAdded && this.EquippedAmmunitionItem is { } ammoItem)
         {
-            var factory = this._gameContext.ItemPowerUpFactory;
-            this._player.Attributes.ItemPowerUps.Add(item, factory.GetPowerUps(item, this._player.Attributes).ToList());
-
-            // reset player equipped ammunition amount
-            if (this.EquippedAmmunitionItem is { } ammoItem)
-            {
-                this._player.Attributes[Stats.AmmunitionAmount] = (float)ammoItem.Durability;
-            }
+            attributes[Stats.AmmunitionAmount] = (float)ammoItem.Durability;
         }
     }
 
     private void InitializePowerUps()
     {
-        if (this._player.Attributes is null)
+        if (this._player.Attributes is not { } attributes)
         {
             throw new InvalidOperationException("The player's AttributeSystem is not set yet.");
         }
 
-        foreach (var powerUp in this._player.Attributes.ItemPowerUps.Values.SelectMany(p => p).ToList())
+        lock (attributes.ItemPowerUpsLock)
         {
-            powerUp.Dispose();
-        }
-
-        var factory = this._gameContext?.ItemPowerUpFactory;
-        if (factory != null)
-        {
-            foreach (var item in this.EquippedItems)
+            foreach (var powerUp in attributes.ItemPowerUps.Values.SelectMany(p => p).ToList())
             {
-                this._player.Attributes.ItemPowerUps.Add(item, factory.GetPowerUps(item, this._player.Attributes).ToList());
+                powerUp.Dispose();
             }
 
-            this.UpdateSetPowerUps();
-        }
-        else
-        {
-            this._player.Logger.LogError("item power up factory not available during initialization of the inventory.");
+            var factory = this._gameContext?.ItemPowerUpFactory;
+            if (factory != null)
+            {
+                foreach (var item in this.EquippedItems)
+                {
+                    attributes.ItemPowerUps.Add(item, factory.GetPowerUps(item, attributes).ToList());
+                }
+
+                this.UpdateSetPowerUps(attributes);
+            }
+            else
+            {
+                this._player.Logger.LogError("item power up factory not available during initialization of the inventory.");
+            }
         }
     }
 
-    private void UpdateSetPowerUps()
+    /// <summary>
+    /// Exchanges the power-ups of the item sets.
+    /// </summary>
+    /// <param name="attributes">The attributes of the player.</param>
+    /// <remarks>Caller must hold <see cref="ItemAwareAttributeSystem.ItemPowerUpsLock"/>.</remarks>
+    private void UpdateSetPowerUps(ItemAwareAttributeSystem attributes)
     {
-        if (this._player.Attributes is null)
+        if (attributes.ItemSetPowerUps is { } setPowerUps)
         {
-            throw new InvalidOperationException("The players AttributeSystem is not set yet.");
-        }
-
-        if (this._player.Attributes.ItemSetPowerUps is not null)
-        {
-            foreach (var powerUp in this._player.Attributes.ItemSetPowerUps)
+            foreach (var powerUp in setPowerUps)
             {
                 powerUp.Dispose();
             }
         }
 
         var factory = this._gameContext.ItemPowerUpFactory;
-        this._player.Attributes.ItemSetPowerUps = factory.GetSetPowerUps(this.EquippedItems, this._player.Attributes, this._player.GameContext.Configuration).ToList();
+        attributes.ItemSetPowerUps = factory.GetSetPowerUps(this.EquippedItems, attributes, this._player.GameContext.Configuration).ToList();
     }
 }
