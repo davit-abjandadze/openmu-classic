@@ -1,6 +1,7 @@
 'use strict';
 
 // The "Top Players" block of the home page: the top 10 of each board, filtered by class family.
+// The guilds have no class, so the filter leaves their board as it is.
 (() => {
   const tabs = document.querySelector('[data-class-tabs]');
   const cards = [...document.querySelectorAll('[data-top-board]')];
@@ -14,6 +15,7 @@
     characters: [(e) => e.resets, (e) => e.level],
     'pvp-week': [(e) => e.prestige, (e) => e.kills, (e) => e.deaths, (e) => e.assists],
     'pvp-all': [(e) => e.prestige, (e) => e.kills, (e) => e.deaths, (e) => e.assists],
+    guilds: [(e) => e.members, (e) => e.score],
   };
   const data = {};
   let filter = 'all';
@@ -28,20 +30,41 @@
     card.querySelector('tbody').replaceChildren(row);
   }
 
+  function onlineDot() {
+    const dot = document.createElement('span');
+    dot.className = 'dot online';
+    dot.title = t('Online now');
+    return dot;
+  }
+
+  // The emblem and the name of the guild, and its master below; the dot shows if the master is online.
+  function fillGuildName(cell, entry) {
+    cell.classList.add('guild');
+    cell.append(window.OldMuGuildEmblem(entry.logo), entry.name);
+    if (!entry.master) return;
+    const master = document.createElement('small');
+    master.className = 'class-line';
+    master.title = t('Guild master');
+    if (entry.online) master.append(onlineDot());
+    master.append(entry.master);
+    cell.append(master);
+  }
+
   function render(card) {
     const board = card.dataset.topBoard;
+    const guilds = board === 'guilds';
     const link = card.querySelector('.see-all');
-    link.href = page(`/ranking#${board}${filter === 'all' ? '' : '/' + filter}`);
+    link.href = page(`/ranking#${board}${guilds || filter === 'all' ? '' : '/' + filter}`);
     const entries = data[board];
     if (!entries) return;
 
-    const matching = entries.filter((e) => Classes.matches(e.characterClass, filter));
+    const matching = guilds ? entries : entries.filter((e) => Classes.matches(e.characterClass, filter));
     const participants = board === 'olympiad';
     if (matching.length === 0) {
       link.textContent = participants ? '' : t('Open ranking');
       message(card, participants
         ? pick({ en: 'Nobody has taken part this week yet.', ru: 'На этой неделе участников пока нет.', ka: 'ამ კვირაში მონაწილე ჯერ არ არის.' })
-        : 'Nobody is ranked here yet.');
+        : guilds ? 'There is no guild yet.' : 'Nobody is ranked here yet.');
       return;
     }
 
@@ -58,33 +81,33 @@
       rank.textContent = index + 1;
       const name = document.createElement('td');
       name.className = 'name';
-      if (entry.online) {
-        const dot = document.createElement('span');
-        dot.className = 'dot online';
-        dot.title = t('Online now');
-        name.append(dot);
-      }
-      name.append(entry.name);
-      const cls = document.createElement(participants ? 'td' : 'small');
-      if (participants || board === 'heroes') {
-        // The Olympiad counts the promotions of a class together, so its boards show the class family in words.
-        cls.className = participants ? 'class' : 'class-line';
-        cls.textContent = Classes.familyName(entry.characterClass);
+      if (guilds) {
+        fillGuildName(name, entry);
+        row.append(rank, name);
       } else {
-        cls.textContent = Classes.short(entry.characterClass);
-        cls.title = t(entry.characterClass);
+        if (entry.online) name.append(onlineDot());
+        name.append(entry.name);
+        const cls = document.createElement(participants ? 'td' : 'small');
+        if (participants || board === 'heroes') {
+          // The Olympiad counts the promotions of a class together, so its boards show the class family in words.
+          cls.className = participants ? 'class' : 'class-line';
+          cls.textContent = Classes.familyName(entry.characterClass);
+        } else {
+          cls.textContent = Classes.short(entry.characterClass);
+          cls.title = t(entry.characterClass);
+        }
+        if (!participants) name.append(cls);
+        if (entry.legend) {
+          // The account has the Legend status, a reward of a donation. The narrow table has only room for a sign.
+          const badge = document.createElement('span');
+          badge.className = 'legend-badge';
+          badge.textContent = '✦';
+          badge.title = 'Legend';
+          name.append(badge);
+        }
+        if (participants) row.append(name, cls); // no places: the list is alphabetical
+        else row.append(rank, name);
       }
-      if (!participants) name.append(cls);
-      if (entry.legend) {
-        // The account has the Legend status, a reward of a donation. The narrow table has only room for a sign.
-        const badge = document.createElement('span');
-        badge.className = 'legend-badge';
-        badge.textContent = '✦';
-        badge.title = 'Legend';
-        name.append(badge);
-      }
-      if (participants) row.append(name, cls); // no places: the list is alphabetical
-      else row.append(rank, name);
       for (const value of columns[board]) {
         const td = document.createElement('td');
         td.className = 'num';

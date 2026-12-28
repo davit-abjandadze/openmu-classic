@@ -687,7 +687,7 @@ body:has(#start:target) .nav [href="#start"] {
 .ranking-table .name { font-weight: 600; }
 .ranking-table .name span:first-child { margin-right: 10px; vertical-align: 1px; }
 .ranking-table :is(.class, .master) { color: var(--muted); }
-.ranking-table .guild-emblem {
+.guild-emblem {
   width: 24px; height: 24px; margin-right: 10px; vertical-align: -7px; image-rendering: pixelated;
   background: #041120; outline: 1px solid var(--line-strong); outline-offset: 2px; box-shadow: 0 0 12px #23baff45;
 }
@@ -722,8 +722,11 @@ body:has(#start:target) .nav [href="#start"] {
 .class-tabs > [data-class-tabs] { display: contents; }
 .class-tabs button.online-only { display: inline-flex; align-items: center; gap: 8px; }
 .class-tabs button.online-only[aria-pressed="true"] { color: #d9ffe6; background: rgba(74, 222, 128, 0.18); border-color: var(--ok); }
-.top-boards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.top-board { background: linear-gradient(160deg, #102b41, var(--panel) 155px); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 16px 16px; display: flex; flex-direction: column; }
+.top-boards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 1200px) {
+  .top-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.top-board { background: linear-gradient(160deg, #102b41, var(--panel) 155px); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 16px 16px; display: flex; flex-direction: column; overflow-x: auto; }
 .top-board h3 { font-size: 20px; color: var(--bright); padding: 0 6px; }
 .top-board > p { margin: 4px 0 14px; padding: 0 6px; font-size: 13.5px; color: var(--muted); }
 .top-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
@@ -736,9 +739,16 @@ body:has(#start:target) .nav [href="#start"] {
 .top-table .name small { margin-left: 7px; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; }
 .top-table .class { color: var(--muted); text-align: left; }
 .top-table .name small.class-line { display: block; margin: 2px 0 0; font-weight: 500; letter-spacing: 0; }
+.top-table .guild { padding-block: 5px; }
+.top-table .guild .guild-emblem { float: left; margin: 6px 11px 0 3px; }
+.top-table .guild small.class-line { margin: 0 0 0 38px; }
 .top-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .top-table .empty { text-align: center; color: var(--muted); padding: 30px 6px; white-space: normal; }
 .top-table tbody tr:hover { background: rgba(92, 198, 255, 0.05); }
+@media (min-width: 1201px) and (max-width: 1360px) { /* three narrow boards in a row */
+  .top-table th { letter-spacing: 0.02em; }
+  .top-table th, .top-table td { padding-inline: 4px; }
+}
 .see-all { margin-top: auto; padding: 14px 6px 2px; align-self: flex-end; font-weight: 600; font-size: 14px; }
 .see-all:empty { display: none; }
 
@@ -876,8 +886,6 @@ body:has(#start:target) .nav [href="#start"] {
 }
 @media (max-width: 1200px) {
   .site-header .wrap { gap: clamp(7px, 2vw, 12px); }
-  .top-boards:not(.oly-boards) { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin-inline: auto; }
-  .top-board { overflow-x: auto; }
   .language-switch { margin-left: auto; }
   .menu-toggle { display: block; margin-left: 0; }
   .account-link { display: flex; }
@@ -1242,9 +1250,7 @@ body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
 .news-edit textarea { resize: vertical; font: inherit; }
 
 /* Weekly Olympiad */
-.oly-layout, .top-boards.oly-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.oly-boards { margin-bottom: 18px; }
-.oly-boards .top-board { overflow-x: auto; }
+.oly-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .oly-rules, .oly-commands { min-width: 0; padding: clamp(16px, 3vw, 30px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .oly-layout h3 { color: var(--bright); font-size: 19px; }
 .oly-rules h3 { margin: 18px 0 5px; }
@@ -1255,7 +1261,7 @@ body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
 .oly-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .oly-links a:last-child { border: 1px solid var(--line-strong); color: var(--bright); }
 @media (max-width: 1000px) {
-  .oly-layout, .top-boards.oly-boards { grid-template-columns: minmax(0, 1fr); }
+  .oly-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
   .page-hero .long-title { font-size: min(32px, 6.9vw); } /* a single word which can't wrap */

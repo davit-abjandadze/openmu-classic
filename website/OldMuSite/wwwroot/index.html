@@ -29,8 +29,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=frost-shop">
-  <script src="/js/localization.js?v=signin" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=home-guilds">
+  <script src="/js/localization.js?v=guilds" defer></script>
   <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=popup5" defer></script>
@@ -39,7 +39,8 @@
   <script src="/js/classes.js?v=olymp" defer></script>
   <link rel="stylesheet" href="/css/hall.css?v=frost1">
   <script src="/js/hall.js?v=frost1" defer></script>
-  <script src="/js/home-ranking.js?v=olymp" defer></script>
+  <script src="/js/guild-emblem.js?v=1" defer></script>
+  <script src="/js/home-ranking.js?v=guilds" defer></script>
   <script src="/js/news.js?v=oly-scroll" defer></script>
 </head>
 <body>
@@ -229,7 +230,7 @@
           <span class="ornament"></span>
         </div>
         <div class="class-tabs" data-class-tabs></div>
-        <div class="top-boards oly-boards">
+        <div class="top-boards">
           <article class="top-board" data-top-board="olympiad">
             <h3>Olympiad participants</h3>
             <p>Who takes part this week. The results stay hidden until the Heroes are named on Monday.</p>
@@ -242,25 +243,29 @@
             <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Points</th><th>Wins</th><th>Losses</th></tr></thead><tbody></tbody></table>
             <a class="see-all" href="/ranking#heroes"></a>
           </article>
-        </div>
-        <div class="top-boards">
-          <article class="top-board" data-top-board="characters">
-            <h3>Resets</h3>
-            <p>By resets, then by level.</p>
-            <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Resets</th><th>Level</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ranking#characters"></a>
-          </article>
           <article class="top-board" data-top-board="pvp-week">
             <h3>This week in PvP</h3>
             <p>Starts over every week.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Prestige</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
             <a class="see-all" href="/ranking#pvp-week"></a>
           </article>
+          <article class="top-board" data-top-board="characters">
+            <h3>Resets</h3>
+            <p>By resets, then by level.</p>
+            <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Resets</th><th>Level</th></tr></thead><tbody></tbody></table>
+            <a class="see-all" href="/ranking#characters"></a>
+          </article>
           <article class="top-board" data-top-board="pvp-all">
             <h3>PvP legends</h3>
             <p>All weeks combined.</p>
             <table class="top-table"><thead><tr><th>#</th><th>Character</th><th>Prestige</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
             <a class="see-all" href="/ranking#pvp-all"></a>
+          </article>
+          <article class="top-board" data-top-board="guilds">
+            <h3>Guilds</h3>
+            <p>By score, then by number of members.</p>
+            <table class="top-table"><thead><tr><th>#</th><th>Guild</th><th>Members</th><th>Score</th></tr></thead><tbody></tbody></table>
+            <a class="see-all" href="/ranking#guilds"></a>
           </article>
         </div>
       </div>

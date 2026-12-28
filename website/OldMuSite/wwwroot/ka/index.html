@@ -29,8 +29,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=frost-shop">
-  <script src="/js/localization.js?v=signin" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=home-guilds">
+  <script src="/js/localization.js?v=guilds" defer></script>
   <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=popup5" defer></script>
@@ -39,7 +39,8 @@
   <script src="/js/classes.js?v=olymp" defer></script>
   <link rel="stylesheet" href="/css/hall.css?v=frost1">
   <script src="/js/hall.js?v=frost1" defer></script>
-  <script src="/js/home-ranking.js?v=olymp" defer></script>
+  <script src="/js/guild-emblem.js?v=1" defer></script>
+  <script src="/js/home-ranking.js?v=guilds" defer></script>
   <script src="/js/news.js?v=oly-scroll" defer></script>
 </head>
 <body>
@@ -229,7 +230,7 @@
           <span class="ornament"></span>
         </div>
         <div class="class-tabs" data-class-tabs></div>
-        <div class="top-boards oly-boards">
+        <div class="top-boards">
           <article class="top-board" data-top-board="olympiad">
             <h3>ოლიმპიადის მონაწილეები</h3>
             <p>ვინ მონაწილეობს ამ კვირაში. შედეგები დამალულია, სანამ ორშაბათს გმირები არ გამოვლინდებიან.</p>
@@ -242,25 +243,29 @@
             <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>ქულა</th><th>მოგება</th><th>წაგება</th></tr></thead><tbody></tbody></table>
             <a class="see-all" href="/ka/ranking#heroes"></a>
           </article>
-        </div>
-        <div class="top-boards">
-          <article class="top-board" data-top-board="characters">
-            <h3>რესეტები</h3>
-            <p>რესეტების, შემდეგ კი დონის მიხედვით.</p>
-            <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>რესეტი</th><th>დონე</th></tr></thead><tbody></tbody></table>
-            <a class="see-all" href="/ka/ranking#characters"></a>
-          </article>
           <article class="top-board" data-top-board="pvp-week">
             <h3>PvP ამ კვირაში</h3>
             <p>ყოველ კვირას თავიდან იწყება.</p>
             <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>პრესტიჟი</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
             <a class="see-all" href="/ka/ranking#pvp-week"></a>
           </article>
+          <article class="top-board" data-top-board="characters">
+            <h3>რესეტები</h3>
+            <p>რესეტების, შემდეგ კი დონის მიხედვით.</p>
+            <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>რესეტი</th><th>დონე</th></tr></thead><tbody></tbody></table>
+            <a class="see-all" href="/ka/ranking#characters"></a>
+          </article>
           <article class="top-board" data-top-board="pvp-all">
             <h3>PvP ლეგენდები</h3>
             <p>ყველა კვირა ერთად.</p>
             <table class="top-table"><thead><tr><th>#</th><th>პერსონაჟი</th><th>პრესტიჟი</th><th>K</th><th>D</th><th>A</th></tr></thead><tbody></tbody></table>
             <a class="see-all" href="/ka/ranking#pvp-all"></a>
+          </article>
+          <article class="top-board" data-top-board="guilds">
+            <h3>გილდიები</h3>
+            <p>ქულების, შემდეგ კი წევრების რაოდენობის მიხედვით.</p>
+            <table class="top-table"><thead><tr><th>#</th><th>გილდია</th><th>წევრები</th><th>ქულა</th></tr></thead><tbody></tbody></table>
+            <a class="see-all" href="/ka/ranking#guilds"></a>
           </article>
         </div>
       </div>
