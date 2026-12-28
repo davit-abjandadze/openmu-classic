@@ -1795,15 +1795,15 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that no monster of the classic server walks more than one tile at a time without a target.
+    /// Tests that no monster of the classic server walks around without a target.
     /// </summary>
     [Test]
-    public void MonstersMoveAtMostOneTile()
+    public void MonstersStandStillWithoutTarget()
     {
         var monsters = this._gameConfiguration.Monsters.Where(m => m.ObjectKind == NpcObjectKind.Monster).ToList();
 
         Assert.That(monsters, Has.Count.GreaterThan(50));
-        Assert.That(monsters.Where(m => m.MoveRange > 1).Select(m => m.Designation), Is.Empty);
+        Assert.That(monsters.Where(m => m.MoveRange > 0).Select(m => m.Designation), Is.Empty);
     }
 
     /// <summary>
@@ -1826,6 +1826,30 @@ internal class ClassicDataInitializationTest
 
         Assert.That(monsters[0].MoveRange, Is.Zero);
         Assert.That(monsters.Skip(1).Select(m => m.MoveRange), Is.All.EqualTo(1));
+        Assert.That(guard.MoveRange, Is.EqualTo(5));
+        Assert.That(update.IsMandatory, Is.True);
+    }
+
+    /// <summary>
+    /// Tests that the later update lets all monsters of an existing classic database stand still, without changing
+    /// how far they see and attack, and leaves the guards alone.
+    /// </summary>
+    [Test]
+    public async Task UpdateLetsMonstersStandStillAsync()
+    {
+        var monsters = this._gameConfiguration.Monsters.Where(m => m.ObjectKind == NpcObjectKind.Monster).ToList();
+        monsters.ForEach(m => m.MoveRange = 1);
+        monsters[0].MoveRange = 3;
+        var ranges = monsters.Select(m => (m.ViewRange, m.AttackRange, m.MoveDelay)).ToList();
+        var guard = this._gameConfiguration.Monsters.First(m => m.ObjectKind == NpcObjectKind.Guard);
+        guard.MoveRange = 5;
+
+        var update = new ClassicMonstersStandStillUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false); // A second time changes nothing.
+
+        Assert.That(monsters.Select(m => m.MoveRange), Is.All.Zero);
+        Assert.That(monsters.Select(m => (m.ViewRange, m.AttackRange, m.MoveDelay)), Is.EqualTo(ranges));
         Assert.That(guard.MoveRange, Is.EqualTo(5));
         Assert.That(update.IsMandatory, Is.True);
     }

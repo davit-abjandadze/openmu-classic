@@ -616,4 +616,6 @@
   <data name="ClassicGoldenInvasionUpdatePlugIn_Description" xml:space="preserve"><value>The Golden Lizard King (Atlans) and the Golden Tantallos (Tarkan), which drop the Box of Kundun +4, are as strong as the Death Beam Knight. 4 of each appear instead of 10, the Golden Invasion takes 2 hours, and each kill announces how many of them are left. Only applies to the classic (Season 1 content) data.</value></data>
   <data name="ClassicMonsterMoveRangeUpdatePlugIn_Name" xml:space="preserve"><value>Classic: monsters walk one tile at a time</value></data>
   <data name="ClassicMonsterMoveRangeUpdatePlugIn_Description" xml:space="preserve"><value>Without a target, all monsters walk at most one tile at a time (move range 1), instead of up to 6 tiles and 50 in the Chaos Castle. They still walk to players in their view range. Only applies to the classic (Season 1 content) data.</value></data>
+  <data name="ClassicMonstersStandStillUpdatePlugIn_Name" xml:space="preserve"><value>Classic: monsters stand still without a target</value></data>
+  <data name="ClassicMonstersStandStillUpdatePlugIn_Description" xml:space="preserve"><value>Without a target, all monsters stand still (move range 0) instead of walking one tile at random. They still walk to players in their view range. Only applies to the classic (Season 1 content) data.</value></data>
 </root>

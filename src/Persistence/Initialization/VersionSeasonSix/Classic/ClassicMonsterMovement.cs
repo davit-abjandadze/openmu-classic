@@ -7,29 +7,30 @@ namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using MUnique.OpenMU.DataModel.Configuration;
 
 /// <summary>
-/// Lets the monsters of the classic server walk at most one tile at a time while they have no target.
-/// In the original data, it's up to six tiles, and 50 in the Chaos Castle.
+/// Lets the monsters of the classic server stand still while they have no target.
+/// In the original data, they walk up to six tiles at random, and 50 in the Chaos Castle.
 /// </summary>
 /// <remarks>
 /// It only limits the random steps: a monster still walks to a player in its view range. Guards are no monsters
-/// and keep their range, and monsters which don't move at all keep standing still.
+/// and keep their range.
 /// </remarks>
 public static class ClassicMonsterMovement
 {
     /// <summary>
     /// The maximum <see cref="MonsterDefinition.MoveRange"/> of the monsters.
     /// </summary>
-    public const byte MaximumMoveRange = 1;
+    public const byte MaximumMoveRange = 0;
 
     /// <summary>
     /// Limits the move range of all monsters. It can be applied multiple times with the same result.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
-    public static void Apply(GameConfiguration gameConfiguration)
+    /// <param name="maximumMoveRange">The maximum move range.</param>
+    public static void Apply(GameConfiguration gameConfiguration, byte maximumMoveRange = MaximumMoveRange)
     {
-        foreach (var monster in gameConfiguration.Monsters.Where(m => m.ObjectKind == NpcObjectKind.Monster && m.MoveRange > MaximumMoveRange))
+        foreach (var monster in gameConfiguration.Monsters.Where(m => m.ObjectKind == NpcObjectKind.Monster && m.MoveRange > maximumMoveRange))
         {
-            monster.MoveRange = MaximumMoveRange;
+            monster.MoveRange = maximumMoveRange;
         }
     }
 }

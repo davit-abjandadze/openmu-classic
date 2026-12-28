@@ -1331,6 +1331,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicMonsterMoveRangeUpdatePlugIn_Description text.</summary>
         public static string ClassicMonsterMoveRangeUpdatePlugIn_Description => ResourceManager.GetString("ClassicMonsterMoveRangeUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicMonstersStandStillUpdatePlugIn_Name text.</summary>
+        public static string ClassicMonstersStandStillUpdatePlugIn_Name => ResourceManager.GetString("ClassicMonstersStandStillUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicMonstersStandStillUpdatePlugIn_Description text.</summary>
+        public static string ClassicMonstersStandStillUpdatePlugIn_Description => ResourceManager.GetString("ClassicMonstersStandStillUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicSignOfLordStackUpdatePlugIn_Name text.</summary>
         public static string ClassicSignOfLordStackUpdatePlugIn_Name => ResourceManager.GetString("ClassicSignOfLordStackUpdatePlugIn_Name", resourceCulture)!;
 

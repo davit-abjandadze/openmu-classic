@@ -41,7 +41,8 @@ public class ClassicMonsterMoveRangeUpdatePlugIn : UpdatePlugInBase
     {
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
         {
-            ClassicMonsterMovement.Apply(gameConfiguration);
+            // The later ClassicMonstersStandStillUpdatePlugIn lowers it to 0.
+            ClassicMonsterMovement.Apply(gameConfiguration, 1);
         }
 
         return ValueTask.CompletedTask;

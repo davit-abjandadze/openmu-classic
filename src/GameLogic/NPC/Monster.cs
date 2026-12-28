@@ -262,11 +262,11 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
     }
 
     /// <summary>
-    /// Moves this instance randomly.
+    /// Moves this instance randomly within its move range. With a range of 0, it stands still.
     /// </summary>
     internal async ValueTask RandomMoveAsync()
     {
-        if (!this._isReadyToWalk)
+        if (!this._isReadyToWalk || this.Definition.MoveRange == 0)
         {
             return;
         }
