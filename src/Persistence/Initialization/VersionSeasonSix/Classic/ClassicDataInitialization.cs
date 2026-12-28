@@ -86,6 +86,7 @@ public class ClassicDataInitialization : DataInitialization
         ClassicBosses.Apply(this.Context, this.GameConfiguration);
         ClassicGoldenInvasion.ApplyStrength(this.Context, this.GameConfiguration);
         ClassicMonsterRespawn.Apply(this.GameConfiguration);
+        ClassicMonsterMovement.Apply(this.GameConfiguration);
         ClassicFarmSpots.Apply(this.Context, this.GameConfiguration);
         ClassicArenaPens.Apply(this.GameConfiguration);
         ClassicArenaSpawnGate.Apply(this.Context, this.GameConfiguration);

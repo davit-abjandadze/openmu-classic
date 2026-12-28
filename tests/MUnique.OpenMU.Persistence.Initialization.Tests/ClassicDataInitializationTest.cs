@@ -1795,6 +1795,42 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that no monster of the classic server walks more than one tile at a time without a target.
+    /// </summary>
+    [Test]
+    public void MonstersMoveAtMostOneTile()
+    {
+        var monsters = this._gameConfiguration.Monsters.Where(m => m.ObjectKind == NpcObjectKind.Monster).ToList();
+
+        Assert.That(monsters, Has.Count.GreaterThan(50));
+        Assert.That(monsters.Where(m => m.MoveRange > 1).Select(m => m.Designation), Is.Empty);
+    }
+
+    /// <summary>
+    /// Tests that the update limits the move range of all monsters on an existing classic database to one tile,
+    /// and leaves monsters which stand still and the guards alone.
+    /// </summary>
+    [Test]
+    public async Task UpdateLimitsMoveRangeOfMonstersAsync()
+    {
+        var monsters = this._gameConfiguration.Monsters.Where(m => m.ObjectKind == NpcObjectKind.Monster).ToList();
+        monsters.ForEach(m => m.MoveRange = 3);
+        monsters[0].MoveRange = 0;
+        monsters[1].MoveRange = 50;
+        var guard = this._gameConfiguration.Monsters.First(m => m.ObjectKind == NpcObjectKind.Guard);
+        guard.MoveRange = 5;
+
+        var update = new ClassicMonsterMoveRangeUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false); // A second time changes nothing.
+
+        Assert.That(monsters[0].MoveRange, Is.Zero);
+        Assert.That(monsters.Skip(1).Select(m => m.MoveRange), Is.All.EqualTo(1));
+        Assert.That(guard.MoveRange, Is.EqualTo(5));
+        Assert.That(update.IsMandatory, Is.True);
+    }
+
+    /// <summary>
     /// Tests that Decay hits a square of 3 x 3 tiles around the aimed point, not 5 x 5.
     /// </summary>
     [Test]
