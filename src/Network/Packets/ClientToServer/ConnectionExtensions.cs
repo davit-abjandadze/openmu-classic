@@ -5831,4 +5831,181 @@ public static class ConnectionExtensions
         }
 
         await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="MarketListRequest" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="page">The number of the page, starting with 0.</param>
+    /// <param name="category">0 = all, 1 = weapons, 2 = shields, 3 = armor, 4 = wings, 5 = other items.</param>
+    /// <param name="characterClass">The class which can use the item: 0 = all, 1 = Dark Wizard, 2 = Dark Knight, 3 = Fairy Elf, 4 = Magic Gladiator.</param>
+    /// <param name="currency">The currency which the price contains: 0 = all, otherwise the position of the currency in the price, starting with 1.</param>
+    /// <param name="minimumLevel">The minimum level of the item.</param>
+    /// <param name="minimumOptionLevel">The minimum level of the usual option of the item, e.g. 4 for +16 damage.</param>
+    /// <param name="sortOrder">0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price. The price orders need a currency.</param>
+    /// <param name="options">The options which the item must have, one bit for each.</param>
+    /// <param name="searchText">A part of the name of the item or of its seller.</param>
+    /// <param name="pageSize">The number of items on a page.</param>
+    /// <remarks>
+    /// Is sent by the client when: The player of the open source client opened the window of the global market, turned a page of it or changed the filter.
+    /// Causes reaction on server side: The server sends the requested page of the items on sale.
+    /// </remarks>
+    public static async ValueTask SendMarketListRequestAsync(this IConnection? connection, ushort @page, byte @category, byte @characterClass, byte @currency, byte @minimumLevel, byte @minimumOptionLevel, byte @sortOrder, uint @options, string @searchText, byte @pageSize)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = MarketListRequestRef.Length;
+            var packet = new MarketListRequestRef(connection.Output.GetSpan(length)[..length]);
+            packet.Page = @page;
+            packet.Category = @category;
+            packet.CharacterClass = @characterClass;
+            packet.Currency = @currency;
+            packet.MinimumLevel = @minimumLevel;
+            packet.MinimumOptionLevel = @minimumOptionLevel;
+            packet.SortOrder = @sortOrder;
+            packet.Options = @options;
+            packet.SearchText = @searchText;
+            packet.PageSize = @pageSize;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="MarketOwnListRequest" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <remarks>
+    /// Is sent by the client when: The player of the open source client looks at the own sales in the window of the global market, or wants to sell an item.
+    /// Causes reaction on server side: The server sends the own listings and the items of the inventory which can be sold.
+    /// </remarks>
+    public static async ValueTask SendMarketOwnListRequestAsync(this IConnection? connection)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = MarketOwnListRequestRef.Length;
+            var packet = new MarketOwnListRequestRef(connection.Output.GetSpan(length)[..length]);
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="MarketSellRequest" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="itemId">The identifier of the item, from the list of the items which can be sold.</param>
+    /// <param name="itemVersion">The version of the item, from the list of the items which can be sold.</param>
+    /// <param name="bless">The amount of the currency Jewel of Bless.</param>
+    /// <param name="soul">The amount of the currency Jewel of Soul.</param>
+    /// <param name="life">The amount of the currency Jewel of Life.</param>
+    /// <param name="chaos">The amount of the currency Jewel of Chaos.</param>
+    /// <param name="silverMedal">The amount of the currency Silver Medal.</param>
+    /// <param name="kundun1">The amount of the currency Box of Kundun +1.</param>
+    /// <param name="kundun2">The amount of the currency Box of Kundun +2.</param>
+    /// <param name="kundun3">The amount of the currency Box of Kundun +3.</param>
+    /// <param name="kundun4">The amount of the currency Box of Kundun +4.</param>
+    /// <param name="kundun5">The amount of the currency Box of Kundun +5.</param>
+    /// <remarks>
+    /// Is sent by the client when: The player of the open source client puts an item on the global market.
+    /// Causes reaction on server side: The item leaves the inventory and the server sends the result.
+    /// </remarks>
+    public static async ValueTask SendMarketSellRequestAsync(this IConnection? connection, Memory<byte> @itemId, Memory<byte> @itemVersion, ushort @bless, ushort @soul, ushort @life, ushort @chaos, ushort @silverMedal, ushort @kundun1, ushort @kundun2, ushort @kundun3, ushort @kundun4, ushort @kundun5)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = MarketSellRequestRef.Length;
+            var packet = new MarketSellRequestRef(connection.Output.GetSpan(length)[..length]);
+            @itemId.Span.CopyTo(packet.ItemId);
+            @itemVersion.Span.CopyTo(packet.ItemVersion);
+            packet.Bless = @bless;
+            packet.Soul = @soul;
+            packet.Life = @life;
+            packet.Chaos = @chaos;
+            packet.SilverMedal = @silverMedal;
+            packet.Kundun1 = @kundun1;
+            packet.Kundun2 = @kundun2;
+            packet.Kundun3 = @kundun3;
+            packet.Kundun4 = @kundun4;
+            packet.Kundun5 = @kundun5;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="MarketBuyRequest" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="listingId">The identifier of the listing.</param>
+    /// <remarks>
+    /// Is sent by the client when: The player of the open source client buys an item on the global market.
+    /// Causes reaction on server side: The price leaves the inventory, the item comes into it and the server sends the result.
+    /// </remarks>
+    public static async ValueTask SendMarketBuyRequestAsync(this IConnection? connection, Memory<byte> @listingId)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = MarketBuyRequestRef.Length;
+            var packet = new MarketBuyRequestRef(connection.Output.GetSpan(length)[..length]);
+            @listingId.Span.CopyTo(packet.ListingId);
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="MarketTakeRequest" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="listingId">The identifier of the listing.</param>
+    /// <remarks>
+    /// Is sent by the client when: The player of the open source client takes an own item off sale or collects a payment.
+    /// Causes reaction on server side: The item or the payment comes into the inventory and the server sends the result.
+    /// </remarks>
+    public static async ValueTask SendMarketTakeRequestAsync(this IConnection? connection, Memory<byte> @listingId)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = MarketTakeRequestRef.Length;
+            var packet = new MarketTakeRequestRef(connection.Output.GetSpan(length)[..length]);
+            @listingId.Span.CopyTo(packet.ListingId);
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
     }}

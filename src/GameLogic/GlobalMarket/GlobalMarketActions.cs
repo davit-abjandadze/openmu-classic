@@ -59,7 +59,7 @@ public static class GlobalMarketActions
                 .Select(item =>
                 {
                     var description = MarketItemDescription.Create(item);
-                    return new MarketTraderItem(item.GetId(), description.GetVersion(), description.ToJson());
+                    return new MarketTraderItem(item.GetId(), item.ItemSlot, description.GetVersion(), description.ToJson());
                 })
                 .ToList();
             return ValueTask.FromResult(items);
@@ -319,6 +319,11 @@ public static class GlobalMarketActions
             {
                 // The inventory is loaded again with the next login. The database is right.
                 await player.DisconnectAsync().ConfigureAwait(false);
+            }
+
+            if (outcome.Result is MarketActionResult.Success or MarketActionResult.InventoryFull or MarketActionResult.ListingNotAvailable)
+            {
+                GlobalMarketPlugIn.GetActive(player.GameContext)?.Offers.Invalidate();
             }
 
             return outcome.Result;

@@ -124,7 +124,7 @@ public class MarketControllerTests
     [Test]
     public async Task OwnListingsAndItemsAsync()
     {
-        this._market.Setup(m => m.GetTraderAsync("player")).ReturnsAsync(new MarketTrader("Hunter", true, [new MarketTraderItem(Guid.NewGuid(), "V1", """{"name":"Bow"}""")]));
+        this._market.Setup(m => m.GetTraderAsync("player")).ReturnsAsync(new MarketTrader("Hunter", true, [new MarketTraderItem(Guid.NewGuid(), 12, "V1", """{"name":"Bow"}""")]));
         var session = new OwnAccountSession { Stamp = this._stamp };
 
         var offline = await this._controller.GetOwnAsync("player", session, CancellationToken.None).ConfigureAwait(false);

@@ -18396,6 +18396,603 @@ public readonly struct GameGuardAuthResponse
     /// <returns>The packet as byte span.</returns>
     public static implicit operator Memory<byte>(GameGuardAuthResponse packet) => packet._data; 
 }
+
+
+/// <summary>
+/// Is sent by the client when: The player of the open source client opened the window of the global market, turned a page of it or changed the filter.
+/// Causes reaction on server side: The server sends the requested page of the items on sale.
+/// </summary>
+public readonly struct MarketListRequest
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketListRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public MarketListRequest(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketListRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private MarketListRequest(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC1;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xFD;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x00;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 49;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C1HeaderWithSubCode Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the number of the page, starting with 0.
+    /// </summary>
+    public ushort Page
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[4..]);
+        set => WriteUInt16LittleEndian(this._data.Span[4..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets 0 = all, 1 = weapons, 2 = shields, 3 = armor, 4 = wings, 5 = other items.
+    /// </summary>
+    public byte Category
+    {
+        get => this._data.Span[6];
+        set => this._data.Span[6] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the class which can use the item: 0 = all, 1 = Dark Wizard, 2 = Dark Knight, 3 = Fairy Elf, 4 = Magic Gladiator.
+    /// </summary>
+    public byte CharacterClass
+    {
+        get => this._data.Span[7];
+        set => this._data.Span[7] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the currency which the price contains: 0 = all, otherwise the position of the currency in the price, starting with 1.
+    /// </summary>
+    public byte Currency
+    {
+        get => this._data.Span[8];
+        set => this._data.Span[8] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the minimum level of the item.
+    /// </summary>
+    public byte MinimumLevel
+    {
+        get => this._data.Span[9];
+        set => this._data.Span[9] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the minimum level of the usual option of the item, e.g. 4 for +16 damage.
+    /// </summary>
+    public byte MinimumOptionLevel
+    {
+        get => this._data.Span[10];
+        set => this._data.Span[10] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets 0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price. The price orders need a currency.
+    /// </summary>
+    public byte SortOrder
+    {
+        get => this._data.Span[11];
+        set => this._data.Span[11] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the options which the item must have, one bit for each.
+    /// </summary>
+    public uint Options
+    {
+        get => ReadUInt32LittleEndian(this._data.Span[12..]);
+        set => WriteUInt32LittleEndian(this._data.Span[12..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets a part of the name of the item or of its seller.
+    /// </summary>
+    public string SearchText
+    {
+        get => this._data.Span.ExtractString(16, 32, System.Text.Encoding.UTF8);
+        set => this._data.Slice(16, 32).Span.WriteString(value, System.Text.Encoding.UTF8);
+    }
+
+    /// <summary>
+    /// Gets or sets the number of items on a page.
+    /// </summary>
+    public byte PageSize
+    {
+        get => this._data.Span[48];
+        set => this._data.Span[48] = value;
+    }
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="MarketListRequest"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator MarketListRequest(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="MarketListRequest"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(MarketListRequest packet) => packet._data; 
+}
+
+
+/// <summary>
+/// Is sent by the client when: The player of the open source client looks at the own sales in the window of the global market, or wants to sell an item.
+/// Causes reaction on server side: The server sends the own listings and the items of the inventory which can be sold.
+/// </summary>
+public readonly struct MarketOwnListRequest
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketOwnListRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public MarketOwnListRequest(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketOwnListRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private MarketOwnListRequest(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC1;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xFD;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x01;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 4;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C1HeaderWithSubCode Header => new (this._data);
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="MarketOwnListRequest"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator MarketOwnListRequest(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="MarketOwnListRequest"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(MarketOwnListRequest packet) => packet._data; 
+}
+
+
+/// <summary>
+/// Is sent by the client when: The player of the open source client puts an item on the global market.
+/// Causes reaction on server side: The item leaves the inventory and the server sends the result.
+/// </summary>
+public readonly struct MarketSellRequest
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketSellRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public MarketSellRequest(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketSellRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private MarketSellRequest(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC1;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xFD;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x02;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 48;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C1HeaderWithSubCode Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the identifier of the item, from the list of the items which can be sold.
+    /// </summary>
+    public Span<byte> ItemId
+    {
+        get => this._data.Slice(4, 16).Span;
+    }
+
+    /// <summary>
+    /// Gets or sets the version of the item, from the list of the items which can be sold.
+    /// </summary>
+    public Span<byte> ItemVersion
+    {
+        get => this._data.Slice(20, 8).Span;
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Jewel of Bless.
+    /// </summary>
+    public ushort Bless
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[28..]);
+        set => WriteUInt16LittleEndian(this._data.Span[28..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Jewel of Soul.
+    /// </summary>
+    public ushort Soul
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[30..]);
+        set => WriteUInt16LittleEndian(this._data.Span[30..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Jewel of Life.
+    /// </summary>
+    public ushort Life
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[32..]);
+        set => WriteUInt16LittleEndian(this._data.Span[32..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Jewel of Chaos.
+    /// </summary>
+    public ushort Chaos
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[34..]);
+        set => WriteUInt16LittleEndian(this._data.Span[34..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Silver Medal.
+    /// </summary>
+    public ushort SilverMedal
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[36..]);
+        set => WriteUInt16LittleEndian(this._data.Span[36..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Box of Kundun +1.
+    /// </summary>
+    public ushort Kundun1
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[38..]);
+        set => WriteUInt16LittleEndian(this._data.Span[38..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Box of Kundun +2.
+    /// </summary>
+    public ushort Kundun2
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[40..]);
+        set => WriteUInt16LittleEndian(this._data.Span[40..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Box of Kundun +3.
+    /// </summary>
+    public ushort Kundun3
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[42..]);
+        set => WriteUInt16LittleEndian(this._data.Span[42..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Box of Kundun +4.
+    /// </summary>
+    public ushort Kundun4
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[44..]);
+        set => WriteUInt16LittleEndian(this._data.Span[44..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the amount of the currency Box of Kundun +5.
+    /// </summary>
+    public ushort Kundun5
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[46..]);
+        set => WriteUInt16LittleEndian(this._data.Span[46..], value);
+    }
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="MarketSellRequest"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator MarketSellRequest(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="MarketSellRequest"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(MarketSellRequest packet) => packet._data; 
+}
+
+
+/// <summary>
+/// Is sent by the client when: The player of the open source client buys an item on the global market.
+/// Causes reaction on server side: The price leaves the inventory, the item comes into it and the server sends the result.
+/// </summary>
+public readonly struct MarketBuyRequest
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketBuyRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public MarketBuyRequest(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketBuyRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private MarketBuyRequest(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC1;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xFD;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x03;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 20;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C1HeaderWithSubCode Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the identifier of the listing.
+    /// </summary>
+    public Span<byte> ListingId
+    {
+        get => this._data.Slice(4, 16).Span;
+    }
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="MarketBuyRequest"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator MarketBuyRequest(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="MarketBuyRequest"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(MarketBuyRequest packet) => packet._data; 
+}
+
+
+/// <summary>
+/// Is sent by the client when: The player of the open source client takes an own item off sale or collects a payment.
+/// Causes reaction on server side: The item or the payment comes into the inventory and the server sends the result.
+/// </summary>
+public readonly struct MarketTakeRequest
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketTakeRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public MarketTakeRequest(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MarketTakeRequest"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private MarketTakeRequest(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC1;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xFD;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x04;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 20;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C1HeaderWithSubCode Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the identifier of the listing.
+    /// </summary>
+    public Span<byte> ListingId
+    {
+        get => this._data.Slice(4, 16).Span;
+    }
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="MarketTakeRequest"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator MarketTakeRequest(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="MarketTakeRequest"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(MarketTakeRequest packet) => packet._data; 
+}
     /// <summary>
     /// The state of the trade button.
     /// </summary>

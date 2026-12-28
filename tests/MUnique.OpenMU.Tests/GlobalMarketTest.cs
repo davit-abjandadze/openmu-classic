@@ -320,6 +320,41 @@ public class GlobalMarketTest
     }
 
     /// <summary>
+    /// The seller of an item sees it with its options, also after it has been sold.
+    /// </summary>
+    [Test]
+    public void ItemIsCreatedFromDescription()
+    {
+        var item = new Persistence.BasicModel.Item { Level = 9, Durability = 30, HasSkill = true };
+        AddOption(item, ItemOptionTypes.Luck, 0, Stats.CriticalDamageChance, 0.05f, AggregateType.AddRaw);
+        AddOption(item, ItemOptionTypes.Excellent, 3, Stats.PhysicalBaseDmgIncrease, 1.02f, AggregateType.Multiplicate);
+        AddOption(item, ItemOptionTypes.Excellent, 6, Stats.ExcellentDamageChance, 0.1f, AggregateType.AddRaw);
+        var levels = new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Option };
+        foreach (var level in Enumerable.Range(1, 4))
+        {
+            var boost = new Persistence.BasicModel.PowerUpDefinitionValue { ConstantValue = { Value = level * 4, AggregateType = AggregateType.AddRaw } };
+            levels.LevelDependentOptions.Add(new Persistence.BasicModel.ItemOptionOfLevel { Level = level, PowerUpDefinition = new Persistence.BasicModel.PowerUpDefinition { TargetAttribute = Stats.PhysicalBaseDmg, Boost = boost } });
+        }
+
+        item.ItemOptions.Add(new Persistence.BasicModel.ItemOptionLink { ItemOption = levels, Level = 3 });
+        var sameHarmonyOption = new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.HarmonyOption, PowerUpDefinition = levels.LevelDependentOptions.Single(o => o.Level == 3).PowerUpDefinition };
+        var options = new Persistence.BasicModel.ItemOptionDefinition();
+        options.PossibleOptions.Add(sameHarmonyOption);
+        item.ItemOptions.ToList().ForEach(link => options.PossibleOptions.Add(link.ItemOption!));
+        item.Definition = new Persistence.BasicModel.ItemDefinition { Name = "Blade", Width = 1, Height = 3, Durability = 39, ItemSlot = new Persistence.BasicModel.ItemSlotType() };
+        item.Definition.PossibleItemOptions.Add(options);
+        var description = MarketItemDescription.Create(item);
+        var plain = MarketItemDescription.Create(new Persistence.BasicModel.Item { Definition = item.Definition, Durability = 39 });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(MarketItemDescription.Create(description.CreateItem(item.Definition)).ToJson(), Is.EqualTo(description.ToJson()));
+            Assert.That(description.CreateItem(item.Definition).ItemOptions.Single(link => link.ItemOption == levels).Level, Is.EqualTo(3));
+            Assert.That(plain.CreateItem(item.Definition).ItemOptions, Is.Empty);
+        });
+    }
+
+    /// <summary>
     /// The options of wings, pendants, magic swords and the Dinorant have a key by which the website knows and filters them.
     /// </summary>
     [Test]
