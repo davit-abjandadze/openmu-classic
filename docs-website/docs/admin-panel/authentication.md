@@ -231,9 +231,10 @@ well. Operators and Administrators have this role implicitly.
 | `POST /api/send/{server}?msg=` | Operator |
 | `POST /api/accounts` | Account registration |
 | `GET /api/accounts/{account}` | Viewer |
-| `GET /api/rankings/characters`, `/api/rankings/characters/online`, `/api/rankings/pvp`, `/api/rankings/minigames/{type}` | Viewer |
+| `GET /api/rankings/characters`, `/api/rankings/characters/online`, `/api/rankings/pvp`, `/api/rankings/guilds`, `/api/rankings/minigames/{type}` | Viewer |
 | `GET /api/guide/exchange` | Viewer |
 | `GET /api/characters/{name}` | Viewer |
+| `GET /api/characters/{name}/availability` | Viewer |
 | `PUT /api/accounts/{account}/password` | Operator, key only |
 | `PUT /api/accounts/{account}/state` | Operator, key only |
 | `POST /api/players/{account}/disconnect` | Operator, key only |
@@ -242,6 +243,7 @@ well. Operators and Administrators have this role implicitly.
 | `POST /api/donations/vip` | Cash shop |
 | `POST /api/donations/legend` | Cash shop |
 | `POST /api/donations/inventory-extensions` | Cash shop |
+| `POST /api/donations/rename` | Cash shop |
 | `GET /api/items/exchange` | Viewer, [key only](#items-for-the-client-editor) |
 
 So a status page gets a Viewer key and can only read, a registration website an

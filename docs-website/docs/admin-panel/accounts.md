@@ -193,6 +193,15 @@ completely or not at all. The number of unlocked extensions is part of
 `maximumInventoryExtensions`), so a website can refuse such an order before it's
 paid.
 
+`POST /api/donations/rename` (`loginName`, `characterName`, `newName`,
+`reference`) gives a character another name. The login has to be the one of the
+character's account, because only the owner may change its name: the website has
+to let the donor sign in first. The rules of the character creation apply to the
+new name; it's refused (`400`) if it isn't allowed or if another character has it,
+also in other upper and lower case. Guild, friends and letters stay. Before the
+payment, `GET /api/characters/{newName}/availability?current={name}` tells whether
+the character can get the name (`valid`, `available`).
+
 The **Attributes** of the account, in contrast, are permanent values and
 can't expire.
 
