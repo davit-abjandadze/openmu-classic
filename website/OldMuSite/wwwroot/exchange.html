@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=market">
+  <link rel="stylesheet" href="/css/site.css?v=exchange">
   <script src="/js/localization.js?v=es" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
@@ -79,6 +79,30 @@
     <div class="wrap exchange-page">
       <p class="back-link"><a href="/guide#exchange">← Back to the guide</a></p>
 
+      <section class="xp-card" aria-labelledby="xp-title">
+        <div class="xp-text">
+          <p class="xp-kicker"><span class="xp-dot"></span>Item exchange · <span class="cmd">/exchange</span></p>
+          <h2 id="xp-title"><em>3</em> Excellent items you don&#8217;t need <span class="xp-arrow-text">→</span> <em>1</em> Excellent item you want</h2>
+          <ol class="xp-steps">
+            <li>Put <b>3 Excellent items</b> into your inventory (not equipped).</li>
+            <li>Type the item you want: <span class="cmd">/exchange Dragon Armor</span></li>
+            <li>Confirm with <span class="cmd">/exchange Dragon Armor yes</span></li>
+          </ol>
+          <p class="xp-rule"><b>Higher Excellent items count for lower ones</b> – a low item takes any Excellent, a high item only Excellent items of drop level 44+.</p>
+          <a class="btn btn-red" href="#items">See all items ↓</a>
+        </div>
+        <div class="xp-visual" aria-hidden="true">
+          <div class="xp-inputs">
+          <figure class="xp-item"><img src="/img/items/8-3.webp?v=1" alt="" width="128" height="128" loading="lazy"><figcaption>Exc · 56</figcaption></figure>
+          <figure class="xp-item"><img src="/img/items/8-14.webp?v=1" alt="" width="128" height="128" loading="lazy"><figcaption>Exc · 57</figcaption></figure>
+          <figure class="xp-item"><img src="/img/items/7-3.webp?v=1" alt="" width="128" height="128" loading="lazy"><figcaption>Exc · 50</figcaption></figure>
+          </div>
+          <span class="xp-arrow">→</span>
+          <figure class="xp-item xp-target"><img src="/img/items/8-1.webp?v=1" alt="" width="128" height="128" loading="lazy"><figcaption>Dragon Armor <small>44+</small></figcaption></figure>
+          <p class="xp-visual-note">All three have drop level <b>44+</b> – a high item takes only high Excellent items.</p>
+        </div>
+      </section>
+
       <div class="exchange-info">
         <div class="info-card">
           <h2>How it works</h2>
@@ -105,7 +129,7 @@
 
       <div class="exchange-message" data-message hidden></div>
 
-      <h2 class="exchange-heading">Items you can get</h2>
+      <h2 class="exchange-heading" id="items">Items you can get</h2>
       <div class="tier-tabs" data-tier-tabs></div>
       <div class="class-tabs" data-class-tabs></div>
       <div class="category-tabs" data-category-tabs></div>
