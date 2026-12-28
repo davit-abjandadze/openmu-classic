@@ -34,8 +34,8 @@
   <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost2">
   <script src="/js/stream.js?v=popup5" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=town">
-  <script src="/js/account.js?v=town" defer></script>
+  <link rel="stylesheet" href="/css/account.css?v=notify">
+  <script src="/js/account.js?v=notify" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -176,6 +176,47 @@
               <p>На <a href="#" data-discord>нашем Discord-сервере</a> наберите <span class="cmd">/link</span>, выберите команду из списка и введите этот код:</p>
               <p class="account-code"><b data-code></b> <button class="copy-btn" type="button" data-copy></button></p>
               <p data-code-valid></p>
+            </div>
+          </div>
+        </section>
+        <section class="account-card account-messages">
+          <h2>Сообщения о моём персонаже</h2>
+          <p>Мы напишем вам в Telegram или Discord, если ваш персонаж погиб, а также после перезапуска сервера: вернулся ли он и продолжил фарм или вылетел из игры. <a href="/ru/guide#notifications">Как включить — шаг за шагом</a></p>
+          <p class="account-notice" role="status" data-messages-notice hidden></p>
+          <div class="account-services">
+            <div data-tg hidden>
+              <h3>Telegram</h3>
+              <div data-tg-unlinked>
+                <button class="mini-btn" type="button" data-tg-link>Привязать Telegram</button>
+                <div data-tg-steps hidden>
+                  <ol class="guide-steps">
+                    <li><a class="mini-btn" href="#" rel="noopener" target="_blank" data-tg-url>Открыть Telegram</a></li>
+                    <li>В чате внизу нажмите <b>Старт</b> (Start). Бот ответит, и эта страница тоже обновится.</li>
+                  </ol>
+                  <p>Ничего не открылось или Telegram у вас на телефоне? Найдите в Telegram <b data-tg-bot></b> и отправьте ему это сообщение:</p>
+                  <p class="account-code"><b data-tg-message></b> <button class="copy-btn" type="button" data-tg-copy></button></p>
+                  <p data-tg-valid></p>
+                </div>
+              </div>
+              <div data-tg-linked hidden>
+                <p class="account-value on">Telegram привязан. Мы напишем вам:</p>
+                <div class="field-check">
+                  <label><input type="checkbox" data-service="telegram" data-type="death"> если персонаж погиб</label>
+                  <label><input type="checkbox" data-service="telegram" data-type="restart"> что с ним стало после перезапуска сервера</label>
+                </div>
+                <button class="mini-btn" type="button" data-tg-unlink>Отвязать Telegram</button>
+              </div>
+            </div>
+            <div>
+              <h3>Discord</h3>
+              <p data-dc-unlinked>Сначала привяжите аккаунт выше, в разделе «Discord». После этого сообщения можно включить здесь.</p>
+              <div data-dc-linked hidden>
+                <p class="account-value on">Мы напишем вам:</p>
+                <div class="field-check">
+                  <label><input type="checkbox" data-service="discord" data-type="death"> если персонаж погиб</label>
+                  <label><input type="checkbox" data-service="discord" data-type="restart"> что с ним стало после перезапуска сервера</label>
+                </div>
+              </div>
             </div>
           </div>
         </section>

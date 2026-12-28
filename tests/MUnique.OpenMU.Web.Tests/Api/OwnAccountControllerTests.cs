@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Web.Tests.Api;
 
 using System.Text.Json.Nodes;
 using System.Threading;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -20,6 +21,7 @@ using MUnique.OpenMU.Persistence.InMemory;
 using MUnique.OpenMU.Web.AdminPanel.API;
 using MUnique.OpenMU.Web.AdminPanel.Operations;
 using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
+using MUnique.OpenMU.Web.AdminPanel.Operations.PlayerTelegram;
 using MUnique.OpenMU.Web.Tests.Mcp;
 
 /// <summary>
@@ -37,6 +39,7 @@ public class OwnAccountControllerTests
     private Dictionary<string, byte> _online = null!;
     private Mock<IGameServer> _gameServer = null!;
     private Mock<IGameServer> _otherGameServer = null!;
+    private PlayerTelegramBot _telegramBot = null!;
     private string _role = null!;
     private int? _reservation;
     private int _refusedReservations;
@@ -101,8 +104,10 @@ public class OwnAccountControllerTests
         servers.Setup(s => s.Servers).Returns([this._otherGameServer.Object, this._gameServer.Object]);
         var configurations = new Mock<IDataSource<GameConfiguration>>();
         configurations.Setup(c => c.GetOwnerAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(this._configuration);
+        this._telegramBot?.Dispose();
+        this._telegramBot = new PlayerTelegramBot(this._persistence, new PlayerTelegramSettings(), NullLogger<PlayerTelegramBot>.Instance);
         var executor = AdminOperationTestServices.CreateExecutor("api", this._audit, () => new AdminActor("website-id", "website", "api", [this._role]));
-        this._controller = new OwnAccountController(new OwnAccountOperations(this._persistence, configurations.Object, servers.Object, login.Object, new AccountMailSettings(), executor));
+        this._controller = new OwnAccountController(new OwnAccountOperations(this._persistence, configurations.Object, servers.Object, login.Object, new AccountMailSettings(), this._telegramBot, executor));
     }
 
     /// <summary>The right password shows the statuses and the characters, the strongest one first, but no secret.</summary>
@@ -222,6 +227,70 @@ public class OwnAccountControllerTests
         Assert.That(entries, Does.Contain("accounts_create_discord_code"));
         Assert.That(entries, Does.Not.Contain(code));
         Assert.That(entries, Does.Not.Contain(Password));
+    }
+
+    /// <summary>The link of the website leads to the bot, links the account, and its code isn't audited; the owner turns the messages off again.</summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task TelegramLinkAndMessagesAsync()
+    {
+        var stamp = await this.SignInAsync().ConfigureAwait(false);
+        var request = new OwnAccountTelegramLink { Stamp = stamp, Language = "ka" };
+        var unavailable = Assert.ThrowsAsync<AdminOperationException>(async () => await this._controller.CreateTelegramLinkAsync("player", request, CancellationToken.None).ConfigureAwait(false));
+        Assert.That(unavailable!.Kind, Is.EqualTo(AdminOperationErrorKind.Unavailable));
+        Assert.That((bool)(await this.GetAsync(stamp).ConfigureAwait(false))["telegram"]!["available"]!, Is.False);
+
+        typeof(PlayerTelegramBot).GetProperty(nameof(PlayerTelegramBot.UserName))!.SetValue(this._telegramBot, "old_mu_bot");
+        var wrongStamp = new OwnAccountTelegramLink { Stamp = "wrong" };
+        Assert.ThrowsAsync<AdminOperationException>(async () => await this._controller.CreateTelegramLinkAsync("player", wrongStamp, CancellationToken.None).ConfigureAwait(false));
+        var result = await this._controller.CreateTelegramLinkAsync("player", request, CancellationToken.None).ConfigureAwait(false);
+        var message = (string)result["message"]!;
+        Assert.That((string?)result["url"], Is.EqualTo("https://t.me/old_mu_bot?start=" + message.Split(' ')[1]));
+        Assert.That(message, Does.EndWith("_ka"));
+
+        var links = new AccountLinkService(() => this._persistence.CreateNewPlayerContext(this._configuration));
+        Assert.That(await new PlayerTelegramCommands(links, new PlayerTelegramSettings()).ExecuteAsync("42", null, message).ConfigureAwait(false), Does.Contain("Hunter"));
+        var telegram = (await this.GetAsync(stamp).ConfigureAwait(false))["telegram"]!;
+        Assert.That(((bool)telegram["available"]!, (bool)telegram["notifications"]!["death"]!, (bool)telegram["notifications"]!["restart"]!), Is.EqualTo((true, true, true)));
+
+        var turnedOff = await this._controller.SetNotificationAsync("player", new OwnAccountNotification { Stamp = stamp, Service = "telegram", Type = "death" }, CancellationToken.None).ConfigureAwait(false);
+        Assert.That(((bool)turnedOff["notifications"]!["death"]!, (bool)turnedOff["notifications"]!["restart"]!), Is.EqualTo((false, true)));
+
+        Assert.That((bool)(await this._controller.UnlinkTelegramAsync("player", new OwnAccountSession { Stamp = stamp }, CancellationToken.None).ConfigureAwait(false))["unlinked"]!, Is.True);
+        Assert.That((await this.GetAsync(stamp).ConfigureAwait(false))["telegram"]!["notifications"], Is.Null);
+        var (audited, _) = await this._audit.ReadAsync(0, 100).ConfigureAwait(false);
+        var entries = string.Join('\n', audited.Select(e => $"{e.Operation} {e.ArgumentsJson} {e.ResultJson}"));
+        Assert.That(entries, Does.Contain("accounts_create_telegram_link").And.Contain("accounts_set_notification").And.Contain("accounts_unlink_telegram"));
+        Assert.That(entries, Does.Not.Contain(message.Split(' ')[1].Split('_')[0]).And.Not.Contain(stamp));
+    }
+
+    /// <summary>Only the messages about the own characters can be turned on, and only for a linked user.</summary>
+    /// <param name="service">The service.</param>
+    /// <param name="type">The type of the messages.</param>
+    /// <param name="expected">The expected error; <c>null</c>, if it works.</param>
+    /// <returns>The task.</returns>
+    [TestCase("discord", "death", null)]
+    [TestCase("discord", "restart", null)]
+    [TestCase("discord", "friend", AdminOperationErrorKind.InvalidInput)]
+    [TestCase("email", "death", AdminOperationErrorKind.InvalidInput)]
+    [TestCase("telegram", "death", AdminOperationErrorKind.Conflict)]
+    public async Task NotificationsNeedLinkAsync(string service, string type, AdminOperationErrorKind? expected)
+    {
+        var code = (string)(await this._controller.CreateDiscordCodeAsync("player", new OwnAccountPassword { Password = Password }, CancellationToken.None).ConfigureAwait(false))["code"]!;
+        await new AccountLinkService(() => this._persistence.CreateNewPlayerContext(this._configuration)).LinkAsync(AccountLinkService.DiscordProvider, code, "42", "discorduser").ConfigureAwait(false);
+        var stamp = await this.SignInAsync().ConfigureAwait(false);
+        var notification = new OwnAccountNotification { Stamp = stamp, Service = service, Type = type, Enabled = true };
+
+        if (expected is { } kind)
+        {
+            var exception = Assert.ThrowsAsync<AdminOperationException>(async () => await this._controller.SetNotificationAsync("player", notification, CancellationToken.None).ConfigureAwait(false));
+            Assert.That(exception!.Kind, Is.EqualTo(kind));
+            return;
+        }
+
+        await this._controller.SetNotificationAsync("player", notification, CancellationToken.None).ConfigureAwait(false);
+        var notifications = (await this.GetAsync(stamp).ConfigureAwait(false))["discord"]!["notifications"]!;
+        Assert.That(((bool)notifications["death"]!, (bool)notifications["restart"]!), Is.EqualTo((type == "death", type == "restart")));
     }
 
     /// <summary>The owner logs the account out on the game server where it plays, and the stamp isn't audited.</summary>

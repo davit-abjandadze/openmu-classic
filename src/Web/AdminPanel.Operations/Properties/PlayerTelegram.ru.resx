@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Linked" xml:space="preserve">
+    <value>✅ Готово! Аккаунт привязан, персонаж: {0}.
+
+Сюда придёт сообщение:
+☠️ если персонаж аккаунта погибнет
+🔄 после перезапуска сервера: вернулся ли персонаж и продолжил фарм или вылетел из игры
+
+/status – что включено
+/stop – больше не присылать</value>
+  </data>
+  <data name="InvalidCode" xml:space="preserve">
+    <value>Код неверный, уже использован или старше {0} минут.
+
+Откройте «Мой аккаунт» на сайте и снова нажмите «Привязать Telegram»:
+{1}</value>
+  </data>
+  <data name="NotLinked" xml:space="preserve">
+    <value>Здравствуйте! Я сообщаю, когда ваш персонаж погиб и что с ним стало после перезапуска сервера.
+
+Как включить:
+1. Откройте {0}
+2. Войдите с логином и паролем от игры.
+3. В разделе «Сообщения о моём персонаже» нажмите «Привязать Telegram», а затем здесь «Старт» (Start).
+
+Никогда не пишите сюда свой пароль.</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Ваши аккаунты:
+
+{0}
+
+Включить или выключить:
+/death – гибель персонажа
+/restart – после перезапуска сервера
+/stop – отвязать и больше не присылать
+
+Так же можно привязать ещё один аккаунт:
+{1}</value>
+  </data>
+  <data name="StatusOfAccount" xml:space="preserve">
+    <value>👤 {0}
+☠️ Гибель: {1}
+🔄 Перезапуск: {2}</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>включено ✅</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>выключено ❌</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Сообщений больше не будет. Чтобы включить снова, нажмите на сайте «Привязать Telegram»:
+{0}</value>
+  </data>
+  <data name="Died" xml:space="preserve">
+    <value>☠️ {0}: персонаж погиб.
+Карта: {1}
+Кто убил: {2}</value>
+  </data>
+  <data name="DiedOffline" xml:space="preserve">
+    <value>☠️ {0}: персонаж погиб, офлайн-прокачка закончилась.
+Карта: {1}
+Кто убил: {2}
+
+Зайдите в игру, чтобы продолжить.</value>
+  </data>
+  <data name="Restart_NotReturned" xml:space="preserve">
+    <value>⚠️ Сервер перезапустился. {0}: персонаж не вернулся в игру. Зайдите, чтобы продолжить.</value>
+  </data>
+  <data name="Restart_Returned" xml:space="preserve">
+    <value>🔄 Сервер перезапустился. {0}: персонаж снова в игре.</value>
+  </data>
+  <data name="Restart_ReturnedWithoutHunting" xml:space="preserve">
+    <value>⚠️ Сервер перезапустился. {0}: персонаж снова в игре, но MU Helper выключен. Включите его, чтобы продолжить фарм.</value>
+  </data>
+  <data name="Restart_HuntingGoesOn" xml:space="preserve">
+    <value>✅ Сервер перезапустился. {0}: персонаж снова в игре и продолжает фарм.</value>
+  </data>
+  <data name="Command_status" xml:space="preserve">
+    <value>Что включено</value>
+  </data>
+  <data name="Command_death" xml:space="preserve">
+    <value>Гибель персонажа: вкл/выкл</value>
+  </data>
+  <data name="Command_restart" xml:space="preserve">
+    <value>После перезапуска: вкл/выкл</value>
+  </data>
+  <data name="Command_stop" xml:space="preserve">
+    <value>Отвязать и больше не присылать</value>
+  </data>
+  <data name="Command_help" xml:space="preserve">
+    <value>Помощь</value>
+  </data>
+</root>

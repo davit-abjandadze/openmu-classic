@@ -117,6 +117,16 @@ public sealed class DiscordAccountCommands
                 names.Add(DiscordCommands.GetText(this._culture, nameof(Resources.Notify_Type_Friend)));
             }
 
+            if (types.HasFlag(AccountNotificationTypes.CharacterDied))
+            {
+                names.Add(DiscordCommands.GetText(this._culture, nameof(Resources.Notify_Type_Death)));
+            }
+
+            if (types.HasFlag(AccountNotificationTypes.ServerRestart))
+            {
+                names.Add(DiscordCommands.GetText(this._culture, nameof(Resources.Notify_Type_Restart)));
+            }
+
             var list = names.Count > 0 ? string.Join(", ", names) : DiscordCommands.GetText(this._culture, nameof(Resources.Notify_None));
             return this.Answer(nameof(Resources.Notify_Changed), [], list).Embed;
         }

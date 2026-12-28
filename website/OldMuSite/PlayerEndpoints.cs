@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authentication;
 /// <summary>
 /// The account page (<c>/account</c>): players sign in with the login and password of the game and see their
 /// characters, statuses and donation orders. They can log their account out of the game and move a character to the
-/// town; else it changes nothing of the game, only the e-mail address and, with the link of a letter to it, a forgotten
+/// town; else it changes nothing of the game, only the messages about their characters, the e-mail address and, with the link of a letter to it, a forgotten
 /// password (<c>/recover</c>).
 /// </summary>
 /// <remarks>
@@ -192,6 +192,32 @@ public static class PlayerEndpoints
             };
         }).RequireRateLimiting("player-login");
 
+        player.MapPost("/telegram-link", async (PlayerTelegramRequest request, HttpContext context, GameServerApi api) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var (result, link) = await api.CreateTelegramLinkAsync(context.User.Identity?.Name ?? string.Empty, context.User.FindFirstValue(StampClaim) ?? string.Empty, request.Language, context.RequestAborted).ConfigureAwait(false);
+            return result == OwnAccountResult.Ok
+                ? Results.Ok(new { url = (string?)link?["url"], bot = (string?)link?["botName"], message = (string?)link?["message"], minutes = (int?)link?["validMinutes"] })
+                : await SessionOverOrProblemAsync(context, result).ConfigureAwait(false);
+        }).RequireRateLimiting("player");
+
+        player.MapPost("/telegram-unlink", async (HttpContext context, GameServerApi api) =>
+        {
+            var result = await api.UnlinkTelegramAsync(context.User.Identity?.Name ?? string.Empty, context.User.FindFirstValue(StampClaim) ?? string.Empty, context.RequestAborted).ConfigureAwait(false);
+            return result == OwnAccountResult.Ok ? Results.Ok(new { }) : await SessionOverOrProblemAsync(context, result).ConfigureAwait(false);
+        }).RequireRateLimiting("player");
+
+        player.MapPost("/notifications", async (PlayerNotificationRequest request, HttpContext context, GameServerApi api) =>
+        {
+            if (request is not { Service: "discord" or "telegram", Type: "death" or "restart" })
+            {
+                return Results.BadRequest(new { error = "Something went wrong. Please try again." });
+            }
+
+            var result = await api.SetNotificationAsync(context.User.Identity?.Name ?? string.Empty, context.User.FindFirstValue(StampClaim) ?? string.Empty, request.Service, request.Type, request.Enabled, context.RequestAborted).ConfigureAwait(false);
+            return result == OwnAccountResult.Ok ? Results.Ok(new { }) : await SessionOverOrProblemAsync(context, result).ConfigureAwait(false);
+        }).RequireRateLimiting("player");
+
         player.MapPost("/email", async (PlayerEmailRequest request, HttpContext context, GameServerApi api, LoginGuard guard, ILogger<LoginGuard> logger) =>
         {
             var login = context.User.Identity?.Name ?? string.Empty;
@@ -325,6 +351,18 @@ public static class PlayerEndpoints
         _ => Results.Json(new { error = "We can't send letters right now. Try again later or write to us on Discord." }, statusCode: StatusCodes.Status503ServiceUnavailable),
     };
 
+    /// <summary>The answer when a request with the stamp of the session failed. A wrong stamp means that the password was changed after the sign-in.</summary>
+    private static async Task<IResult> SessionOverOrProblemAsync(HttpContext context, OwnAccountResult result)
+    {
+        if (result != OwnAccountResult.WrongPassword)
+        {
+            return Problem(result);
+        }
+
+        await context.SignOutAsync(Scheme).ConfigureAwait(false);
+        return Results.Json(new { error = "Your session is over. Sign in again." }, statusCode: StatusCodes.Status401Unauthorized);
+    }
+
     private static IResult Problem(OwnAccountResult result) => result == OwnAccountResult.NotAllowed
         ? Results.Json(new { error = "This account can't be opened here." }, statusCode: StatusCodes.Status403Forbidden)
         : Results.Json(new { error = "The account page is not available right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable);
@@ -342,6 +380,16 @@ public sealed record PlayerCharacterRequest(string? Character);
 /// <summary>The password, asked again for something important.</summary>
 /// <param name="Password">The password.</param>
 public sealed record PlayerPasswordRequest(string? Password);
+
+/// <summary>The request for the link to the Telegram bot.</summary>
+/// <param name="Language">The language of the page, for the messages.</param>
+public sealed record PlayerTelegramRequest(string? Language);
+
+/// <summary>Turns messages about the own characters on or off.</summary>
+/// <param name="Service">The service: <c>discord</c> or <c>telegram</c>.</param>
+/// <param name="Type">The type of the messages: <c>death</c> or <c>restart</c>.</param>
+/// <param name="Enabled">The new state.</param>
+public sealed record PlayerNotificationRequest(string? Service, string? Type, bool Enabled);
 
 /// <summary>The form for a new or not yet confirmed e-mail address.</summary>
 /// <param name="Email">The address.</param>

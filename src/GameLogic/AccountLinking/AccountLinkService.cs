@@ -40,6 +40,16 @@ public sealed class AccountLinkService
     public const string EMailProvider = "email";
 
     /// <summary>
+    /// The name of Telegram as external service.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="AccountExternalLink.ExternalUserName"/> is the identifier of the chat with the bot. Many players have several
+    /// accounts, and all of them may be linked to the same chat, so <see cref="AccountExternalLink.ExternalUserId"/> is just a
+    /// random identifier of the link. The link only gets messages; it gives no access to the account.
+    /// </remarks>
+    public const string TelegramProvider = "telegram";
+
+    /// <summary>
     /// The characters of a code. Characters which are easily confused, like 0 and O, are left out.
     /// </summary>
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -147,6 +157,18 @@ public sealed class AccountLinkService
     {
         using var context = this._createContext();
         return await context.GetAccountExternalLinkByUserAsync(provider, externalUserId).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Gets the links of all accounts to one user of an external service, which allows several of them, e.g. <see cref="TelegramProvider"/>.
+    /// </summary>
+    /// <param name="provider">The name of the external service.</param>
+    /// <param name="externalUserName">The name of the user in the external service.</param>
+    /// <returns>The links.</returns>
+    public async ValueTask<IReadOnlyList<AccountExternalLink>> GetLinksByUserNameAsync(string provider, string externalUserName)
+    {
+        using var context = this._createContext();
+        return await context.GetAccountExternalLinksByUserNameAsync(provider, externalUserName).ConfigureAwait(false);
     }
 
     /// <summary>

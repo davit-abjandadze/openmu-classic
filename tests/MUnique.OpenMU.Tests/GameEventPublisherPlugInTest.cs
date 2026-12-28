@@ -59,6 +59,8 @@ public class GameEventPublisherPlugInTest
         new AccountLoginBlockedEvent(1, DateTime.UtcNow, "hero"),
         new LetterReceivedEvent(1, DateTime.UtcNow, "Hero", "Elf", "Hello"),
         new PlayerEnteredGameEvent(1, DateTime.UtcNow, Guid.NewGuid(), "Hero"),
+        new CharacterDiedEvent(1, DateTime.UtcNow, "Hero", "Gorgon", "Dungeon", true),
+        new CharacterAfterRestartEvent(1, DateTime.UtcNow, "Hero", RestartOutcome.HuntingGoesOn),
         new OlympiadAnnouncedEvent(1, DateTime.UtcNow, DateTime.UtcNow.AddMinutes(5), DateTime.UtcNow.AddHours(3), true),
         new CastleSiegeStateChangedEvent(1, DateTime.UtcNow, "Notify", "Ready", DateTime.UtcNow.AddHours(1), null, DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(3)),
     };

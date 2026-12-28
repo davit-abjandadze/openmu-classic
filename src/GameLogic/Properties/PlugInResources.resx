@@ -1851,7 +1851,7 @@
     <value>Discord command</value>
   </data>
   <data name="DiscordChatCommandPlugIn_Description" xml:space="preserve">
-    <value>Links the account to a Discord user: '/discord link' creates a code which is entered in Discord, '/discord unlink' removes the link, '/discord notify letter' turns direct messages about letters on or off (also 'login' and 'friend').</value>
+    <value>Links the account to a Discord user: '/discord link' creates a code which is entered in Discord, '/discord unlink' removes the link, '/discord notify letter' turns direct messages about letters on or off (also 'login', 'friend', 'death' and 'restart').</value>
   </data>
   <data name="WorldChatChatCommandPlugIn_Name" xml:space="preserve">
     <value>World chat command</value>
@@ -2427,5 +2427,29 @@
   </data>
   <data name="VipExperienceConfiguration_Multiplier_Description" xml:space="preserve">
     <value>The multiplier of the experience of a VIP account, e.g. 1.5 for 50 % more experience.</value>
+  </data>
+  <data name="CharacterNotificationsPlugIn_Name" xml:space="preserve">
+    <value>Messages about the own character</value>
+  </data>
+  <data name="CharacterNotificationsPlugIn_Description" xml:space="preserve">
+    <value>Publishes that a character died, and what became of it after a restart of the server: whether it is back in the game and goes on hunting. Players who turned it on get a message in Discord or Telegram. Deaths in events and duels are not reported.</value>
+  </data>
+  <data name="CharacterNotificationsConfiguration_DirectoryPath_Name" xml:space="preserve">
+    <value>Directory</value>
+  </data>
+  <data name="CharacterNotificationsConfiguration_DirectoryPath_Description" xml:space="preserve">
+    <value>The directory where the characters in the game are saved, so that the server knows after a restart who was there. If it's empty, there are no messages about restarts.</value>
+  </data>
+  <data name="CharacterNotificationsConfiguration_ReturnMinutes_Name" xml:space="preserve">
+    <value>Minutes to come back</value>
+  </data>
+  <data name="CharacterNotificationsConfiguration_ReturnMinutes_Description" xml:space="preserve">
+    <value>A character which is not back in the game this many minutes after a restart is reported as dropped out.</value>
+  </data>
+  <data name="CharacterNotificationsConfiguration_MinutesBetweenDeaths_Name" xml:space="preserve">
+    <value>Minutes between deaths</value>
+  </data>
+  <data name="CharacterNotificationsConfiguration_MinutesBetweenDeaths_Description" xml:space="preserve">
+    <value>When a character dies several times within this many minutes, only the first death is reported.</value>
   </data>
 </root>

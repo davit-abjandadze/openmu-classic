@@ -243,7 +243,7 @@ public sealed partial class DiscordBot : IManageableServer, IDiscordMessenger, I
         {
             await this.OnChatMessageAsync(chatMessage).ConfigureAwait(false);
         }
-        else if (gameEvent is AccountLoginBlockedEvent or LetterReceivedEvent or PlayerEnteredGameEvent)
+        else if (gameEvent is AccountLoginBlockedEvent or LetterReceivedEvent or PlayerEnteredGameEvent or CharacterDiedEvent or CharacterAfterRestartEvent)
         {
             this.SendDirectMessages(gameEvent);
         }

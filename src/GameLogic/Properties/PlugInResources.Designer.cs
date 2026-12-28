@@ -3571,7 +3571,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Links the account to a Discord user: &apos;/discord link&apos; creates a code which is entered in Discord, &apos;/discord unlink&apos; removes the link, &apos;/discord notify letter&apos; turns direct messages about letters on or off (also &apos;login&apos; and &apos;friend&apos;)..
+        ///   Looks up a localized string similar to Links the account to a Discord user: &apos;/discord link&apos; creates a code which is entered in Discord, &apos;/discord unlink&apos; removes the link, &apos;/discord notify letter&apos; turns direct messages about letters on or off (also &apos;login&apos;, &apos;friend&apos;, &apos;death&apos; and &apos;restart&apos;)..
         /// </summary>
         public static string DiscordChatCommandPlugIn_Description {
             get {
@@ -9535,6 +9535,78 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string VipExperienceConfiguration_Multiplier_Description {
             get {
                 return ResourceManager.GetString("VipExperienceConfiguration_Multiplier_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages about the own character.
+        /// </summary>
+        public static string CharacterNotificationsPlugIn_Name {
+            get {
+                return ResourceManager.GetString("CharacterNotificationsPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Publishes that a character died, and what became of it after a restart of the server: whether it is back in the game and goes on hunting. Players who turned it on get a message in Discord or Telegram. Deaths in events and duels are not reported..
+        /// </summary>
+        public static string CharacterNotificationsPlugIn_Description {
+            get {
+                return ResourceManager.GetString("CharacterNotificationsPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Directory.
+        /// </summary>
+        public static string CharacterNotificationsConfiguration_DirectoryPath_Name {
+            get {
+                return ResourceManager.GetString("CharacterNotificationsConfiguration_DirectoryPath_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The directory where the characters in the game are saved, so that the server knows after a restart who was there. If it's empty, there are no messages about restarts..
+        /// </summary>
+        public static string CharacterNotificationsConfiguration_DirectoryPath_Description {
+            get {
+                return ResourceManager.GetString("CharacterNotificationsConfiguration_DirectoryPath_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Minutes to come back.
+        /// </summary>
+        public static string CharacterNotificationsConfiguration_ReturnMinutes_Name {
+            get {
+                return ResourceManager.GetString("CharacterNotificationsConfiguration_ReturnMinutes_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A character which is not back in the game this many minutes after a restart is reported as dropped out..
+        /// </summary>
+        public static string CharacterNotificationsConfiguration_ReturnMinutes_Description {
+            get {
+                return ResourceManager.GetString("CharacterNotificationsConfiguration_ReturnMinutes_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Minutes between deaths.
+        /// </summary>
+        public static string CharacterNotificationsConfiguration_MinutesBetweenDeaths_Name {
+            get {
+                return ResourceManager.GetString("CharacterNotificationsConfiguration_MinutesBetweenDeaths_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When a character dies several times within this many minutes, only the first death is reported..
+        /// </summary>
+        public static string CharacterNotificationsConfiguration_MinutesBetweenDeaths_Description {
+            get {
+                return ResourceManager.GetString("CharacterNotificationsConfiguration_MinutesBetweenDeaths_Description", resourceCulture);
             }
         }
     }

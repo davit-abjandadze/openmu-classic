@@ -110,6 +110,46 @@ public class DiscordDirectMessagesTest
         Assert.That(invisibleMessages, Is.Empty);
     }
 
+    /// <summary>
+    /// Tests the direct message about the death of a character.
+    /// </summary>
+    /// <param name="isOffline">If set to <c>true</c>, the character was hunting without its player.</param>
+    /// <param name="killer">The name of the killer.</param>
+    /// <param name="expected">The expected message.</param>
+    [TestCase(false, "Gorgon", "Hero died on the map Dungeon. Killed by: Gorgon.")]
+    [TestCase(true, null, "Hero died on the map Dungeon. Killed by: -. The offline leveling has ended; log in to go on.")]
+    public async Task DeathIsReportedAsync(bool isOffline, string? killer, string expected)
+    {
+        var died = new CharacterDiedEvent(0, DateTime.UtcNow, "Hero", killer, "Dungeon", isOffline);
+        await this.TurnOnAsync(AccountNotificationTypes.ServerRestart).ConfigureAwait(false);
+        Assert.That(await this._directMessages.GetMessagesAsync(died).ConfigureAwait(false), Is.Empty);
+
+        await this.TurnOnAsync(AccountNotificationTypes.CharacterDied).ConfigureAwait(false);
+
+        var messages = await this._directMessages.GetMessagesAsync(died).ConfigureAwait(false);
+        Assert.That(messages.Single().UserId, Is.EqualTo(HeroUser));
+        Assert.That(messages.Single().Embed.Description, Is.EqualTo(expected));
+    }
+
+    /// <summary>
+    /// Tests the direct message about what became of a character after a restart of the server.
+    /// </summary>
+    /// <param name="outcome">What became of the character.</param>
+    /// <param name="expected">The expected end of the message.</param>
+    [TestCase(RestartOutcome.HuntingGoesOn, "Hero is back in the game and goes on hunting.")]
+    [TestCase(RestartOutcome.Returned, "Hero is back in the game.")]
+    [TestCase(RestartOutcome.ReturnedWithoutHunting, "but the MU Helper is off. Turn it on to go on hunting.")]
+    [TestCase(RestartOutcome.NotReturned, "and Hero is not back in the game. Log in to go on.")]
+    public async Task RestartIsReportedAsync(RestartOutcome outcome, string expected)
+    {
+        await this.TurnOnAsync(AccountNotificationTypes.ServerRestart).ConfigureAwait(false);
+
+        var messages = await this._directMessages.GetMessagesAsync(new CharacterAfterRestartEvent(0, DateTime.UtcNow, "Hero", outcome)).ConfigureAwait(false);
+
+        Assert.That(messages.Single().Embed.Description, Does.StartWith("The server was restarted").And.EndWith(expected));
+        Assert.That(await this._directMessages.GetMessagesAsync(new CharacterAfterRestartEvent(0, DateTime.UtcNow, "Elf", outcome)).ConfigureAwait(false), Is.Empty);
+    }
+
     private Task TurnOnAsync(AccountNotificationTypes type)
     {
         return this._linkService.SetNotificationByUserAsync(AccountLinkService.DiscordProvider, HeroUser.ToString(CultureInfo.InvariantCulture), type, true).AsTask();

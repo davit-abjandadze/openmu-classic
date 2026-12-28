@@ -70,6 +70,22 @@ public sealed class DiscordDirectMessages
                     return await this.CreateAsync(accountId, AccountNotificationTypes.LetterReceived, nameof(Resources.Dm_LetterReceived), DiscordMessageFormatter.Escape(letter.ReceiverName), DiscordMessageFormatter.Escape(letter.SenderName), DiscordMessageFormatter.Escape(letter.Subject)).ConfigureAwait(false);
                 }
 
+            case CharacterDiedEvent died:
+                return await this.CreateForCharacterAsync(
+                    died.CharacterName,
+                    AccountNotificationTypes.CharacterDied,
+                    died.IsOffline ? nameof(Resources.Dm_OfflineCharacterDied) : nameof(Resources.Dm_CharacterDied),
+                    DiscordMessageFormatter.Escape(died.MapName),
+                    DiscordMessageFormatter.Escape(died.KillerName ?? "-")).ConfigureAwait(false);
+            case CharacterAfterRestartEvent afterRestart:
+                var resourceKey = afterRestart.Outcome switch
+                {
+                    RestartOutcome.HuntingGoesOn => nameof(Resources.Dm_RestartHuntingGoesOn),
+                    RestartOutcome.ReturnedWithoutHunting => nameof(Resources.Dm_RestartReturnedWithoutHunting),
+                    RestartOutcome.Returned => nameof(Resources.Dm_RestartReturned),
+                    _ => nameof(Resources.Dm_RestartNotReturned),
+                };
+                return await this.CreateForCharacterAsync(afterRestart.CharacterName, AccountNotificationTypes.ServerRestart, resourceKey).ConfigureAwait(false);
             case PlayerEnteredGameEvent entered:
                 return await this.GetFriendOnlineMessagesAsync(entered).ConfigureAwait(false);
             default:
@@ -105,6 +121,13 @@ public sealed class DiscordDirectMessages
             .Select(link => this.Create(link, nameof(Resources.Dm_FriendOnline), DiscordMessageFormatter.Escape(entered.CharacterName)))
             .OfType<(ulong UserId, DiscordEmbed Embed)>()
             .ToList();
+    }
+
+    private async ValueTask<IReadOnlyList<(ulong UserId, DiscordEmbed Embed)>> CreateForCharacterAsync(string characterName, AccountNotificationTypes type, string resourceKey, params object[] args)
+    {
+        using var context = this._createContext();
+        var accountId = await context.GetAccountIdByCharacterNameAsync(characterName).ConfigureAwait(false);
+        return await this.CreateAsync(accountId, type, resourceKey, [DiscordMessageFormatter.Escape(characterName), .. args]).ConfigureAwait(false);
     }
 
     private async ValueTask<IReadOnlyList<(ulong UserId, DiscordEmbed Embed)>> CreateAsync(Guid? accountId, AccountNotificationTypes type, string resourceKey, params object[] args)

@@ -762,6 +762,7 @@ body:has(#start:target) .nav [href="#start"] {
 .guide-content { min-width: 0; }
 .guide-section { background: linear-gradient(130deg, #0c2031, var(--panel) 350px); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 28px; margin-bottom: 18px; scroll-margin-top: 84px; }
 .guide-section h2 { font-size: clamp(19px, 2vw, 24px); color: var(--bright); border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 14px; }
+.guide-section h3 { font-size: 17px; color: var(--bright); margin: 24px 0 12px; }
 .guide-section p, .guide-section li { color: #c4d5e5; }
 .guide-section ul, .guide-section ol { padding-left: 22px; margin: 0 0 12px; }
 .guide-section li { margin-bottom: 6px; }
@@ -772,6 +773,8 @@ body:has(#start:target) .nav [href="#start"] {
 .cmd-table th { text-align: left; font: 700 12px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .cmd-table td { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: #c4d5e5; vertical-align: top; }
 .cmd-table td:first-child { white-space: nowrap; }
+/* A first column with sentences, not with commands. */
+.cmd-table.table-wrap-first td:first-child { width: 38%; white-space: normal; }
 .list-link { font: 600 15px var(--sans); margin-left: 8px; letter-spacing: 0; }
 
 /* ---------- item exchange ---------- */

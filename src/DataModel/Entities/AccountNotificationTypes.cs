@@ -29,4 +29,14 @@ public enum AccountNotificationTypes
     /// A friend of a character of the account entered the game.
     /// </summary>
     FriendOnline = 4,
+
+    /// <summary>
+    /// A character of the account died, outside of events and duels.
+    /// </summary>
+    CharacterDied = 8,
+
+    /// <summary>
+    /// What became of a character of the account after a restart of the server.
+    /// </summary>
+    ServerRestart = 16,
 }

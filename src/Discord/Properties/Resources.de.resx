@@ -326,6 +326,24 @@
   <data name="Dm_LoginAttempt" xml:space="preserve">
     <value>Jemand hat versucht, sich auf {0} in dein Konto einzuloggen, während du eingeloggt warst. Wenn du es nicht warst, ändere dein Passwort.</value>
   </data>
+  <data name="Dm_CharacterDied" xml:space="preserve">
+    <value>{0} ist auf der Karte {1} gestorben. Getötet von: {2}.</value>
+  </data>
+  <data name="Dm_OfflineCharacterDied" xml:space="preserve">
+    <value>{0} ist auf der Karte {1} gestorben. Getötet von: {2}. Das Offline-Leveln ist beendet; logge dich ein, um weiterzumachen.</value>
+  </data>
+  <data name="Dm_RestartHuntingGoesOn" xml:space="preserve">
+    <value>Der Server wurde neu gestartet. {0} ist wieder im Spiel und jagt weiter.</value>
+  </data>
+  <data name="Dm_RestartNotReturned" xml:space="preserve">
+    <value>Der Server wurde neu gestartet, und {0} ist nicht wieder im Spiel. Logge dich ein, um weiterzumachen.</value>
+  </data>
+  <data name="Dm_RestartReturned" xml:space="preserve">
+    <value>Der Server wurde neu gestartet. {0} ist wieder im Spiel.</value>
+  </data>
+  <data name="Dm_RestartReturnedWithoutHunting" xml:space="preserve">
+    <value>Der Server wurde neu gestartet. {0} ist wieder im Spiel, aber der MU Helper ist aus. Schalte ihn ein, um weiter zu jagen.</value>
+  </data>
   <data name="Event_CastleSiege_Description" xml:space="preserve">
     <value>Der Kampf um die Burg im Spiel. Gilden melden sich im Spiel dafür an.</value>
   </data>
@@ -436,6 +454,12 @@
   </data>
   <data name="Notify_None" xml:space="preserve">
     <value>nichts</value>
+  </data>
+  <data name="Notify_Type_Death" xml:space="preserve">
+    <value>Tod eines Charakters</value>
+  </data>
+  <data name="Notify_Type_Restart" xml:space="preserve">
+    <value>Charakter nach einem Neustart des Servers</value>
   </data>
   <data name="Notify_Type_Friend" xml:space="preserve">
     <value>Freunde online</value>

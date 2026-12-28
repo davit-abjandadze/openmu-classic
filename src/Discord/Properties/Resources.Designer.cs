@@ -754,6 +754,60 @@ namespace MUnique.OpenMU.Discord.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} died on the map {1}. Killed by: {2}..
+        /// </summary>
+        public static string Dm_CharacterDied {
+            get {
+                return ResourceManager.GetString("Dm_CharacterDied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} died on the map {1}. Killed by: {2}. The offline leveling has ended; log in to go on..
+        /// </summary>
+        public static string Dm_OfflineCharacterDied {
+            get {
+                return ResourceManager.GetString("Dm_OfflineCharacterDied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server was restarted. {0} is back in the game and goes on hunting..
+        /// </summary>
+        public static string Dm_RestartHuntingGoesOn {
+            get {
+                return ResourceManager.GetString("Dm_RestartHuntingGoesOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server was restarted, and {0} is not back in the game. Log in to go on..
+        /// </summary>
+        public static string Dm_RestartNotReturned {
+            get {
+                return ResourceManager.GetString("Dm_RestartNotReturned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server was restarted. {0} is back in the game..
+        /// </summary>
+        public static string Dm_RestartReturned {
+            get {
+                return ResourceManager.GetString("Dm_RestartReturned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server was restarted. {0} is back in the game, but the MU Helper is off. Turn it on to go on hunting..
+        /// </summary>
+        public static string Dm_RestartReturnedWithoutHunting {
+            get {
+                return ResourceManager.GetString("Dm_RestartReturnedWithoutHunting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The battle for the castle in the game. Guilds register for it in the game..
         /// </summary>
         public static string Event_CastleSiege_Description {
@@ -1083,6 +1137,24 @@ namespace MUnique.OpenMU.Discord.Properties {
         public static string Notify_None {
             get {
                 return ResourceManager.GetString("Notify_None", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Death of a character.
+        /// </summary>
+        public static string Notify_Type_Death {
+            get {
+                return ResourceManager.GetString("Notify_Type_Death", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Character after a server restart.
+        /// </summary>
+        public static string Notify_Type_Restart {
+            get {
+                return ResourceManager.GetString("Notify_Type_Restart", resourceCulture);
             }
         }
         

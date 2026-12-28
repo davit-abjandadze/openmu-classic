@@ -11,6 +11,9 @@
   const discord = document.getElementById('discord-form');
   const email = document.getElementById('email-form');
   const find = (name) => account.querySelector(`[data-${name}]`);
+  // Which services are linked, as the page shows it.
+  let linked = '';
+  let telegramTimer = 0;
 
   const statusTexts = {
     pending: 'Waiting for the payment',
@@ -143,6 +146,38 @@
     find('code').textContent = '';
   }
 
+  // Telegram: the link of the bot is valid for some minutes only, so it's shown after a press on the button.
+  function hideTelegramSteps() {
+    clearTimeout(telegramTimer);
+    find('tg-link').hidden = false;
+    find('tg-steps').hidden = true;
+    find('tg-url').removeAttribute('href');
+    find('tg-message').textContent = '';
+  }
+
+  function showMessagesNotice(text) {
+    find('messages-notice').textContent = text;
+    find('messages-notice').hidden = !text;
+  }
+
+  // The messages about the characters. Without a bot, the server says that Telegram isn't available.
+  function showMessages({ telegram, discord: discordLink }) {
+    hideTelegramSteps();
+    showMessagesNotice('');
+    find('tg').hidden = !telegram?.available;
+    find('tg-linked').hidden = !telegram?.notifications;
+    find('tg-unlinked').hidden = !!telegram?.notifications;
+    find('dc-linked').hidden = !discordLink?.notifications;
+    find('dc-unlinked').hidden = !!discordLink?.notifications;
+    account.querySelectorAll('[data-service]').forEach((box) => {
+      const notifications = box.dataset.service === 'telegram' ? telegram?.notifications : discordLink?.notifications;
+      box.checked = !!notifications?.[box.dataset.type];
+    });
+    linked = linkState({ telegram, discord: discordLink });
+  }
+
+  const linkState = (data) => `${!!data.telegram?.notifications} ${!!data.discord}`;
+
   function showNotice(text, good = false) {
     find('notice').textContent = text;
     find('notice').classList.toggle('ok', good);
@@ -175,6 +210,8 @@
     find('discord-user').textContent = data.discord
       ? t('Linked to {name}').replace('{name}', () => data.discord.userName || data.discord.characterName || 'Discord')
       : '';
+
+    showMessages(data);
 
     fill(find('characters'), data.characters.map((character) => [
       cell(character.name),
@@ -210,6 +247,7 @@
     showTownNotice('');
     showEmail({ address: '', confirmed: false, canConfirm: false });
     hideCode();
+    showMessages({});
     discord.reset();
     markSignedIn(false);
     signIn.password.value = '';
@@ -439,17 +477,108 @@
     showTownNotice(text ? t(text).replace('{name}', () => name) : t('Something went wrong. Please try again.'), !!status?.startsWith('moved'));
   });
 
-  const copy = find('copy');
-  copy.textContent = t('Copy');
-  copy.addEventListener('click', async () => {
+  // The answer of a button which needs no form. Returns null when the session is over; the page shows it then.
+  async function send(path, body) {
+    let answer = { ok: false, result: { error: 'The server could not be reached. Please try again.' } };
     try {
-      await navigator.clipboard.writeText(find('code').textContent);
-      copy.textContent = t('Copied!');
-      setTimeout(() => { copy.textContent = t('Copy'); }, 1800);
+      const response = await post(path, body);
+      if (response.status === 401) {
+        showSignIn(t('Your session is over. Sign in again.'));
+        return null;
+      }
+
+      answer = { ok: response.ok, result: await response.json().catch(() => ({})) };
     } catch {
-      // Without the clipboard the code can still be typed.
+      // The answer above says it.
     }
+    return answer;
+  }
+
+  const errorOf = (answer) => t(answer.result.error || 'Something went wrong. Please try again.');
+
+  find('tg-link').addEventListener('click', async () => {
+    const button = find('tg-link');
+    showMessagesNotice('');
+    button.disabled = true;
+    const answer = await send('telegram-link', { language });
+    button.disabled = false;
+    if (!answer) return;
+    if (!answer.ok || !answer.result.url?.startsWith('https://t.me/')) {
+      showMessagesNotice(errorOf(answer));
+      return;
+    }
+
+    const { url, bot, message, minutes } = answer.result;
+    find('tg-url').href = url;
+    find('tg-bot').textContent = `@${bot}`;
+    find('tg-message').textContent = message;
+    find('tg-valid').textContent = t('The code is valid for {minutes} minutes and works once.').replace('{minutes}', minutes);
+    button.hidden = true;
+    find('tg-steps').hidden = false;
+    find('tg-url').focus();
+    telegramTimer = setTimeout(hideTelegramSteps, minutes * 60000);
   });
+
+  find('tg-unlink').addEventListener('click', async () => {
+    const button = find('tg-unlink');
+    button.disabled = true;
+    const answer = await send('telegram-unlink', {});
+    button.disabled = false;
+    if (!answer) return;
+    if (answer.ok) await load();
+    else showMessagesNotice(errorOf(answer));
+  });
+
+  account.querySelectorAll('[data-service]').forEach((box) => {
+    box.addEventListener('change', async () => {
+      showMessagesNotice('');
+      box.disabled = true;
+      const { service, type } = box.dataset;
+      const answer = await send('notifications', { service, type, enabled: box.checked });
+      box.disabled = false;
+      if (!answer || answer.ok) return;
+
+      // It may have been unlinked in the meantime, e.g. in Telegram, so the page asks again what is on.
+      await load();
+      showMessagesNotice(errorOf(answer));
+    });
+  });
+
+  // While a code is shown, the page looks whether the player used it in Telegram or Discord.
+  let checking = false;
+  async function checkLinks() {
+    if (checking || document.hidden || account.hidden || (find('tg-steps').hidden && find('discord-code').hidden)) return;
+    checking = true;
+    try {
+      const response = await fetch('/api/account/me', { cache: 'no-store' });
+      if (response.ok) {
+        const result = await response.json();
+        if (linkState(result.account) !== linked) render(result);
+      }
+    } catch {
+      // The next try comes by itself.
+    } finally {
+      checking = false;
+    }
+  }
+  setInterval(checkLinks, 20000);
+  window.addEventListener('focus', checkLinks);
+  document.addEventListener('visibilitychange', checkLinks);
+
+  function addCopy(button, source) {
+    button.textContent = t('Copy');
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        button.textContent = t('Copied!');
+        setTimeout(() => { button.textContent = t('Copy'); }, 1800);
+      } catch {
+        // Without the clipboard the code can still be typed.
+      }
+    });
+  }
+  addCopy(find('copy'), find('code'));
+  addCopy(find('tg-copy'), find('tg-message'));
 
   find('logout').addEventListener('click', async () => {
     try {

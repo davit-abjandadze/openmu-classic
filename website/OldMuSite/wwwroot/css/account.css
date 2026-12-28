@@ -50,6 +50,18 @@
 .account-card .account-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .account-code b { color: var(--bright); font: 700 24px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.06em; }
 
+/* The messages about the characters: one part for each service, side by side where there is place. */
+.account-messages { grid-column: 1 / -1; }
+.account-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px 30px; margin-top: 16px; }
+.account-services > div { min-width: 0; }
+.account-services h3 { margin-bottom: 10px; color: var(--bright); font-size: 16px; }
+.account-messages a:not(.mini-btn) { text-decoration: underline; text-underline-offset: 3px; }
+.account-messages ol { margin: 0 0 12px; padding-left: 22px; color: var(--muted); }
+.account-messages li { margin-bottom: 10px; }
+.account-messages li b, .account-messages p b { color: var(--bright); }
+.account-messages .account-code b { font-size: 16px; letter-spacing: normal; overflow-wrap: anywhere; user-select: all; }
+.account-messages .field-check { display: grid; gap: 10px; margin: 12px 0 16px; }
+
 .account-section { margin-top: 18px; padding: 20px 22px; }
 .account-section .ranking-note { margin: 4px 0 8px; }
 .account-table { width: 100%; border-collapse: collapse; font-size: 15px; }

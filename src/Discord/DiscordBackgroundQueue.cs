@@ -25,7 +25,7 @@ internal sealed class DiscordBackgroundQueue : IAsyncDisposable
     /// </summary>
     /// <param name="logger">The logger.</param>
     /// <param name="capacity">The maximum number of pending operations.</param>
-    internal DiscordBackgroundQueue(ILogger logger, int capacity = 100)
+    internal DiscordBackgroundQueue(ILogger logger, int capacity = 1000)
     {
         this._logger = logger;
         this._queue = Channel.CreateBounded<Func<CancellationToken, Task>>(new BoundedChannelOptions(capacity) { SingleReader = true });

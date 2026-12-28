@@ -292,6 +292,34 @@ public sealed class GameServerApi
         return (result, (string?)node?["code"], (int?)node?["validMinutes"] ?? 0);
     }
 
+    /// <summary>Creates the link to the Telegram bot which writes to a signed in player about the own characters.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="language">The language of the page, for the messages.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result, and the link with the name of the bot, the message for it and the minutes in which it has to be used.</returns>
+    public Task<(OwnAccountResult Result, JsonNode? Link)> CreateTelegramLinkAsync(string loginName, string stamp, string? language, CancellationToken cancellationToken)
+        => this.PostOwnAccountAsync(loginName, "/telegram-link", new { stamp, language }, cancellationToken);
+
+    /// <summary>Ends the messages in Telegram about the characters of a signed in player.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result.</returns>
+    public async Task<OwnAccountResult> UnlinkTelegramAsync(string loginName, string stamp, CancellationToken cancellationToken)
+        => (await this.PostOwnAccountAsync(loginName, "/telegram-unlink", new { stamp }, cancellationToken).ConfigureAwait(false)).Result;
+
+    /// <summary>Turns messages about the characters of a signed in player on or off.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="service">The service: <c>discord</c> or <c>telegram</c>.</param>
+    /// <param name="type">The type of the messages: <c>death</c> or <c>restart</c>.</param>
+    /// <param name="enabled">The new state.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result.</returns>
+    public async Task<OwnAccountResult> SetNotificationAsync(string loginName, string stamp, string service, string type, bool enabled, CancellationToken cancellationToken)
+        => (await this.PostOwnAccountAsync(loginName, "/notifications", new { stamp, service, type, enabled }, cancellationToken).ConfigureAwait(false)).Result;
+
     /// <summary>Lets the server send a letter with which a player confirms the e-mail address.</summary>
     /// <param name="loginName">The login name.</param>
     /// <param name="password">The password.</param>

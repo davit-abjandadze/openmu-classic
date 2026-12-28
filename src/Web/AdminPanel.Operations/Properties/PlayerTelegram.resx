@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Linked" xml:space="preserve">
+    <value>✅ Done! Your account is linked, character: {0}.
+
+You get a message here:
+☠️ when a character of the account dies
+🔄 when the server was restarted: whether the character came back and goes on hunting, or dropped out of the game
+
+/status – what is turned on
+/stop – no more messages</value>
+  </data>
+  <data name="InvalidCode" xml:space="preserve">
+    <value>This code is wrong, was used already, or is older than {0} minutes.
+
+Open "My account" on the site and press "Link Telegram" again:
+{1}</value>
+  </data>
+  <data name="NotLinked" xml:space="preserve">
+    <value>Hello! I tell you when your character dies and what became of it after a restart of the server.
+
+How to turn it on:
+1. Open {0}
+2. Sign in with the login and password of the game.
+3. In "Messages about my character" press "Link Telegram", and then "Start" here.
+
+Never write your password here.</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Your accounts:
+
+{0}
+
+Turn on or off:
+/death – death of a character
+/restart – after a restart of the server
+/stop – unlink and no more messages
+
+Another account can be linked in the same way:
+{1}</value>
+  </data>
+  <data name="StatusOfAccount" xml:space="preserve">
+    <value>👤 {0}
+☠️ Death: {1}
+🔄 Restart: {2}</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>on ✅</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>off ❌</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>You get no more messages. To turn them on again, press "Link Telegram" on the site:
+{0}</value>
+  </data>
+  <data name="Died" xml:space="preserve">
+    <value>☠️ {0} died.
+Map: {1}
+Killed by: {2}</value>
+  </data>
+  <data name="DiedOffline" xml:space="preserve">
+    <value>☠️ {0} died, and the offline leveling has ended.
+Map: {1}
+Killed by: {2}
+
+Log in to go on.</value>
+  </data>
+  <data name="Restart_NotReturned" xml:space="preserve">
+    <value>⚠️ The server was restarted, and {0} is not back in the game. Log in to go on.</value>
+  </data>
+  <data name="Restart_Returned" xml:space="preserve">
+    <value>🔄 The server was restarted. {0} is back in the game.</value>
+  </data>
+  <data name="Restart_ReturnedWithoutHunting" xml:space="preserve">
+    <value>⚠️ The server was restarted. {0} is back in the game, but the MU Helper is off. Turn it on to go on hunting.</value>
+  </data>
+  <data name="Restart_HuntingGoesOn" xml:space="preserve">
+    <value>✅ The server was restarted. {0} is back in the game and goes on hunting.</value>
+  </data>
+  <data name="Command_status" xml:space="preserve">
+    <value>What is turned on</value>
+  </data>
+  <data name="Command_death" xml:space="preserve">
+    <value>Death of a character: on/off</value>
+  </data>
+  <data name="Command_restart" xml:space="preserve">
+    <value>After a server restart: on/off</value>
+  </data>
+  <data name="Command_stop" xml:space="preserve">
+    <value>Unlink and no more messages</value>
+  </data>
+  <data name="Command_help" xml:space="preserve">
+    <value>Help</value>
+  </data>
+</root>

@@ -326,6 +326,24 @@
   <data name="Dm_LoginAttempt" xml:space="preserve">
     <value>Somebody tried to log into your account on {0}, while you were logged in. If it wasn't you, change your password.</value>
   </data>
+  <data name="Dm_CharacterDied" xml:space="preserve">
+    <value>{0} died on the map {1}. Killed by: {2}.</value>
+  </data>
+  <data name="Dm_OfflineCharacterDied" xml:space="preserve">
+    <value>{0} died on the map {1}. Killed by: {2}. The offline leveling has ended; log in to go on.</value>
+  </data>
+  <data name="Dm_RestartHuntingGoesOn" xml:space="preserve">
+    <value>The server was restarted. {0} is back in the game and goes on hunting.</value>
+  </data>
+  <data name="Dm_RestartNotReturned" xml:space="preserve">
+    <value>The server was restarted, and {0} is not back in the game. Log in to go on.</value>
+  </data>
+  <data name="Dm_RestartReturned" xml:space="preserve">
+    <value>The server was restarted. {0} is back in the game.</value>
+  </data>
+  <data name="Dm_RestartReturnedWithoutHunting" xml:space="preserve">
+    <value>The server was restarted. {0} is back in the game, but the MU Helper is off. Turn it on to go on hunting.</value>
+  </data>
   <data name="Event_CastleSiege_Description" xml:space="preserve">
     <value>The battle for the castle in the game. Guilds register for it in the game.</value>
   </data>
@@ -436,6 +454,12 @@
   </data>
   <data name="Notify_None" xml:space="preserve">
     <value>nothing</value>
+  </data>
+  <data name="Notify_Type_Death" xml:space="preserve">
+    <value>Death of a character</value>
+  </data>
+  <data name="Notify_Type_Restart" xml:space="preserve">
+    <value>Character after a server restart</value>
   </data>
   <data name="Notify_Type_Friend" xml:space="preserve">
     <value>Friends online</value>

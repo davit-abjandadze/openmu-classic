@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MUnique.OpenMU.Persistence.AdminAuth;
 using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
+using MUnique.OpenMU.Web.AdminPanel.Operations.PlayerTelegram;
 using MUnique.OpenMU.Web.AdminPanel.Operations.ItemExchange;
 using MUnique.OpenMU.Web.AdminPanel.Services;
 
@@ -55,6 +56,8 @@ public static class AdminOperationsExtensions
         services.TryAddSingleton<AccountMailSettings>();
         services.TryAddSingleton<AccountMailQueue>();
         services.AddScoped<AccountMailOperations>();
+        services.TryAddSingleton<PlayerTelegramSettings>();
+        services.TryAddSingleton<PlayerTelegramBot>();
         services.AddScoped<CashShopOperations>();
         services.AddScoped<CastleSiegeOperations>();
         services.AddScoped<LogOperations>();

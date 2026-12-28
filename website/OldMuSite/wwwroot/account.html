@@ -34,8 +34,8 @@
   <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost2">
   <script src="/js/stream.js?v=popup5" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=town">
-  <script src="/js/account.js?v=town" defer></script>
+  <link rel="stylesheet" href="/css/account.css?v=notify">
+  <script src="/js/account.js?v=notify" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -176,6 +176,47 @@
               <p>On <a href="#" data-discord>our Discord server</a>, type <span class="cmd">/link</span>, choose the command from the list and enter this code:</p>
               <p class="account-code"><b data-code></b> <button class="copy-btn" type="button" data-copy></button></p>
               <p data-code-valid></p>
+            </div>
+          </div>
+        </section>
+        <section class="account-card account-messages">
+          <h2>Messages about my character</h2>
+          <p>We write to you in Telegram or Discord when your character dies, and after a restart of the server: whether it came back and goes on hunting, or dropped out of the game. <a href="/guide#notifications">How to turn it on, step by step</a></p>
+          <p class="account-notice" role="status" data-messages-notice hidden></p>
+          <div class="account-services">
+            <div data-tg hidden>
+              <h3>Telegram</h3>
+              <div data-tg-unlinked>
+                <button class="mini-btn" type="button" data-tg-link>Link Telegram</button>
+                <div data-tg-steps hidden>
+                  <ol class="guide-steps">
+                    <li><a class="mini-btn" href="#" rel="noopener" target="_blank" data-tg-url>Open Telegram</a></li>
+                    <li>In the chat, press <b>Start</b> at the bottom. The bot answers, and this page shows it, too.</li>
+                  </ol>
+                  <p>Nothing opened, or Telegram is on your phone? Find <b data-tg-bot></b> in Telegram and send it this message:</p>
+                  <p class="account-code"><b data-tg-message></b> <button class="copy-btn" type="button" data-tg-copy></button></p>
+                  <p data-tg-valid></p>
+                </div>
+              </div>
+              <div data-tg-linked hidden>
+                <p class="account-value on">Telegram is linked. We write to you about:</p>
+                <div class="field-check">
+                  <label><input type="checkbox" data-service="telegram" data-type="death"> The death of a character</label>
+                  <label><input type="checkbox" data-service="telegram" data-type="restart"> What became of it after a restart of the server</label>
+                </div>
+                <button class="mini-btn" type="button" data-tg-unlink>Unlink Telegram</button>
+              </div>
+            </div>
+            <div>
+              <h3>Discord</h3>
+              <p data-dc-unlinked>First link your account in the section "Discord" above. After that you can turn the messages on here.</p>
+              <div data-dc-linked hidden>
+                <p class="account-value on">We write to you about:</p>
+                <div class="field-check">
+                  <label><input type="checkbox" data-service="discord" data-type="death"> The death of a character</label>
+                  <label><input type="checkbox" data-service="discord" data-type="restart"> What became of it after a restart of the server</label>
+                </div>
+              </div>
             </div>
           </div>
         </section>

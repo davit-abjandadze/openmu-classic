@@ -34,8 +34,8 @@
   <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost2">
   <script src="/js/stream.js?v=popup5" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=town">
-  <script src="/js/account.js?v=town" defer></script>
+  <link rel="stylesheet" href="/css/account.css?v=notify">
+  <script src="/js/account.js?v=notify" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -176,6 +176,47 @@
               <p><a href="#" data-discord>ჩვენს Discord სერვერზე</a> აკრიფეთ <span class="cmd">/link</span>, აირჩიეთ ბრძანება სიიდან და შეიყვანეთ ეს კოდი:</p>
               <p class="account-code"><b data-code></b> <button class="copy-btn" type="button" data-copy></button></p>
               <p data-code-valid></p>
+            </div>
+          </div>
+        </section>
+        <section class="account-card account-messages">
+          <h2>შეტყობინებები პერსონაჟზე</h2>
+          <p>მოგწერთ Telegram-ზე ან Discord-ზე, თუ თქვენი პერსონაჟი მოკვდა, ასევე სერვერის გადატვირთვის შემდეგ: დაბრუნდა და ფარმს აგრძელებს, თუ თამაშიდან გავარდა. <a href="/ka/guide#notifications">როგორ ჩართოთ – ნაბიჯ-ნაბიჯ</a></p>
+          <p class="account-notice" role="status" data-messages-notice hidden></p>
+          <div class="account-services">
+            <div data-tg hidden>
+              <h3>Telegram</h3>
+              <div data-tg-unlinked>
+                <button class="mini-btn" type="button" data-tg-link>Telegram-ის დაკავშირება</button>
+                <div data-tg-steps hidden>
+                  <ol class="guide-steps">
+                    <li><a class="mini-btn" href="#" rel="noopener" target="_blank" data-tg-url>Telegram-ის გახსნა</a></li>
+                    <li>ჩატში ქვემოთ დააჭირეთ <b>Start</b>. ბოტი გიპასუხებთ და ეს გვერდიც განახლდება.</li>
+                  </ol>
+                  <p>არ გაიხსნა, ან Telegram ტელეფონში გაქვთ? Telegram-ში მოძებნეთ <b data-tg-bot></b> და გაუგზავნეთ ეს ტექსტი:</p>
+                  <p class="account-code"><b data-tg-message></b> <button class="copy-btn" type="button" data-tg-copy></button></p>
+                  <p data-tg-valid></p>
+                </div>
+              </div>
+              <div data-tg-linked hidden>
+                <p class="account-value on">Telegram დაკავშირებულია. მოგწერთ, თუ:</p>
+                <div class="field-check">
+                  <label><input type="checkbox" data-service="telegram" data-type="death"> პერსონაჟი მოკვდა</label>
+                  <label><input type="checkbox" data-service="telegram" data-type="restart"> სერვერი გადაიტვირთა: დაბრუნდა პერსონაჟი თუ გავარდა</label>
+                </div>
+                <button class="mini-btn" type="button" data-tg-unlink>Telegram-ის გათიშვა</button>
+              </div>
+            </div>
+            <div>
+              <h3>Discord</h3>
+              <p data-dc-unlinked>ჯერ დააკავშირეთ ანგარიში ზემოთ, განყოფილებაში „Discord“. შემდეგ შეტყობინებებს აქ ჩართავთ.</p>
+              <div data-dc-linked hidden>
+                <p class="account-value on">მოგწერთ, თუ:</p>
+                <div class="field-check">
+                  <label><input type="checkbox" data-service="discord" data-type="death"> პერსონაჟი მოკვდა</label>
+                  <label><input type="checkbox" data-service="discord" data-type="restart"> სერვერი გადაიტვირთა: დაბრუნდა პერსონაჟი თუ გავარდა</label>
+                </div>
+              </div>
             </div>
           </div>
         </section>

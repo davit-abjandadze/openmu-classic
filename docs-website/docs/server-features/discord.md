@@ -380,6 +380,12 @@ and each player turns them on with `/notify` in Discord, or with
 | `login` | Somebody tried to log into the account with the correct password, while it was logged in. |
 | `letter` | A character of the account received a letter. |
 | `friend` | A friend entered the game. Friends who are invisible in the game don't cause a message. |
+| `death` | A character of the account died, with the map and the killer. Deaths in events, duels and the castle siege are left out, and there's at most one message per character in 5 minutes. |
+| `restart` | What became of a character which was in the game when the server was restarted: it's back and goes on hunting, it's back but its MU Helper is off, or it's not back after 5 minutes. |
+
+The last two come from the plugin *Messages about the own character*. They also reach players in
+[Telegram](telegram.md), and players can turn them on through the
+API which their website uses.
 
 The bot can only send direct messages to users who share a Discord server with
 it, and who allow direct messages from its members.

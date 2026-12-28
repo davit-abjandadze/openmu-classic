@@ -19,6 +19,7 @@ using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
 using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
+using MUnique.OpenMU.Web.AdminPanel.Operations.PlayerTelegram;
 
 /// <summary>Lets the website show players their own account, after they gave its password.</summary>
 /// <param name="persistence">The persistence provider.</param>
@@ -26,6 +27,7 @@ using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
 /// <param name="servers">The server registry.</param>
 /// <param name="login">The login server.</param>
 /// <param name="mailSettings">The settings of the letters to players.</param>
+/// <param name="telegramBot">The Telegram bot for players.</param>
 /// <param name="executor">The authorization and audit service.</param>
 /// <remarks>
 /// It needs only the <see cref="AdminRoles.Registration"/> role, like the registration itself. The API key of
@@ -33,7 +35,7 @@ using MUnique.OpenMU.Web.AdminPanel.Operations.AccountMail;
 /// right password gives. The stamp changes with the password, so a password change ends all sessions.
 /// Accounts of game masters and other privileged accounts are never shown.
 /// </remarks>
-public sealed class OwnAccountOperations(IPersistenceContextProvider persistence, IDataSource<GameConfiguration> configurations, IServerProvider servers, ILoginServer login, AccountMailSettings mailSettings, AdminOperationExecutor executor)
+public sealed class OwnAccountOperations(IPersistenceContextProvider persistence, IDataSource<GameConfiguration> configurations, IServerProvider servers, ILoginServer login, AccountMailSettings mailSettings, PlayerTelegramBot telegramBot, AdminOperationExecutor executor)
 {
     private const int MaximumReservationAttempts = 6;
 
@@ -71,6 +73,7 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
         var now = DateTime.UtcNow;
         var online = (await login.GetSnapshotAsync().ConfigureAwait(false)).Keys.Contains(account.LoginName, StringComparer.OrdinalIgnoreCase);
         var link = await context.GetAccountExternalLinkAsync(account.GetId(), AccountLinkService.DiscordProvider, cancellationToken).ConfigureAwait(false);
+        var telegramLink = await context.GetAccountExternalLinkAsync(account.GetId(), AccountLinkService.TelegramProvider, cancellationToken).ConfigureAwait(false);
         var eMailLink = await context.GetAccountExternalLinkAsync(account.GetId(), AccountLinkService.EMailProvider, cancellationToken).ConfigureAwait(false);
         return AdminReadResult.From(new
         {
@@ -81,7 +84,8 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
             eMail = new { address = account.EMail, confirmed = AccountMailOperations.IsConfirmed(account, eMailLink), canConfirm = mailSettings.IsConfigured },
             vip = await GetStatusAsync(context, account, Stats.IsVip.Id, now, cancellationToken).ConfigureAwait(false),
             legend = await GetStatusAsync(context, account, LegendPlugIn.Status.Id, now, cancellationToken).ConfigureAwait(false),
-            discord = link?.ExternalUserId is null ? null : new { userName = link.ExternalUserName, characterName = link.CharacterName },
+            discord = link?.ExternalUserId is null ? null : new { userName = link.ExternalUserName, characterName = link.CharacterName, notifications = GetNotifications(link) },
+            telegram = new { available = telegramBot.UserName is not null, notifications = telegramLink?.ExternalUserId is null ? null : GetNotifications(telegramLink) },
             characters = OrderByStrength(account.Characters).Take(AdminReadResult.MaximumRows).Select(c => new
             {
                 name = c.Name,
@@ -190,14 +194,103 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
                 var account = await AuthenticateAsync(context, loginName, password, cancellationToken).ConfigureAwait(false);
                 var link = await context.GetAccountExternalLinkAsync(account.GetId(), AccountLinkService.DiscordProvider, cancellationToken).ConfigureAwait(false);
                 var characterName = link?.CharacterName ?? OrderByStrength(account.Characters).FirstOrDefault()?.Name;
-                var configuration = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                var service = new AccountLinkService(() => persistence.CreateNewPlayerContext(configuration));
-                code = await service.CreateCodeAsync(account.GetId(), AccountLinkService.DiscordProvider, characterName).ConfigureAwait(false);
+                code = await (await this.CreateLinkServiceAsync(cancellationToken).ConfigureAwait(false)).CreateCodeAsync(account.GetId(), AccountLinkService.DiscordProvider, characterName).ConfigureAwait(false);
                 return AdminReadResult.From(new { loginName = account.LoginName, status = "code_created" });
             },
             cancellationToken).ConfigureAwait(false);
         return AdminReadResult.From(new { code, validMinutes = (int)AccountLinkService.CodeValidity.TotalMinutes });
     }
+
+    /// <summary>Creates the link to the Telegram bot, with which the owner gets messages about the characters of the account.</summary>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="language">The language of the website, which becomes the one of the messages.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The link, the message with which it also works by hand, and the minutes in which it has to be used.</returns>
+    /// <remarks>The stamp is enough: unlike a Discord user, a Telegram chat only gets messages and can't change anything.</remarks>
+    [AdminOperation("Registration", ReadOnly = false)]
+    [NotExposedToAgents(NotExposedReason)]
+    public async ValueTask<JsonObject> CreateTelegramLinkAsync(string loginName, string stamp, string? language, CancellationToken cancellationToken)
+    {
+        var userName = telegramBot.UserName ?? throw new AdminOperationException("The Telegram bot isn't available.", AdminOperationErrorKind.Unavailable);
+
+        // The code is a secret, so it's not a part of the audited result.
+        var parameter = string.Empty;
+        await executor.ExecuteAsync(
+            AdminRoles.Registration,
+            "accounts_create_telegram_link",
+            new { loginName },
+            async _ =>
+            {
+                using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
+                var account = await GetSignedInAsync(context, loginName, stamp, cancellationToken).ConfigureAwait(false);
+                var characterName = OrderByStrength(account.Characters).FirstOrDefault()?.Name;
+                var code = await (await this.CreateLinkServiceAsync(cancellationToken).ConfigureAwait(false)).CreateCodeAsync(account.GetId(), AccountLinkService.TelegramProvider, characterName).ConfigureAwait(false);
+                parameter = PlayerTelegramCommands.CreateStartParameter(code, language);
+                return AdminReadResult.From(new { loginName = account.LoginName, status = "link_created" });
+            },
+            cancellationToken).ConfigureAwait(false);
+        return AdminReadResult.From(new
+        {
+            url = $"https://t.me/{userName}?start={parameter}",
+            botName = userName,
+            message = $"/start {parameter}",
+            validMinutes = (int)AccountLinkService.CodeValidity.TotalMinutes,
+        });
+    }
+
+    /// <summary>Ends the messages in Telegram about the characters of the account.</summary>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether the account was linked.</returns>
+    [AdminOperation("Registration", ReadOnly = false)]
+    [NotExposedToAgents(NotExposedReason)]
+    public ValueTask<JsonObject> UnlinkTelegramAsync(string loginName, string stamp, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.Registration,
+            "accounts_unlink_telegram",
+            new { loginName },
+            async _ =>
+            {
+                using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
+                var account = await GetSignedInAsync(context, loginName, stamp, cancellationToken).ConfigureAwait(false);
+                var userId = await (await this.CreateLinkServiceAsync(cancellationToken).ConfigureAwait(false)).UnlinkAccountAsync(account.GetId(), AccountLinkService.TelegramProvider).ConfigureAwait(false);
+                return AdminReadResult.From(new { loginName = account.LoginName, unlinked = userId is not null });
+            },
+            cancellationToken);
+
+    /// <summary>Turns the messages about the characters of the account on or off.</summary>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="service">The service: <c>discord</c> or <c>telegram</c>.</param>
+    /// <param name="type">The type of the messages: <c>death</c> or <c>restart</c>.</param>
+    /// <param name="enabled">The new state.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The messages which are on now.</returns>
+    [AdminOperation("Registration", ReadOnly = false)]
+    [NotExposedToAgents(NotExposedReason)]
+    public ValueTask<JsonObject> SetNotificationAsync(string loginName, string stamp, string service, string type, bool enabled, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.Registration,
+            "accounts_set_notification",
+            new { loginName, service, type, enabled },
+            async _ =>
+            {
+                var notificationType = AccountNotificationKeywords.Parse(type);
+                if (service is not (AccountLinkService.DiscordProvider or AccountLinkService.TelegramProvider)
+                    || notificationType is not (AccountNotificationTypes.CharacterDied or AccountNotificationTypes.ServerRestart))
+                {
+                    throw new AdminOperationException("There are no such messages.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
+                var account = await GetSignedInAsync(context, loginName, stamp, cancellationToken).ConfigureAwait(false);
+                var types = await (await this.CreateLinkServiceAsync(cancellationToken).ConfigureAwait(false)).SetNotificationAsync(account.GetId(), service, notificationType, enabled).ConfigureAwait(false)
+                    ?? throw new AdminOperationException("The account isn't linked.", AdminOperationErrorKind.Conflict);
+                return AdminReadResult.From(new { loginName = account.LoginName, notifications = GetNotifications(types) });
+            },
+            cancellationToken);
 
     /// <summary>Creates the stamp: it proves that the password was given, but neither it nor its hash can be derived from it.</summary>
     /// <param name="account">The account.</param>
@@ -246,6 +339,11 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
 
         return account;
     }
+
+    private static object GetNotifications(AccountExternalLink link) => GetNotifications(link.Notifications);
+
+    private static object GetNotifications(AccountNotificationTypes types)
+        => new { death = types.HasFlag(AccountNotificationTypes.CharacterDied), restart = types.HasFlag(AccountNotificationTypes.ServerRestart) };
 
     private static Character GetOwnCharacter(Account account, string characterName)
         => account.Characters.FirstOrDefault(c => c.Name == characterName)
@@ -306,6 +404,12 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
             // Also after a lost answer: only the own reservation is released.
             await login.ReleaseAccountReservationAsync(loginName, reservationId).ConfigureAwait(false);
         }
+    }
+
+    private async ValueTask<AccountLinkService> CreateLinkServiceAsync(CancellationToken cancellationToken)
+    {
+        var configuration = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return new AccountLinkService(() => persistence.CreateNewPlayerContext(configuration));
     }
 
     private async ValueTask<IPlayerContext> CreateContextAsync(CancellationToken cancellationToken)

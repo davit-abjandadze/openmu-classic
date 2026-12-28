@@ -175,6 +175,24 @@ Accounts of game masters can't be recovered this way.
 
 Without these settings the site works, but `/recover` answers that no letters can be sent.
 
+### Messages to players in Telegram
+
+Players can get a message when their character died, and when the server was restarted: whether the
+character came back and goes on hunting, or dropped out of the game. They turn it on at `/account`;
+the guide (`/guide#notifications`) explains it step by step. In Discord the same works with the
+existing bot, without any setup. For Telegram:
+
+1. In Telegram, open **@BotFather**, send `/newbot`, and answer the two questions: the name (e.g. `Old MU`)
+   and the user name, which has to end with `bot`. It answers with a token. Don't use the bot which
+   writes to the staff: only one program can read the messages of a bot.
+2. Run `ops/set-telegram.sh <address of the website>` on the server (`ssh -t`, so that it can ask for
+   the token). It asks Telegram for the name of the bot and then writes `PLAYER_TELEGRAM_BOT_TOKEN` and
+   `SITE_URL` into `.env`.
+3. Recreate the game server: `docker compose up -d openmu-startup`. This disconnects the players.
+
+The characters in the game are saved every 5 seconds next to the Olympiad data (`characters-in-game-*.json`), so the
+messages about a restart come from the second restart on. Without a token, `/account` doesn't show Telegram.
+
 ## Updating
 
 On the classic server, Triple Shot costs 5 mana with regular or upgraded arrows.

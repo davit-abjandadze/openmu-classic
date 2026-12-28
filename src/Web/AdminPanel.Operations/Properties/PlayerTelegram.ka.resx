@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Linked" xml:space="preserve">
+    <value>✅ მზადაა! ანგარიში დაკავშირებულია, პერსონაჟი: {0}.
+
+აქ მოგწერთ:
+☠️ თუ ანგარიშის რომელიმე პერსონაჟი მოკვდა
+🔄 სერვერის გადატვირთვის შემდეგ: პერსონაჟი დაბრუნდა და ფარმი გააგრძელა, თუ თამაშიდან გავარდა
+
+/status – რა არის ჩართული
+/stop – აღარ მომწერო</value>
+  </data>
+  <data name="InvalidCode" xml:space="preserve">
+    <value>კოდი არასწორია, უკვე გამოყენებულია ან {0} წუთზე ძველია.
+
+საიტზე გახსენით „ჩემი ანგარიში“ და ხელახლა დააჭირეთ „Telegram-ის დაკავშირება“:
+{1}</value>
+  </data>
+  <data name="NotLinked" xml:space="preserve">
+    <value>გამარჯობა! მე შეგატყობინებთ, თუ თქვენი პერსონაჟი მოკვდა და რა მოუვიდა მას სერვერის გადატვირთვის შემდეგ.
+
+როგორ ჩართოთ:
+1. გახსენით {0}
+2. შედით თამაშის ლოგინითა და პაროლით.
+3. განყოფილებაში „შეტყობინებები პერსონაჟზე“ დააჭირეთ „Telegram-ის დაკავშირება“, შემდეგ აქ – „Start“.
+
+პაროლი აქ არასოდეს დაწეროთ.</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>თქვენი ანგარიშები:
+
+{0}
+
+ჩართვა ან გამორთვა:
+/death – პერსონაჟის სიკვდილი
+/restart – სერვერის გადატვირთვის შემდეგ
+/stop – კავშირის გაუქმება, აღარ მოგწერთ
+
+სხვა ანგარიშსაც ასევე დააკავშირებთ:
+{1}</value>
+  </data>
+  <data name="StatusOfAccount" xml:space="preserve">
+    <value>👤 {0}
+☠️ სიკვდილი: {1}
+🔄 გადატვირთვა: {2}</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>ჩართულია ✅</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>გამორთულია ❌</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>აღარ მოგწერთ. ხელახლა ჩასართავად საიტზე დააჭირეთ „Telegram-ის დაკავშირება“:
+{0}</value>
+  </data>
+  <data name="Died" xml:space="preserve">
+    <value>☠️ {0} მოკვდა.
+რუკა: {1}
+მოკლა: {2}</value>
+  </data>
+  <data name="DiedOffline" xml:space="preserve">
+    <value>☠️ {0} მოკვდა და ოფლაინ ლეველინგი შეწყდა.
+რუკა: {1}
+მოკლა: {2}
+
+გასაგრძელებლად შედით თამაშში.</value>
+  </data>
+  <data name="Restart_NotReturned" xml:space="preserve">
+    <value>⚠️ სერვერი გადაიტვირთა და {0} თამაშში აღარ დაბრუნდა. გასაგრძელებლად შედით თამაშში.</value>
+  </data>
+  <data name="Restart_Returned" xml:space="preserve">
+    <value>🔄 სერვერი გადაიტვირთა. {0} ისევ თამაშშია.</value>
+  </data>
+  <data name="Restart_ReturnedWithoutHunting" xml:space="preserve">
+    <value>⚠️ სერვერი გადაიტვირთა. {0} ისევ თამაშშია, მაგრამ MU Helper გამორთულია. ფარმის გასაგრძელებლად ჩართეთ.</value>
+  </data>
+  <data name="Restart_HuntingGoesOn" xml:space="preserve">
+    <value>✅ სერვერი გადაიტვირთა. {0} დაბრუნდა თამაშში და ფარმს აგრძელებს.</value>
+  </data>
+  <data name="Command_status" xml:space="preserve">
+    <value>რა არის ჩართული</value>
+  </data>
+  <data name="Command_death" xml:space="preserve">
+    <value>პერსონაჟის სიკვდილი: ჩართვა/გამორთვა</value>
+  </data>
+  <data name="Command_restart" xml:space="preserve">
+    <value>გადატვირთვის შემდეგ: ჩართვა/გამორთვა</value>
+  </data>
+  <data name="Command_stop" xml:space="preserve">
+    <value>კავშირის გაუქმება, აღარ მომწერო</value>
+  </data>
+  <data name="Command_help" xml:space="preserve">
+    <value>დახმარება</value>
+  </data>
+</root>

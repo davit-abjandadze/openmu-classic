@@ -27,6 +27,16 @@ public static class AccountNotificationKeywords
     public const string FriendOnline = "friend";
 
     /// <summary>
+    /// The keyword of <see cref="AccountNotificationTypes.CharacterDied"/>.
+    /// </summary>
+    public const string CharacterDied = "death";
+
+    /// <summary>
+    /// The keyword of <see cref="AccountNotificationTypes.ServerRestart"/>.
+    /// </summary>
+    public const string ServerRestart = "restart";
+
+    /// <summary>
     /// Gets the type of a keyword.
     /// </summary>
     /// <param name="keyword">The keyword.</param>
@@ -36,6 +46,8 @@ public static class AccountNotificationKeywords
         LoginAttempt => AccountNotificationTypes.LoginAttempt,
         LetterReceived => AccountNotificationTypes.LetterReceived,
         FriendOnline => AccountNotificationTypes.FriendOnline,
+        CharacterDied => AccountNotificationTypes.CharacterDied,
+        ServerRestart => AccountNotificationTypes.ServerRestart,
         _ => AccountNotificationTypes.None,
     };
 
@@ -60,6 +72,16 @@ public static class AccountNotificationKeywords
         if (types.HasFlag(AccountNotificationTypes.FriendOnline))
         {
             keywords.Add(FriendOnline);
+        }
+
+        if (types.HasFlag(AccountNotificationTypes.CharacterDied))
+        {
+            keywords.Add(CharacterDied);
+        }
+
+        if (types.HasFlag(AccountNotificationTypes.ServerRestart))
+        {
+            keywords.Add(ServerRestart);
         }
 
         return keywords.Count > 0 ? string.Join(", ", keywords) : "-";

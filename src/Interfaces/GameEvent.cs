@@ -34,4 +34,6 @@ using System.Text.Json.Serialization;
 [JsonDerivedType(typeof(LetterReceivedEvent), nameof(LetterReceivedEvent))]
 [JsonDerivedType(typeof(PlayerEnteredGameEvent), nameof(PlayerEnteredGameEvent))]
 [JsonDerivedType(typeof(OlympiadAnnouncedEvent), nameof(OlympiadAnnouncedEvent))]
+[JsonDerivedType(typeof(CharacterDiedEvent), nameof(CharacterDiedEvent))]
+[JsonDerivedType(typeof(CharacterAfterRestartEvent), nameof(CharacterAfterRestartEvent))]
 public abstract record GameEvent(byte ServerId, DateTime TimestampUtc);

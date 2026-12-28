@@ -58,6 +58,9 @@ services:
       AccountMail__ServerName: ${MAIL_SERVER_NAME:-Old MU}
       AccountMail__SiteUrl: ${SITE_URL:-}
       AccountMail__MaximumPerDay: ${MAIL_MAXIMUM_PER_DAY:-250}
+      # The Telegram bot which writes to players about their characters, see README.md. Without a token there is none.
+      PlayerTelegram__BotToken: ${PLAYER_TELEGRAM_BOT_TOKEN:-}
+      PlayerTelegram__SiteUrl: ${SITE_URL:-}
     volumes:
       - adminpanel-keys:/app/data-protection-keys
       # A named volume, because the server runs as a non-root user which can't write to a host folder of root.

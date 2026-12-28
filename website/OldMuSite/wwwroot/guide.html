@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=olymp">
+  <link rel="stylesheet" href="/css/site.css?v=notify">
   <script src="/js/localization.js?v=signin" defer></script>
   <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
@@ -86,6 +86,7 @@
         <a href="#exchange">Item exchange</a>
         <a href="#offline">Offline leveling</a>
         <a href="#offline-store">Offline store</a>
+        <a href="#notifications">Telegram &amp; Discord messages</a>
         <a href="#chat">Chat &amp; guilds</a>
         <a href="#rules">Rules</a>
         <a href="#commands">All commands</a>
@@ -328,7 +329,7 @@
             <li>Type <span class="cmd">/offlevel</span>. The game closes and your character keeps hunting with your MU Helper settings.</li>
             <li>Log in again to stop it, or disconnect your account on the page <a href="/account">My account</a>. It stops by itself after 9 hours (24 hours with VIP).</li>
           </ol>
-          <p>After a restart of the server, your character goes on hunting by itself. It doesn't work in events, and your character has to be alive. The offline character counts as one of the ten accounts of your IP.</p>
+          <p>After a restart of the server, your character goes on hunting by itself. It doesn't work in events, and your character has to be alive. <a href="#notifications">We can write to you in Telegram or Discord</a> if it dies. The offline character counts as one of the ten accounts of your IP.</p>
           <p><b>Without VIP, the offline character picks up only Zen.</b> With VIP it also picks up items.</p>
         </section>
 
@@ -341,6 +342,49 @@
             <li>Log in again at any time: the zen is in your inventory, and the store is still open until you close it. While you are offline, it closes by itself when everything is sold, or after 3 days.</li>
           </ol>
           <p>The offline store counts as one of the ten accounts of your IP, and your character leaves its party.</p>
+        </section>
+
+        <section class="guide-section" id="notifications">
+          <h2>Messages in Telegram and Discord</h2>
+          <p>You left your character hunting and aren't at the computer? We write to you in Telegram or Discord when something happens to it. It's free, and you can turn on both.</p>
+          <table class="cmd-table table-wrap-first">
+            <tr><th>When we write</th><th>What the message says</th></tr>
+            <tr><td>Your character died</td><td>Which character, on which map and who killed it. If it was <a href="#offline">offline leveling</a>, also that this has ended.</td></tr>
+            <tr><td>The server was restarted and your character came back</td><td>Whether it goes on hunting, or stands there because the MU Helper is off.</td></tr>
+            <tr><td>The server was restarted and your character dropped out</td><td>It isn't back after 5 minutes, so you have to log in again.</td></tr>
+          </table>
+          <h3>Telegram, step by step</h3>
+          <ol class="guide-steps">
+            <li>Open the page <a href="/account">My account</a> and sign in with the login and password of the game.</li>
+            <li>Find the section <b>Messages about my character</b> and press the button <b>Link Telegram</b>.</li>
+            <li>Press <b>Open Telegram</b>. The chat with our bot opens.</li>
+            <li>In the chat, press <b>Start</b> at the bottom. The bot answers "✅ Done!" with the name of your character. Both messages are on now, there is nothing else to do.</li>
+          </ol>
+          <p><b>Telegram didn't open, or you have it on your phone?</b> The same page shows the name of the bot and a text that begins with <span class="cmd">/start</span>. Type the name of the bot into the search of Telegram, open the chat and send this text exactly as it is. It works for 10 minutes and only once; after that, press the button again.</p>
+          <p>What you can write to the bot:</p>
+          <table class="cmd-table">
+            <tr><td><span class="cmd">/status</span></td><td>Shows what is turned on.</td></tr>
+            <tr><td><span class="cmd">/death</span></td><td>Turns the messages about a death off or on.</td></tr>
+            <tr><td><span class="cmd">/restart</span></td><td>Turns the messages after a restart off or on.</td></tr>
+            <tr><td><span class="cmd">/stop</span></td><td>No more messages: the bot forgets your account.</td></tr>
+          </table>
+          <p><b>Do you have several accounts?</b> Repeat the steps with each of them. All messages come into the same chat.</p>
+          <h3>Discord, step by step</h3>
+          <ol class="guide-steps">
+            <li>Join <a href="#" data-discord>our Discord server</a>.</li>
+            <li>On the page <a href="/account">My account</a>, in the section <b>Discord</b>, enter your password and press <b>Get the code</b>. In the game you get the code with <span class="cmd">/discord link</span>.</li>
+            <li>In any channel of our Discord server, type <span class="cmd">/link</span>, choose the command from the list, paste the code and press Enter. Only you see the answer. The code works for 10 minutes.</li>
+            <li>Go back to the page <a href="/account">My account</a>. In the section <b>Messages about my character</b>, under Discord, tick what you want to know: the death, the restart or both.</li>
+            <li>Allow our bot to write to you: in Discord, right-click our server, choose <b>Privacy Settings</b> and turn on <b>Direct Messages</b>.</li>
+          </ol>
+          <p>You can also turn them on in the chat of the game: <span class="cmd">/discord notify death</span> and <span class="cmd">/discord notify restart</span>. The same command turns them off again. One Discord user can be linked to one account only; with several accounts use Telegram.</p>
+          <h3>Good to know</h3>
+          <ul>
+            <li>We don't write about deaths in events, duels, the Olympiad and the Castle Siege.</li>
+            <li>If a character dies several times in a row, you get at most one message in 5 minutes.</li>
+            <li>If you left the game yourself or your internet connection was lost, we don't write: only a restart of the server counts.</li>
+            <li>The bot never asks for your password. Don't write it to anybody.</li>
+          </ul>
         </section>
 
         <section class="guide-section" id="chat">
@@ -402,6 +446,7 @@
             <tr><td><span class="cmd">/partyleader name</span></td><td>Makes another member the leader of your party.</td></tr>
             <tr><td><span class="cmd">/language code</span></td><td>Changes the language of the game messages.</td></tr>
             <tr><td><span class="cmd">/discord link</span></td><td>Links your account to Discord. The game gives you a code; send it on our Discord server with /link within 10 minutes. You can also get the code on the page <a href="/account">My account</a>. If you forget your password, <span class="cmd">/password</span> on Discord then gives you a new one.</td></tr>
+            <tr><td><span class="cmd">/discord notify death</span> <span class="cmd">/discord notify restart</span></td><td>Turns the messages in Discord about the death of your character, or about what became of it after a restart of the server, on or off. <a href="#notifications">How it works</a></td></tr>
           </table>
         </section>
       </div>
