@@ -557,7 +557,7 @@ public class MoveItemActionTests
     /// <summary>
     /// Item containers are accessible only through their matching NPC dialog.
     /// </summary>
-    [TestCase(Storages.ChaosMachine, NpcWindow.CastleSeniorNPC)]
+    [TestCase(Storages.ChaosMachine, NpcWindow.ChaosMachine)]
     [TestCase(Storages.LuckyItemTrade, NpcWindow.CombineLuckyItem)]
     [TestCase(Storages.LuckyItemRefinery, NpcWindow.CombineLuckyItem)]
     public async ValueTask NpcStorageAcceptsRoundTripThroughMatchingDialogAsync(Storages storage, NpcWindow window)
@@ -578,6 +578,24 @@ public class MoveItemActionTests
         await action.MoveItemAsync(player, 0, storage, 20, Storages.Inventory).ConfigureAwait(false);
         Assert.That(player.Inventory.GetItem(20), Is.SameAs(source));
         Assert.That(player.TemporaryStorage.GetItem(0), Is.Null);
+    }
+
+    /// <summary>
+    /// The Senior of the castle offers no crafting, so his window must not take any items.
+    /// </summary>
+    [Test]
+    public async ValueTask CastleSeniorTakesNoCraftingItemsAsync()
+    {
+        var player = await CreateTestPlayerAsync().ConfigureAwait(false);
+        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.CastleSeniorNPC }, null!);
+        Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
+        var source = CreateItem(CreateDefinition(), 1);
+        await player.Inventory!.AddItemAsync(20, source).ConfigureAwait(false);
+
+        await new MoveItemAction().MoveItemAsync(player, 20, Storages.Inventory, 0, Storages.ChaosMachine).ConfigureAwait(false);
+
+        Assert.That(player.Inventory.GetItem(20), Is.SameAs(source));
+        Assert.That(player.TemporaryStorage!.GetItem(0), Is.Null);
     }
 
     /// <summary>

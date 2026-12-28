@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Tests;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.ItemCrafting;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
@@ -81,6 +82,66 @@ public class GoblinBoxCraftingTest
         Assert.That(player.TemporaryStorage!.Items.Select(item => item.Definition!.Number), Is.EquivalentTo(new short[] { 112, 121 }));
     }
 
+    /// <summary>
+    /// Tests that nothing is crafted when an ingredient or the result is deactivated, e.g. because it belongs
+    /// to a later season than the server, and that the player keeps the items.
+    /// </summary>
+    /// <param name="deactivatedNumber">The item number of the deactivated item.</param>
+    [TestCase(113)] // Gold Key, an ingredient
+    [TestCase(123)] // Golden Box, the result
+    public async ValueTask DeactivatedItemsAreNotCraftedAsync(short deactivatedNumber)
+    {
+        var deactivatedItem = this.GetItem(deactivatedNumber);
+        deactivatedItem.IsActive = false;
+        try
+        {
+            var player = await this.CreatePlayerAtChaosGoblinAsync().ConfigureAwait(false);
+            await this.AddToChaosMachineAsync(player, 113).ConfigureAwait(false);
+            await this.AddToChaosMachineAsync(player, 121).ConfigureAwait(false);
+
+            await new ItemCraftAction().MixItemsAsync(player, GoblinBoxMixId, 0).ConfigureAwait(false);
+
+            Assert.That(player.TemporaryStorage!.Items.Select(item => item.Definition!.Number), Is.EquivalentTo(new short[] { 113, 121 }));
+        }
+        finally
+        {
+            deactivatedItem.IsActive = true;
+        }
+    }
+
+    /// <summary>
+    /// Tests that a crafting with a random result never picks a deactivated one.
+    /// </summary>
+    [Test]
+    public async ValueTask RandomResultIsNeverDeactivatedAsync()
+    {
+        const byte chaosWeaponMixId = 1;
+        var chaosGoblin = this._gameConfiguration.Monsters.First(m => m.NpcWindow == NpcWindow.ChaosMachine);
+        var settings = chaosGoblin.ItemCraftings.Single(c => c.Number == chaosWeaponMixId).SimpleCraftingSettings!;
+        var results = settings.ResultItems.Select(r => r.ItemDefinition!).ToList();
+        Assert.That(results, Has.Count.GreaterThan(1));
+        foreach (var item in results.Skip(1))
+        {
+            item.IsActive = false;
+        }
+
+        try
+        {
+            var player = await this.CreatePlayerAtChaosGoblinAsync().ConfigureAwait(false);
+            var handler = new TestableCraftingHandler(settings);
+            for (var i = 0; i < 50; i++)
+            {
+                var created = await handler.CreateResultItemsAsync(player).ConfigureAwait(false);
+                Assert.That(created.Single().Definition, Is.SameAs(results[0]));
+                player.TemporaryStorage!.Clear();
+            }
+        }
+        finally
+        {
+            results.ForEach(item => item.IsActive = true);
+        }
+    }
+
     private async ValueTask<Player> CreatePlayerAtChaosGoblinAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync(this._gameContext).ConfigureAwait(false);
@@ -98,4 +159,9 @@ public class GoblinBoxCraftingTest
     }
 
     private ItemDefinition GetItem(short number) => this._gameConfiguration.Items.Single(item => item.Group == 14 && item.Number == number);
+
+    private class TestableCraftingHandler(SimpleCraftingSettings settings) : SimpleItemCraftingHandler(settings)
+    {
+        public ValueTask<List<Item>> CreateResultItemsAsync(Player player) => this.CreateOrModifyResultItemsAsync([], player, 0, 100);
+    }
 }

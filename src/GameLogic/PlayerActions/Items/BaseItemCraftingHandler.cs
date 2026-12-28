@@ -102,6 +102,12 @@ public abstract class BaseItemCraftingHandler : IItemCraftingHandler
             return (error, items, successRate, 0);
         }
 
+        // Deactivated items (e.g. of a later season) don't exist in this game, so nothing can be crafted with them.
+        if (items.Any(link => link.Items.Any(item => item.Definition is { IsActive: false })))
+        {
+            return (CraftingResult.IncorrectMixItems, items, successRate, 0);
+        }
+
         // The price is based on the success rate of the items, so a bonus doesn't make the crafting more expensive.
         var price = this.GetPrice(successRate, items);
         return (null, items, ApplyCraftingBonus(successRate, player.Attributes?[Stats.CraftingBonusPercentage] ?? 0), price);

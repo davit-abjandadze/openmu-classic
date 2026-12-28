@@ -118,6 +118,11 @@ public class SimpleItemCraftingHandler : BaseItemCraftingHandler
             return CraftingResult.IncorrectMixItems;
         }
 
+        if (this._settings.ResultItems.Any() && !this.GetAvailableResultItems().Any())
+        {
+            return CraftingResult.IncorrectMixItems;
+        }
+
         if (this.ExceedsMaximumItemLevel(player, items))
         {
             return CraftingResult.InvalidItemLevel;
@@ -167,8 +172,8 @@ public class SimpleItemCraftingHandler : BaseItemCraftingHandler
     protected override async ValueTask<List<Item>> CreateOrModifyResultItemsAsync(IList<CraftingRequiredItemLink> requiredItems, Player player, byte socketSlot, byte successRate)
     {
         var resultItems = this._settings.ResultItemSelect == ResultItemSelection.All
-            ? this._settings.ResultItems
-            : this._settings.ResultItems.SelectRandom().GetAsEnumerable();
+            ? this.GetAvailableResultItems()
+            : this.GetAvailableResultItems().SelectRandom().GetAsEnumerable();
 
         var resultList = new List<Item>();
         foreach (var craftingResultItem in resultItems)
@@ -257,6 +262,14 @@ public class SimpleItemCraftingHandler : BaseItemCraftingHandler
             resultItem.ItemOptions.Add(luckOption);
         }
     }
+
+    /// <summary>
+    /// Gets the result items without the deactivated ones (see <see cref="ItemDefinition.IsActive"/>),
+    /// e.g. items of a later season, which must not be created.
+    /// </summary>
+    /// <returns>The result items which can be created.</returns>
+    private IEnumerable<ItemCraftingResultItem> GetAvailableResultItems()
+        => this._settings.ResultItems.Where(result => result.ItemDefinition is not { IsActive: false });
 
     /// <summary>
     /// Determines whether the crafting would upgrade an item above its maximum level,
