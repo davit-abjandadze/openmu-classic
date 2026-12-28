@@ -231,6 +231,7 @@ well. Operators and Administrators have this role implicitly.
 | `POST /api/send/{server}?msg=` | Operator |
 | `POST /api/accounts` | Account registration |
 | `GET /api/accounts/{account}` | Viewer |
+| `GET /api/market`, `POST /api/accounts/{account}/own/market`, `…/own/market/sell`, `…/own/market/buy`, `…/own/market/take` | Account registration, [global market](../server-features/global-market.md) |
 | `GET /api/rankings/characters`, `/api/rankings/characters/online`, `/api/rankings/pvp`, `/api/rankings/guilds`, `/api/rankings/minigames/{type}` | Viewer |
 | `GET /api/guide/exchange` | Viewer |
 | `GET /api/characters/{name}` | Viewer |

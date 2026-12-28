@@ -1081,4 +1081,10 @@ Inventarerweiterungen: {18}</value>
   <data name="ServerRestartPostponed" xml:space="preserve">
     <value>Der Neustart des Servers wurde verschoben.</value>
   </data>
+  <data name="MarketItemSold" xml:space="preserve">
+    <value>Ihr Gegenstand {0} wurde auf dem Markt an {1} verkauft.</value>
+  </data>
+  <data name="MarketPaymentWaits" xml:space="preserve">
+    <value>Ihr Inventar ist voll. Der Rest der Bezahlung wartet auf dem Markt, bis Platz ist.</value>
+  </data>
 </root>

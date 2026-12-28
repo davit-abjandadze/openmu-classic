@@ -3040,6 +3040,78 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to How often the payments of sold items are delivered to the sellers who are in the game..
+        /// </summary>
+        public static string GlobalMarketConfiguration_DeliveryInterval_Description {
+            get {
+                return ResourceManager.GetString("GlobalMarketConfiguration_DeliveryInterval_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delivery interval.
+        /// </summary>
+        public static string GlobalMarketConfiguration_DeliveryInterval_Name {
+            get {
+                return ResourceManager.GetString("GlobalMarketConfiguration_DeliveryInterval_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The maximum amount of each currency of a price..
+        /// </summary>
+        public static string GlobalMarketConfiguration_MaximumAmount_Description {
+            get {
+                return ResourceManager.GetString("GlobalMarketConfiguration_MaximumAmount_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum amount.
+        /// </summary>
+        public static string GlobalMarketConfiguration_MaximumAmount_Name {
+            get {
+                return ResourceManager.GetString("GlobalMarketConfiguration_MaximumAmount_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The maximum number of items which an account can have on the market. Sold items count until their payment is delivered..
+        /// </summary>
+        public static string GlobalMarketConfiguration_MaximumListings_Description {
+            get {
+                return ResourceManager.GetString("GlobalMarketConfiguration_MaximumListings_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum listings.
+        /// </summary>
+        public static string GlobalMarketConfiguration_MaximumListings_Name {
+            get {
+                return ResourceManager.GetString("GlobalMarketConfiguration_MaximumListings_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opens the market on which players sell and buy items on the website for jewels, silver medals and boxes, without meeting each other. The payments are delivered to the sellers when they are in the game. When it's deactivated, players can only take their items and payments back..
+        /// </summary>
+        public static string GlobalMarketPlugIn_Description {
+            get {
+                return ResourceManager.GetString("GlobalMarketPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Global market.
+        /// </summary>
+        public static string GlobalMarketPlugIn_Name {
+            get {
+                return ResourceManager.GetString("GlobalMarketPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Speed limit per class.
         /// </summary>
         public static string SpeedLimitPlugIn_Name {

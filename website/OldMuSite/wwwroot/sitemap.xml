@@ -109,6 +109,42 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://oldmu.evote.ge/market</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/market"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/market"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/market"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/market"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/market"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/ru/market</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/market"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/market"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/market"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/market"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/market"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/ka/market</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/market"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/market"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/market"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/market"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/market"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/market</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/market"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/market"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/market"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/market"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/market"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://oldmu.evote.ge/exchange</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/exchange"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/exchange"/>

@@ -1621,4 +1621,10 @@ Inventory Extensions: {18}</value>
   <data name="OfflineStoreOwnerIsAway" xml:space="preserve">
     <value>{0} is offline, only the store is open.</value>
   </data>
+  <data name="MarketItemSold" xml:space="preserve">
+    <value>Your {0} was sold on the market to {1}.</value>
+  </data>
+  <data name="MarketPaymentWaits" xml:space="preserve">
+    <value>Your inventory is full. The rest of the payment waits on the market until there is space.</value>
+  </data>
 </root>

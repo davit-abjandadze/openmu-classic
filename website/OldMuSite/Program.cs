@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection("Site"));
 builder.Services.AddSingleton<ChallengeService>();
 builder.Services.AddSingleton<BossBoard>();
+builder.Services.AddSingleton<MarketBoard>();
 builder.Services.AddSingleton<RegistrationLimiter>();
 builder.Services.AddSingleton<DownloadThrottle>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -99,6 +100,11 @@ builder.Services.AddRateLimiter(limiter =>
     limiter.AddPolicy("player", context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(5) }));
+
+    // An open market page asks for the list twice a minute, and many players can share one address.
+    limiter.AddPolicy(MarketEndpoints.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(5) }));
 
     // The letters to players, and their links; the game server also limits the letters per address.
     limiter.AddPolicy("letters", context => RateLimitPartition.GetFixedWindowLimiter(
@@ -241,6 +247,7 @@ app.MapDonationEndpoints();
 app.MapNewsEndpoints();
 app.MapCrashReportEndpoints();
 app.MapPlayerEndpoints();
+app.MapMarketEndpoints();
 
 app.MapGet("/api/bosses", async (BossBoard board, HttpResponse response, CancellationToken token) =>
 {

@@ -12,7 +12,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForEntityDat
     public partial class EntityDataContextModel
     {
         private EntityDataContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("265f0f2e-638f-4ec5-8ec3-a189197d916a"), entityTypeCount: 130)
+            : base(skipDetectChanges: false, modelId: new Guid("5258fae1-8206-4712-9c05-5d575e1ee738"), entityTypeCount: 131)
         {
         }
 
@@ -115,6 +115,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForEntityDat
             var letterHeader = LetterHeaderEntityType.Create(this);
             var levelBonus = LevelBonusEntityType.Create(this);
             var magicEffectDefinition = MagicEffectDefinitionEntityType.Create(this);
+            var marketListing = MarketListingEntityType.Create(this);
             var masterSkillDefinition = MasterSkillDefinitionEntityType.Create(this);
             var masterSkillDefinitionSkill = MasterSkillDefinitionSkillEntityType.Create(this);
             var masterSkillRoot = MasterSkillRootEntityType.Create(this);
@@ -336,6 +337,8 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForEntityDat
             MagicEffectDefinitionEntityType.CreateForeignKey3(magicEffectDefinition, powerUpDefinitionValue);
             MagicEffectDefinitionEntityType.CreateForeignKey4(magicEffectDefinition, powerUpDefinitionValue);
             MagicEffectDefinitionEntityType.CreateForeignKey5(magicEffectDefinition, gameConfiguration);
+            MarketListingEntityType.CreateForeignKey1(marketListing, account);
+            MarketListingEntityType.CreateForeignKey2(marketListing, itemStorage);
             MasterSkillDefinitionEntityType.CreateForeignKey1(masterSkillDefinition, skill);
             MasterSkillDefinitionEntityType.CreateForeignKey2(masterSkillDefinition, masterSkillRoot);
             MasterSkillDefinitionEntityType.CreateForeignKey3(masterSkillDefinition, attributeDefinition);
@@ -504,6 +507,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForEntityDat
             LetterHeaderEntityType.CreateAnnotations(letterHeader);
             LevelBonusEntityType.CreateAnnotations(levelBonus);
             MagicEffectDefinitionEntityType.CreateAnnotations(magicEffectDefinition);
+            MarketListingEntityType.CreateAnnotations(marketListing);
             MasterSkillDefinitionEntityType.CreateAnnotations(masterSkillDefinition);
             MasterSkillDefinitionSkillEntityType.CreateAnnotations(masterSkillDefinitionSkill);
             MasterSkillRootEntityType.CreateAnnotations(masterSkillRoot);

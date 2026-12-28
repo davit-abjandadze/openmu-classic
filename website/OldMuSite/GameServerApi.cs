@@ -125,7 +125,7 @@ public sealed record ServerStatus(bool Online, int Players, IReadOnlySet<string>
 /// <summary>
 /// Talks to the admin panel API of the game server: <c>POST api/accounts</c>, <c>GET api/status</c>, <c>GET api/rankings</c> and others.
 /// </summary>
-public sealed class GameServerApi
+public sealed partial class GameServerApi
 {
     /// <summary>The path of the ranking of the characters which are in the game right now.</summary>
     public const string OnlineRankingPath = "characters/online?limit=100";

@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.TradeLog;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
+using MUnique.OpenMU.GameLogic.GlobalMarket;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.Persistence;
@@ -14,7 +15,7 @@ using MUnique.OpenMU.PlugIns;
 using Nito.AsyncEx;
 
 /// <summary>
-/// Writes every finished trade and every sale in a personal store into a text file per day,
+/// Writes every finished trade and every sale in a personal store or on the global market into a text file per day,
 /// so that an administrator can check the complaint of a player.
 /// </summary>
 /// <remarks>
@@ -25,7 +26,7 @@ using Nito.AsyncEx;
 [PlugIn]
 [Display(Name = nameof(PlugInResources.TradeLogPlugIn_Name), Description = nameof(PlugInResources.TradeLogPlugIn_Description), ResourceType = typeof(PlugInResources))]
 [Guid("70DF5FA1-283D-4693-884F-07A4BB674E6F")]
-public sealed class TradeLogPlugIn : IPlayerDealPlugIn, ISupportCustomConfiguration<TradeLogConfiguration>, ISupportDefaultCustomConfiguration
+public sealed class TradeLogPlugIn : IPlayerDealPlugIn, IMarketSalePlugIn, ISupportCustomConfiguration<TradeLogConfiguration>, ISupportDefaultCustomConfiguration
 {
     private const string FileNamePrefix = "trades-";
     private const string FileExtension = ".txt";
@@ -42,25 +43,10 @@ public sealed class TradeLogPlugIn : IPlayerDealPlugIn, ISupportCustomConfigurat
     public object CreateDefaultConfig() => new TradeLogConfiguration();
 
     /// <inheritdoc />
-    public async ValueTask DealFinishedAsync(PlayerDeal deal)
-    {
-        var logger = deal.First.Player.Logger;
-        string? entry = null;
-        try
-        {
-            var time = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, deal.First.Player.GameContext.ServerTimeZone);
-            entry = DescribeDeal(deal, time);
-            if (!await this.TryWriteAsync(DateOnly.FromDateTime(time.DateTime), entry).ConfigureAwait(false))
-            {
-                logger.LogError("The trade log of this day reached its maximum size, so this entry isn't in it: {Entry}", entry);
-            }
-        }
-        catch (Exception ex)
-        {
-            // The deal is already done, so a full disk must not turn it into an error for the players.
-            logger.LogError(ex, "Couldn't write to the trade log: {Entry}", entry);
-        }
-    }
+    public ValueTask DealFinishedAsync(PlayerDeal deal) => this.WriteAsync(deal.First.Player, time => DescribeDeal(deal, time));
+
+    /// <inheritdoc />
+    public ValueTask ItemSoldAsync(MarketSale sale) => this.WriteAsync(sale.Buyer, time => DescribeSale(sale, time));
 
     /// <summary>
     /// Describes a deal in one line, so that a search for a player or an item shows the whole deal.
@@ -74,6 +60,21 @@ public sealed class TradeLogPlugIn : IPlayerDealPlugIn, ISupportCustomConfigurat
         return string.Create(
             CultureInfo.InvariantCulture,
             $"{time:yyyy-MM-dd HH:mm:ss.fff zzz} [{(deal.IsStoreSale ? "Store" : "Trade")}] {DescribeShare(deal.First)} | {DescribeShare(deal.Second)} | server {(player.GameContext as IGameServerContext)?.Id}, {player.CurrentMap?.Definition.Name} ({player.Position})");
+    }
+
+    /// <summary>
+    /// Describes a sale on the global market in one line, in the same way.
+    /// </summary>
+    /// <param name="sale">The sale.</param>
+    /// <param name="time">The time of the sale in the time zone of the server.</param>
+    /// <returns>The line.</returns>
+    internal static string DescribeSale(MarketSale sale, DateTimeOffset time)
+    {
+        var buyer = sale.Buyer;
+        var price = sale.Price.Parts.Select(part => $"{part.Amount} x {part.Currency.GetName(buyer.GameContext.Configuration)}");
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{time:yyyy-MM-dd HH:mm:ss.fff zzz} [Market] {sale.Listing.SellerName} (account id {sale.Listing.AccountId}) gave {DescribeItem(sale.Item)} | {DescribePlayer(buyer)} gave {string.Join(", ", price)} | server {(buyer.GameContext as IGameServerContext)?.Id}, listing {sale.Listing.GetId()}");
     }
 
     /// <summary>
@@ -129,8 +130,11 @@ public sealed class TradeLogPlugIn : IPlayerDealPlugIn, ISupportCustomConfigurat
             gifts.Add(string.Create(CultureInfo.InvariantCulture, $"{share.Coins:N0} {share.CoinType}"));
         }
 
-        return $"{share.Player.Name} (account {share.Player.Account?.LoginName}{(share.Player is OfflinePlayer ? ", offline" : null)}) gave {(gifts.Count > 0 ? string.Join(", ", gifts) : "nothing")}";
+        return $"{DescribePlayer(share.Player)} gave {(gifts.Count > 0 ? string.Join(", ", gifts) : "nothing")}";
     }
+
+    private static string DescribePlayer(Player player)
+        => $"{player.Name} (account {player.Account?.LoginName}{(player is OfflinePlayer ? ", offline" : null)})";
 
     private static string DescribeItem(Item item)
     {
@@ -144,5 +148,25 @@ public sealed class TradeLogPlugIn : IPlayerDealPlugIn, ISupportCustomConfigurat
         }
 
         return item.IsStackable() ? string.Create(CultureInfo.InvariantCulture, $"{text} ({item.Durability:0} pieces)") : text;
+    }
+
+    private async ValueTask WriteAsync(Player player, Func<DateTimeOffset, string> describe)
+    {
+        var logger = player.Logger;
+        string? entry = null;
+        try
+        {
+            var time = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, player.GameContext.ServerTimeZone);
+            entry = describe(time);
+            if (!await this.TryWriteAsync(DateOnly.FromDateTime(time.DateTime), entry).ConfigureAwait(false))
+            {
+                logger.LogError("The trade log of this day reached its maximum size, so this entry isn't in it: {Entry}", entry);
+            }
+        }
+        catch (Exception ex)
+        {
+            // The deal is already done, so a full disk must not turn it into an error for the players.
+            logger.LogError(ex, "Couldn't write to the trade log: {Entry}", entry);
+        }
     }
 }

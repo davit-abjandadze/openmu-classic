@@ -53,6 +53,7 @@ public static class AdminOperationsExtensions
         services.AddScoped<PluginAdminOperations>();
         services.AddScoped<AccountWriteOperations>();
         services.AddScoped<OwnAccountOperations>();
+        services.AddScoped<MarketOperations>();
         services.TryAddSingleton<AccountMailSettings>();
         services.TryAddSingleton<AccountMailQueue>();
         services.AddScoped<AccountMailOperations>();

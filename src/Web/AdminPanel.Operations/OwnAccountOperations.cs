@@ -328,7 +328,12 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
     internal static bool IsPrivileged(AccountState state) => state is not (AccountState.Normal or AccountState.Banned or AccountState.TemporarilyBanned);
 
     /// <summary>Gets the account of a signed in player, if the stamp is still valid.</summary>
-    private static async ValueTask<Account> GetSignedInAsync(IPlayerContext context, string loginName, string stamp, CancellationToken cancellationToken)
+    /// <param name="context">The persistence context.</param>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The account.</returns>
+    internal static async ValueTask<Account> GetSignedInAsync(IPlayerContext context, string loginName, string stamp, CancellationToken cancellationToken)
     {
         var account = await context.GetAccountByLoginNameAsync(loginName, cancellationToken).ConfigureAwait(false);
         if (account is null || IsPrivileged(account.State)

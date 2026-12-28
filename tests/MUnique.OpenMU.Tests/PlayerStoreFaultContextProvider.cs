@@ -50,6 +50,16 @@ internal sealed class PlayerStoreFaultContextProvider(IPersistenceContextProvide
     public Action? BeforePlayerSave { get; set; }
 
     /// <summary>
+    /// Gets or sets the kind of failure when items are moved on the global market.
+    /// </summary>
+    public TradeSaveFault MarketFault { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether it can't be checked where an item is.
+    /// </summary>
+    public bool IsItemSearchFailing { get; set; }
+
+    /// <summary>
     /// Gets the contexts of the players which can't be saved.
     /// </summary>
     public HashSet<IContext> UnsaveablePlayers { get; } = new(ReferenceEqualityComparer.Instance);
@@ -119,7 +129,33 @@ internal sealed class PlayerStoreFaultContextProvider(IPersistenceContextProvide
                 this._owner.BeforePlayerSave?.Invoke();
             }
 
+            if (targetMethod.Name == nameof(IPlayerContext.IsItemInStorageAsync) && this._owner.IsItemSearchFailing)
+            {
+                throw new InvalidOperationException("The test lets the search of the item fail.");
+            }
+
+            if (targetMethod.Name is nameof(IPlayerContext.TryAddMarketListingAsync) or nameof(IPlayerContext.TryBuyMarketItemAsync) or nameof(IPlayerContext.TryTakeMarketItemsAsync))
+            {
+                return this.MoveMarketItemsAsync(() => (ValueTask<bool>)targetMethod.Invoke(this._context, BindingFlags.DoNotWrapExceptions, null, args, null)!);
+            }
+
             return targetMethod.Invoke(this._context, BindingFlags.DoNotWrapExceptions, null, args, null);
+        }
+
+        private async ValueTask<bool> MoveMarketItemsAsync(Func<ValueTask<bool>> move)
+        {
+            switch (this._owner.MarketFault)
+            {
+                case TradeSaveFault.ThrowsBeforeSaving:
+                    throw new InvalidOperationException("The test lets the move fail.");
+                case TradeSaveFault.ReturnsFalse:
+                    return false;
+                case TradeSaveFault.ThrowsAfterSaving:
+                    await move().ConfigureAwait(false);
+                    throw new InvalidOperationException("The test loses the connection after the move.");
+                default:
+                    return await move().ConfigureAwait(false);
+            }
         }
     }
 

@@ -2452,4 +2452,28 @@
   <data name="CharacterNotificationsConfiguration_MinutesBetweenDeaths_Description" xml:space="preserve">
     <value>When a character dies several times within this many minutes, only the first death is reported.</value>
   </data>
+  <data name="GlobalMarketPlugIn_Name" xml:space="preserve">
+    <value>Global market</value>
+  </data>
+  <data name="GlobalMarketPlugIn_Description" xml:space="preserve">
+    <value>Opens the market on which players sell and buy items on the website for jewels, silver medals and boxes, without meeting each other. The payments are delivered to the sellers when they are in the game. When it's deactivated, players can only take their items and payments back.</value>
+  </data>
+  <data name="GlobalMarketConfiguration_MaximumListings_Name" xml:space="preserve">
+    <value>Maximum listings</value>
+  </data>
+  <data name="GlobalMarketConfiguration_MaximumListings_Description" xml:space="preserve">
+    <value>The maximum number of items which an account can have on the market. Sold items count until their payment is delivered.</value>
+  </data>
+  <data name="GlobalMarketConfiguration_MaximumAmount_Name" xml:space="preserve">
+    <value>Maximum amount</value>
+  </data>
+  <data name="GlobalMarketConfiguration_MaximumAmount_Description" xml:space="preserve">
+    <value>The maximum amount of each currency of a price.</value>
+  </data>
+  <data name="GlobalMarketConfiguration_DeliveryInterval_Name" xml:space="preserve">
+    <value>Delivery interval</value>
+  </data>
+  <data name="GlobalMarketConfiguration_DeliveryInterval_Description" xml:space="preserve">
+    <value>How often the payments of sold items are delivered to the sellers who are in the game.</value>
+  </data>
 </root>

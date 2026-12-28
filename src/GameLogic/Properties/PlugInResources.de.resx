@@ -2146,4 +2146,28 @@
   <data name="CharacterNotificationsConfiguration_MinutesBetweenDeaths_Description" xml:space="preserve">
     <value>Wenn ein Charakter innerhalb so vieler Minuten mehrmals stirbt, wird nur der erste Tod gemeldet.</value>
   </data>
+  <data name="GlobalMarketPlugIn_Name" xml:space="preserve">
+    <value>Globaler Markt</value>
+  </data>
+  <data name="GlobalMarketPlugIn_Description" xml:space="preserve">
+    <value>Öffnet den Markt, auf dem Spieler auf der Website Gegenstände für Juwelen, Silbermedaillen und Boxen verkaufen und kaufen, ohne sich zu treffen. Die Bezahlung wird den Verkäufern zugestellt, wenn sie im Spiel sind. Ist es deaktiviert, können Spieler nur ihre Gegenstände und Bezahlungen zurücknehmen.</value>
+  </data>
+  <data name="GlobalMarketConfiguration_MaximumListings_Name" xml:space="preserve">
+    <value>Maximale Angebote</value>
+  </data>
+  <data name="GlobalMarketConfiguration_MaximumListings_Description" xml:space="preserve">
+    <value>Die maximale Anzahl der Gegenstände, die ein Konto auf dem Markt haben kann. Verkaufte Gegenstände zählen, bis ihre Bezahlung zugestellt ist.</value>
+  </data>
+  <data name="GlobalMarketConfiguration_MaximumAmount_Name" xml:space="preserve">
+    <value>Maximale Menge</value>
+  </data>
+  <data name="GlobalMarketConfiguration_MaximumAmount_Description" xml:space="preserve">
+    <value>Die maximale Menge jeder Währung eines Preises.</value>
+  </data>
+  <data name="GlobalMarketConfiguration_DeliveryInterval_Name" xml:space="preserve">
+    <value>Zustellintervall</value>
+  </data>
+  <data name="GlobalMarketConfiguration_DeliveryInterval_Description" xml:space="preserve">
+    <value>Wie oft die Bezahlungen verkaufter Gegenstände den Verkäufern zugestellt werden, die im Spiel sind.</value>
+  </data>
 </root>

@@ -128,6 +128,7 @@ internal sealed class BasicModelConverter
             LevelBonus value => this.Convert(value),
             LevelDependentDamage value => this.Convert(value),
             MagicEffectDefinition value => this.Convert(value),
+            MarketListing value => this.Convert(value),
             MasterSkillDefinition value => this.Convert(value),
             MasterSkillRoot value => this.Convert(value),
             MiniGameChangeEvent value => this.Convert(value),
@@ -2553,6 +2554,28 @@ internal sealed class BasicModelConverter
             }
         }
 
+        return target;
+    }
+
+    private BasicModel.MarketListing Convert(MarketListing source)
+    {
+        if (this._converted.TryGetValue(source, out var converted))
+        {
+            return (BasicModel.MarketListing)converted;
+        }
+
+        var target = new BasicModel.MarketListing();
+        this._converted.Add(source, target);
+        target.Id = source.Id;
+        target.AccountId = source.AccountId;
+        target.SellerName = source.SellerName;
+        target.Price = source.Price;
+        target.ItemDescription = source.ItemDescription;
+        target.State = source.State;
+        target.CreatedAt = source.CreatedAt;
+        target.SoldAt = source.SoldAt;
+        target.BuyerName = source.BuyerName;
+        target.Storage = (MUnique.OpenMU.DataModel.Entities.ItemStorage)this.ConvertObject(source.Storage)!;
         return target;
     }
 

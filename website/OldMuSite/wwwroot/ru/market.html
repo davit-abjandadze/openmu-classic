@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Рынок – Old MU</title>
+  <meta name="description" content="Глобальный рынок Old MU: продавайте предметы за драгоценные камни, Silver Medal и Box of Kundun и находите нужное по классу, типу и опциям.">
+  <link rel="canonical" href="https://oldmu.evote.ge/ru/market">
+  <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/market">
+  <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/market">
+  <link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/market">
+  <link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/market">
+  <link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/market">
+  <meta name="theme-color" content="#090a10">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Old MU">
+  <meta property="og:title" content="Рынок – Old MU">
+  <meta property="og:description" content="Глобальный рынок Old MU: продавайте предметы за драгоценные камни, Silver Medal и Box of Kundun и находите нужное по классу, типу и опциям.">
+  <meta property="og:url" content="https://oldmu.evote.ge/ru/market">
+  <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Old MU – Legend Never Dies">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ka_GE">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=market">
+  <script src="/js/localization.js?v=es" defer></script>
+  <script src="/js/site.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/stream.css?v=frost1">
+  <script src="/js/stream.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/market.css?v=3">
+  <script src="/js/market.js?v=pictures" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/ru/" aria-label="Главная страница Old MU"><img src="/img/logo-small.webp" alt="Old MU" width="74" height="50"></a>
+      <div class="language-switch" role="group" aria-label="Сменить язык">
+        <a lang="en" hreflang="en" aria-label="English" href="/market" data-language-link>EN</a>
+        <span lang="ru" aria-current="true" aria-label="Русский">RU</span>
+        <a lang="ka" hreflang="ka" aria-label="ქართული" href="/ka/market" data-language-link>GE</a>
+        <a lang="es" hreflang="es" aria-label="Español" href="/es/market" data-language-link>ES</a>
+      </div>
+      <a class="account-link" href="/ru/account"><span data-signin-text>Войти</span></a>
+      <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false">☰</button>
+      <nav class="nav">
+        <a href="/ru/#info">Сервер</a>
+        <a href="/ru/guide">Гайд</a>
+        <a href="/ru/#events">События</a>
+        <a href="/ru/#olympiad">Олимпиада</a>
+        <a href="/ru/ranking">Рейтинг</a>
+        <a href="/ru/market" aria-current="page">Рынок</a>
+        <a href="/ru/vote">Голосовать</a>
+        <a href="/ru/donate">Донат</a>
+        <a href="/ru/#start">Скачать</a>
+        <a class="status-pill" href="/ru/ranking" data-status><span class="dot"></span><span data-status-text>Проверяем…</span></a>
+        <a class="btn btn-small signin-link" href="/ru/account" data-signin-text>Войти</a>
+        <a class="btn btn-red btn-small" href="/ru/register">Регистрация</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="market-page">
+    <div class="wrap">
+      <section class="market" aria-labelledby="market-title">
+        <div class="market-head">
+          <h1 id="market-title">Global Market</h1>
+          <button class="btn btn-red" type="button" data-market-sell>Продать предмет</button>
+        </div>
+        <p class="market-note" role="status" data-market-note></p>
+        <div class="market-layout">
+          <div class="market-shade" data-market-shade hidden></div>
+          <aside class="market-filters" id="market-filters" aria-label="Фильтры" tabindex="-1" data-market-filters>
+            <h2 class="market-label">Класс</h2>
+            <div class="market-classes" data-market-classes></div>
+            <h2 class="market-label">Тип предмета</h2>
+            <div class="market-categories" data-market-categories></div>
+            <h2 class="market-label">Мин. уровень</h2>
+            <select aria-label="Мин. уровень" data-market-level></select>
+            <h2 class="market-label">Оплата</h2>
+            <select aria-label="Оплата" data-market-currency></select>
+            <h2 class="market-label">Мин. опция</h2>
+            <select aria-label="Мин. опция" data-market-option></select>
+            <label><input type="checkbox" data-market-skill> Skill</label>
+            <label><input type="checkbox" data-market-luck> Luck</label>
+            <label><input type="checkbox" data-market-excellent> Excellent</label>
+            <div data-market-options></div>
+            <button type="button" data-market-clear>Сбросить</button>
+            <button class="market-done" type="button" data-market-done></button>
+          </aside>
+          <div class="market-list">
+            <div class="market-tabs">
+              <button type="button" data-market-all>Рынок</button>
+              <button type="button" data-market-mine></button>
+            </div>
+            <div class="market-tools">
+              <button class="market-open-filters" type="button" aria-controls="market-filters" aria-expanded="false" data-market-open-filters></button>
+              <input type="search" placeholder="Предмет или продавец…" aria-label="Предмет или продавец…" data-market-search>
+              <select aria-label="Сортировка" data-market-sort></select>
+            </div>
+            <div class="market-titles"><span>Предмет</span><span>Цена</span><span>Продавец</span></div>
+            <div class="market-rows" data-market-rows></div>
+          </div>
+          <article class="market-details" aria-label="Детали предмета" tabindex="-1" data-market-details></article>
+        </div>
+      </section>
+    </div>
+    <div class="market-notice" role="status" data-market-notice></div>
+    <dialog class="market-dialog" aria-labelledby="market-dialog-title" data-market-dialog>
+      <form data-market-form>
+        <div class="market-dialog-head">
+          <h2 id="market-dialog-title" data-market-dialog-title></h2>
+          <button type="button" aria-label="Закрыть" data-market-dialog-close>×</button>
+        </div>
+        <div class="market-dialog-text" data-market-dialog-text></div>
+        <div data-market-editor>
+          <div class="market-inventory" role="radiogroup" aria-label="Предмет" data-market-inventory></div>
+          <div class="market-amounts" data-market-amounts></div>
+        </div>
+        <p class="market-error" role="alert" data-market-error></p>
+        <div class="market-foot">
+          <div class="market-total" data-market-total></div>
+          <button class="btn btn-red" type="submit" data-market-submit></button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© Old MU. MU Online — товарный знак Webzen. Это частный некоммерческий сервер.</span>
+      <span><a href="/ru/register">Регистрация</a> · <a href="/ru/">Главная</a> · <a href="/ru/terms">Условия</a> · <a href="/ru/privacy">Конфиденциальность</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+    </div>
+    <div class="wrap toplists">
+      <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>
+      <a href="https://mu.mmotop.ru/en/servers/39966/votes/new" target="_blank" rel="noopener"><img src="https://mmotop.ru/uploads/rating_img/mmo_39966.png" alt="MMOTOP server rating" title="MMOTOP server rating" width="88" height="31"></a>
+      <a href="https://mu.bestgames.to/ru/project/2751" target="_blank" rel="noopener"><img src="https://bestgames.to/images/bg_botton_88x31_1.png" alt="BestGames.to server rating" title="BestGames.to server rating" width="88" height="31"></a>
+      <a href="https://www.arena-top100.com/index.php?a=in&amp;u=OldMu" target="_blank" rel="noopener"><img src="https://www.arena-top100.com/images/vote/mu-private-servers.png" alt="MU Online Private Servers" title="MU Online Private Servers" width="88" height="53"></a>
+      <a href="https://www.top100arena.com/category/mu-online?vote=103039" target="_blank" rel="noopener"><img src="https://www.top100arena.com/hit/103039/small" alt="Mu online private server" title="Old MU on Top100Arena" width="88" height="31"></a>
+      <a href="https://nostalgic.gg/en/mu-online/old-mu#vote" target="_blank" rel="noopener"><img src="https://nostalgic.gg/api/widgets/banner/2639.svg" alt="Vote on Nostalgic.gg" title="Vote on Nostalgic.gg" width="200" height="80"></a>
+      <a href="https://muonline.net/vote/old-mu-id160" target="_blank" rel="noopener"><img src="https://muonline.net/assets/uploads/muonline.png" alt="Vote for Old MU" title="Vote for Old MU on Mu Online" width="88" height="53"></a>
+      <a href="https://topservers200.com/mu-online/3792/evote" target="_blank" rel="noopener"><img src="https://topservers200.com/images/banners/88x31_1.jpg" alt="MU Online private servers" title="MU Online private servers" width="88" height="31"></a>
+      <a href="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/?src=badge" target="_blank" rel="noopener"><img src="https://forum.ragezone.com/topsites/old-mu-classic-season-1-x100-grand-opening-25-december.309/badge" alt="Old MU on RageZone" title="Old MU on RageZone" width="96" height="96"></a>
+      <a href="https://muonline.io/mu-online/rating/oldmuevotege" target="_blank" rel="noopener"><img src="https://muonline.io/assets/img/materials/button-88x31.png" alt="Vote for us on MuOnline.io" title="MU Online Private Servers" width="88" height="31"></a>
+      <a href="https://gamehot.net/vote/mu-online/old-mu-classic-season-1-x100-opens-25-dec-2026" target="_blank" rel="noopener"><img src="https://gamehot.net/media/vote/gamehot.png" alt="Mu Online" title="Vote for Old MU on GameHot" width="150" height="69"></a>
+      <a href="https://www.mutop100.com/muonline/old-mu-classic-1-season-579" target="_blank" rel="noopener"><img src="https://www.mutop100.com/badge/old-mu-classic-1-season-579.svg" alt="Old MU on MU Top 100" title="Old MU on MU Top 100" width="240" height="60"></a>
+      <a class="toplist-text" href="https://topg.org/mu-private-servers/server-689320" target="_blank" rel="noopener">Голосовать за Old MU на TopG</a>
+      <a class="toplist-text" href="https://mmtop200.com/vote/5406" target="_blank" rel="noopener">Голосовать за Old MU на MMTop 200</a>
+      <a class="toplist-text" href="https://private-server.ws/index.php?a=in&amp;u=David" target="_blank" rel="noopener">Голосовать за Old MU на Private-Server.ws</a>
+    </div>
+  </footer>
+</body>
+</html>

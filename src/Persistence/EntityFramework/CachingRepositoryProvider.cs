@@ -72,6 +72,7 @@ internal class CachingRepositoryProvider : RepositoryProvider
         this.RegisterRepository(new CachingGenericRepository<ChatServerEndpoint>(this._parent, this.LoggerFactory));
         this.RegisterRepository(new CachingGenericRepository<GameServerEndpoint>(this._parent, this.LoggerFactory));
         this.RegisterRepository(new GameServerDefinitionRepository(this._parent, this.LoggerFactory));
+        this.RegisterRepository(new MarketListingRepository(this._parent, this.LoggerFactory));
 
         this.RegisterRepository(new ConfigurationTypeRepository<ItemOptionDefinition>(this._parent, this.LoggerFactory, this.ConfigurationReferences, config => config.RawItemOptions));
         this.RegisterRepository(new ConfigurationTypeRepository<IncreasableItemOption>(

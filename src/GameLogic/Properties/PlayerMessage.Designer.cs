@@ -1652,6 +1652,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Your {0} was sold on the market to {1}..
+        /// </summary>
+        public static string MarketItemSold {
+            get {
+                return ResourceManager.GetString("MarketItemSold", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your inventory is full. The rest of the payment waits on the market until there is space..
+        /// </summary>
+        public static string MarketPaymentWaits {
+            get {
+                return ResourceManager.GetString("MarketPaymentWaits", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Master level of &apos;{0}&apos;: {1}..
         /// </summary>
         public static string MasterLevelInfo {

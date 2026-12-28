@@ -484,4 +484,70 @@ public interface IPlayerContext : IContext
         IReadOnlyList<Guid> attributeIds,
         int count,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the listings of the global market which are on sale, the newest ones first, without their storages.
+    /// </summary>
+    /// <param name="count">The maximum number of listings.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The listings, which aren't tracked by this context.</returns>
+    ValueTask<IReadOnlyList<MarketListing>> GetMarketListingsOnSaleAsync(int count, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets all listings of accounts on the global market, the newest ones first, without their storages.
+    /// </summary>
+    /// <param name="accountIds">The identifiers of the accounts of the sellers.</param>
+    /// <param name="state">The state which the listings need to have, or <c>null</c>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The listings, which aren't tracked by this context.</returns>
+    ValueTask<IReadOnlyList<MarketListing>> GetMarketListingsOfAccountsAsync(IReadOnlyCollection<Guid> accountIds, MarketListingState? state, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Puts an item on the global market: it leaves the inventory and gets into the storage of the new listing.
+    /// </summary>
+    /// <param name="listing">The new listing with its empty storage, which were both created with this context.</param>
+    /// <param name="itemId">The identifier of the item.</param>
+    /// <param name="inventoryId">The identifier of the inventory which contains the item.</param>
+    /// <param name="maximumListings">The maximum number of listings of an account.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><c>true</c>, if it's saved; <c>false</c>, if nothing changed, because the item isn't there or the account has enough listings.</returns>
+    /// <remarks>
+    /// This and the other methods which move items of the market don't create or delete whole items: they change the
+    /// storage of the existing rows in one transaction, and only when these are still where they're expected.
+    /// So nothing can get lost or doubled, whatever others do at the same time.
+    /// The caller has to make the same change to its objects of the player after it succeeded.
+    /// </remarks>
+    ValueTask<bool> TryAddMarketListingAsync(MarketListing listing, Guid itemId, Guid inventoryId, int maximumListings, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Buys the item of a listing: it gets into the inventory of the buyer, and the payment into the storage of the listing.
+    /// </summary>
+    /// <param name="listingId">The identifier of the listing.</param>
+    /// <param name="purchase">The purchase.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><c>true</c>, if it's saved; <c>false</c>, if nothing changed, because the item isn't on sale anymore or the payment isn't in the inventory.</returns>
+    ValueTask<bool> TryBuyMarketItemAsync(Guid listingId, MarketPurchase purchase, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Moves items from the storage of a listing into an inventory of the seller: the item which wasn't sold, or the payment.
+    /// The listing is deleted when nothing is left in it.
+    /// </summary>
+    /// <param name="listingId">The identifier of the listing.</param>
+    /// <param name="accountId">The identifier of the account of the seller.</param>
+    /// <param name="state">The state which the listing needs to have.</param>
+    /// <param name="inventoryId">The identifier of the inventory.</param>
+    /// <param name="slots">The free slots of the inventory by the identifiers of the items which get there.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><c>true</c>, if it's saved; <c>false</c>, if nothing changed, because there is no such listing anymore.</returns>
+    ValueTask<bool> TryTakeMarketItemsAsync(Guid listingId, Guid accountId, MarketListingState state, Guid inventoryId, IReadOnlyDictionary<Guid, byte> slots, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Determines whether an item is in a storage. It waits for transactions which are just moving the item, so it's
+    /// also right when the answer to such a transaction got lost.
+    /// </summary>
+    /// <param name="itemId">The identifier of the item.</param>
+    /// <param name="storageId">The identifier of the storage.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><c>true</c>, if the item is saved in this storage.</returns>
+    ValueTask<bool> IsItemInStorageAsync(Guid itemId, Guid storageId, CancellationToken cancellationToken = default);
 }
