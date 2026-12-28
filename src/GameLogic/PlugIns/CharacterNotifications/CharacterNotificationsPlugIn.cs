@@ -18,6 +18,7 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// Publishes what a player wants to know about the own character while being away: that it died, and what became
 /// of it after a restart of the server. Whoever turned it on gets a message about it, e.g. in Discord.
+/// It also lets the characters hunt on after a restart, whose MU Helper was running.
 /// </summary>
 [PlugIn]
 [Display(Name = nameof(PlugInResources.CharacterNotificationsPlugIn_Name), Description = nameof(PlugInResources.CharacterNotificationsPlugIn_Description), ResourceType = typeof(PlugInResources))]
@@ -25,6 +26,7 @@ using MUnique.OpenMU.PlugIns;
 public class CharacterNotificationsPlugIn
     : IAttackableGotKilledPlugIn,
     IPeriodicTaskPlugIn,
+    ICharacterEnteringWorldPlugIn,
     ISupportCustomConfiguration<CharacterNotificationsConfiguration>,
     ISupportDefaultCustomConfiguration
 {
@@ -83,6 +85,10 @@ public class CharacterNotificationsPlugIn
     /// <inheritdoc />
     public ValueTask ExecuteTaskAsync(GameContext gameContext)
         => this._afterRestart.ExecuteAsync(gameContext, this.Configuration ??= new CharacterNotificationsConfiguration(), this.UtcNow);
+
+    /// <inheritdoc />
+    public void CharacterEnteringWorld(Player player, Character character)
+        => this._afterRestart.PlaceAtHuntingGround(player, character);
 
     /// <inheritdoc />
     public void ForceStart()

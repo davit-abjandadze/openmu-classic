@@ -10,6 +10,7 @@ using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.Views.MuHelper;
+using MUnique.OpenMU.Pathfinding;
 
 /// <summary>
 /// Implements the logic of the 'MU Helper'.
@@ -50,6 +51,16 @@ public class MuHelper : AsyncDisposable
         this._player = player;
         this._configuration = this._player.GameContext.FeaturePlugIns.GetPlugIn<MuHelperFeaturePlugIn>()?.Configuration ?? new MuHelperConfiguration();
     }
+
+    /// <summary>
+    /// Gets the time of the start in UTC, on which the current cost depends; or <c>null</c>, if the helper isn't running.
+    /// </summary>
+    internal DateTime? StartedAtUtc => this._runTask is null ? null : this._startTimestamp;
+
+    /// <summary>
+    /// Gets the place where the player was at the start. The client hunts around it, if it's set to return to the original position.
+    /// </summary>
+    internal Point Origin { get; private set; }
 
     /// <summary>
     /// Start Mu Helper.
@@ -141,6 +152,7 @@ public class MuHelper : AsyncDisposable
         }
 
         this._startTimestamp = DateTime.UtcNow - elapsed.GetValueOrDefault();
+        this.Origin = this._player.Position;
         var requiredMoney = elapsed.HasValue ? 0 : this.CalculateRequiredMoney();
 
         if (!elapsed.HasValue && !this._player.TryRemoveMoney(requiredMoney))

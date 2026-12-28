@@ -2126,19 +2126,19 @@
     <value>Nachrichten über den eigenen Charakter</value>
   </data>
   <data name="CharacterNotificationsPlugIn_Description" xml:space="preserve">
-    <value>Veröffentlicht, dass ein Charakter gestorben ist, und was nach einem Neustart des Servers aus ihm wurde: ob er wieder im Spiel ist und weiter jagt. Spieler, die es eingeschaltet haben, bekommen eine Nachricht in Discord oder Telegram. Tode in Events und Duellen werden nicht gemeldet.</value>
+    <value>Veröffentlicht, dass ein Charakter gestorben ist, und was nach einem Neustart des Servers aus ihm wurde: ob er wieder im Spiel ist und weiter jagt. Spieler, die es eingeschaltet haben, bekommen eine Nachricht in Discord oder Telegram. Tode in Events und Duellen werden nicht gemeldet. Außerdem startet es nach einem Neustart den MU Helper wieder, bei Charakteren, die damit gejagt haben.</value>
   </data>
   <data name="CharacterNotificationsConfiguration_DirectoryPath_Name" xml:space="preserve">
     <value>Verzeichnis</value>
   </data>
   <data name="CharacterNotificationsConfiguration_DirectoryPath_Description" xml:space="preserve">
-    <value>Das Verzeichnis, in dem die Charaktere im Spiel gespeichert werden, damit der Server nach einem Neustart weiß, wer da war. Wenn es leer ist, gibt es keine Nachrichten über Neustarts.</value>
+    <value>Das Verzeichnis, in dem die Charaktere im Spiel gespeichert werden, damit der Server nach einem Neustart weiß, wer da war. Wenn es leer ist, gibt es keine Nachrichten über Neustarts, und der MU Helper läuft danach nicht weiter.</value>
   </data>
   <data name="CharacterNotificationsConfiguration_ReturnMinutes_Name" xml:space="preserve">
     <value>Minuten bis zur Rückkehr</value>
   </data>
   <data name="CharacterNotificationsConfiguration_ReturnMinutes_Description" xml:space="preserve">
-    <value>Ein Charakter, der so viele Minuten nach einem Neustart nicht wieder im Spiel ist, wird als herausgefallen gemeldet.</value>
+    <value>Ein Charakter, der so viele Minuten nach einem Neustart nicht wieder im Spiel ist, wird als herausgefallen gemeldet. Auch sein MU Helper wird dann nicht mehr gestartet.</value>
   </data>
   <data name="CharacterNotificationsConfiguration_MinutesBetweenDeaths_Name" xml:space="preserve">
     <value>Minuten zwischen Toden</value>

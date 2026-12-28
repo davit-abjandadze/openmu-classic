@@ -2432,19 +2432,19 @@
     <value>Messages about the own character</value>
   </data>
   <data name="CharacterNotificationsPlugIn_Description" xml:space="preserve">
-    <value>Publishes that a character died, and what became of it after a restart of the server: whether it is back in the game and goes on hunting. Players who turned it on get a message in Discord or Telegram. Deaths in events and duels are not reported.</value>
+    <value>Publishes that a character died, and what became of it after a restart of the server: whether it is back in the game and goes on hunting. Players who turned it on get a message in Discord or Telegram. Deaths in events and duels are not reported. It also starts the MU Helper again after a restart, for characters which were hunting with it.</value>
   </data>
   <data name="CharacterNotificationsConfiguration_DirectoryPath_Name" xml:space="preserve">
     <value>Directory</value>
   </data>
   <data name="CharacterNotificationsConfiguration_DirectoryPath_Description" xml:space="preserve">
-    <value>The directory where the characters in the game are saved, so that the server knows after a restart who was there. If it's empty, there are no messages about restarts.</value>
+    <value>The directory where the characters in the game are saved, so that the server knows after a restart who was there. If it's empty, there are no messages about restarts, and the MU Helper doesn't go on after them.</value>
   </data>
   <data name="CharacterNotificationsConfiguration_ReturnMinutes_Name" xml:space="preserve">
     <value>Minutes to come back</value>
   </data>
   <data name="CharacterNotificationsConfiguration_ReturnMinutes_Description" xml:space="preserve">
-    <value>A character which is not back in the game this many minutes after a restart is reported as dropped out.</value>
+    <value>A character which is not back in the game this many minutes after a restart is reported as dropped out. Its MU Helper is not started anymore, either.</value>
   </data>
   <data name="CharacterNotificationsConfiguration_MinutesBetweenDeaths_Name" xml:space="preserve">
     <value>Minutes between deaths</value>
