@@ -197,6 +197,22 @@ public sealed class Party : AsyncDisposable
     }
 
     /// <summary>
+    /// Takes a connected member out of the party for a while, e.g. for an Olympiad match, and keeps its slot reserved.
+    /// It gets back by <see cref="IPartyManager.OnMemberReconnectedAsync"/>.
+    /// </summary>
+    /// <param name="member">The member who is leaving temporarily.</param>
+    internal async ValueTask StepOutAsync(IPartyMember member)
+    {
+        var index = Array.IndexOf(this._partyMembers, member);
+        await this.LeaveTemporarilyAsync(member).ConfigureAwait(false);
+        if (index >= 0)
+        {
+            // Unlike a disconnected member, this one has to clear the party list of its client.
+            await member.InvokeViewPlugInAsync<IPartyMemberRemovedPlugIn>(p => p.PartyMemberRemovedAsync((byte)index)).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
     /// Kicks the member at the given index.
     /// </summary>
     /// <param name="index">The party list index of the member to kick.</param>

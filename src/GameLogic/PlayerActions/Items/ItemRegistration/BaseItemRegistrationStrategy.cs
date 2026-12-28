@@ -61,7 +61,7 @@ public abstract class BaseItemRegistrationStrategy : IItemRegistrationStrategy
             return;
         }
 
-        await player.DestroyInventoryItemAsync(item).ConfigureAwait(false);
+        await TakeOnePieceAsync(player, item).ConfigureAwait(false);
 
         int currentRegistered = 1;
         int totalRegistered = 1;
@@ -164,6 +164,18 @@ public abstract class BaseItemRegistrationStrategy : IItemRegistrationStrategy
     protected virtual ValueTask OnRegistrationCompletedAsync(Player player)
     {
         return ValueTask.CompletedTask;
+    }
+
+    private static async ValueTask TakeOnePieceAsync(Player player, Item item)
+    {
+        if (!item.IsStackable() || item.Durability <= 1)
+        {
+            await player.DestroyInventoryItemAsync(item).ConfigureAwait(false);
+            return;
+        }
+
+        item.Durability -= 1;
+        await player.InvokeViewPlugInAsync<Views.Inventory.IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(item, false)).ConfigureAwait(false);
     }
 
     private StatAttribute? EnsureStatExists(Player player, AttributeDefinition statDefinition)

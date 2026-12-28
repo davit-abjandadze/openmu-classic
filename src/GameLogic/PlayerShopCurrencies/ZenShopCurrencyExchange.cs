@@ -35,6 +35,16 @@ public sealed class ZenShopCurrencyExchange : IShopCurrencyExchange
     }
 
     /// <inheritdoc />
+    public ValueTask UndoPaymentAsync(ShopPurchase purchase)
+    {
+        // Without a check of the maximum, because the buyer had the zen before. Another player may have shared
+        // zen with the buyer in the meantime, but that's no reason to lose the price.
+        purchase.Seller.Money = Math.Max(0, purchase.Seller.Money - purchase.Price.Amount);
+        purchase.Buyer.Money = (int)Math.Min((long)purchase.Buyer.Money + purchase.Price.Amount, int.MaxValue);
+        return ValueTask.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public ValueTask NotifySellerAsync(ShopPurchase purchase)
     {
         return purchase.Seller.InvokeViewPlugInAsync<IUpdateMoneyPlugIn>(p => p.UpdateMoneyAsync());

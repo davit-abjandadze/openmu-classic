@@ -35,6 +35,13 @@ public class WarpGateAction
     {
         if (await this.IsWarpLegitAsync(player, gate).ConfigureAwait(false))
         {
+            if (gate.TargetGate!.Map!.TryGetRequirementError(player, out var errorMessage))
+            {
+                await player.ShowBlueMessageAsync(errorMessage).ConfigureAwait(false);
+                await this.WarpInFrontOfGateAsync(player, gate).ConfigureAwait(false);
+                return;
+            }
+
             var eventArgs = new CancelEventArgs();
             if (player.GameContext.PlugInManager.GetPlugInPoint<IWarpGateEnteringPlugIn>() is { } plugInPoint)
             {
@@ -76,12 +83,6 @@ public class WarpGateAction
             return false;
         }
 
-        if (enterGate.TargetGate.Map.TryGetRequirementError(player, out var errorMessage))
-        {
-            await player.ShowBlueMessageAsync(errorMessage).ConfigureAwait(false);
-            return false;
-        }
-
         var currentPosition = player.IsWalking ? player.WalkTarget : player.Position;
         if (player.CurrentMap!.Definition.EnterGates.Contains(enterGate)
             && !(this.IsXInRange(currentPosition, enterGate, GateEntryTolerance)
@@ -91,6 +92,29 @@ public class WarpGateAction
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Puts the player back in front of a gate, whose target map can't be entered: to the place where the way back from this map ends.
+    /// </summary>
+    /// <remarks>
+    /// The game client shows its loading screen from the request until a map change is completed, so just refusing the request would block it for good.
+    /// At the current position, the player would still stand in the gate and request it again.
+    /// </remarks>
+    private async ValueTask WarpInFrontOfGateAsync(Player player, EnterGate gate)
+    {
+        var currentMap = player.CurrentMap!.Definition;
+        var wayBack = gate.TargetGate!.Map!.EnterGates
+            .Select(g => g.TargetGate)
+            .Where(g => g is not null && object.Equals(g.Map, currentMap))
+            .MinBy(g => Math.Abs(g!.X1 - gate.X1) + Math.Abs(g.Y1 - gate.Y1));
+        if (wayBack is null)
+        {
+            await this.WarpToCurrentPositionAsync(player).ConfigureAwait(false);
+            return;
+        }
+
+        await player.WarpToAsync(wayBack).ConfigureAwait(false);
     }
 
     private async ValueTask WarpToCurrentPositionAsync(Player player)

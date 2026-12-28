@@ -14,7 +14,7 @@ using MUnique.OpenMU.Interfaces;
 /// <summary>
 /// Player action which enters an instanced mini game (see <see cref="IInstancedMiniGameSlotProvider"/>):
 /// a solo player or the leader with its whole party enters an own instance of the tier of its level,
-/// once per day and mini game type.
+/// once per day and mini game type, or as often as the <see cref="EventAccountsPerIpPlugIn"/> allows it per IP address.
 /// </summary>
 public class EnterInstancedMiniGameAction
 {
@@ -77,11 +77,18 @@ public class EnterInstancedMiniGameAction
 
         var utcNow = DateTime.UtcNow;
         var distance = slot.Configuration.EffectiveMaximumPartyDistance;
-        var candidates = humans.Select(m => CreateCandidate(m, player, tiers, type, distance, utcNow)).ToList();
+        var dailyLimit = EventAccountsPerIpPlugIn.GetDailyLimit(gameContext, type);
+        var candidates = humans.Select((m, i) => CreateCandidate(
+            m,
+            player,
+            tiers,
+            type,
+            distance,
+            dailyLimit is null ? MiniGameDailyEntry.HasEnteredToday(m, type, utcNow) : !dailyLimit.HasEntryLeft(m, type, utcNow, humans.Take(i)))).ToList();
         var refusals = InstancedMiniGameEntryRules.Validate(candidates);
         if (refusals.Count > 0)
         {
-            await ShowRefusalsAsync(player, eventName, refusals).ConfigureAwait(false);
+            await ShowRefusalsAsync(player, eventName, refusals, dailyLimit).ConfigureAwait(false);
             return true;
         }
 
@@ -178,7 +185,7 @@ public class EnterInstancedMiniGameAction
                                  && g.PlayerCount + groupSize <= tier.MaximumPlayerCount);
     }
 
-    private static InstancedEntryCandidate CreateCandidate(Player member, Player leader, IReadOnlyList<MiniGameDefinition> tiers, MiniGameType type, int maximumDistance, DateTime utcNow)
+    private static InstancedEntryCandidate CreateCandidate(Player member, Player leader, IReadOnlyList<MiniGameDefinition> tiers, MiniGameType type, int maximumDistance, bool hasNoEntryLeft)
     {
         var character = member.SelectedCharacter;
         var level = (int)(member.Attributes?[Stats.Level] ?? 0);
@@ -201,7 +208,7 @@ public class EnterInstancedMiniGameAction
             isNearLeader,
             isInOtherEvent,
             isPlayerKiller,
-            MiniGameDailyEntry.HasEnteredToday(member, type, utcNow),
+            hasNoEntryLeft,
             MiniGameDailyEntry.IsTracked(member, type),
             InstancedMiniGameEntryRules.SelectTier(tiers, level, character?.IsSpecialCharacter() ?? false));
     }
@@ -219,12 +226,14 @@ public class EnterInstancedMiniGameAction
         await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.InstancedEventNotOpenFormat), eventName, localStart.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), minutes).ConfigureAwait(false);
     }
 
-    private static async ValueTask ShowRefusalsAsync(Player leader, LocalizedString eventName, IReadOnlyList<(string Name, InstancedEntryRefusal Reason)> refusals)
+    private static async ValueTask ShowRefusalsAsync(Player leader, LocalizedString eventName, IReadOnlyList<(string Name, InstancedEntryRefusal Reason)> refusals, EventAccountsPerIpPlugIn? dailyLimit)
     {
         await leader.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.InstancedEventNobodyEnteredFormat), eventName).ConfigureAwait(false);
         foreach (var (name, reason) in refusals.Take(MaximumListedRefusals))
         {
-            var reasonText = leader.GetLocalizedMessage(GetReasonKey(reason));
+            var reasonText = reason == InstancedEntryRefusal.AlreadyEnteredToday && dailyLimit is not null
+                ? leader.GetLocalizedMessage(nameof(PlayerMessage.InstancedEventReasonNoEntryLeftTodayFormat), dailyLimit.MaximumEntriesPerDay)
+                : leader.GetLocalizedMessage(GetReasonKey(reason));
             await leader.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.InstancedEventMemberRefusedFormat), name, reasonText).ConfigureAwait(false);
         }
     }

@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameServer.RemoteView.NPC;
 
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.GameLogic.PlayerActions.Items.ItemRegistration;
 using MUnique.OpenMU.GameLogic.PlugIns.ItemRegistration;
 using MUnique.OpenMU.GameLogic.Views.NPC;
@@ -55,9 +56,10 @@ public class ItemRegistrationResultPlugIn : IItemRegistrationResultPlugIn
             return;
         }
 
-        // Calculate the number of matching items in the inventory
-        int invItem = this._player.Inventory?.Items.Count(i =>
-            i.Definition?.Group == rule.AcceptedItemGroup && i.Definition?.Number == rule.AcceptedItemNumber) ?? 0;
+        // Calculate the number of matching items in the inventory; a stack counts with all of its pieces.
+        int invItem = this._player.Inventory?.Items
+            .Where(i => i.Definition?.Group == rule.AcceptedItemGroup && i.Definition?.Number == rule.AcceptedItemNumber)
+            .Sum(i => i.IsStackable() ? (int)i.Durability : 1) ?? 0;
 
         // Stateless NPCs (e.g. TraderBob) have no TargetStat - report 0 instead of skipping the packet entirely.
         int registered = 0;

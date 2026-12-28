@@ -543,6 +543,9 @@
   <data name="MiniGameTicketRequired" xml:space="preserve">
     <value>You need a ticket to enter this event.</value>
   </data>
+  <data name="MiniGameNoEntryLeftTodayFormat" xml:space="preserve">
+    <value>{0}: no entry left for today ({1} per day per IP, until midnight).</value>
+  </data>
   <data name="MiniGameAlreadyEnteredTodayFormat" xml:space="preserve">
     <value>Your account already entered {0} today. It can be entered once per day and account, until midnight.</value>
   </data>
@@ -813,8 +816,14 @@
   <data name="OfflineLevelingNoCharacterSelected" xml:space="preserve">
     <value>No character is selected.</value>
   </data>
+  <data name="OfflineLevelingNoSettings" xml:space="preserve">
+    <value>Save your MU Helper settings first (button "Save Setting"), then type /offlevel again.</value>
+  </data>
   <data name="OfflineLevelingMuHelperNotRunning" xml:space="preserve">
     <value>MU Helper must be running to start offline leveling.</value>
+  </data>
+  <data name="OfflineLevelingItemsOnlyForVip" xml:space="preserve">
+    <value>Without VIP, /offlevel picks up only Zen, no items.</value>
   </data>
   <data name="StatResetNotEnabled" xml:space="preserve">
     <value>Stat reset is not enabled.</value>
@@ -842,6 +851,12 @@
   </data>
   <data name="StatsResetSuccessfully" xml:space="preserve">
     <value>Your stats have been reset. You have {0} level-up points available.</value>
+  </data>
+  <data name="InvasionMonsterKilledRemaining" xml:space="preserve">
+    <value>{0} killed {1}! Left: {2}</value>
+  </data>
+  <data name="InvasionLastMonsterKilled" xml:space="preserve">
+    <value>{0} killed the last {1}! None are left.</value>
   </data>
   <data name="InvasionMonsterDefeated" xml:space="preserve">
     <value>{0} has defeated the {1} {2}!</value>
@@ -1117,6 +1132,9 @@ Inventory Extensions: {18}</value>
   <data name="PlayerShopCoinsPaid" xml:space="preserve">
     <value>You paid {0} {1}.</value>
   </data>
+  <data name="PlayerShopPurchaseFailed" xml:space="preserve">
+    <value>The purchase failed, nothing was exchanged. Please try again.</value>
+  </data>
   <data name="PlayerShopPriceCommandUsage" xml:space="preserve">
     <value>Usage: {0} [position 1-32] [amount] [currency]. Without arguments, the prices of your store are listed.</value>
   </data>
@@ -1309,6 +1327,12 @@ Inventory Extensions: {18}</value>
   <data name="ItemExchangeConfirmHint" xml:space="preserve">
     <value>To confirm, type /exchange {0} yes</value>
   </data>
+  <data name="ItemExchangeDuringTrade" xml:space="preserve">
+    <value>You can't exchange items during a trade or while the Chaos Machine is open. Nothing was taken from you.</value>
+  </data>
+  <data name="ItemExchangeNoPlace" xml:space="preserve">
+    <value>There is no free place for {0} in your inventory. Nothing was taken from you: make space in one spot and try again.</value>
+  </data>
   <data name="ItemExchangeDone" xml:space="preserve">
     <value>You received {0}!</value>
   </data>
@@ -1390,6 +1414,9 @@ Inventory Extensions: {18}</value>
   <data name="InstancedEventReasonPlayerKiller" xml:space="preserve">
     <value>is a player killer</value>
   </data>
+  <data name="InstancedEventReasonNoEntryLeftTodayFormat" xml:space="preserve">
+    <value>has no entry left for today ({0} per day per IP, until midnight)</value>
+  </data>
   <data name="InstancedEventReasonAlreadyEnteredToday" xml:space="preserve">
     <value>already entered today with this account (once per day, until midnight)</value>
   </data>
@@ -1460,7 +1487,31 @@ Inventory Extensions: {18}</value>
     <value>Olympiad registration: {0:hh\:mm} - {1:hh\:mm} (server time).</value>
   </data>
   <data name="OlyUnavailable" xml:space="preserve">
-    <value>Check duel requirements, leave party and check daily limit.</value>
+    <value>Check duel requirements and daily limit.</value>
+  </data>
+  <data name="OlyDailyLimit" xml:space="preserve">
+    <value>Olympiad: you played all {5} matches of today. Come back tomorrow.</value>
+  </data>
+  <data name="OlyLowLevel" xml:space="preserve">
+    <value>Olympiad: you need at least level {3}.</value>
+  </data>
+  <data name="OlyLowZen" xml:space="preserve">
+    <value>Olympiad: you need at least {4:N0} Zen for the entrance fee.</value>
+  </data>
+  <data name="OlyMurderer" xml:space="preserve">
+    <value>Olympiad: murderers can't take part. Clear your PK status first.</value>
+  </data>
+  <data name="OlyInEvent" xml:space="preserve">
+    <value>Olympiad: leave the event first, then type /oly open again.</value>
+  </data>
+  <data name="OlyInDuel" xml:space="preserve">
+    <value>Olympiad: finish your duel first, then type /oly open again.</value>
+  </data>
+  <data name="OlyWindowOpen" xml:space="preserve">
+    <value>Olympiad: close the NPC, vault or trade window first, then type /oly open again.</value>
+  </data>
+  <data name="OlyNotInGame" xml:space="preserve">
+    <value>Olympiad: wait until you are back in the game, then type /oly open again.</value>
   </data>
   <data name="OlyReward" xml:space="preserve">
     <value>Olympiad: your hero rewards were placed into your inventory.</value>
@@ -1475,7 +1526,7 @@ Inventory Extensions: {18}</value>
     <value>Olympiad: take off the hero weapon before entering.</value>
   </data>
   <data name="OlyDropped" xml:space="preserve">
-    <value>Olympiad: you were removed from the queue. Check duel requirements, leave party or event, then type /oly open.</value>
+    <value>Olympiad: you were removed from the queue. Check duel requirements, leave the event, then type /oly open.</value>
   </data>
   <data name="OlySoon" xml:space="preserve">
     <value>The Olympiad starts in {0} minute(s)! Join with /oly open.</value>
@@ -1487,7 +1538,13 @@ Inventory Extensions: {18}</value>
     <value>The Olympiad is on until {0:hh\:mm} (server time)! Join with /oly open.</value>
   </data>
   <data name="OlyQueued" xml:space="preserve">
-    <value>Olympiad: you can keep farming solo on any map. A random opponent is drawn after at least {2} min. /oly leave to cancel.</value>
+    <value>Olympiad: you can keep farming on any map, also in a party. A random opponent is drawn after at least {2} min. /oly leave to cancel.</value>
+  </data>
+  <data name="OlyStillQueued" xml:space="preserve">
+    <value>Olympiad: you are registered already and your waiting time keeps running. A random opponent is drawn after at least {2} min. /oly leave to cancel.</value>
+  </data>
+  <data name="OlyHeld" xml:space="preserve">
+    <value>Olympiad: an opponent is waiting for you! Close the NPC or trade window. In a guild war or after attacking a player, the match waits until it's over.</value>
   </data>
   <data name="OlyHelp" xml:space="preserve">
     <value>/oly open | leave | rank | heroes | shop | chat &lt;text&gt;</value>

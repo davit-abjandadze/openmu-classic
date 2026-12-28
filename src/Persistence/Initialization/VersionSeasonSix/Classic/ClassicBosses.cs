@@ -16,8 +16,8 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 /// Adapts the field bosses of the classic server. Each boss respawns after a fixed delay and always drops
 /// a Box of Kundun and silver medals, additionally to its normal drops:
 /// <list type="bullet">
-///   <item>Hydra (Atlans): Box of Kundun +3, 1 silver medal, respawn after 70 minutes.</item>
-///   <item>Balrog (Lost Tower 7): Box of Kundun +3, 1 silver medal, respawn after 70 minutes.</item>
+///   <item>Hydra (Atlans): Box of Kundun +3, 2 silver medals, respawn after 70 minutes.</item>
+///   <item>Balrog (Lost Tower 7): Box of Kundun +3, 2 silver medals, respawn after 70 minutes.</item>
 ///   <item>Zaikan and Death Beam Knight (Tarkan): Box of Kundun +4, 2 silver medals, respawn after 120 minutes.</item>
 ///   <item>Dark Phoenix (Icarus): Box of Kundun +5, 6 silver medals, respawn after 240 minutes.</item>
 ///   <item>Hell Maine (Arena): Box of Kundun +5, 6 silver medals, respawn after 240 minutes.</item>
@@ -62,8 +62,8 @@ public static class ClassicBosses
     /// </summary>
     public static IReadOnlyList<Boss> Bosses { get; } =
     [
-        new(49, "Hydra", 7, 3, 1, TimeSpan.FromMinutes(70), new(800_000, 1_100, 1_300, 550, 1_800, 450)),
-        new(38, "Balrog", 4, 3, 1, TimeSpan.FromMinutes(70), new(800_000, 1_200, 1_400, 550, 1_800, 450)),
+        new(49, "Hydra", 7, 3, 2, TimeSpan.FromMinutes(70), new(800_000, 1_100, 1_300, 550, 1_800, 450)),
+        new(38, "Balrog", 4, 3, 2, TimeSpan.FromMinutes(70), new(800_000, 1_200, 1_400, 550, 1_800, 450)),
         new(59, "Zaikan", 8, 4, 2, TimeSpan.FromMinutes(120), new(2_000_000, 1_800, 2_100, 800, 2_600, 650)),
         new(63, "Death Beam Knight", 8, 4, 2, TimeSpan.FromMinutes(120), new(2_000_000, 1_900, 2_200, 850, 2_700, 700)),
         new(77, "Dark Phoenix", 10, 5, 6, TimeSpan.FromMinutes(240), new(5_000_000, 2_100, 2_450, 1_100, 3_500, 950)),
@@ -125,7 +125,7 @@ public static class ClassicBosses
     public const float DarkKnightFactor = 1.5f;
 
     /// <summary>
-    /// Creates the configuration of the <see cref="BossResetDamagePlugIn"/> with the <see cref="Bosses"/> on their maps
+    /// Creates the configuration of the <see cref="BossResetDamagePlugIn"/> with the <see cref="Bosses"/> and the <see cref="ClassicGoldenInvasion.Monsters"/> on their maps,
     /// the <see cref="MaxDamage"/>, the <see cref="MinimumDamageShare"/>, the <see cref="FurtherArrowFactor"/>,
     /// the <see cref="MaxPoisonDamage"/> and the <see cref="DarkKnightFactor"/>, without factors by the resets.
     /// </summary>
@@ -142,6 +142,8 @@ public static class ClassicBosses
         {
             configuration.Bosses.Add(new BossResetDamageBoss { MonsterNumber = boss.MonsterNumber, MapNumber = boss.MapNumber });
         }
+
+        ClassicGoldenInvasion.AddToBosses(configuration);
 
         return configuration;
     }
@@ -190,11 +192,6 @@ public static class ClassicBosses
     public static void Apply(IContext context, GameConfiguration gameConfiguration)
     {
         ApplyStrength(context, gameConfiguration);
-        if (ClassicBoxes.GetBoxOfLuck(gameConfiguration) is not { } boxOfLuck)
-        {
-            return;
-        }
-
         foreach (var boss in Bosses)
         {
             if (gameConfiguration.Monsters.FirstOrDefault(m => m.Number == boss.MonsterNumber) is not { } monster
@@ -208,6 +205,31 @@ public static class ClassicBosses
             {
                 monster.IsActive = true;
                 ApplySpawn(context, map, monster, GetSpawnId(boss), position);
+            }
+        }
+
+        ApplyDrops(context, gameConfiguration);
+    }
+
+    /// <summary>
+    /// Applies only the guaranteed drops of the bosses, and keeps their strength, respawn delay and spawns as they are.
+    /// It can be applied multiple times with the same result.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void ApplyDrops(IContext context, GameConfiguration gameConfiguration)
+    {
+        if (ClassicBoxes.GetBoxOfLuck(gameConfiguration) is not { } boxOfLuck)
+        {
+            return;
+        }
+
+        foreach (var boss in Bosses)
+        {
+            if (gameConfiguration.Monsters.FirstOrDefault(m => m.Number == boss.MonsterNumber) is not { } monster
+                || gameConfiguration.Maps.FirstOrDefault(m => m.Number == boss.MapNumber) is not { } map)
+            {
+                continue;
             }
 
             var boxLevel = (byte)(ClassicBoxes.FirstBoxOfKundunLevel + boss.BoxOfKundunPlus - 1);

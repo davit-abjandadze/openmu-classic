@@ -1319,6 +1319,18 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicVipExperienceUpdatePlugIn_Description text.</summary>
         public static string ClassicVipExperienceUpdatePlugIn_Description => ResourceManager.GetString("ClassicVipExperienceUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicGoldenInvasionUpdatePlugIn_Name text.</summary>
+        public static string ClassicGoldenInvasionUpdatePlugIn_Name => ResourceManager.GetString("ClassicGoldenInvasionUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicGoldenInvasionUpdatePlugIn_Description text.</summary>
+        public static string ClassicGoldenInvasionUpdatePlugIn_Description => ResourceManager.GetString("ClassicGoldenInvasionUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicSignOfLordStackUpdatePlugIn_Name text.</summary>
+        public static string ClassicSignOfLordStackUpdatePlugIn_Name => ResourceManager.GetString("ClassicSignOfLordStackUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicSignOfLordStackUpdatePlugIn_Description text.</summary>
+        public static string ClassicSignOfLordStackUpdatePlugIn_Description => ResourceManager.GetString("ClassicSignOfLordStackUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicLegendUpdatePlugIn_Name text.</summary>
         public static string ClassicLegendUpdatePlugIn_Name => ResourceManager.GetString("ClassicLegendUpdatePlugIn_Name", resourceCulture)!;
 

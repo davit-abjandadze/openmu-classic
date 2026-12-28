@@ -105,6 +105,70 @@ public class WarpGateActionTest
         AssertNotWarped(player);
     }
 
+    /// <summary>
+    /// Tests that a player who enters a gate to an inactive map is put back in front of the gate,
+    /// because the game client would show its loading screen forever otherwise.
+    /// </summary>
+    [Test]
+    public async Task PlayerIsPutBackInFrontOfTheGateOfAnInactiveMapAsync()
+    {
+        var (player, gate) = await CreatePlayerAndGateAsync().ConfigureAwait(false);
+        var map = player.CurrentMap!.Definition;
+        var elsewhere = new ExitGate { Map = map, X1 = 200, X2 = 200, Y1 = 200, Y2 = 200 };
+        var front = new ExitGate { Map = map, X1 = GateX1 - 5, X2 = GateX1 - 5, Y1 = GateY, Y2 = GateY };
+        SetInactiveTargetMap(gate, elsewhere, front);
+        player.Position = new Point(GateX1 + 1, GateY);
+
+        await new WarpGateAction().EnterGateAsync(player, gate).ConfigureAwait(false);
+
+        AssertWarped(player);
+        Assert.That(player.SelectedCharacter!.CurrentMap, Is.SameAs(map));
+        Assert.That(player.Position, Is.EqualTo(new Point(GateX1 - 5, GateY)));
+    }
+
+    /// <summary>
+    /// Tests that a player stays at its position, if no way leads back from the inactive map.
+    /// </summary>
+    [Test]
+    public async Task PlayerStaysAtTheGateOfAnInactiveMapWithoutWayBackAsync()
+    {
+        var (player, gate) = await CreatePlayerAndGateAsync().ConfigureAwait(false);
+        var map = player.CurrentMap!.Definition;
+        SetInactiveTargetMap(gate);
+        player.Position = new Point(GateX1 + 1, GateY);
+
+        await new WarpGateAction().EnterGateAsync(player, gate).ConfigureAwait(false);
+
+        AssertWarped(player);
+        Assert.That(player.SelectedCharacter!.CurrentMap, Is.SameAs(map));
+        Assert.That(player.Position, Is.EqualTo(new Point(GateX1 + 1, GateY)));
+    }
+
+    /// <summary>
+    /// Tests that a player far away can't use the gate to an inactive map to get in front of it.
+    /// </summary>
+    [Test]
+    public async Task PlayerFarAwayIsNotPutInFrontOfTheGateOfAnInactiveMapAsync()
+    {
+        var (player, gate) = await CreatePlayerAndGateAsync().ConfigureAwait(false);
+        SetInactiveTargetMap(gate, new ExitGate { Map = player.CurrentMap!.Definition, X1 = GateX1 - 5, X2 = GateX1 - 5, Y1 = GateY, Y2 = GateY });
+        var position = new Point(GateX2 + WarpGateAction.GateEntryTolerance + 1, GateY);
+        player.Position = position;
+
+        await new WarpGateAction().EnterGateAsync(player, gate).ConfigureAwait(false);
+
+        AssertNotWarped(player);
+        Assert.That(player.Position, Is.EqualTo(position));
+    }
+
+    private static void SetInactiveTargetMap(EnterGate gate, params ExitGate[] waysBack)
+    {
+        var targetMap = new Mock<GameMapDefinition> { CallBase = true };
+        targetMap.Setup(m => m.EnterGates).Returns(waysBack.Select(wayBack => new EnterGate { TargetGate = wayBack }).ToList());
+        targetMap.Object.IsActive = false;
+        gate.TargetGate = new ExitGate { Map = targetMap.Object, X1 = 10, X2 = 10, Y1 = 10, Y2 = 10 };
+    }
+
     private static async ValueTask<(Player Player, EnterGate Gate)> CreatePlayerAndGateAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);

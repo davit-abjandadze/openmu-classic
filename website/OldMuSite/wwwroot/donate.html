@@ -28,12 +28,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=frost1">
-  <script src="/js/localization.js?v=paypal" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=frost-shop">
+  <script src="/js/localization.js?v=name" defer></script>
   <script src="/js/site.js?v=signin" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=popup5" defer></script>
-  <script src="/js/donate.js?v=paypal" defer></script>
+  <script src="/js/donate.js?v=frost-shop" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -94,15 +94,27 @@
             <p>More inventory space: 4 rows for each backpack, up to 4 backpacks per character.</p>
             <div class="choice-grid" role="radiogroup" aria-label="Magic Backpack"></div>
           </section>
+          <section class="shop-group shop-name" data-group="name">
+            <h3>Name change</h3>
+            <p>Another name for your character. Its level, items, guild and friends stay.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="Name change"></div>
+          </section>
         </div>
 
         <div class="donate-card shop-checkout" data-checkout>
           <h2 class="shop-step"><span>2</span>Your character</h2>
           <div class="field" data-field="character">
             <label for="character">Character name</label>
-            <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" required>
+            <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" list="own-characters" required>
+            <datalist id="own-characters"></datalist>
             <div class="hint" data-hint="Write it exactly as in the game: upper and lower case matter.">Write it exactly as in the game: upper and lower case matter.</div>
           </div>
+          <div class="field" data-field="newName" hidden>
+            <label for="newName">New name</label>
+            <input id="newName" name="newName" type="text" autocapitalize="off" spellcheck="false" maxlength="10">
+            <div class="hint" data-hint="3 to 10 letters (a-z) or digits.">3 to 10 letters (a-z) or digits.</div>
+          </div>
+          <p class="pay-warning shop-signin" data-signin-needed hidden>Only the owner can change the name of a character, so <a href="/account?for=name">sign in</a> to your account first.</p>
 
           <h2 class="shop-step"><span>3</span>Choose how to pay</h2>
           <div class="shop-methods" role="radiogroup" aria-label="Choose how to pay" data-methods></div>
@@ -149,6 +161,15 @@
             <li><b>4 more inventory rows</b> per backpack, 16 with all four.</li>
             <li><b>Only for one character,</b> the one whose name you enter.</li>
             <li><b>It's not an item:</b> the rows open by themselves. Press <span class="cmd">K</span> in the game to see them.</li>
+          </ul>
+        </div>
+        <div class="vip-perks name-perks" data-name-perks hidden>
+          <h3>Name change</h3>
+          <ul>
+            <li><b>A new name for one character.</b> Level, items, guild, friends and statuses stay as they are.</li>
+            <li><b>Only for your own character:</b> you need to sign in on the site first.</li>
+            <li><b>We check the name before you pay.</b> If somebody takes it before your payment arrives, you choose another one and don't pay again.</li>
+            <li><b>The old name becomes free,</b> so another player can take it.</li>
           </ul>
         </div>
       </div>

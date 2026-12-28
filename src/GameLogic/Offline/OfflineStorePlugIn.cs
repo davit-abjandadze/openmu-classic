@@ -5,11 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.Offline;
 
 using System.ComponentModel;
-using System.IO;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Text.Json;
-using System.Threading;
 using MUnique.OpenMU.GameLogic.PlayerActions.Duel;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
@@ -21,8 +17,7 @@ using MUnique.OpenMU.PlugIns;
 /// or when the player logs in again (see <see cref="PlayerActions.LoginAction"/>).
 /// </summary>
 /// <remarks>
-/// The open stores of each game server are saved to a file with every change instead of only at the shutdown,
-/// so that they survive a crash, too. They are opened again when the game server starts.
+/// The open stores are opened again when the game server starts, see <see cref="OfflineSessionPersistence"/>.
 /// </remarks>
 [PlugIn]
 [Display(Name = nameof(PlugInResources.OfflineStorePlugIn_Name), Description = nameof(PlugInResources.OfflineStorePlugIn_Description), ResourceType = typeof(PlugInResources))]
@@ -32,7 +27,7 @@ public sealed class OfflineStorePlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn
 {
     private const string Command = "/offtrade";
 
-    private readonly ConditionalWeakTable<IGameContext, ContextState> _states = new();
+    private readonly OfflineSessionPersistence _persistence = new("offline-stores", true);
     private readonly DuelActions _duelActions = new();
 
     /// <inheritdoc />
@@ -81,47 +76,10 @@ public sealed class OfflineStorePlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn
     }
 
     /// <inheritdoc />
-    public async ValueTask ExecuteTaskAsync(GameContext gameContext)
+    public ValueTask ExecuteTaskAsync(GameContext gameContext)
     {
-        var state = this._states.GetValue(gameContext, _ => new ContextState());
-
-        // The task is started every second, so a slow run must not overlap with the next one.
-        if (Interlocked.CompareExchange(ref state.IsRunning, 1, 0) != 0)
-        {
-            return;
-        }
-
-        var logger = gameContext.LoggerFactory.CreateLogger<OfflineStorePlugIn>();
-        try
-        {
-            var configuration = this.Configuration ??= new OfflineStoreConfiguration();
-            var path = string.IsNullOrWhiteSpace(configuration.DirectoryPath)
-                ? null
-                : Path.GetFullPath(Path.Combine(configuration.DirectoryPath, $"offline-stores-{(gameContext as IGameServerContext)?.Id ?? 0}.json"));
-            if (!state.IsRestored)
-            {
-                state.IsRestored = true;
-                if (path is not null && File.Exists(path))
-                {
-                    state.SavedStores = await File.ReadAllTextAsync(path).ConfigureAwait(false);
-                    await RestoreStoresAsync(gameContext, state.SavedStores, logger).ConfigureAwait(false);
-                }
-            }
-
-            await EndStoresAsync(gameContext, configuration.MaximumDuration, logger).ConfigureAwait(false);
-            if (path is not null)
-            {
-                await SaveStoresAsync(gameContext, path, state).ConfigureAwait(false);
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Unexpected error when checking the offline stores.");
-        }
-        finally
-        {
-            Interlocked.Exchange(ref state.IsRunning, 0);
-        }
+        var configuration = this.Configuration ??= new OfflineStoreConfiguration();
+        return this._persistence.ExecuteAsync(gameContext, configuration.DirectoryPath, logger => EndStoresAsync(gameContext, configuration.MaximumDuration, logger));
     }
 
     /// <inheritdoc />
@@ -173,22 +131,6 @@ public sealed class OfflineStorePlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn
     private static ValueTask ShowOwnerIsAwayAsync(Player player, Player owner)
         => player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OfflineStoreOwnerIsAway), owner.Name);
 
-    private static async ValueTask RestoreStoresAsync(GameContext gameContext, string savedStores, ILogger logger)
-    {
-        foreach (var store in JsonSerializer.Deserialize<SavedStore[]>(savedStores) ?? [])
-        {
-            try
-            {
-                var isRestored = await gameContext.OfflinePlayerManager.RestoreStoreAsync(gameContext, store).ConfigureAwait(false);
-                logger.LogInformation("Offline store of {Character} opened again after the restart: {IsRestored}", store.CharacterName, isRestored);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Couldn't open the offline store of {Character} again after the restart.", store.CharacterName);
-            }
-        }
-    }
-
     private static async ValueTask EndStoresAsync(GameContext gameContext, TimeSpan maximumDuration, ILogger logger)
     {
         foreach (var store in GetStores(gameContext))
@@ -202,49 +144,6 @@ public sealed class OfflineStorePlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn
         }
     }
 
-    private static async ValueTask SaveStoresAsync(GameContext gameContext, string path, ContextState state)
-    {
-        var stores = GetStores(gameContext)
-            .Select(store => new SavedStore(store.AccountLoginName ?? string.Empty, store.SelectedCharacter?.Name ?? string.Empty, store.ClientIpAddress, store.StartTimestamp))
-            .Where(store => store.LoginName.Length > 0 && store.CharacterName.Length > 0)
-            .OrderBy(store => store.StartedAtUtc)
-            .ThenBy(store => store.LoginName, StringComparer.Ordinal);
-        var content = JsonSerializer.Serialize(stores);
-
-        // The shutdown stops the periodic tasks before it disconnects the players. If it began in the meantime,
-        // some stores may be missing here, but they should open again after the restart.
-        if (content == state.SavedStores || gameContext.ArePeriodicTasksStopped)
-        {
-            return;
-        }
-
-        // Written to a temporary file first, so that a crash while writing doesn't destroy the last saved state.
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        await File.WriteAllTextAsync(path + ".tmp", content).ConfigureAwait(false);
-        File.Move(path + ".tmp", path, true);
-        state.SavedStores = content;
-    }
-
     private static List<OfflineStorePlayer> GetStores(GameContext gameContext)
         => gameContext.OfflinePlayerManager.OfflinePlayers.OfType<OfflineStorePlayer>().Where(store => store.IsStarted).ToList();
-
-    /// <summary>
-    /// A saved offline store.
-    /// </summary>
-    /// <param name="LoginName">The login name of the account.</param>
-    /// <param name="CharacterName">The name of the character.</param>
-    /// <param name="ClientIpAddress">The IP address of the client which started the session, see <see cref="OfflinePlayer.ClientIpAddress"/>.</param>
-    /// <param name="StartedAtUtc">The time when the player left.</param>
-    internal sealed record SavedStore(string LoginName, string CharacterName, string? ClientIpAddress, DateTime StartedAtUtc);
-
-    private sealed class ContextState
-    {
-#pragma warning disable SA1401 // Fields should be private: used with Interlocked, which needs a field.
-        public int IsRunning;
-#pragma warning restore SA1401
-
-        public bool IsRestored { get; set; }
-
-        public string SavedStores { get; set; } = "[]";
-    }
 }

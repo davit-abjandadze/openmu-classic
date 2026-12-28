@@ -11,6 +11,8 @@ using System.Threading;
 using MUnique.OpenMU.GameLogic.Legend;
 using MUnique.OpenMU.GameLogic.PlayerActions.Chat;
 using MUnique.OpenMU.GameLogic.PlayerActions.Duel;
+using MUnique.OpenMU.GameLogic.PlayerActions.Party;
+using MUnique.OpenMU.GameLogic.PlayerActions.Trade;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Character;
@@ -30,11 +32,15 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     /// <summary>The time in which an announcement is made up for, so that a server which starts later doesn't repeat an old one.</summary>
     private static readonly TimeSpan AnnouncementTolerance = TimeSpan.FromSeconds(30);
 
+    /// <summary>The time between two draws when a match couldn't start, so that the same players don't get the same refusal every second.</summary>
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(10);
+
     private static readonly HeroAuraDefinition HeroAura = new();
     private readonly AsyncLock _gate = new();
     private readonly AsyncLock _shop = new();
     private readonly List<Ticket> _queue = [];
     private readonly AsyncLock _displayGate = new();
+    private DateTimeOffset _nextDraw;
     private DateTime _nextDisplayCheck;
     private DateTime _nextSavedCheck;
     private long _announcedTicks;
@@ -52,6 +58,8 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     internal OlympiadRewards Rewards { get; } = OlympiadRewards.Get(rules);
 
     private DateTime LocalNow => clock.GetUtcNow().UtcDateTime + this.Rules.UtcOffset;
+
+    private ILogger Logger => game.LoggerFactory.CreateLogger<OlympiadLeague>();
 
     private bool IsHost => game is not IGameServerContext server || server.Id == this.Rules.HostServerId;
 
@@ -173,6 +181,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         Ticket? first = null;
         Ticket? second = null;
         Ticket[] dropped;
+        Ticket[] held;
         string dropMessage;
         OlympiadSeason season;
         DateOnly day;
@@ -194,17 +203,30 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             // Only registrations which waited the minimum time take part, in random order,
             // so typing the command at the same moment doesn't arrange an opponent.
             var now = clock.GetUtcNow();
-            var ready = this._queue.Where(t => now - t.Since >= this.Rules.QueueDelay && IsAvailable(t.Player)).ToArray();
-            Random.Shared.Shuffle(ready);
-            foreach (var ticket in ready)
+            var waiting = this._queue.Where(t => now - t.Since >= this.Rules.QueueDelay && t.Player is { CurrentMap: not null, IsAlive: true }).ToArray();
+            var ready = waiting.Where(t => IsAvailable(t.Player) && !DuelActions.IsInOtherFight(t.Player)).ToArray();
+
+            // While all arenas are taken, everybody keeps its registration and waits for the next free one.
+            if (now >= this._nextDraw && game.DuelRoomManager.HasFreeRoom)
             {
-                second = ready.FirstOrDefault(other => season.CanPair(ticket.Entry, other.Entry, day, this.Rules));
-                if (second is not null)
+                Random.Shared.Shuffle(ready);
+                foreach (var ticket in ready)
                 {
-                    first = ticket;
-                    break;
+                    second = ready.FirstOrDefault(other => season.CanPair(ticket.Entry, other.Entry, day, this.Rules));
+                    if (second is not null)
+                    {
+                        first = ticket;
+                        break;
+                    }
                 }
             }
+
+            // Players who could fight, but e.g. forgot an open NPC window, are told so once.
+            Array.ForEach(ready, t => t.IsToldToGetReady = false);
+            held = waiting.Except(ready)
+                .Where(t => !t.IsToldToGetReady && waiting.Any(other => season.CanPair(t.Entry, other.Entry, day, this.Rules)))
+                .ToArray();
+            Array.ForEach(held, t => t.IsToldToGetReady = true);
 
             if (first is not null && second is not null)
             {
@@ -216,10 +238,17 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         foreach (var ticket in dropped)
         {
             // Another character of the account may be in the game by now.
+            this.Logger.LogInformation("Olympiad: {Player} was removed from the queue ({Reason}).", ticket.Entry.Name, dropMessage);
             if (ticket.Player.SelectedCharacter?.Id == ticket.Entry.Id && !ticket.Player.PlayerState.CurrentState.IsDisconnectedOrFinished())
             {
                 await ticket.Player.ShowLocalizedBlueMessageAsync(dropMessage, this.Rules.Opens, this.Rules.Closes).ConfigureAwait(false);
             }
+        }
+
+        foreach (var ticket in held)
+        {
+            this.Logger.LogInformation("Olympiad: {Player} can't be drawn in the state {State}.", ticket.Entry.Name, ticket.Player.PlayerState.CurrentState);
+            await ticket.Player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyHeld)).ConfigureAwait(false);
         }
 
         if (first is null || second is null)
@@ -227,10 +256,35 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             return;
         }
 
-        if (!await new DuelActions().StartMatchedDuelAsync(first.Player, second.Player, this.Rules.Duration, ReportAsync).ConfigureAwait(false))
+        this.Logger.LogInformation(
+            "Olympiad: {First} on {FirstMap} was drawn against {Second} on {SecondMap}.",
+            first.Entry.Name,
+            first.Player.CurrentMap?.Definition.Name,
+            second.Entry.Name,
+            second.Player.CurrentMap?.Definition.Name);
+        bool started;
+        try
         {
+            await CloseRequestsAsync(first.Player).ConfigureAwait(false);
+            await CloseRequestsAsync(second.Player).ConfigureAwait(false);
+            started = await new DuelActions().StartMatchedDuelAsync(first.Player, second.Player, this.Rules.Duration, ReportAsync).ConfigureAwait(false);
+        }
+        catch
+        {
+            // The entrance fee may be paid already, so it isn't tried again without the players.
             await first.Player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyFailed)).ConfigureAwait(false);
             await second.Player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OlyFailed)).ConfigureAwait(false);
+            throw;
+        }
+
+        if (!started)
+        {
+            // Something changed since the draw, e.g. another duel took the last arena. Nobody loses the registration or
+            // the waiting time by that; who doesn't meet the requirements any more is removed with the next draw.
+            this.Logger.LogInformation("Olympiad: the match of {First} and {Second} couldn't start, both keep waiting.", first.Entry.Name, second.Entry.Name);
+            using var guard = await this._gate.LockAsync().ConfigureAwait(false);
+            this._nextDraw = clock.GetUtcNow() + RetryDelay;
+            this._queue.AddRange(new[] { first, second }.Where(ticket => !this._queue.Exists(t => t.Player == ticket.Player)));
         }
 
         async ValueTask ReportAsync(Player? winner)
@@ -334,6 +388,7 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
             {
                 var local = this.LocalNow;
                 var day = DateOnly.FromDateTime(local);
+                var previous = this._queue.Find(t => t.Player == player);
                 this._queue.RemoveAll(t => t.Player == player);
                 if (action == "leave")
                 {
@@ -347,18 +402,42 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
                 {
                     message = nameof(PlayerMessage.OlyHeroWeapon);
                 }
-                else if (!IsAvailable(player) || this.CreateEntrant(player) is not { } entrant || term.Season.Played(entrant.Id, day) >= this.Rules.DailyLimit)
+                else if (previous is not null && previous.Day == day && previous.Entry == this.CreateEntrant(player))
                 {
-                    message = nameof(PlayerMessage.OlyUnavailable);
+                    // Typing the command again must not start the waiting time anew.
+                    this._queue.Add(previous);
+                    message = nameof(PlayerMessage.OlyStillQueued);
                 }
-                else
+                else if (player.SelectedCharacter is { } character && term.Season.Played(character.Id, day) >= this.Rules.DailyLimit)
+                {
+                    message = nameof(PlayerMessage.OlyDailyLimit);
+                }
+                else if ((this.FindObstacle(player) ?? FindBlockingState(player)) is { } obstacle)
+                {
+                    message = obstacle;
+                }
+                else if (this.CreateEntrant(player) is { } entrant)
                 {
                     this._queue.Add(new Ticket(player, entrant, day, clock.GetUtcNow()));
                     message = nameof(PlayerMessage.OlyQueued);
                 }
+                else
+                {
+                    message = nameof(PlayerMessage.OlyUnavailable);
+                }
+
+                this.Logger.LogInformation("Olympiad: /oly {Action} of {Player} on {Map}: {Result}, {Count} waiting.", action, player.Name, player.CurrentMap?.Definition.Name, message, this._queue.Count);
             }
 
-            await player.ShowLocalizedBlueMessageAsync(message, this.Rules.Opens, this.Rules.Closes, (int)Math.Ceiling(this.Rules.QueueDelay.TotalMinutes)).ConfigureAwait(false);
+            var duel = player.GameContext.Configuration.DuelConfiguration;
+            await player.ShowLocalizedBlueMessageAsync(
+                message,
+                this.Rules.Opens,
+                this.Rules.Closes,
+                (int)Math.Ceiling(this.Rules.QueueDelay.TotalMinutes),
+                duel?.MinimumCharacterLevel,
+                duel?.EntranceFee,
+                this.Rules.DailyLimit).ConfigureAwait(false);
             return;
         }
 
@@ -512,9 +591,57 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
     /// <summary>
     /// Determines whether the player can be warped to the arena right now. A queued player who died,
     /// changes the map or talks to an NPC keeps its registration and is drawn once it's available again.
+    /// A request of another player doesn't count, because it may stay unanswered while the player is farming unattended.
     /// </summary>
     private static bool IsAvailable(Player player)
-        => player.CurrentMap is not null && player.IsAlive && player.PlayerState.CurrentState == PlayerState.EnteredWorld;
+        => player.CurrentMap is not null && player.IsAlive
+            && (player.PlayerState.CurrentState == PlayerState.EnteredWorld
+                || player.PlayerState.CurrentState == PlayerState.PartyRequest
+                || player.PlayerState.CurrentState == PlayerState.TradeRequested);
+
+    /// <summary>Finds the message about the momentary state which makes the player unavailable, see <see cref="IsAvailable"/>.</summary>
+    private static string? FindBlockingState(Player player)
+    {
+        if (IsAvailable(player))
+        {
+            return null;
+        }
+
+        var state = player.PlayerState.CurrentState;
+        return state == PlayerState.NpcDialogOpened || state == PlayerState.TradeOpened || state == PlayerState.TradeButtonPressed
+            ? nameof(PlayerMessage.OlyWindowOpen)
+            : nameof(PlayerMessage.OlyNotInGame);
+    }
+
+    /// <summary>Declines the unanswered requests of a drawn player and forgets an NPC which it left without closing the window.</summary>
+    private static async ValueTask CloseRequestsAsync(Player player)
+    {
+        if (player.DuelRoom is { } duelRoom)
+        {
+            await duelRoom.CancelRequestAsync().ConfigureAwait(false);
+        }
+
+        if (player.PlayerState.CurrentState == PlayerState.PartyRequest)
+        {
+            await new PartyResponseAction().HandleResponseAsync(player, false).ConfigureAwait(false);
+        }
+        else if (player.PlayerState.CurrentState == PlayerState.TradeRequested)
+        {
+            // Declining clears the temporary storage of both, which may still hold items of a crafting window.
+            await player.ReturnTemporaryStorageItemsAsync().ConfigureAwait(false);
+            if (player.TradingPartner is Player partner)
+            {
+                await partner.ReturnTemporaryStorageItemsAsync().ConfigureAwait(false);
+            }
+
+            await new TradeAcceptAction().HandleTradeAcceptAsync(player, false).ConfigureAwait(false);
+        }
+
+        if (player.PlayerState.CurrentState == PlayerState.EnteredWorld)
+        {
+            player.OpenedNpc = null;
+        }
+    }
 
     private bool HasTitle(Term term, Guid id, bool includeTests)
         => term.Official.Any(h => h.Player.Id == id)
@@ -559,13 +686,35 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         return rows.Where(a => a.Expires > clock.GetUtcNow()).ToArray();
     }
 
+    /// <summary>Finds the message about the first requirement which the player doesn't meet.</summary>
+    /// <param name="player">The player.</param>
+    /// <returns>The key of the message; or <c>null</c>, if the player meets all of them.</returns>
+    private string? FindObstacle(Player player)
+    {
+        if (player.SelectedCharacter is not { CharacterClass: not null } character || player.Account is not { } account
+            || player.PlayerState.CurrentState.IsDisconnectedOrFinished()
+            || player.GameContext.Configuration.DuelConfiguration is not { } duel
+            || player.GameContext.OfflinePlayerManager.IsActive(account.LoginName))
+        {
+            return nameof(PlayerMessage.OlyUnavailable);
+        }
+
+        return player switch
+        {
+            _ when this.Rewards.WearsWeapon(player) => nameof(PlayerMessage.OlyHeroWeapon),
+            _ when player.Level < duel.MinimumCharacterLevel => nameof(PlayerMessage.OlyLowLevel),
+            _ when player.Money < duel.EntranceFee => nameof(PlayerMessage.OlyLowZen),
+            _ when character.State >= HeroState.PlayerKiller2ndStage => nameof(PlayerMessage.OlyMurderer),
+            { CurrentMiniGame: not null } => nameof(PlayerMessage.OlyInEvent),
+            { DuelRoom.State: not DuelState.DuelRequested } or { OlympiadReturn: not null } => nameof(PlayerMessage.OlyInDuel),
+            _ => null,
+        };
+    }
+
     private Entrant? CreateEntrant(Player player)
     {
-        if (this.Rewards.WearsWeapon(player) || player.SelectedCharacter is not { CharacterClass: { } characterClass } character || player.Account is not { } account
-            || player.PlayerState.CurrentState.IsDisconnectedOrFinished()
-            || player.DuelRoom is not null || player.OlympiadReturn is not null || player.Party is not null || player.CurrentMiniGame is not null
-            || player.GameContext.Configuration.DuelConfiguration is not { } duel || player.Level < duel.MinimumCharacterLevel
-            || player.Money < duel.EntranceFee || player.GameContext.OfflinePlayerManager.IsActive(account.LoginName))
+        if (this.FindObstacle(player) is not null
+            || player.SelectedCharacter is not { CharacterClass: { } characterClass } character || player.Account is not { } account)
         {
             return null;
         }
@@ -879,7 +1028,11 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         File.Move(path + ".tmp", path, true);
     }
 
-    private sealed record Ticket(Player Player, Entrant Entry, DateOnly Day, DateTimeOffset Since);
+    private sealed record Ticket(Player Player, Entrant Entry, DateOnly Day, DateTimeOffset Since)
+    {
+        /// <summary>Gets or sets a value indicating whether the player was told what keeps it from being drawn.</summary>
+        internal bool IsToldToGetReady { get; set; }
+    }
 
     // Season 6 renders three orbiting lights for this otherwise unused visual slot.
     private sealed class HeroAuraDefinition : MagicEffectDefinition

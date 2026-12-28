@@ -9,7 +9,7 @@
   const Classes = window.OldMuClasses;
   const { t, pick, number, page } = window.OldMuLocale;
   const columns = {
-    olympiad: [(e) => e.score, (e) => e.wins, (e) => e.losses],
+    olympiad: [], // anonymous until the Heroes are named: only the names and classes
     heroes: [(e) => e.score, (e) => e.wins, (e) => e.losses],
     characters: [(e) => e.resets, (e) => e.level],
     'pvp-week': [(e) => e.prestige, (e) => e.kills, (e) => e.deaths, (e) => e.assists],
@@ -22,7 +22,7 @@
     const row = document.createElement('tr');
     const td = document.createElement('td');
     td.className = 'empty';
-    td.colSpan = 2 + columns[card.dataset.topBoard].length;
+    td.colSpan = card.querySelectorAll('thead th').length;
     td.textContent = t(text);
     row.append(td);
     card.querySelector('tbody').replaceChildren(row);
@@ -36,13 +36,20 @@
     if (!entries) return;
 
     const matching = entries.filter((e) => Classes.matches(e.characterClass, filter));
-    link.textContent = matching.length > 0
-      ? pick({ en: `See all ${matching.length}`, ru: `Весь рейтинг (${number(matching.length)})`, ka: `ყველას ნახვა (${number(matching.length)})` })
-      : t('Open ranking');
+    const participants = board === 'olympiad';
     if (matching.length === 0) {
-      message(card, 'Nobody is ranked here yet.');
+      link.textContent = participants ? '' : t('Open ranking');
+      message(card, participants
+        ? pick({ en: 'Nobody has taken part this week yet.', ru: 'На этой неделе участников пока нет.', ka: 'ამ კვირაში მონაწილე ჯერ არ არის.' })
+        : 'Nobody is ranked here yet.');
       return;
     }
+
+    link.textContent = pick({
+      en: `See all ${matching.length}`,
+      ru: `${participants ? 'Все участники' : 'Весь рейтинг'} (${number(matching.length)})`,
+      ka: `ყველას ნახვა (${number(matching.length)})`,
+    });
 
     card.querySelector('tbody').replaceChildren(...matching.slice(0, 10).map((entry, index) => {
       const row = document.createElement('tr');
@@ -58,10 +65,16 @@
         name.append(dot);
       }
       name.append(entry.name);
-      const cls = document.createElement('small');
-      cls.textContent = Classes.short(entry.characterClass);
-      cls.title = t(entry.characterClass);
-      name.append(cls);
+      const cls = document.createElement(participants ? 'td' : 'small');
+      if (participants || board === 'heroes') {
+        // The Olympiad counts the promotions of a class together, so its boards show the class family in words.
+        cls.className = participants ? 'class' : 'class-line';
+        cls.textContent = Classes.familyName(entry.characterClass);
+      } else {
+        cls.textContent = Classes.short(entry.characterClass);
+        cls.title = t(entry.characterClass);
+      }
+      if (!participants) name.append(cls);
       if (entry.legend) {
         // The account has the Legend status, a reward of a donation. The narrow table has only room for a sign.
         const badge = document.createElement('span');
@@ -70,7 +83,8 @@
         badge.title = 'Legend';
         name.append(badge);
       }
-      row.append(rank, name);
+      if (participants) row.append(name, cls); // no places: the list is alphabetical
+      else row.append(rank, name);
       for (const value of columns[board]) {
         const td = document.createElement('td');
         td.className = 'num';

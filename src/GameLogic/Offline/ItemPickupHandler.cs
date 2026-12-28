@@ -45,6 +45,7 @@ public sealed class ItemPickupHandler
     private readonly OfflinePlayer _player;
     private readonly IMuHelperSettings? _config;
     private readonly MovementHandler? _movementHandler;
+    private readonly bool _onlyMoney;
     private readonly Dictionary<ushort, DateTime> _ignoredDrops = [];
 
     private ushort? _walkTargetId;
@@ -58,11 +59,13 @@ public sealed class ItemPickupHandler
     /// <param name="movementHandler">
     /// The movement handler to walk to drops which are out of pickup reach. Without it, such drops are left alone.
     /// </param>
-    public ItemPickupHandler(OfflinePlayer player, IMuHelperSettings? config, MovementHandler? movementHandler = null)
+    /// <param name="onlyMoney">If set to <c>true</c>, only money is picked up; every item is left alone.</param>
+    public ItemPickupHandler(OfflinePlayer player, IMuHelperSettings? config, MovementHandler? movementHandler = null, bool onlyMoney = false)
     {
         this._player = player;
         this._config = config;
         this._movementHandler = movementHandler;
+        this._onlyMoney = onlyMoney;
     }
 
     /// <summary>
@@ -135,6 +138,11 @@ public sealed class ItemPickupHandler
 
     private bool ShouldPickUpDrop(IIdentifiable drop)
     {
+        if (this._onlyMoney && drop is not DroppedMoney)
+        {
+            return false;
+        }
+
         if (drop is DroppedMoney money && !this.CanTakeMoney(money))
         {
             return false;

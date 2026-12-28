@@ -832,8 +832,9 @@ public class CastleSiegeContext : IEventStateProvider
     /// Increments and persists the submitted mark count.
     /// </summary>
     /// <param name="registration">The registration.</param>
+    /// <param name="count">The number of submitted marks.</param>
     /// <returns>The updated mark count, or <see langword="null"/> if the registration no longer exists.</returns>
-    internal async ValueTask<int?> IncrementMarksAsync(CastleSiegeGuildRegistration registration)
+    internal async ValueTask<int?> IncrementMarksAsync(CastleSiegeGuildRegistration registration, int count)
     {
         using var context = this._gameContext.PersistenceContextProvider.CreateNewTypedContext(
             typeof(CastleSiegeGuildRegistration),
@@ -845,7 +846,7 @@ public class CastleSiegeContext : IEventStateProvider
             return null;
         }
 
-        persistentRegistration.Marks++;
+        persistentRegistration.Marks += count;
         await context.SaveChangesAsync().ConfigureAwait(false);
         registration.Marks = persistentRegistration.Marks;
         return registration.Marks;

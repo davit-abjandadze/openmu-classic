@@ -226,6 +226,62 @@ public class CastleSiegeRegistrationTests
     }
 
     /// <summary>
+    /// Verifies that every piece of a stack counts as one mark, because the whole stack is consumed.
+    /// </summary>
+    [Test]
+    public async ValueTask MarkRegistrationCountsEveryPieceOfTheStackAsync()
+    {
+        const byte itemSlot = 20;
+        var fixture = await CreateRegisteredFixtureAsync().ConfigureAwait(false);
+        fixture.Context.SetPeriod(fixture.Context.Schedule.GetCurrentPeriod(new DateTime(2026, 8, 4, 12, 0, 0, DateTimeKind.Utc)));
+        var action = new CastleSiegeRegisterMarkAction();
+        foreach (var pieces in new[] { 37, 1 })
+        {
+            var item = fixture.Player.PersistenceContext.CreateNew<Item>();
+            item.Definition = fixture.CastleSiegeConfiguration.SignOfLordItemDefinition;
+            item.Level = fixture.CastleSiegeConfiguration.SignOfLordItemLevel;
+            item.Durability = pieces;
+            await fixture.Player.Inventory!.AddItemAsync(itemSlot, item).ConfigureAwait(false);
+
+            await action.RegisterMarkAsync(fixture.Player, fixture.Context, itemSlot).ConfigureAwait(false);
+            Assert.That(fixture.Player.Inventory.GetItem(itemSlot), Is.Null);
+        }
+
+        var markView = fixture.Player.ViewPlugIns.GetPlugIn<ICastleSiegeMarkRegistrationResultPlugIn>()!;
+        Mock.Get(markView).Verify(plugIn => plugIn.ShowMarkRegistrationResultAsync(CastleSiegeMarkRegistrationResult.Success, GuildName, 37), Times.Once);
+        Mock.Get(markView).Verify(plugIn => plugIn.ShowMarkRegistrationResultAsync(CastleSiegeMarkRegistrationResult.Success, GuildName, 38), Times.Once);
+
+        using var persistenceContext = fixture.PersistenceContextProvider.CreateNewTypedContext(
+            typeof(CastleSiegeGuildRegistration),
+            false,
+            fixture.GameConfiguration);
+        var registration = (await persistenceContext.GetAsync<CastleSiegeGuildRegistration>().ConfigureAwait(false)).Single();
+        Assert.That(registration.Marks, Is.EqualTo(38));
+    }
+
+    /// <summary>
+    /// Verifies that no marks are registered while a trade could still bring back the registered pieces.
+    /// </summary>
+    [Test]
+    public async ValueTask MarkIsNotRegisteredDuringTradeAsync()
+    {
+        const byte itemSlot = 20;
+        var fixture = await CreateRegisteredFixtureAsync().ConfigureAwait(false);
+        fixture.Context.SetPeriod(fixture.Context.Schedule.GetCurrentPeriod(new DateTime(2026, 8, 4, 12, 0, 0, DateTimeKind.Utc)));
+        var item = fixture.Player.PersistenceContext.CreateNew<Item>();
+        item.Definition = fixture.CastleSiegeConfiguration.SignOfLordItemDefinition;
+        item.Level = fixture.CastleSiegeConfiguration.SignOfLordItemLevel;
+        item.Durability = 200;
+        await fixture.Player.Inventory!.AddItemAsync(itemSlot, item).ConfigureAwait(false);
+        fixture.Player.BackupInventory = new BackupItemStorage(fixture.Player.Inventory.ItemStorage);
+
+        await new CastleSiegeRegisterMarkAction().RegisterMarkAsync(fixture.Player, fixture.Context, itemSlot).ConfigureAwait(false);
+
+        Assert.That(fixture.Player.Inventory.GetItem(itemSlot), Is.SameAs(item));
+        Assert.That(fixture.Context.RegisteredGuilds[fixture.PersistentGuildId].Marks, Is.Zero);
+    }
+
+    /// <summary>
     /// Verifies that a Sign of Lord is preserved if the persistent guild registration disappeared.
     /// </summary>
     [Test]

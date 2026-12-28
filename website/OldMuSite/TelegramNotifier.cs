@@ -64,7 +64,9 @@ public sealed class TelegramNotifier : BackgroundService
     /// <param name="result">The result of the reward.</param>
     public void OrderDelivered(DonationOrder order, RewardResult result)
     {
-        var detail = order.Backpacks > 0
+        var detail = order.NewName is not null
+            ? $"ახალი სახელი: {order.NewName}"
+            : order.Backpacks > 0
             ? $"ინვენტარის გაფართოება: {result.InventoryExtensions}/4"
             : string.Join(" · ", new[]
             {
@@ -111,7 +113,9 @@ public sealed class TelegramNotifier : BackgroundService
 
     private static string Describe(DonationOrder order)
     {
-        var reward = order.Backpacks > 0
+        var reward = order.NewName is not null
+            ? $"სახელის შეცვლა → {order.NewName}"
+            : order.Backpacks > 0
             ? (order.Backpacks == 1 ? "Magic Backpack" : $"Magic Backpack ×{order.Backpacks}")
             : string.Join(" + ", new[]
             {

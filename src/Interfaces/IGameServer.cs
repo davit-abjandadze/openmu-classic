@@ -66,6 +66,26 @@ public interface IGameServer : IManageableServer, IFriendSystemSubscriber
     ValueTask<bool> DisconnectAccountAsync(string accountName);
 
     /// <summary>
+    /// Logs the account out of the game, because its owner asked for it outside of the game, e.g. on the website.
+    /// </summary>
+    /// <param name="accountName">Name of the account.</param>
+    /// <returns>True, if the account has been logged out; False, otherwise.</returns>
+    /// <remarks>
+    /// Unlike after <see cref="DisconnectAccountAsync"/>, the game client goes back to its login screen. It would take
+    /// a mere disconnect for a lost connection and log in again by itself.
+    /// </remarks>
+    ValueTask<bool> LogOutAccountAsync(string accountName);
+
+    /// <summary>
+    /// Moves a character to the town Lorencia, because its owner asked for it outside of the game, e.g. on the website.
+    /// </summary>
+    /// <param name="accountName">Name of the account.</param>
+    /// <param name="characterName">Name of the character.</param>
+    /// <returns>The result. After <see cref="TownMoveResult.NotInGame"/>, the caller can move the saved character.</returns>
+    /// <remarks>An offline session of the account, i.e. offline leveling or an offline store, ends.</remarks>
+    ValueTask<TownMoveResult> MoveCharacterToTownAsync(string accountName, string characterName);
+
+    /// <summary>
     /// Bans the player from the game.
     /// </summary>
     /// <param name="playerName">Name of the player.</param>

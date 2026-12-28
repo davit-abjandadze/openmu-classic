@@ -11,6 +11,8 @@ using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.AccountLinking;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Legend;
 using MUnique.OpenMU.Interfaces;
@@ -345,6 +347,79 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
             },
             cancellationToken);
 
+    /// <summary>Gives an offline character another name as the reward of a donation.</summary>
+    /// <param name="loginName">The exact login name of the donor, who may only rename an own character.</param>
+    /// <param name="characterName">The exact name of the character.</param>
+    /// <param name="newName">The new name; the rules of the character creation apply to it.</param>
+    /// <param name="reference">The order of the donation, for the audit trail.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The login name and the new name of the character.</returns>
+    /// <remarks>
+    /// It needs only the <see cref="AdminRoles.CashShop"/> role, like <see cref="GrantDonationVipAsync"/>.
+    /// Guilds, friends and letters refer to the character and not to its name, so they stay as they are.
+    /// </remarks>
+    [AdminOperation("CashShop", ReadOnly = false)]
+    [NotExposedToAgents("It rewards payments which the donation website has received.")]
+    public ValueTask<JsonObject> RenameDonationCharacterAsync(string loginName, string characterName, string newName, string reference, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.CashShop,
+            "donations_rename_character",
+            new { loginName, characterName, newName, reference },
+            async _ =>
+            {
+                ValidateDonationReference(reference);
+                var config = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (!config.IsValidCharacterName(newName) || newName == characterName)
+                {
+                    throw new AdminOperationException("The new name is not allowed.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                using var context = persistence.CreateNewPlayerContext(config);
+                var account = await context.GetAccountByCharacterNameAsync(characterName, cancellationToken).ConfigureAwait(false);
+                var character = account?.Characters.FirstOrDefault(c => c.Name == characterName);
+                if (account is null || character is null || account.LoginName != loginName)
+                {
+                    throw new AdminOperationException("Character not found.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
+
+                // Names which differ only in upper and lower case count as the same, so only the character itself can have such a name.
+                var isTaken = !string.Equals(newName, characterName, StringComparison.OrdinalIgnoreCase)
+                    && await context.CharacterNameExistsAsync(newName, cancellationToken).ConfigureAwait(false);
+                if (isTaken)
+                {
+                    throw CreateNameTakenException();
+                }
+
+                character.Name = newName;
+                if (await context.GetAccountExternalLinkAsync(account.GetId(), AccountLinkService.DiscordProvider, cancellationToken).ConfigureAwait(false) is { } link
+                    && link.CharacterName == characterName)
+                {
+                    link.CharacterName = newName;
+                }
+
+                try
+                {
+                    await SaveAsync(context, cancellationToken).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Somebody may have taken the name after the check above; the unique index of the names refuses it then.
+                    using var check = persistence.CreateNewPlayerContext(config);
+                    if (await check.GetAccountByCharacterNameAsync(characterName, cancellationToken).ConfigureAwait(false) is not null
+                        && await check.GetAccountByCharacterNameAsync(newName, cancellationToken).ConfigureAwait(false) is not null)
+                    {
+                        throw CreateNameTakenException();
+                    }
+
+                    throw;
+                }
+
+                return AdminReadResult.From(new { loginName = account.LoginName, characterName = newName });
+            },
+            cancellationToken);
+
     /// <summary>Ends the VIP status of an offline account immediately.</summary>
     /// <param name="loginName">The exact login name.</param>
     /// <param name="reason">The audit reason.</param>
@@ -434,6 +509,9 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
     }
 
     private static bool IsPrivileged(AccountState state) => state is not (AccountState.Normal or AccountState.Banned or AccountState.TemporarilyBanned);
+
+    private static AdminOperationException CreateNameTakenException()
+        => new("The new name is already taken.", AdminOperationErrorKind.InvalidInput);
 
     private static async ValueTask SaveAsync(IContext context, CancellationToken cancellationToken)
     {

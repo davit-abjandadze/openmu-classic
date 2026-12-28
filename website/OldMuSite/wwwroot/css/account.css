@@ -11,14 +11,17 @@
 .account-actions .mini-btn { padding: 9px 14px; font-size: 13.5px; }
 .account-online { display: inline-flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: 7px; margin-left: 12px; color: var(--ok); }
 .account-notice { margin: 0 0 18px; padding: 12px 14px; border: 1px solid rgba(255, 107, 94, 0.45); border-radius: 8px; background: rgba(255, 107, 94, 0.1); color: #ffc3bc; }
-.account [data-kick], .account [data-kick-confirm] button {
+.account [data-kick], .account [data-kick-confirm] button, .account [data-town-confirm] button, .account [data-characters] button {
   border-radius: 0;
   clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
   background: linear-gradient(120deg, #1d4763, #071522 62%, #123956);
   border-color: var(--line-strong);
 }
 .account [data-kick-yes] { background: linear-gradient(120deg, #793733, #2a101d); border-color: #f49389; }
-.account [data-kick-confirm] { border-radius: var(--radius); }
+.account [data-kick-confirm], .account [data-town-confirm] { border-radius: var(--radius); }
+.account [data-town-confirm] { border-color: var(--line-strong); background: rgba(74, 183, 232, 0.08); color: var(--text); }
+.account-section .account-notice { margin: 12px 0; }
+.account [data-characters] td:last-child { padding-block: 6px; }
 .account .mini-btn:is(:hover, :focus-visible) { border-color: var(--accent); box-shadow: inset 0 0 8px #4ab7e866; }
 .account-notice.ok { border-color: rgba(120, 200, 120, 0.4); background: rgba(120, 200, 120, 0.08); color: var(--ok); }
 .account-notice[hidden] { display: none; }
@@ -28,6 +31,13 @@
 .account-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .account-card { padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); font-size: 15px; }
 .account-card h2, .account-section h2 { font-size: 19px; color: var(--bright); }
+[data-status-card="vip"] { --status-icon: url("../img/frost-gold.png"); }
+[data-status-card="legend"] { --status-icon: url("../img/frost-legend.png"); }
+[data-status-card] h2 { display: flex; align-items: center; gap: 10px; }
+[data-status-card] h2::before {
+  content: ""; width: 42px; height: 40px; background: var(--status-icon) center / contain no-repeat;
+  filter: drop-shadow(0 0 7px #4fc9ff55);
+}
 .account-card p { margin: 8px 0; color: var(--muted); }
 .account-card .account-value { font-weight: 600; }
 .account-card .account-value.on { color: var(--ok); }
@@ -56,5 +66,13 @@
   .account-card, .account-section { padding: 16px; }
   .account-table { font-size: 14px; }
   .account-table th, .account-table td { padding: 10px 5px; }
-  [data-characters] td:nth-child(2) { white-space: normal; }
+  /* The button of a character is below it, because there is no place for another column. */
+  .account-characters, .account-characters :is(thead, tbody) { display: block; }
+  .account-characters tr { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) 66px 62px; align-items: center; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+  .account-characters :is(th, td) { border-bottom: 0; }
+  .account-characters th { font-size: 12px; }
+  .account-characters th:last-child { display: none; }
+  .account-characters td { white-space: normal; overflow-wrap: anywhere; }
+  .account-characters td:last-child { grid-column: 1 / -1; padding-block: 0 12px; text-align: left; }
+  .account-characters .mini-btn { padding: 9px 14px; font-size: 13.5px; }
 }

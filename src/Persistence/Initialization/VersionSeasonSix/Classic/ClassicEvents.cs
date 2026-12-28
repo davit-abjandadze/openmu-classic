@@ -16,8 +16,8 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// The events of the classic server: free Devil Square and Blood Castle three times a day, in which all solo players
-/// and parties of a tier share its room, entered by /joinds and /joinbc, once per day and event;
-/// the free Chaos Castle three times a day, entered by /joincc, once per day;
+/// and parties of a tier share its room, entered by /joinds and /joinbc, four times per day, event and IP address;
+/// the free Chaos Castle three times a day, entered by /joincc, four times per day and IP address;
 /// the Golden Invasion and the Team vs Team in the night.
 /// </summary>
 public static class ClassicEvents
@@ -46,6 +46,16 @@ public static class ClassicEvents
     /// The times before a start at which it's announced.
     /// </summary>
     public static readonly IReadOnlyList<TimeSpan> AnnouncementLeadTimes = [TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(2)];
+
+    /// <summary>
+    /// The hint about the limit of entries in the announcements of the Devil Square, the Blood Castle and the Chaos Castle.
+    /// </summary>
+    public static readonly string EntryLimitText = $"({ClassicPlugInDefaults.EventEntriesPerIpAndDay} per day per IP)";
+
+    /// <summary>
+    /// The former hint of the announcements, when every account could enter each of these events once per day.
+    /// </summary>
+    private const string FormerEntryLimitText = "(once per day)";
 
     /// <summary>
     /// The level windows of the Blood Castle tiers 1 to 7, i.e. of the game levels of their definitions.
@@ -283,6 +293,7 @@ public static class ClassicEvents
         {
             var configuration = (PeriodicInvasionConfiguration)new GoldenInvasionPlugIn().CreateDefaultConfig();
             configuration.Timetable = [GoldenInvasionTime];
+            ClassicGoldenInvasion.ApplyToInvasion(configuration);
             golden.IsActive = true;
             golden.SetConfiguration(configuration, referenceHandler);
         }
@@ -331,11 +342,32 @@ public static class ClassicEvents
         configuration.TaskDuration = SlotDuration;
         configuration.PreStartMessageDelay = TimeSpan.Zero;
         configuration.AnnouncementLeadTimes = AnnouncementLeadTimes.ToList();
-        configuration.UpcomingMessage = $"Chaos Castle opens in {{0}} minute(s)! Join with {command} (once per day).";
-        configuration.EntranceOpenedMessage = $"Chaos Castle is open for {{0}} minute(s)! Join with {command} (once per day).";
+        configuration.UpcomingMessage = $"Chaos Castle opens in {{0}} minute(s)! Join with {command} {EntryLimitText}.";
+        configuration.EntranceOpenedMessage = $"Chaos Castle is open for {{0}} minute(s)! Join with {command} {EntryLimitText}.";
         configuration.EntranceClosedMessage = "Chaos Castle entrance closed.";
         chaosCastle.IsActive = true;
         chaosCastle.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
+    /// Replaces the hint about the limit of entries in the announcements of an existing configuration. Everything else of it stays as it is.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void ApplyEntryLimitToAnnouncements(GameConfiguration gameConfiguration)
+    {
+        PlugInConfiguration?[] startPlugIns =
+        [
+            Find<DevilSquareStartPlugIn>(gameConfiguration),
+            Find<BloodCastleStartPlugIn>(gameConfiguration),
+            Find<ChaosCastleStartPlugIn>(gameConfiguration),
+        ];
+        foreach (var plugIn in startPlugIns)
+        {
+            if (plugIn?.CustomConfiguration?.Contains(FormerEntryLimitText, StringComparison.Ordinal) is true)
+            {
+                plugIn.CustomConfiguration = plugIn.CustomConfiguration.Replace(FormerEntryLimitText, EntryLimitText, StringComparison.Ordinal);
+            }
+        }
     }
 
     private static void Configure(InstancedMiniGameStartConfiguration configuration, IEnumerable<TimeOnly> times, string name, string command)
@@ -346,8 +378,8 @@ public static class ClassicEvents
         configuration.EntranceDuration = EntranceDuration;
         configuration.GameDuration = GameDuration;
         configuration.AnnouncementLeadTimes = AnnouncementLeadTimes.ToList();
-        configuration.UpcomingMessage = $"{name} opens in {{0}} minute(s)! Join with {command} (once per day).";
-        configuration.EntranceOpenedMessage = $"{name} is open for {{0}} minute(s)! Join with {command} (once per day).";
+        configuration.UpcomingMessage = $"{name} opens in {{0}} minute(s)! Join with {command} {EntryLimitText}.";
+        configuration.EntranceOpenedMessage = $"{name} is open for {{0}} minute(s)! Join with {command} {EntryLimitText}.";
         configuration.EntranceClosedMessage = $"{name} entrance closed.";
         configuration.IsSharedPerTier = true;
         configuration.IsLevelSyncEnabled = true;

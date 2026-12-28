@@ -178,6 +178,11 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
     public virtual bool AllowPlayerKilling { get; }
 
     /// <summary>
+    /// Gets a value indicating whether the players of this event can't harm each other at all, from entering until leaving it.
+    /// </summary>
+    public virtual bool ProtectsPlayersFromEachOther => false;
+
+    /// <summary>
     /// Gets a value indicating whether players may still enter while the game is
     /// already running (<see cref="MiniGameState.Playing"/>), or while it passes through
     /// <see cref="MiniGameState.Closed"/> on an instant start, e.g. to rejoin an
@@ -448,6 +453,11 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
         {
             player.CurrentMiniGame = null;
             player.PlayerPickedUpItem -= this.OnPlayerPickedUpItemAsync;
+        }
+
+        if (EventAccountsPerIpPlugIn.GetActive(this._gameContext) is { } eventEntries)
+        {
+            await eventEntries.CancelEntryAsync(player, this).ConfigureAwait(false);
         }
     }
 

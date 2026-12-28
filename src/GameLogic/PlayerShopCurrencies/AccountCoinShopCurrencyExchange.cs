@@ -13,8 +13,7 @@ using MUnique.OpenMU.GameLogic.CashShop;
 /// <remarks>
 /// The pending coin grants of the buyer are applied first, so the balance is up to date. The account of the
 /// buyer is saved right away, and the balances are restored when that fails. The account of the seller is
-/// saved by its regular progress save, like the zen of a zen price: the persistence lock of the seller must
-/// not be taken from the flow of the buyer (see the lock order invariant of <c>PlayerPersistence</c>).
+/// saved by its regular progress save, like the zen of a zen price.
 /// </remarks>
 public sealed class AccountCoinShopCurrencyExchange : IShopCurrencyExchange
 {
@@ -75,6 +74,21 @@ public sealed class AccountCoinShopCurrencyExchange : IShopCurrencyExchange
         sellerAccount.SetCashShopCoins(coinType, (int)Math.Min((long)sellerAccount.GetCashShopCoins(coinType) + purchase.Price.Amount, int.MaxValue));
         purchase.Buyer.Logger.LogInformation("{buyer} paid {price} {coinType} to {seller} for an item of the player store.", purchase.Buyer, purchase.Price.Amount, coinType, purchase.Seller);
         return ShopPaymentResult.Success;
+    }
+
+    /// <inheritdoc />
+    public ValueTask UndoPaymentAsync(ShopPurchase purchase)
+    {
+        if (purchase.Price.CoinType is { } coinType
+            && purchase.Buyer.Account is { } buyerAccount
+            && purchase.Seller.Account is { } sellerAccount)
+        {
+            sellerAccount.SetCashShopCoins(coinType, Math.Max(0, sellerAccount.GetCashShopCoins(coinType) - purchase.Price.Amount));
+            buyerAccount.SetCashShopCoins(coinType, (int)Math.Min((long)buyerAccount.GetCashShopCoins(coinType) + purchase.Price.Amount, int.MaxValue));
+            purchase.Buyer.Logger.LogInformation("{buyer} got {price} {coinType} back from {seller}, because the purchase failed.", purchase.Buyer, purchase.Price.Amount, coinType, purchase.Seller);
+        }
+
+        return ValueTask.CompletedTask;
     }
 
     /// <inheritdoc />

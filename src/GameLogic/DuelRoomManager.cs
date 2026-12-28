@@ -33,6 +33,11 @@ public class DuelRoomManager
     public int MaxRoomCount => this._configuration?.DuelAreas.Count ?? 0;
 
     /// <summary>
+    /// Gets a value indicating whether at least one <see cref="DuelRoom"/> is free right now.
+    /// </summary>
+    public bool HasFreeRoom => Array.Exists(this._duelRooms, room => room is null);
+
+    /// <summary>
     /// Gets a <see cref="DuelRoom"/> for the two duelist players.
     /// </summary>
     /// <param name="player1">The first player.</param>

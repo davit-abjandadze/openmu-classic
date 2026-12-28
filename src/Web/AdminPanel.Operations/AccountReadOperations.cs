@@ -9,6 +9,7 @@ using System.Threading;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
@@ -111,6 +112,27 @@ public sealed class AccountReadOperations(
                 options = i.ItemOptions.Take(AdminReadResult.MaximumRows).Select(o => new { o.Level, o.Index, name = o.ItemOption?.ToString() }),
             }),
             skills = character.LearnedSkills.Take(AdminReadResult.MaximumRows).Select(s => new { name = s.Skill?.Name, s.Level }),
+        });
+    }
+
+    /// <summary>Tells whether a character can get a name, e.g. before it's sold on a donation website.</summary>
+    /// <param name="characterName">The wanted name.</param>
+    /// <param name="currentName">The current name of the character, which may only change its upper and lower case; or <c>null</c>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether the name is allowed, and whether no other character has it.</returns>
+    [AdminOperation(AdminRole.Viewer)]
+    [NotExposedToAgents("It's a check of the donation website; accounts_search finds characters by name.")]
+    public async ValueTask<JsonObject> CheckCharacterNameAsync(string characterName, string? currentName, CancellationToken cancellationToken)
+    {
+        var config = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        using var context = persistence.CreateNewPlayerContext(config);
+        var isOwnName = string.Equals(characterName, currentName, StringComparison.OrdinalIgnoreCase);
+        return AdminReadResult.From(new
+        {
+            valid = config.IsValidCharacterName(characterName),
+            available = isOwnName
+                ? characterName != currentName
+                : !await context.CharacterNameExistsAsync(characterName, cancellationToken).ConfigureAwait(false),
         });
     }
 

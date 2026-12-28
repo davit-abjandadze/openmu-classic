@@ -45,6 +45,7 @@ public static partial class DonationEndpoints
                     p.VipDays,
                     p.LegendDays,
                     p.Backpacks,
+                    p.NameChange,
                     prices = methods.Where(m => IsOffered(settings, p, m)).ToDictionary(ToName, m => GetPrice(p, m).Amount),
                 }),
             });
@@ -97,6 +98,22 @@ public static partial class DonationEndpoints
             }
 
             var exactName = found.Name;
+            string? newName = null;
+            string? loginName = null;
+            if (package.NameChange)
+            {
+                (var refusal, loginName) = await FindOwnerAsync(context, api, exactName).ConfigureAwait(false);
+                if (refusal is not null)
+                {
+                    return refusal;
+                }
+
+                newName = request.NewName?.Trim() ?? string.Empty;
+                if (await CheckNewNameAsync(api, newName, exactName, context.RequestAborted).ConfigureAwait(false) is { } problem)
+                {
+                    return problem;
+                }
+            }
 
             var (amount, currency) = GetPrice(package, method);
             var order = store.Add(new DonationOrder
@@ -107,6 +124,8 @@ public static partial class DonationEndpoints
                 VipDays = package.VipDays,
                 LegendDays = package.LegendDays,
                 Backpacks = package.Backpacks,
+                NewName = newName,
+                LoginName = loginName,
                 Method = method,
                 Amount = amount,
                 Currency = currency,
@@ -164,6 +183,37 @@ public static partial class DonationEndpoints
 
         app.MapGet("/api/donate/orders/{id}", (string id, DonationStore store) =>
             store.Get(id) is { } order ? Results.Ok(ToView(order, store.GetSettings())) : Results.NotFound(new { error = "The order doesn't exist." }));
+
+        // Somebody else may have taken the name between the order and the payment; then the donor chooses another one.
+        app.MapPost("/api/donate/orders/{id}/name", async (string id, NewNameRequest request, HttpContext context, DonationStore store, GameServerApi api, DonationWorker worker, ILogger<DonationStore> logger) =>
+        {
+            if (store.Get(id) is not { } order || !NeedsAnotherName(order))
+            {
+                return Results.Conflict(new { error = "The name of this order can't be changed anymore. Reload the page." });
+            }
+
+            var newName = request.NewName?.Trim() ?? string.Empty;
+            if (await CheckNewNameAsync(api, newName, order.Character, context.RequestAborted).ConfigureAwait(false) is { } problem)
+            {
+                return problem;
+            }
+
+            var changed = store.Update(id, [OrderStatus.Failed], o =>
+            {
+                o.Note = $"donor: {newName} instead of {o.NewName} at {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC";
+                o.NewName = newName;
+                o.Status = OrderStatus.Paid;
+                o.LastError = null;
+            });
+            if (changed is null)
+            {
+                return Results.Conflict(new { error = "The name of this order can't be changed anymore. Reload the page." });
+            }
+
+            logger.LogInformation("Order {Code}: the donor chose the name {NewName}.", changed.Code, newName);
+            worker.WakeUp();
+            return Results.Ok(ToView(changed, store.GetSettings()));
+        }).RequireRateLimiting("donate");
 
         app.MapPost("/api/donate/cryptobot", async (HttpContext context, DonationStore store, CryptoBotClient cryptoBot, DonationWorker worker, TelegramNotifier telegram, ILogger<CryptoBotClient> logger) =>
         {
@@ -226,6 +276,62 @@ public static partial class DonationEndpoints
 
         MapAdminEndpoints(app);
     }
+
+    /// <summary>
+    /// Finds the signed in player to whom a character belongs. Anybody can pay for the VIP days of another player, but
+    /// only the owner may give a character another name.
+    /// </summary>
+    /// <returns>The answer which refuses the order, or the login name.</returns>
+    private static async Task<(IResult? Refusal, string? LoginName)> FindOwnerAsync(HttpContext context, GameServerApi api, string character)
+    {
+        var signIn = await context.AuthenticateAsync(PlayerEndpoints.Scheme).ConfigureAwait(false);
+        if (signIn.Principal is not { Identity.Name: { Length: > 0 } login } player)
+        {
+            return (SignInNeeded(), null);
+        }
+
+        var (result, account) = await api.GetOwnAccountAsync(login, player.FindFirstValue(PlayerEndpoints.StampClaim) ?? string.Empty, context.RequestAborted).ConfigureAwait(false);
+        return result switch
+        {
+            // The password was changed after the sign-in.
+            OwnAccountResult.WrongPassword => (SignInNeeded(), null),
+            OwnAccountResult.Ok when account?["characters"] is JsonArray characters => characters.Any(c => (string?)c?["name"] == character)
+                ? (null, login)
+                : (Results.BadRequest(new { error = "This character isn't on your account.", field = "character" }), null),
+            _ => (Results.Json(new { error = "The game server is not reachable right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable), null),
+        };
+
+        static IResult SignInNeeded() => Results.Json(new { error = "Sign in first: only the owner can change the name of a character.", field = "signin" }, statusCode: StatusCodes.Status401Unauthorized);
+    }
+
+    /// <summary>Checks a new name for a character.</summary>
+    /// <returns>The answer which refuses the name; <c>null</c> if the character can get it.</returns>
+    private static async Task<IResult?> CheckNewNameAsync(GameServerApi api, string newName, string character, CancellationToken cancellationToken)
+    {
+        if (!CharacterName().IsMatch(newName))
+        {
+            return Refuse("The name must have 3 to 10 letters (a-z) or digits.");
+        }
+
+        if (newName == character)
+        {
+            return Refuse("The character already has this name.");
+        }
+
+        return await api.CheckNewNameAsync(newName, character, cancellationToken).ConfigureAwait(false) switch
+        {
+            (false, _, _) => Results.Json(new { error = "The game server is not reachable right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable),
+            (_, false, _) => Refuse("The game server doesn't allow this name. Choose another one."),
+            (_, _, false) => Refuse("This name is already taken. Choose another one."),
+            _ => null,
+        };
+
+        static IResult Refuse(string error) => Results.BadRequest(new { error, field = "newName" });
+    }
+
+    /// <summary>Gets a value indicating whether a paid name change waits for another name, because the server refused the first one.</summary>
+    private static bool NeedsAnotherName(DonationOrder order)
+        => order is { Status: OrderStatus.Failed, NewName: not null } && order.LastError?.Contains("new name", StringComparison.OrdinalIgnoreCase) == true;
 
     private static void MapAdminEndpoints(WebApplication app)
     {
@@ -357,10 +463,11 @@ public static partial class DonationEndpoints
                 return $"Package {package.Id}: the name must have 1-60 characters.";
             }
 
+            bool[] kinds = [package.VipDays + package.LegendDays > 0, package.Backpacks > 0, package.NameChange];
             if (package.VipDays is < 0 or > 3650 || package.LegendDays is < 0 or > 3650 || package.Backpacks is < 0 or > MaximumBackpacks
-                || (package.VipDays + package.LegendDays > 0) == (package.Backpacks > 0))
+                || kinds.Count(isGiven => isGiven) != 1)
             {
-                return $"Package {package.Id}: give either VIP and Legend days (1-3650) or Magic Backpacks (1-{MaximumBackpacks}), not both.";
+                return $"Package {package.Id}: give either VIP and Legend days (1-3650), or Magic Backpacks (1-{MaximumBackpacks}), or a name change, not more than one of them.";
             }
 
             if (package.PriceGel < 0 || package.PriceUsd < 0)
@@ -480,6 +587,8 @@ public static partial class DonationEndpoints
             order.VipDays,
             order.LegendDays,
             order.Backpacks,
+            order.NewName,
+            needsAnotherName = NeedsAnotherName(order),
             method = ToName(order.Method),
             order.Amount,
             order.Currency,
@@ -525,7 +634,12 @@ public static partial class DonationEndpoints
 /// <param name="Character">The character name.</param>
 /// <param name="Package">The package id.</param>
 /// <param name="Method">The payment method: <c>bog</c>, <c>cryptoBot</c> or <c>nowPayments</c>.</param>
-internal sealed record OrderRequest(string? Character, string? Package, string? Method);
+/// <param name="NewName">The new name of the character, for a name change.</param>
+internal sealed record OrderRequest(string? Character, string? Package, string? Method, string? NewName);
+
+/// <summary>Another name for a paid name change.</summary>
+/// <param name="NewName">The new name of the character.</param>
+internal sealed record NewNameRequest(string? NewName);
 
 /// <summary>The login of the admin page.</summary>
 /// <param name="Password">The password.</param>

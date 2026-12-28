@@ -34,4 +34,13 @@ public sealed class CharacterController(AccountReadOperations operations) : Cont
             return this.NotFound(new { error = error.Message });
         }
     }
+
+    /// <summary>Tells whether a character can get a name.</summary>
+    /// <param name="name">The wanted name.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="current">The current name of the character, if it's about a new name for it.</param>
+    /// <returns>Whether the name is valid and available.</returns>
+    [HttpGet("{name}/availability")]
+    public async ValueTask<IActionResult> GetAvailabilityAsync(string name, CancellationToken cancellationToken, [FromQuery] string? current = null)
+        => this.Ok(await operations.CheckCharacterNameAsync(name, current, cancellationToken).ConfigureAwait(false));
 }

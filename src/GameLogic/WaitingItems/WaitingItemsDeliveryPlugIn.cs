@@ -110,8 +110,7 @@ public class WaitingItemsDeliveryPlugIn : IPeriodicTaskPlugIn, IPlayerStateChang
                         return;
                     }
 
-                    // A purchase in the personal store changes the inventory of the seller while holding this lock,
-                    // but not the persistence lock of the seller.
+                    // The same order of the locks as in a purchase in the personal store, see PlayerPersistence.
                     using (await player.ShopStorage!.StoreLock.LockAsync().ConfigureAwait(false))
                     {
                         await player.DeliverWaitingItemsAsync().ConfigureAwait(false);

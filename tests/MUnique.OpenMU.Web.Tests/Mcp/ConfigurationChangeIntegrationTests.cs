@@ -355,6 +355,7 @@ public sealed class ConfigurationChangeIntegrationTests
         Assert.That(character.Inventory.Items, Is.Empty);
         await this.CallAsync("characters_add_item", add).ConfigureAwait(false);
         Assert.That(character.Inventory.Items.Single().ItemSlot, Is.GreaterThanOrEqualTo(12));
+        Assert.That(character.Inventory.Items.Single().Durability, Is.EqualTo(1), "A stackable item is added as one piece.");
         login.Setup(l => l.TryReserveAccountAsync("tester", It.IsAny<int>())).ReturnsAsync(false);
         Assert.That((await this._client.CallToolAsync("characters_update", new Dictionary<string, object?> { ["characterName"] = "Hero", ["patch"] = "{\"money\":200}" }).ConfigureAwait(false)).IsError, Is.True);
         Assert.That(character.Inventory.Money, Is.EqualTo(100));

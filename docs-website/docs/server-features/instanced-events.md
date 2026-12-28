@@ -2,7 +2,7 @@
 title: Devil Square and Blood Castle in instances
 sidebar_label: Instanced events
 sidebar_position: 2
-description: Devil Square and Blood Castle several times a day, in rooms per tier of level, entered once per day.
+description: Devil Square and Blood Castle several times a day, in rooms per tier of level, entered four times per day and IP address.
 ---
 
 # Devil Square and Blood Castle in instances
@@ -22,11 +22,15 @@ event works as before.
 * `/joinds` enters the Devil Square, `/joinbc` the Blood Castle, from anywhere,
   while the entrance of a slot is open. At other times, the command tells when
   the next entrance opens.
-* Each account enters each event **once per day**, in any slot and with any of its
-  characters. The attempt is used up when entering — leaving, dying, a disconnect
-  or deleting the character (while the account has another one) don't give it back.
+* One IP address enters each event **four times per day**, no matter with which of its
+  accounts, also with several at the same time. An account doesn't get more by changing
+  its IP address. The entry is used up when entering — leaving, dying, a disconnect
+  or a restart of the server don't give it back.
   The day ends at midnight in the time zone of the server. Until its instance
-  ends, a player may enter it again, e.g. after dying.
+  ends, a player may enter it again, e.g. after dying. The number is
+  *Entries Per IP and Day* of the plugin *Accounts Per IP in Events*; the entries of the
+  day are kept in `Olympiad/event-entries.json`. With 0, each account enters each event
+  once per day, and only one account per IP address takes part in the same event.
 * **Solo:** only the player enters, into the tier of its level.
 * **Party:** only the party leader uses the command. Every member must be online,
   alive, on the map of the leader and near it, not in another event, a duel or a
@@ -93,8 +97,7 @@ The Chaos Castle isn't instanced: all players of a tier still share one map
 Guardsman, no entrance fee) and starts it at 14:00, 17:00 and 21:00, announced
 5 and 2 minutes before, with an entrance of 5 minutes. It has 6 tiers with the same level windows as the Devil
 Square; the seventh Chaos Castle requires a master class and is deactivated.
-Players join with `/joincc` or at the entrance NPC, **once per day** (stored as
-*Chaos Castle Entry Day*; without this attribute, a character isn't limited),
-counted for the whole account like above.
+Players join with `/joincc` or at the entrance NPC, **four times per day** and IP address,
+counted like above.
 The winner gets 3 silver medals in addition to the usual jewel reward, of which
 the Jewel of Creation is removed. There is no ancient item reward.

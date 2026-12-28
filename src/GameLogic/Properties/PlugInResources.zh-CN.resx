@@ -1594,6 +1594,7 @@
   <data name="InvasionSpawnConfiguration_Y_Caption" xml:space="preserve"><value>Y 坐标</value></data>
   <data name="InvasionSpawnConfiguration_X_Caption" xml:space="preserve"><value>X 坐标</value></data>
   <data name="InvasionSpawnConfiguration_IsSpawnOnAllMaps_Caption" xml:space="preserve"><value>在所有选中地图上刷新</value></data>
+  <data name="InvasionSpawnConfiguration_AnnounceRemaining_Caption" xml:space="preserve"><value>公告剩余怪物数量</value></data>
   <data name="InvasionSpawnConfiguration_AnnounceDeath_Caption" xml:space="preserve"><value>公告怪物死亡</value></data>
   <data name="InvasionSpawnConfiguration_MapStrategy_Caption" xml:space="preserve"><value>地图选择方式</value></data>
   <data name="InvasionSpawnConfiguration_MapIds_Caption" xml:space="preserve"><value>地图 ID 列表</value></data>

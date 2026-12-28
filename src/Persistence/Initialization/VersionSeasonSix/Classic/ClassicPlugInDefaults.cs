@@ -82,7 +82,14 @@ public static class ClassicPlugInDefaults
     /// <summary>
     /// The maximum number of accounts of one IP address which take part in the same event, e.g. the Devil Square.
     /// </summary>
+    /// <remarks>It applies to the Team vs Team. The Devil Square, the Blood Castle and the Chaos Castle are limited by <see cref="EventEntriesPerIpAndDay"/>.</remarks>
     public const int MaximumAccountsPerIpInEvents = 1;
+
+    /// <summary>
+    /// The number of entries per day which one IP address has into each of the Devil Square, the Blood Castle and the
+    /// Chaos Castle, no matter with which of its accounts.
+    /// </summary>
+    public const int EventEntriesPerIpAndDay = 4;
 
     /// <summary>
     /// The multiplier of the experience of the VIP accounts on every game server: 150x instead of 100x.
@@ -481,11 +488,12 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
-    /// Creates the configuration of the <see cref="EventAccountsPerIpPlugIn"/> with <see cref="MaximumAccountsPerIpInEvents"/> accounts per IP address.
+    /// Creates the configuration of the <see cref="EventAccountsPerIpPlugIn"/> with <see cref="MaximumAccountsPerIpInEvents"/> accounts per IP address,
+    /// and <see cref="EventEntriesPerIpAndDay"/> entries per IP address and day.
     /// </summary>
     /// <returns>The configuration of the <see cref="EventAccountsPerIpPlugIn"/>.</returns>
     public static EventAccountsPerIpConfiguration CreateEventAccountsPerIpConfiguration()
-        => new() { MaximumAccountsPerIp = MaximumAccountsPerIpInEvents };
+        => new() { MaximumAccountsPerIp = MaximumAccountsPerIpInEvents, MaximumEntriesPerIpAndDay = EventEntriesPerIpAndDay };
 
     /// <summary>
     /// Activates the <see cref="EventAccountsPerIpPlugIn"/> with <see cref="MaximumAccountsPerIpInEvents"/> accounts per IP address,

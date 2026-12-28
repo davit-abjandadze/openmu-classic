@@ -147,7 +147,7 @@ overridable with `Site__…` variables):
 * at most 10 form submissions per IP in 10 minutes, and a hidden field that only bots fill in.
 
 The limits are kept in the `website-data` volume, so a restart doesn't reset them. The game
-server additionally lets only 2 accounts per IP be online.
+server additionally lets only 10 accounts per IP be online (the plugin "Maximum connections per IP" in the admin panel).
 
 For HTTPS put a reverse proxy like Caddy in front, publish the site only to it
 (`WEBSITE_PORT=127.0.0.1:8081`) and set `WEBSITE_BEHIND_PROXY=true`, otherwise every visitor

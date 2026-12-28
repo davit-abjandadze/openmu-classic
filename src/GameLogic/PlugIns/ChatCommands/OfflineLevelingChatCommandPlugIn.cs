@@ -17,6 +17,7 @@ using MUnique.OpenMU.PlugIns;
 ///   <item>Disconnects the real client connection.</item>
 ///   <item>Creates a silent ghost player on the current map using the character's MU Helper config.</item>
 ///   <item>On the next login on the same game server, the ghost is automatically stopped before character selection.</item>
+///   <item>After a restart of the server, the ghosts go on by themselves, see <see cref="OfflineSessionPersistence"/>.</item>
 /// </list>
 /// </summary>
 [Guid("A1C4E7F2-3B8D-4A09-8E5C-2D6F0B3A7E14")]
@@ -26,15 +27,33 @@ using MUnique.OpenMU.PlugIns;
     Description = nameof(PlugInResources.OfflineLevelingChatCommandPlugIn_Description),
     ResourceType = typeof(PlugInResources))]
 [ChatCommandHelp(Command, CharacterStatus.Normal)]
-public sealed class OfflineLevelingChatCommandPlugIn : IChatCommandPlugIn
+public sealed class OfflineLevelingChatCommandPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, ISupportCustomConfiguration<OfflineLevelingConfiguration>, ISupportDefaultCustomConfiguration
 {
     private const string Command = "/offlevel";
+
+    private readonly OfflineSessionPersistence _persistence = new("offline-leveling", false);
+
+    /// <inheritdoc />
+    public OfflineLevelingConfiguration? Configuration { get; set; }
 
     /// <inheritdoc />
     public string Key => Command;
 
     /// <inheritdoc />
     public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
+
+    /// <inheritdoc />
+    public object CreateDefaultConfig() => new OfflineLevelingConfiguration();
+
+    /// <inheritdoc />
+    public ValueTask ExecuteTaskAsync(GameContext gameContext)
+        => this._persistence.ExecuteAsync(gameContext, (this.Configuration ??= new OfflineLevelingConfiguration()).DirectoryPath);
+
+    /// <inheritdoc />
+    public void ForceStart()
+    {
+        // The sessions are checked every second, so there's nothing to start.
+    }
 
     /// <inheritdoc />
     public async ValueTask HandleCommandAsync(Player player, string command)
@@ -67,6 +86,13 @@ public sealed class OfflineLevelingChatCommandPlugIn : IChatCommandPlugIn
         if (player.Attributes?[Stats.IsMuHelperActive] <= 0)
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OfflineLevelingMuHelperNotRunning)).ConfigureAwait(false);
+            return;
+        }
+
+        if (player.MuHelperSettings is null)
+        {
+            // Without saved settings, the character would only stand there and pay for it.
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.OfflineLevelingNoSettings)).ConfigureAwait(false);
             return;
         }
 

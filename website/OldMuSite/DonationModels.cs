@@ -73,6 +73,12 @@ public sealed class DonationPackage
     /// </summary>
     public int Backpacks { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the package gives a character another name. It gives nothing else, and
+    /// only players who are signed in can choose it, for a character of their own account.
+    /// </summary>
+    public bool NameChange { get; set; }
+
     /// <summary>Gets or sets the price for a transfer to the Georgian bank account.</summary>
     public decimal PriceGel { get; set; }
 
@@ -173,6 +179,7 @@ public sealed class DonationSettings
             new() { Id = "vip90", Name = "VIP 90 days", VipDays = 90, PriceGel = 35, PriceUsd = 12 },
             new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceGel = 10, PriceUsd = 3 },
             new() { Id = "legend30", Name = "Legend 30 days", LegendDays = 30, PriceGel = 15, PriceUsd = 10 },
+            new() { Id = "name", Name = "Name change", NameChange = true, PriceGel = 15, PriceUsd = 10 },
         ],
     };
 }
@@ -204,6 +211,9 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the Magic Backpacks at the time of the order.</summary>
     public int Backpacks { get; set; }
 
+    /// <summary>Gets or sets the new name for the character; <c>null</c> if the order isn't for a name change.</summary>
+    public string? NewName { get; set; }
+
     /// <summary>Gets or sets the payment method.</summary>
     public PaymentMethod Method { get; set; }
 
@@ -234,7 +244,10 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the inventory extensions of the character after the reward.</summary>
     public int? InventoryExtensions { get; set; }
 
-    /// <summary>Gets or sets the login name which got the reward.</summary>
+    /// <summary>
+    /// Gets or sets the login name which got the reward; for a name change it's known from the start, because only
+    /// the owner of the character can order it.
+    /// </summary>
     public string? LoginName { get; set; }
 
     /// <summary>Gets or sets the invoice of the CryptoBot or of NOWPayments.</summary>

@@ -105,6 +105,33 @@ public class ItemRegistrationTest
     }
 
     /// <summary>
+    /// Tests that a registration takes only one piece of a stack, and that the last piece removes the item.
+    /// </summary>
+    [Test]
+    public async Task RegisterAsync_WithStack_TakesOnePieceAsync()
+    {
+        var player = await CreatePlayerWithPlugInAsync(requiredItemsCount: 5, rewardZen: 1000000).ConfigureAwait(false);
+        var npcMock = new Mock<NonPlayerCharacter>(new MonsterSpawnArea(), new MonsterDefinition { Number = 236 }, player.CurrentMap!);
+        player.OpenedNpc = npcMock.Object;
+        var renaItem = new Item
+        {
+            Definition = new ItemDefinition { Group = 14, Number = 21, Width = 1, Height = 1, Durability = 255 },
+            ItemSlot = 12,
+            Durability = 2,
+        };
+        await player.Inventory!.AddItemAsync(12, renaItem).ConfigureAwait(false);
+
+        await this._action.RegisterAsync(player).ConfigureAwait(false);
+        Assert.That(player.Inventory.ItemStorage.Items, Does.Contain(renaItem));
+        Assert.That(renaItem.Durability, Is.EqualTo(1));
+
+        await this._action.RegisterAsync(player).ConfigureAwait(false);
+        Assert.That(player.Inventory.ItemStorage.Items, Does.Not.Contain(renaItem));
+        var registeredStat = player.SelectedCharacter!.Attributes.FirstOrDefault(a => a.Definition == GameLogic.Attributes.Stats.RegisteredRenas);
+        Assert.That(registeredStat?.Value ?? 0, Is.EqualTo(2));
+    }
+
+    /// <summary>
     /// Tests that when the required item threshold is reached, the counter resets and Zen is rewarded.
     /// </summary>
     [Test]

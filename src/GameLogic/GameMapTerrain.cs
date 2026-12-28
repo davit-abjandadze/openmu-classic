@@ -413,6 +413,10 @@ public class GameMapTerrain
     /// <param name="anyWalkableCoordinate">A safezone coordinate; the first walkable one if the map
     /// has no safezone at all; or <c>null</c> if nothing on the map is walkable.</param>
     /// <returns>The walkable coordinates outside the safezone, where monsters may spawn.</returns>
+    /// <remarks>
+    /// The outermost tiles are left out: on some maps (e.g. Devias and Tarkan) they are walkable, but behind the walls,
+    /// so that no player could ever reach a monster there.
+    /// </remarks>
     private Point[] BuildSpawnPoints(out Point? anyWalkableCoordinate)
     {
         var result = new List<Point>(MapSize * MapSize);
@@ -435,8 +439,11 @@ public class GameMapTerrain
                 }
                 else
                 {
-                    result.Add(point);
                     outsideSafezone ??= point;
+                    if (x is > 0 and < MapSize - 1 && y is > 0 and < MapSize - 1)
+                    {
+                        result.Add(point);
+                    }
                 }
             }
         }

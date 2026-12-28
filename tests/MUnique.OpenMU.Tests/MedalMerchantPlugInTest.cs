@@ -126,6 +126,57 @@ public class MedalMerchantPlugInTest
     }
 
     /// <summary>
+    /// Tests that the merchant takes exactly the price from the stacks: the smaller stack is used up,
+    /// the bigger one keeps the rest, and the client is told both.
+    /// </summary>
+    /// <param name="firstStack">The pieces of the first stack.</param>
+    /// <param name="secondStack">The pieces of the second stack.</param>
+    /// <param name="expectedStacks">The expected pieces of the remaining stacks.</param>
+    [TestCase(25, 0, new[] { 15 })]
+    [TestCase(10, 0, new int[0])]
+    [TestCase(20, 4, new[] { 14 })]
+    [TestCase(4, 20, new[] { 14 })]
+    [TestCase(10, 30, new[] { 30 })]
+    [TestCase(5, 5, new int[0])]
+    [TestCase(255, 255, new[] { 245, 255 })]
+    public async ValueTask StacksPayExactlyThePriceAsync(int firstStack, int secondStack, int[] expectedStacks)
+    {
+        var player = await CreatePlayerAsync(silverMedals: 0).ConfigureAwait(false);
+        await AddMedalItemsAsync(player, MedalItems.SilverMedalLevel, secondStack > 0 ? 2 : 1).ConfigureAwait(false);
+        var stacks = player.Inventory!.Items.ToList();
+        stacks[0].Durability = firstStack;
+        stacks[^1].Durability = secondStack > 0 ? secondStack : firstStack;
+
+        await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
+
+        Assert.That(player.Inventory.Items.Count(i => i.Level == BoxOfKundun4Level), Is.EqualTo(1));
+        var remaining = player.Inventory.Items.Where(i => i.Level == MedalItems.SilverMedalLevel).ToList();
+        Assert.That(remaining.Select(i => (int)i.Durability), Is.EquivalentTo(expectedStacks));
+        Assert.That(MedalItems.CountSilver(player), Is.EqualTo(firstStack + secondStack - BoxOfKundun4Price));
+        foreach (var stack in stacks)
+        {
+            Mock.Get(player.ViewPlugIns.GetPlugIn<IItemRemovedPlugIn>()!).Verify(p => p.RemoveItemAsync(stack.ItemSlot), remaining.Contains(stack) ? Times.Never : Times.Once);
+        }
+    }
+
+    /// <summary>
+    /// Tests that a stack which is too small stays as it is.
+    /// </summary>
+    [Test]
+    public async ValueTask TooSmallStackStaysAsync()
+    {
+        var player = await CreatePlayerAsync(silverMedals: 0).ConfigureAwait(false);
+        await AddMedalItemsAsync(player, MedalItems.SilverMedalLevel, 1).ConfigureAwait(false);
+        var stack = player.Inventory!.Items.Single();
+        stack.Durability = BoxOfKundun4Price - 1;
+
+        await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
+
+        Assert.That(player.Inventory.Items.Single(), Is.SameAs(stack));
+        Assert.That(stack.Durability, Is.EqualTo(BoxOfKundun4Price - 1));
+    }
+
+    /// <summary>
     /// Tests that the merchant offers the configured items instead of the items of its merchant store,
     /// and that an item of its merchant store without a price isn't offered.
     /// </summary>

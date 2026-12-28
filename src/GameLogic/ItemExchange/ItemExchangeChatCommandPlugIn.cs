@@ -148,6 +148,25 @@ public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomC
             return;
         }
 
+        await player.RunPersistenceExclusiveAsync(() => ExchangeAsync(player, configuration, items, target, targetDisplayName)).ConfigureAwait(false);
+    }
+
+    private static async ValueTask ExchangeAsync(Player player, ItemExchangeConfiguration configuration, IReadOnlyList<Item> items, ItemDefinition target, string? targetDisplayName)
+    {
+        if (player.BackupInventory is not null)
+        {
+            // Cancelling the trade or crafting would bring back the items which are taken here.
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeDuringTrade)).ConfigureAwait(false);
+            return;
+        }
+
+        // Several small gaps don't make a place for a big item, so this is checked before anything is taken.
+        if (!await HasPlaceWithoutItemsAsync(player.Inventory!, items, target).ConfigureAwait(false))
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeNoPlace), targetDisplayName).ConfigureAwait(false);
+            return;
+        }
+
         foreach (var item in items)
         {
             await player.DestroyInventoryItemAsync(item).ConfigureAwait(false);
@@ -161,12 +180,36 @@ public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomC
             .ConfigureAwait(false);
         if (newItem is null)
         {
-            // Can't happen, because the exchanged items freed enough space for at least the same size, but just in case.
+            // Can't happen, because the place was checked before, but just in case.
             player.Logger.LogError("The exchanged item {0} couldn't be added to the inventory of {1}.", target, player);
             return;
         }
 
         await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeDone), targetDisplayName).ConfigureAwait(false);
         await player.SaveProgressAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Determines whether the wanted item would find a place in the inventory, if the given items weren't there.
+    /// </summary>
+    private static async ValueTask<bool> HasPlaceWithoutItemsAsync(IStorage inventory, IReadOnlyList<Item> items, ItemDefinition target)
+    {
+        var slots = items.Select(item => (Item: item, item.ItemSlot)).ToList();
+        try
+        {
+            foreach (var (item, _) in slots)
+            {
+                await inventory.RemoveItemAsync(item).ConfigureAwait(false);
+            }
+
+            return inventory.CheckInvSpace(new TemporaryItem { Definition = target }) is not null;
+        }
+        finally
+        {
+            foreach (var (item, slot) in slots)
+            {
+                await inventory.AddItemAsync(slot, item).ConfigureAwait(false);
+            }
+        }
     }
 }

@@ -765,8 +765,14 @@
   <data name="OfflineLevelingNoCharacterSelected" xml:space="preserve">
     <value>Es ist kein Charakter ausgewählt.</value>
   </data>
+  <data name="OfflineLevelingNoSettings" xml:space="preserve">
+    <value>Speichere zuerst die Einstellungen des MU Helpers, dann gib /offlevel erneut ein.</value>
+  </data>
   <data name="OfflineLevelingMuHelperNotRunning" xml:space="preserve">
     <value>Der MU Helper muss laufen, um Offline-Leveln zu starten.</value>
+  </data>
+  <data name="OfflineLevelingItemsOnlyForVip" xml:space="preserve">
+    <value>Ohne VIP sammelt /offlevel nur Zen ein, keine Gegenstände.</value>
   </data>
   <data name="StatResetNotEnabled" xml:space="preserve">
     <value>Das Zurücksetzen der Statuswerte ist nicht aktiviert.</value>
@@ -794,6 +800,12 @@
   </data>
   <data name="StatsResetSuccessfully" xml:space="preserve">
     <value>Ihre Statuswerte wurden zurückgesetzt. Ihnen stehen {0} Level-up-Punkte zur Verfügung.</value>
+  </data>
+  <data name="InvasionMonsterKilledRemaining" xml:space="preserve">
+    <value>{0} hat {1} besiegt! Übrig: {2}</value>
+  </data>
+  <data name="InvasionLastMonsterKilled" xml:space="preserve">
+    <value>{0} hat den letzten {1} besiegt! Keiner ist übrig.</value>
   </data>
   <data name="InvasionMonsterDefeated" xml:space="preserve">
     <value>{0} hat {2} in {1} besiegt!</value>
@@ -960,6 +972,9 @@ Inventarerweiterungen: {18}</value>
   </data>
   <data name="PlayerShopCoinsPaid" xml:space="preserve">
     <value>Sie haben {0} {1} bezahlt.</value>
+  </data>
+  <data name="PlayerShopPurchaseFailed" xml:space="preserve">
+    <value>Der Kauf ist fehlgeschlagen, es wurde nichts getauscht. Bitte versuchen Sie es erneut.</value>
   </data>
   <data name="PlayerShopPriceCommandUsage" xml:space="preserve">
     <value>Verwendung: {0} [Position 1-32] [Betrag] [Währung]. Ohne Argumente werden die Preise Ihres Ladens aufgelistet.</value>

@@ -130,6 +130,9 @@ public sealed class GameServerApi
     /// <summary>The path of the ranking of the characters which are in the game right now.</summary>
     public const string OnlineRankingPath = "characters/online?limit=100";
 
+    /// <summary>The path of the guild list for <see cref="GetRankingAsync"/>.</summary>
+    public const string GuildRankingPath = "guilds?limit=100";
+
     private static readonly TimeSpan StatusCacheDuration = TimeSpan.FromSeconds(30);
 
     /// <summary>The rankings change slowly and their queries are expensive.</summary>
@@ -264,6 +267,18 @@ public sealed class GameServerApi
     {
         var (result, node) = await this.PostOwnAccountAsync(loginName, "/game-logout", new { stamp }, cancellationToken).ConfigureAwait(false);
         return (result, (bool?)node?["loggedOut"] ?? false);
+    }
+
+    /// <summary>Moves a character of a signed in player to the town Lorencia.</summary>
+    /// <param name="loginName">The login name.</param>
+    /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
+    /// <param name="character">The name of the character.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result, and the status: <c>moved</c>, <c>moved_offline</c>, <c>busy</c> or <c>other_character</c>.</returns>
+    public async Task<(OwnAccountResult Result, string? Status)> MoveCharacterToTownAsync(string loginName, string stamp, string character, CancellationToken cancellationToken)
+    {
+        var (result, node) = await this.PostOwnAccountAsync(loginName, "/character-to-town", new { stamp, character }, cancellationToken).ConfigureAwait(false);
+        return (result, (string?)node?["status"]);
     }
 
     /// <summary>Creates the one-time code with which a player links a Discord user to the account.</summary>
@@ -472,8 +487,39 @@ public sealed class GameServerApi
         }
     }
 
+    /// <summary>Asks whether a character can get another name.</summary>
+    /// <param name="newName">The wanted name.</param>
+    /// <param name="currentName">The current name of the character.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// <c>Answered</c> is <c>false</c> if the server couldn't be asked; <c>Valid</c> tells whether the server allows the name,
+    /// and <c>Available</c> whether no other character has it.
+    /// </returns>
+    public async Task<(bool Answered, bool Valid, bool Available)> CheckNewNameAsync(string newName, string currentName, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = this.CreateRequest(HttpMethod.Get, $"api/characters/{Uri.EscapeDataString(newName)}/availability?current={Uri.EscapeDataString(currentName)}");
+            using var response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                this._logger.LogError("Check of a new character name failed with {Status}.", (int)response.StatusCode);
+                return default;
+            }
+
+            var node = JsonNode.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            return (true, (bool?)node?["valid"] ?? false, (bool?)node?["available"] ?? false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            this._logger.LogError(ex, "Check of a new character name failed.");
+            return default;
+        }
+    }
+
     /// <summary>
-    /// Gives the reward of a donation: VIP and Legend days to the account of the character, or Magic Backpacks as inventory extensions of the character.
+    /// Gives the reward of a donation: VIP and Legend days to the account of the character, Magic Backpacks as inventory
+    /// extensions of the character, or another name for it.
     /// </summary>
     /// <param name="order">The paid order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -482,7 +528,8 @@ public sealed class GameServerApi
     {
         var (path, body) = order switch
         {
-            { Backpacks: > 0 } => ("api/donations/inventory-extensions", (object)new { characterName = order.Character, count = order.Backpacks, reference = order.Code }),
+            { NewName: { } newName } => ("api/donations/rename", (object)new { loginName = order.LoginName, characterName = order.Character, newName, reference = order.Code }),
+            { Backpacks: > 0 } => ("api/donations/inventory-extensions", new { characterName = order.Character, count = order.Backpacks, reference = order.Code }),
             { LegendDays: > 0 } => ("api/donations/legend", new { characterName = order.Character, days = order.LegendDays, vipDays = order.VipDays, reference = order.Code }),
             _ => ("api/donations/vip", new { characterName = order.Character, days = order.VipDays, reference = order.Code }),
         };

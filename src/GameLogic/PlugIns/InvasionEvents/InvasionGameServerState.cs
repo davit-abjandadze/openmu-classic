@@ -106,6 +106,14 @@ public class InvasionGameServerState : PeriodicTaskGameServerState
     }
 
     /// <summary>
+    /// Gets the number of the living monsters of this invasion with the specified definition.
+    /// </summary>
+    /// <param name="monsterNumber">The number of the monster definition.</param>
+    /// <returns>The number of the living monsters.</returns>
+    internal int GetAliveCount(ushort monsterNumber)
+        => this._monsters.Keys.Count(monster => monster.IsAlive && monster.Definition.Number == monsterNumber);
+
+    /// <summary>
     /// Despawns and disposes all active monsters tracked by this invasion state.
     /// </summary>
     internal async ValueTask CleanUpMonstersAsync()

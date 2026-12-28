@@ -13,7 +13,7 @@ using MUnique.OpenMU.GameLogic.Views.CastleSiege;
 public class CastleSiegeRegisterMarkAction
 {
     /// <summary>
-    /// Tries to submit the Sign of Lord from an inventory slot.
+    /// Tries to submit the Sign of Lord from an inventory slot. Every piece of a stack counts as one mark.
     /// </summary>
     /// <param name="player">The requesting player.</param>
     /// <param name="context">The Castle Siege context, if initialized.</param>
@@ -33,6 +33,12 @@ public class CastleSiegeRegisterMarkAction
     {
         if (context is not { Configuration.Enabled: true })
         {
+            return (CastleSiegeMarkRegistrationResult.Failed, string.Empty, 0);
+        }
+
+        if (player.BackupInventory is not null)
+        {
+            // Cancelling the trade or crafting would bring back the registered pieces.
             return (CastleSiegeMarkRegistrationResult.Failed, string.Empty, 0);
         }
 
@@ -59,9 +65,12 @@ public class CastleSiegeRegisterMarkAction
                 return (CastleSiegeMarkRegistrationResult.IncorrectItem, guild.Name, registration.Marks);
             }
 
+            // The durability of a stackable item is its number of pieces. The whole stack is consumed, so all of them have to count.
+            var pieces = Math.Max(1, (int)signOfLord.Durability);
+
             // Persist first so a failed registration never consumes the player's item. If item removal fails afterward,
             // the durable mark is preferred over losing an item without receiving credit.
-            if (await context.IncrementMarksAsync(registration).ConfigureAwait(false) is not { } marks)
+            if (await context.IncrementMarksAsync(registration, pieces).ConfigureAwait(false) is not { } marks)
             {
                 return (CastleSiegeMarkRegistrationResult.GuildNotRegistered, guild.Name, registration.Marks);
             }

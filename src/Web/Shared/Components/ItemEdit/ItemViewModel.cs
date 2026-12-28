@@ -155,7 +155,7 @@ public class ItemViewModel : INotifyPropertyChanged
                 return;
             }
 
-            var maxDurability = this.Item.IsStackable() ? this.Definition?.Durability ?? 0 : this.Item.GetMaximumDurabilityOfOnePiece();
+            var maxDurability = this.Item.IsStackable() ? this.Item.GetMaximumStackSize() : this.Item.GetMaximumDurabilityOfOnePiece();
 
             this.Item.Durability = Math.Min(value, maxDurability);
             this.OnPropertyChanged();

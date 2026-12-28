@@ -61,6 +61,12 @@ public static class RewardItems
                 return null;
             }
 
+            if (player.BackupInventory is not null)
+            {
+                // The player is trading or crafting. Cancelling that restores the inventory of before, without the new item.
+                return null;
+            }
+
             var newItem = player.PersistenceContext.CreateNew<Item>();
             newItem.Definition = definition;
             newItem.Level = level;

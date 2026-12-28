@@ -23,7 +23,8 @@ public sealed class PartyAutoRejoinPlugIn : IPlayerStateChangedPlugIn
     /// <inheritdoc />
     public async ValueTask PlayerStateChangedAsync(Player player, State previousState, State currentState)
     {
-        if (currentState != PlayerState.EnteredWorld)
+        // During an Olympiad match, the player stays out of its party until it's back from the arena.
+        if (currentState != PlayerState.EnteredWorld || player.OlympiadReturn is not null)
         {
             return;
         }

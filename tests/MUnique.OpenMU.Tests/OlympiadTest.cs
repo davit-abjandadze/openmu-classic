@@ -6,7 +6,6 @@ namespace MUnique.OpenMU.Tests;
 
 using System.IO;
 using System.Text.Json;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -15,11 +14,14 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Legend;
+using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
+using MUnique.OpenMU.GameLogic.PlayerActions.Party;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.GameLogic.Views.Party;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
@@ -708,11 +710,11 @@ public class OlympiadTest
         // A registration which gets invalid is dropped once, with a message.
         var messages = Mock.Get(second.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!);
         await league.HandleAsync(second, "open").ConfigureAwait(false);
-        second.Party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
+        second.SelectedCharacter!.State = HeroState.PlayerKiller2ndStage;
         await league.TickAsync().ConfigureAwait(false);
         await league.TickAsync().ConfigureAwait(false);
         messages.Verify(v => v.ShowMessageAsync(It.Is<string>(m => m.Contains("removed from the queue")), MessageType.BlueNormal), Times.Once);
-        second.Party = null;
+        second.SelectedCharacter.State = HeroState.Normal;
 
         var origin = second.CurrentMap;
         var position = second.Position;
@@ -798,5 +800,438 @@ public class OlympiadTest
             Assert.That(first.Attributes![OlympiadPlugIn.Coins], Is.EqualTo(this._rules.ParticipationCoins));
             Assert.That(second.Attributes![OlympiadPlugIn.Coins], Is.EqualTo(this._rules.ParticipationCoins));
         }
+    }
+
+    /// <summary>While all arenas are taken, both players keep the registration and get the next free one without waiting anew.</summary>
+    [Test]
+    public async Task QueueWaitsForFreeArenaAsync()
+    {
+        var (game, league, clock, players) = await this.CreateQueueAsync(4).ConfigureAwait(false);
+        var (first, second) = (players[0], players[1]);
+        var occupied = await game.DuelRoomManager.GetFreeDuelRoomAsync(players[2], players[3]).ConfigureAwait(false);
+        Assert.That(game.DuelRoomManager.HasFreeRoom, Is.False);
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        await league.HandleAsync(second, "open").ConfigureAwait(false);
+        SetMinute(clock, 3);
+        await league.TickAsync().ConfigureAwait(false);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.DuelRoom, Is.Null);
+        var waiting = await league.GetQueueAsync().ConfigureAwait(false);
+        Assert.That(waiting.Select(entry => entry.Waiting), Is.EqualTo(new[] { TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(3) }));
+        VerifyMessage(first, "rejoin the queue", Times.Never());
+        VerifyMessage(second, "rejoin the queue", Times.Never());
+
+        await game.DuelRoomManager.GiveBackDuelRoomAsync(occupied!).ConfigureAwait(false);
+        await league.TickAsync().ConfigureAwait(false);
+        await AssertDrawnAsync(league, first, second).ConfigureAwait(false);
+    }
+
+    /// <summary>A match which couldn't start doesn't cost the registration and is tried again, but not every second.</summary>
+    [Test]
+    public async Task FailedStartKeepsRegistrationAsync()
+    {
+        var (game, league, clock, players) = await this.CreateQueueAsync(2, 2).ConfigureAwait(false);
+        var (first, second) = (players[0], players[1]);
+
+        // The room of the previous match isn't given back yet, although another one is free.
+        var previous = await game.DuelRoomManager.GetFreeDuelRoomAsync(first, second).ConfigureAwait(false);
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        await league.HandleAsync(second, "open").ConfigureAwait(false);
+        SetMinute(clock, 3);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.DuelRoom, Is.Null);
+        var waiting = await league.GetQueueAsync().ConfigureAwait(false);
+        Assert.That(waiting.Select(entry => entry.Waiting), Is.EqualTo(new[] { TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(3) }));
+
+        await game.DuelRoomManager.GiveBackDuelRoomAsync(previous!).ConfigureAwait(false);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.DuelRoom, Is.Null, "The next try comes a few seconds later.");
+        SetMinute(clock, 4);
+        await league.TickAsync().ConfigureAwait(false);
+        await AssertDrawnAsync(league, first, second).ConfigureAwait(false);
+    }
+
+    /// <summary>A request which nobody answers, e.g. while the helper is farming, is declined instead of blocking the draw.</summary>
+    /// <param name="trade">Whether it's a trade request; otherwise, it's a party request.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UnansweredRequestAsync(bool trade)
+    {
+        var (_, league, clock, players) = await this.CreateQueueAsync(3).ConfigureAwait(false);
+        var (first, second, requester) = (players[0], players[1], players[2]);
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        await league.HandleAsync(second, "open").ConfigureAwait(false);
+        if (trade)
+        {
+            Assert.That(await first.PlayerState.TryAdvanceToAsync(PlayerState.TradeRequested).ConfigureAwait(false), Is.True);
+            Assert.That(await requester.PlayerState.TryAdvanceToAsync(PlayerState.TradeRequested).ConfigureAwait(false), Is.True);
+            first.TradingPartner = requester;
+            requester.TradingPartner = first;
+        }
+        else
+        {
+            Assert.That(await first.PlayerState.TryAdvanceToAsync(PlayerState.PartyRequest).ConfigureAwait(false), Is.True);
+            first.LastPartyRequester = requester;
+        }
+
+        SetMinute(clock, 3);
+        await league.TickAsync().ConfigureAwait(false);
+        await AssertDrawnAsync(league, first, second).ConfigureAwait(false);
+        Assert.That(first.LastPartyRequester, Is.Null);
+        Assert.That(first.TradingPartner, Is.Null);
+        Assert.That(first.Party, Is.Null);
+        Assert.That(requester.TradingPartner, Is.Null);
+        Assert.That(requester.PlayerState.CurrentState, Is.EqualTo(PlayerState.EnteredWorld));
+    }
+
+    /// <summary>A player who can't be drawn although an opponent waits is told so once and stays registered.</summary>
+    /// <param name="selfDefense">Whether the player attacked somebody; otherwise, it has an open NPC window.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task HeldPlayerIsToldOnceAsync(bool selfDefense)
+    {
+        var (game, league, clock, players) = await this.CreateQueueAsync(3).ConfigureAwait(false);
+        var (first, second, victim) = (players[0], players[1], players[2]);
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        if (selfDefense)
+        {
+            game.SelfDefenseState[(first, victim)] = DateTime.UtcNow.AddMinutes(1);
+        }
+        else
+        {
+            Assert.That(await first.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
+        }
+
+        SetMinute(clock, 3);
+        await league.TickAsync().ConfigureAwait(false);
+        VerifyMessage(first, "opponent is waiting", Times.Never());
+
+        await league.HandleAsync(second, "open").ConfigureAwait(false);
+        SetMinute(clock, 6);
+        await league.TickAsync().ConfigureAwait(false);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.DuelRoom, Is.Null);
+        Assert.That(await league.GetQueueAsync().ConfigureAwait(false), Has.Length.EqualTo(2));
+        VerifyMessage(first, "opponent is waiting", Times.Once());
+        VerifyMessage(second, "opponent is waiting", Times.Never());
+
+        game.SelfDefenseState.Clear();
+        await first.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+        await league.TickAsync().ConfigureAwait(false);
+        await AssertDrawnAsync(league, first, second).ConfigureAwait(false);
+    }
+
+    /// <summary>Typing the command again keeps the time which the player already waited.</summary>
+    [Test]
+    public async Task RepeatedCommandKeepsWaitingTimeAsync()
+    {
+        var (_, league, clock, players) = await this.CreateQueueAsync(2).ConfigureAwait(false);
+        var (first, second) = (players[0], players[1]);
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        await league.HandleAsync(second, "open").ConfigureAwait(false);
+        SetMinute(clock, 1);
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        VerifyMessage(first, "registered already", Times.Once());
+        var waiting = await league.GetQueueAsync().ConfigureAwait(false);
+        Assert.That(waiting.Select(entry => entry.Waiting), Is.EqualTo(new[] { TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1) }));
+
+        // Leaving on purpose starts it anew.
+        await league.HandleAsync(first, "leave").ConfigureAwait(false);
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        SetMinute(clock, 2);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.DuelRoom, Is.Null);
+        SetMinute(clock, 3);
+        await league.TickAsync().ConfigureAwait(false);
+        await AssertDrawnAsync(league, first, second).ConfigureAwait(false);
+    }
+
+    /// <summary>An unanswered duel request doesn't keep both players from registering, and it's declined when one of them is drawn.</summary>
+    [Test]
+    public async Task UnansweredDuelRequestAsync()
+    {
+        var (game, league, clock, players) = await this.CreateQueueAsync(3, 2).ConfigureAwait(false);
+        var (first, second, requester) = (players[0], players[1], players[2]);
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        await new MUnique.OpenMU.GameLogic.PlayerActions.Duel.DuelActions().HandleDuelRequestAsync(requester, first).ConfigureAwait(false);
+        Assert.That(first.DuelRoom?.State, Is.EqualTo(DuelState.DuelRequested));
+
+        await league.HandleAsync(requester, "open").ConfigureAwait(false);
+        await league.HandleAsync(requester, "leave").ConfigureAwait(false);
+        VerifyMessage(requester, "keep farming", Times.Once());
+        await league.HandleAsync(second, "open").ConfigureAwait(false);
+        SetMinute(clock, 3);
+        await league.TickAsync().ConfigureAwait(false);
+
+        VerifyMessage(first, "removed from the queue", Times.Never());
+        Assert.That(requester.DuelRoom, Is.Null);
+        await AssertDrawnAsync(league, first, second).ConfigureAwait(false);
+    }
+
+    /// <summary>A refused registration names its exact reason, and the player can register as soon as it's gone.</summary>
+    /// <param name="reason">What keeps the player from registering.</param>
+    /// <param name="text">The part of the message which names it.</param>
+    [TestCase("limit", "all 0 matches of today")]
+    [TestCase("level", "at least level 400")]
+    [TestCase("zen", "Zen for the entrance fee")]
+    [TestCase("murderer", "murderers can't take part")]
+    [TestCase("event", "leave the event first")]
+    [TestCase("duel", "finish your duel first")]
+    [TestCase("npc", "close the NPC, vault or trade window")]
+    [TestCase("trade", "close the NPC, vault or trade window")]
+    [TestCase("dead", "wait until you are back in the game")]
+    public async Task RefusalNamesReasonAsync(string reason, string text)
+    {
+        var (game, league, _, players) = await this.CreateQueueAsync(2).ConfigureAwait(false);
+        var (player, other) = (players[0], players[1]);
+        var duel = game.Configuration.DuelConfiguration!;
+        Func<ValueTask> undo;
+        switch (reason)
+        {
+            case "limit":
+                var limit = this._rules.DailyLimit;
+                this._rules.DailyLimit = 0;
+                undo = () => Undo(() => this._rules.DailyLimit = limit);
+                break;
+            case "level":
+                duel.MinimumCharacterLevel = 400;
+                undo = () => Undo(() => duel.MinimumCharacterLevel = 0);
+                break;
+            case "zen":
+                duel.EntranceFee = 30000;
+                undo = () => Undo(() => duel.EntranceFee = 0);
+                break;
+            case "murderer":
+                player.SelectedCharacter!.State = HeroState.PlayerKiller2ndStage;
+                undo = () => Undo(() => player.SelectedCharacter.State = HeroState.Normal);
+                break;
+            case "event":
+                player.CurrentMiniGame = (MiniGameContext)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MiniGameContext));
+                undo = () => Undo(() => player.CurrentMiniGame = null);
+                break;
+            case "duel":
+                player.DuelRoom = await game.DuelRoomManager.GetFreeDuelRoomAsync(player, other).ConfigureAwait(false);
+                undo = () => Undo(() => player.DuelRoom = null);
+                break;
+            case "npc":
+                await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false);
+                undo = async () => await player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+                break;
+            case "trade":
+                await player.PlayerState.TryAdvanceToAsync(PlayerState.TradeRequested).ConfigureAwait(false);
+                await player.PlayerState.TryAdvanceToAsync(PlayerState.TradeOpened).ConfigureAwait(false);
+                undo = async () => await player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+                break;
+            default:
+                player.IsAlive = false;
+                undo = () => Undo(() => player.IsAlive = true);
+                break;
+        }
+
+        await league.HandleAsync(player, "open").ConfigureAwait(false);
+        VerifyMessage(player, text, Times.Once());
+        VerifyMessage(player, "Check duel requirements", Times.Never());
+        Assert.That(await league.GetQueueAsync().ConfigureAwait(false), Is.Empty);
+
+        await undo().ConfigureAwait(false);
+        await league.HandleAsync(player, "open").ConfigureAwait(false);
+        Assert.That(await league.GetQueueAsync().ConfigureAwait(false), Has.Length.EqualTo(1));
+
+        static ValueTask Undo(Action action)
+        {
+            action();
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// Party members can register. They leave the party for the match only: the slot and the leadership stay reserved,
+    /// nobody gets into a party inside the arena, and they are back in it as soon as they returned.
+    /// </summary>
+    /// <param name="sameParty">Whether both opponents are the only two members of one party.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PartyMembersFightAloneAsync(bool sameParty)
+    {
+        var (game, league, clock, players) = await this.CreateQueueAsync(4).ConfigureAwait(false);
+        var (first, second, friend, stranger) = (players[0], players[1], players[2], players[3]);
+        game.PlugInManager.RegisterPlugIn<IPlayerStateChangedPlugIn, PartyAutoRejoinPlugIn>();
+        var party = await CreatePartyAsync(game, first, sameParty ? second : friend).ConfigureAwait(false);
+
+        await league.HandleAsync(first, "open").ConfigureAwait(false);
+        await league.HandleAsync(second, "open").ConfigureAwait(false);
+        SetMinute(clock, 1);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.Party, Is.SameAs(party), "Waiting players stay in their party.");
+        VerifyMessage(first, "removed from the queue", Times.Never());
+
+        SetMinute(clock, 3);
+        await league.TickAsync().ConfigureAwait(false);
+        Assert.That(first.DuelRoom, Is.Not.Null.And.SameAs(second.DuelRoom));
+        await EnterMapAsync(first).ConfigureAwait(false);
+        await EnterMapAsync(second).ConfigureAwait(false);
+        Assert.That(first.Party, Is.Null, "Nobody has company in the arena.");
+        Assert.That(second.Party, Is.Null);
+        Assert.That(party.PartyList, Has.Count.EqualTo(2));
+        Assert.That(party.PartyMaster, Is.SameAs(party.PartyList[0]).And.InstanceOf<OfflinePartyMember>());
+        Mock.Get(first.ViewPlugIns.GetPlugIn<IPartyMemberRemovedPlugIn>()!).Verify(v => v.PartyMemberRemovedAsync(0), Times.Once);
+
+        await new PartyRequestAction().HandlePartyRequestAsync(stranger, first).ConfigureAwait(false);
+        await new PartyRequestAction().HandlePartyRequestAsync(first, stranger).ConfigureAwait(false);
+        Assert.That(first.LastPartyRequester, Is.Null);
+        Assert.That(stranger.LastPartyRequester, Is.Null);
+
+        await first.DuelRoom!.DisposeAsync().ConfigureAwait(false);
+        await EnterMapAsync(first).ConfigureAwait(false);
+        await EnterMapAsync(second).ConfigureAwait(false);
+        Assert.That(first.OlympiadReturn, Is.Null);
+        Assert.That(party.PartyList, Is.EqualTo(new[] { first, sameParty ? second : friend }));
+        Assert.That(party.PartyMaster, Is.SameAs(first));
+        Assert.That(first.Party, Is.SameAs(party));
+        Assert.That(second.Party, sameParty ? Is.SameAs(party) : Is.Null);
+    }
+
+    /// <summary>A request which a party leader sent before the match can't be accepted during the match.</summary>
+    [Test]
+    public async Task EarlierPartyRequestIsDeniedDuringMatchAsync()
+    {
+        var (game, _, _, players) = await this.CreateQueueAsync(3).ConfigureAwait(false);
+        var (leader, friend, invited) = (players[0], players[1], players[2]);
+        var party = await CreatePartyAsync(game, leader, friend).ConfigureAwait(false);
+        await new PartyRequestAction().HandlePartyRequestAsync(leader, invited).ConfigureAwait(false);
+        Assert.That(invited.LastPartyRequester, Is.SameAs(leader));
+
+        await OlympiadReturn.CaptureAsync(leader).ConfigureAwait(false);
+        await new PartyResponseAction().HandleResponseAsync(invited, true).ConfigureAwait(false);
+        Assert.That(leader.Party, Is.Null);
+        Assert.That(invited.Party, Is.Null);
+        Assert.That(party.PartyList, Has.Count.EqualTo(2));
+    }
+
+    /// <summary>Who was kicked during the match or whose party broke up stays out of it.</summary>
+    /// <param name="dissolved">Whether the other members left the party; otherwise, the player was kicked.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task LostPartySlotAsync(bool dissolved)
+    {
+        var (game, _, _, players) = await this.CreateQueueAsync(3).ConfigureAwait(false);
+        var player = players[2];
+        var party = await CreatePartyAsync(game, players).ConfigureAwait(false);
+        await OlympiadReturn.CaptureAsync(player).ConfigureAwait(false);
+        Assert.That(player.Party, Is.Null);
+        await party.KickPlayerAsync(2).ConfigureAwait(false);
+        if (dissolved)
+        {
+            await party.KickMySelfAsync(players[0]).ConfigureAwait(false);
+        }
+
+        await player.OlympiadReturn!.ReturnAsync(player).ConfigureAwait(false);
+        await EnterMapAsync(player).ConfigureAwait(false);
+        Assert.That(player.OlympiadReturn, Is.Null);
+        Assert.That(player.Party, Is.Null);
+        Assert.That(party.PartyList, Has.Count.EqualTo(dissolved ? 0 : 2));
+    }
+
+    /// <summary>Who leaves the game during the match finds the own party again at the next login.</summary>
+    [Test]
+    public async Task LogoutDuringMatchKeepsPartySlotAsync()
+    {
+        var (game, _, _, players) = await this.CreateQueueAsync(2).ConfigureAwait(false);
+        var (player, friend) = (players[0], players[1]);
+        var party = await CreatePartyAsync(game, player, friend).ConfigureAwait(false);
+        var character = player.SelectedCharacter!;
+        await OlympiadReturn.CaptureAsync(player).ConfigureAwait(false);
+        await player.SetSelectedCharacterAsync(null).ConfigureAwait(false);
+        Assert.That(player.OlympiadReturn, Is.Null);
+        Assert.That(party.PartyList, Has.Count.EqualTo(2));
+
+        var returned = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+        returned.SelectedCharacter!.Id = character.Id;
+        returned.SelectedCharacter.Name = character.Name;
+        await game.PartyManager.OnMemberReconnectedAsync(returned).ConfigureAwait(false);
+        Assert.That(party.PartyList, Is.EqualTo(new[] { returned, friend }));
+        Assert.That(party.PartyMaster, Is.SameAs(returned));
+    }
+
+    /// <summary>A murderer loses the own registration, but not the one of the opponent.</summary>
+    [Test]
+    public async Task MurdererDoesNotCostOpponentRegistrationAsync()
+    {
+        var (_, league, clock, players) = await this.CreateQueueAsync(3).ConfigureAwait(false);
+        foreach (var player in players)
+        {
+            await league.HandleAsync(player, "open").ConfigureAwait(false);
+        }
+
+        players[2].SelectedCharacter!.State = HeroState.PlayerKiller2ndStage;
+        SetMinute(clock, 3);
+        await league.TickAsync().ConfigureAwait(false);
+        VerifyMessage(players[2], "removed from the queue", Times.Once());
+        Assert.That(players[2].DuelRoom, Is.Null);
+        await AssertDrawnAsync(league, players[0], players[1]).ConfigureAwait(false);
+    }
+
+    private static async ValueTask<Party> CreatePartyAsync(GameContext game, params Player[] members)
+    {
+        var party = game.PartyManager.CreateParty();
+        foreach (var member in members)
+        {
+            await party.AddAsync(member).ConfigureAwait(false);
+        }
+
+        return party;
+    }
+
+    /// <summary>Lets the client of the player load the map, if it's changing.</summary>
+    private static async ValueTask EnterMapAsync(Player player)
+    {
+        if (player.CurrentMap is null)
+        {
+            await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        }
+    }
+
+    private static void SetMinute(Mock<TimeProvider> clock, int minute)
+        => clock.Setup(c => c.GetUtcNow()).Returns(new DateTimeOffset(2026, 12, 7, 16, minute, 0, TimeSpan.Zero));
+
+    private static void VerifyMessage(Player player, string text, Times times)
+        => Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(v => v.ShowMessageAsync(It.Is<string>(m => m.Contains(text)), MessageType.BlueNormal), times);
+
+    private static async ValueTask AssertDrawnAsync(OlympiadLeague league, Player first, Player second)
+    {
+        Assert.That(first.DuelRoom, Is.Not.Null);
+        Assert.That(first.DuelRoom, Is.SameAs(second.DuelRoom));
+        Assert.That(await league.GetQueueAsync().ConfigureAwait(false), Is.Empty);
+        await first.DuelRoom!.DisposeAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Creates a running league on the first evening, with players who meet its requirements but aren't registered yet.</summary>
+    private async ValueTask<(GameContext Game, OlympiadLeague League, Mock<TimeProvider> Clock, Player[] Players)> CreateQueueAsync(int playerCount, int arenaCount = 1)
+    {
+        var game = (GameContext)GameContextTestHelper.CreateGameContext();
+        var players = new Player[playerCount];
+        var clock = new Mock<TimeProvider>();
+        SetMinute(clock, 0);
+        var league = new OlympiadLeague(game, this._rules, clock.Object);
+        for (var i = 0; i < playerCount; i++)
+        {
+            var player = players[i] = await PlayerTestHelper.CreatePlayerAsync(game).ConfigureAwait(false);
+            player.SelectedCharacter!.Id = Guid.NewGuid();
+            player.SelectedCharacter.Name = $"Fighter{i}";
+            player.Attributes!.TryAddStatAttribute(new MUnique.OpenMU.AttributeSystem.StatAttribute(OlympiadPlugIn.Coins, 0));
+            player.Account = new BasicModel.Account { Id = Guid.NewGuid(), LoginName = $"fighter{i}" };
+            player.IsAlive = true;
+            await player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+        }
+
+        var map = players[0].CurrentMap!.Definition;
+        var config = new Mock<DuelConfiguration>();
+        config.Setup(c => c.DuelAreas).Returns(Enumerable.Range(0, arenaCount)
+            .Select(index => new DuelArea { Index = (short)index, FirstPlayerGate = new ExitGate { Map = map }, SecondPlayerGate = new ExitGate { Map = map } })
+            .ToList());
+        game.Configuration.DuelConfiguration = config.Object;
+        game.DuelRoomManager = new DuelRoomManager(config.Object);
+        await league.TickAsync().ConfigureAwait(false);
+        return (game, league, clock, players);
     }
 }

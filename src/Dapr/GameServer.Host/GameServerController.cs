@@ -261,6 +261,18 @@ public class GameServerController : ControllerBase
     }
 
     /// <summary>
+    /// Logs the account out of the game, so that its client goes back to the login screen.
+    /// </summary>
+    /// <param name="accountName">Name of the account.</param>
+    /// <returns>True, if the account has been logged out; False, otherwise.</returns>
+    [HttpPost(nameof(IGameServer.LogOutAccountAsync))]
+    [Topic("pubsub", nameof(IGameServer.LogOutAccountAsync))]
+    public ValueTask<bool> LogOutAccountAsync([FromBody] string accountName)
+    {
+        return this._gameServer.LogOutAccountAsync(accountName);
+    }
+
+    /// <summary>
     /// Bans the player from the game.
     /// </summary>
     /// <param name="playerName">Name of the player.</param>

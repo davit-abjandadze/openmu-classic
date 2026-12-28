@@ -4,6 +4,8 @@
 
 namespace MUnique.OpenMU.GameLogic.MuHelper;
 
+using MUnique.OpenMU.GameLogic.Attributes;
+
 /// <summary>
 /// Configuration for the <see cref="MuHelper"/>.
 /// </summary>
@@ -58,4 +60,21 @@ public class MuHelperConfiguration
     /// </summary>
     [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.MuHelperConfiguration_MaximumVipOfflineSessionDuration_Name), Description = nameof(PlugInResources.MuHelperConfiguration_MaximumVipOfflineSessionDuration_Description))]
     public TimeSpan MaximumVipOfflineSessionDuration { get; set; } = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// Gets or sets a value indicating whether only accounts with VIP status pick up items in an offline leveling session (<c>/offlevel</c>).
+    /// Zen is picked up for every account, because the session costs Zen and ends without it.
+    /// </summary>
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.MuHelperConfiguration_OfflineItemPickupOnlyForVip_Name), Description = nameof(PlugInResources.MuHelperConfiguration_OfflineItemPickupOnlyForVip_Description))]
+    public bool OfflineItemPickupOnlyForVip { get; set; } = true;
+
+    /// <summary>
+    /// Determines whether the character of the account picks up items in an offline leveling session which starts now.
+    /// </summary>
+    /// <param name="account">The account.</param>
+    /// <returns><c>true</c>, if it picks up items and Zen; <c>false</c>, if it only picks up Zen.</returns>
+    internal bool PicksUpItemsOffline(Account account)
+        => !this.OfflineItemPickupOnlyForVip
+           || account.IsBot
+           || account.GetAccountAttributeValue(Stats.IsVip, DateTime.UtcNow) > 0;
 }

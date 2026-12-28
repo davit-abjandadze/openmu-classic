@@ -159,7 +159,7 @@ public class MoveItemAction
 
     private async ValueTask PartiallyStackAsync(Player player, Item sourceItem, Item targetItem)
     {
-        var partialAmount = (byte)Math.Min(targetItem.Definition!.Durability - targetItem.Durability, sourceItem.Durability);
+        var partialAmount = (byte)Math.Min(targetItem.GetMaximumStackSize() - targetItem.Durability, sourceItem.Durability);
         targetItem.Durability += partialAmount;
         sourceItem.Durability -= partialAmount;
         await player.InvokeViewPlugInAsync<IItemMoveFailedPlugIn>(p => p.ItemMoveFailedAsync(sourceItem)).ConfigureAwait(false);
@@ -365,11 +365,24 @@ public class MoveItemAction
     private Movement ItemFitsAtNewLocation(Player player, Item item, byte toSlot, byte fromSlot, StorageInfo toStorage, StorageInfo fromStorage)
     {
         var targetItem = toStorage.Storage.GetItem(toSlot);
+        if (ReferenceEquals(targetItem, item))
+        {
+            // Otherwise, a stack would be put onto itself: its pieces would count twice, and then it would be removed.
+            return Movement.None;
+        }
+
         if (targetItem != null)
         {
             var insidePlayerInventory = toStorage.Storage == player.Inventory && fromStorage.Storage == player.Inventory;
             if (!insidePlayerInventory)
             {
+                return Movement.None;
+            }
+
+            if (player.BackupInventory is not null)
+            {
+                // The backup only knows the items and their slots. If the trade or crafting is cancelled, it would bring
+                // back the merged item, while the other stack keeps its pieces.
                 return Movement.None;
             }
 
