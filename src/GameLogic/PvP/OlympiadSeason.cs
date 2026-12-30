@@ -122,7 +122,10 @@ internal sealed class OlympiadSeason
 
         void Update(Entrant player, Guid? winner)
         {
-            var previous = standings.GetValueOrDefault(player.Id) ?? new Standing(player, rules.InitialPoints, 0, 0);
+            // After a class change the character starts over, because its results count for the title of another class.
+            var previous = standings.GetValueOrDefault(player.Id) is { } standing && standing.Player.ClassNumber == player.ClassNumber
+                ? standing
+                : new Standing(player, rules.InitialPoints, 0, 0);
             var won = winner == player.Id;
             var lost = winner.HasValue && !won;
             var delta = winner is null ? 0 : won ? rules.PointsPerWin : -rules.PointsPerWin;

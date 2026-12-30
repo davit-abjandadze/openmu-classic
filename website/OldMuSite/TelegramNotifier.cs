@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 /// <summary>
 /// Tells the admin in Telegram what happens with the donations: a new order, a payment which the
 /// CryptoBot or NOWPayments confirmed, a reward which was given, and a problem which needs a look.
+/// It also passes on what visitors write in the support messenger.
 /// </summary>
 /// <remarks>
 /// The messages are sent by a bot (<c>Site__TelegramBotToken</c>, from @BotFather) to one chat
@@ -66,6 +67,8 @@ public sealed class TelegramNotifier : BackgroundService
     {
         var detail = order.NewName is not null
             ? $"ახალი სახელი: {order.NewName}"
+            : order.NewClass is not null
+            ? $"ახალი კლასი: {result.CharacterClass}"
             : order.Backpacks > 0
             ? $"ინვენტარის გაფართოება: {result.InventoryExtensions}/4"
             : string.Join(" · ", new[]
@@ -83,6 +86,28 @@ public sealed class TelegramNotifier : BackgroundService
         => this.Send(result.Status == RewardStatus.Refused && order.Method == PaymentMethod.MuCoin
             ? $"↩️ ვერ ჩაირიცხა, Mu Coin მოთამაშეს დაუბრუნდა\n{Describe(order)}\n{result.Error}"
             : $"⚠️ {(result.Status == RewardStatus.Uncertain ? "შესამოწმებელია" : "ვერ ჩაირიცხა")}\n{Describe(order)}\n{result.Error}\n{this.AdminLink()}");
+
+    /// <summary>Passes on a message of a visitor. The <see cref="SupportTelegramBot"/> finds the chat of a reply by the first line.</summary>
+    /// <param name="chat">The chat with the message.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="page">The page on which it was written.</param>
+    public void SupportMessage(SupportChat chat, string text, string? page)
+        => this.Send(string.Join('\n', new[]
+        {
+            $"💬 {chat.Code} · {(chat.LoginName is null ? "ანგარიშში არ არის შესული" : $"ანგარიში {chat.LoginName}")}",
+            chat.Name is null ? null : $"სახელი (თვითონ ჩაწერა): {chat.Name}",
+            $"ენა {chat.Language} · {page}",
+            null,
+            text,
+            null,
+            $"↩️ უპასუხე ამ შეტყობინებას (Reply) ან აქ: {this.AdminLink()}",
+        }.Where((line, index) => line is not null || index is 3 or 5)));
+
+    /// <summary>Gets the address of a method of the Telegram Bot API.</summary>
+    /// <param name="options">The site options with the token.</param>
+    /// <param name="method">The name of the method.</param>
+    /// <returns>The address; it contains the token, so it must not get into a log.</returns>
+    internal static Uri GetAddress(SiteOptions options, string method) => new($"{options.TelegramApiUrl.TrimEnd('/')}/bot{options.TelegramBotToken.Trim()}/{method}");
 
     /// <summary>Queues a message, if a bot and a chat are set.</summary>
     /// <param name="text">The text.</param>
@@ -122,6 +147,8 @@ public sealed class TelegramNotifier : BackgroundService
 
         var reward = order.NewName is not null
             ? $"სახელის შეცვლა → {order.NewName}"
+            : order.NewClass is not null
+            ? $"კლასის ცვლილება → {order.NewClass}"
             : order.Backpacks > 0
             ? (order.Backpacks == 1 ? "Magic Backpack" : $"Magic Backpack ×{order.Backpacks}")
             : string.Join(" + ", new[]
@@ -158,7 +185,7 @@ public sealed class TelegramNotifier : BackgroundService
                 JsonSerializer.Serialize(new { chat_id = options.TelegramChatId.Trim(), text, disable_web_page_preview = true }),
                 System.Text.Encoding.UTF8,
                 "application/json");
-            using var response = await client.PostAsync(new Uri($"https://api.telegram.org/bot{options.TelegramBotToken.Trim()}/sendMessage"), content, cancellationToken).ConfigureAwait(false);
+            using var response = await client.PostAsync(GetAddress(options, "sendMessage"), content, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 // The answer names the problem (e.g. "chat not found"), never the token.

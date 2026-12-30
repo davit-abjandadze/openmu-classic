@@ -263,6 +263,7 @@ public sealed class DonationWorker : BackgroundService
                         o.VipUntilUtc = result.VipUntil;
                         o.LegendUntilUtc = result.LegendUntil;
                         o.InventoryExtensions = result.InventoryExtensions;
+                        o.NewClass = result.CharacterClass ?? o.NewClass;
                         break;
                     case RewardStatus.Uncertain:
                         o.Status = OrderStatus.Uncertain;
@@ -290,6 +291,10 @@ public sealed class DonationWorker : BackgroundService
             if (result.Status == RewardStatus.Granted && order.NewName is not null)
             {
                 this._logger.LogInformation("Order {Code}: {Character} ({Login}) is called {NewName} now.", order.Code, order.Character, result.LoginName, order.NewName);
+            }
+            else if (result.Status == RewardStatus.Granted && order.NewClass is not null)
+            {
+                this._logger.LogInformation("Order {Code}: {Character} ({Login}) is a {NewClass} now.", order.Code, order.Character, result.LoginName, result.CharacterClass);
             }
             else if (result.Status == RewardStatus.Granted && order.Backpacks > 0)
             {

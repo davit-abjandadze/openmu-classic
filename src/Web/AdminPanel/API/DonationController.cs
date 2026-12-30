@@ -68,4 +68,15 @@ public sealed class DonationController(AccountWriteOperations operations) : Cont
     [HttpPost("rename")]
     public ValueTask<JsonObject> RenameAsync([FromBody] DonationRenameRequest request, CancellationToken cancellationToken)
         => operations.RenameDonationCharacterAsync(request.LoginName ?? string.Empty, request.CharacterName ?? string.Empty, request.NewName ?? string.Empty, request.Reference ?? string.Empty, cancellationToken);
+
+    /// <summary>Turns a character into another class.</summary>
+    /// <param name="request">The character, its new class and the order of the donation.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// The login name, the character and the class which it has now; <c>400</c> if the account has no such character, can't choose
+    /// the class or the character wears something which the class can't wear, <c>409</c> if its account is online (the reward can be sent again later).
+    /// </returns>
+    [HttpPost("class")]
+    public ValueTask<JsonObject> ChangeClassAsync([FromBody] DonationClassChangeRequest request, CancellationToken cancellationToken)
+        => operations.ChangeDonationCharacterClassAsync(request.LoginName ?? string.Empty, request.CharacterName ?? string.Empty, request.ClassNumber, request.Reference ?? string.Empty, cancellationToken);
 }

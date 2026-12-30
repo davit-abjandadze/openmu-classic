@@ -35,6 +35,8 @@
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/support.css?v=1">
+  <script src="/js/support.js?v=1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -86,6 +88,7 @@
           <li><b>Donations:</b> the order code, account, character, package, amount, payment method, payment number and status. For a bank transfer we see the name and account the money comes from, and for a PayPal payment the name and e-mail address, as on any transfer.</li>
           <li><b>Discord:</b> your Discord user id and name, only if you link the account to Discord.</li>
           <li><b>Telegram:</b> the number of your chat with our bot, only if you link the account to Telegram. We use it for the messages about your characters; <span class="cmd">/stop</span> in the chat deletes it.</li>
+          <li><b>Support messages:</b> what you write to us in the support window of this site, the page and its language, and the name of your account if you are signed in on the site.</li>
         </ul>
         <p>We don't ask for your phone number, real name or address.</p>
       </section>
@@ -110,14 +113,14 @@
           <li><b>The mail service</b> which delivers our letters gets your e-mail address and the letter with your login and the link. We only send one when you register, change the address or ask for a new password.</li>
           <li><b>MEGA</b>, when you download the game from there.</li>
           <li><b>Payment providers</b> – Bank of Georgia, PayPal, CryptoBot (Telegram) or NOWPayments – process your payment under their own privacy policies. We give them only the order code, the amount, the package and the character name.</li>
-          <li>The staff gets a Telegram message about each donation order (code, account, character, package, status).</li>
+          <li>The staff gets a Telegram message about each donation order (code, account, character, package, status) and each support message, and can answer there.</li>
           <li>Authorities, only if the law requires it.</li>
         </ul>
       </section>
 
       <section class="guide-section" id="cookies">
         <h2>4. Cookies</h2>
-        <p>This site uses no tracking or analytics. It sets cookies only when you sign in on <a href="/account">My account</a>: they keep you signed in and end when you sign out or close the browser. After 2 hours without using the page you have to sign in again. The staff's admin page has its own login cookie. If you start the stream, the Twitch player may set its own cookies.</p>
+        <p>This site uses no tracking or analytics. It sets cookies when you sign in on <a href="/account">My account</a>: they keep you signed in and end when you sign out or close the browser. After 2 hours without using the page you have to sign in again. If you write to support, one more cookie keeps the messages in your browser for up to 90 days, so everybody who uses this browser can read them. The staff's admin page has its own login cookie. If you start the stream, the Twitch player may set its own cookies.</p>
       </section>
 
       <section class="guide-section" id="storage">
@@ -126,6 +129,7 @@
           <li>The data is kept on our own server and in backups. Backups are deleted after at most 60 days.</li>
           <li>Account and game data are kept as long as the account exists.</li>
           <li>Registration IP addresses are kept for the registration limits, for one day.</li>
+          <li>Support messages are deleted when nobody has written for 90 days.</li>
           <li>Donation orders and purchases with Mu Coins are kept for the balance, questions, disputes and our own bookkeeping.</li>
         </ul>
       </section>
@@ -137,7 +141,7 @@
 
       <section class="guide-section" id="contact">
         <h2>7. Contact</h2>
-        <p>Questions about your data: <a href="#" data-discord>Discord</a>. See also the <a href="/terms">terms</a>.</p>
+        <p>Questions about your data: <a href="#support">support</a> on this site or <a href="#" data-discord>Discord</a>. See also the <a href="/terms">terms</a>.</p>
       </section>
     </div>
   </main>

@@ -5,6 +5,7 @@
 // nothing is kept here.
 (() => {
   const { language, georgian, georgianDate, page, number, t } = window.OldMuLocale;
+  const { otherClasses } = window.OldMuClasses;
   const { choice, coins, element, kind, money, name: packageName, pictures, progress } = window.OldMuPackages;
   const locale = { en: 'en-US', ru: 'ru-RU', ka: 'ka-GE', es: 'es-ES' }[language];
   const views = ['loading', 'unavailable', 'signin', 'account'].map((name) => [name, document.querySelector(`[data-${name}]`)]);
@@ -20,6 +21,7 @@
   // The shop: what is for sale, the Mu Coins of the account, and by their ids the orders which aren't done yet
   // or got done while the page is open.
   let services = [];
+  let characters = [];
   let balance = 0;
   const openOrders = new Map();
   let openOrdersTimer = 0;
@@ -64,8 +66,8 @@
   }
 
   // VIP and Legend are for the whole account, but orders which were paid with money name the character of the donor.
-  const isForAccount = (order) => !!order.coins || (order.method === 'muCoin' && !order.backpacks && !order.newName);
-  const orderTitle = (order) => order.newName ? `${packageName(order)}: ${order.newName}` : packageName(order);
+  const isForAccount = (order) => !!order.coins || (order.method === 'muCoin' && !order.backpacks && !order.newName && !order.newClass);
+  const orderTitle = (order) => order.newName || order.newClass ? `${packageName(order)}: ${order.newName || t(order.newClass)}` : packageName(order);
 
   function cell(content, className = '') {
     const td = document.createElement('td');
@@ -193,17 +195,28 @@
 
   const selectedService = () => services.find((service) => service.id === shop.querySelector('input[name="service"]:checked')?.value);
 
-  // What the chosen service costs, and what it needs: a character, or also a new name for it.
+  // A character can get every class except its own one.
+  function showClasses() {
+    const chosen = shop.newClass.value;
+    const names = otherClasses(characters.find(({ name }) => name === shop.character.value)?.characterClass);
+    shop.newClass.replaceChildren(...names.map((name) => new Option(t(name), name)));
+    if (names.includes(chosen)) shop.newClass.value = chosen;
+  }
+
+  // What the chosen service costs, and what it needs: a character, or also a new name or class for it.
   function updateCheckout() {
     const service = selectedService();
     find('checkout').hidden = !service;
     if (!service) return;
 
-    const forCharacter = service.backpacks > 0 || service.nameChange;
+    const forCharacter = service.backpacks > 0 || service.nameChange || service.classChange;
     const enough = service.price <= balance;
     shop.querySelector('[data-field="character"]').hidden = !forCharacter;
     shop.querySelector('[data-field="newName"]').hidden = !service.nameChange;
-    find('summary').textContent = forCharacter ? packageName(service) : `${packageName(service)} · ${t('for the whole account')}`;
+    shop.querySelector('[data-field="newClass"]').hidden = !service.classChange;
+    showClasses();
+    find('summary').textContent = service.classChange ? `${packageName(service)}: ${shop.character.value} → ${shop.newClass.selectedOptions[0]?.text ?? ''}`
+      : forCharacter ? packageName(service) : `${packageName(service)} · ${t('for the whole account')}`;
     find('summary-coins').textContent = t(enough
       ? 'After this purchase you still have {rest}.'
       : 'You need {missing} more for this.')
@@ -234,11 +247,12 @@
     const chosen = selectedService()?.id;
     const character = shop.character.value;
     services = data.services;
+    characters = data.account.characters;
     find('services').replaceChildren(...services.map(serviceChoice));
     const input = [...shop.querySelectorAll('input[name="service"]')].find((i) => i.value === chosen);
     if (input) input.checked = true;
-    shop.character.replaceChildren(...data.account.characters.map(({ name }) => new Option(name)));
-    if (data.account.characters.some(({ name }) => name === character)) shop.character.value = character;
+    shop.character.replaceChildren(...characters.map(({ name }) => new Option(name)));
+    if (characters.some(({ name }) => name === character)) shop.character.value = character;
     shop.hidden = !services.length;
     find('shop-empty').hidden = !!services.length;
     showBalance(data.coins);
@@ -524,7 +538,7 @@
     // On a phone the button is far below the first services.
     find('checkout').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
-  shop.addEventListener('input', () => ['character', 'newName'].forEach((name) => markField(shop, name, null)));
+  shop.addEventListener('input', () => ['character', 'newName', 'newClass'].forEach((name) => markField(shop, name, null)));
   shop.addEventListener('submit', async (event) => {
     event.preventDefault();
     const service = selectedService();
@@ -538,7 +552,7 @@
     }
 
     requestId ??= crypto.randomUUID();
-    const purchase = { package: service.id, price: service.price, character: shop.character.value, newName: service.nameChange ? newName : null, requestId };
+    const purchase = { package: service.id, price: service.price, character: shop.character.value, newName: service.nameChange ? newName : null, newClass: service.classChange ? shop.newClass.value : null, requestId };
     const controls = [...shop.elements];
     controls.forEach((control) => { control.disabled = true; });
     shop.querySelector('[data-submit]').textContent = t('Please wait…');
@@ -549,7 +563,7 @@
     if (answer.status > 0 && answer.status < 500) requestId = null;
     if (!answer.ok) {
       const { field } = answer.result;
-      if (field === 'character' || field === 'newName') {
+      if (['character', 'newName', 'newClass'].includes(field)) {
         markField(shop, field, answer.result.error);
         shop[field].focus();
         return;

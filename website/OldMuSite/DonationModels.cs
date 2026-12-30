@@ -91,6 +91,12 @@ public sealed class DonationPackage
     /// </summary>
     public bool NameChange { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the package gives a character another class. Like <see cref="NameChange"/>,
+    /// it gives nothing else and is only for a character of the own account.
+    /// </summary>
+    public bool ClassChange { get; set; }
+
     /// <summary>Gets or sets the price of a service in Mu Coins; without one, the service isn't for sale.</summary>
     public int PriceCoins { get; set; }
 
@@ -197,6 +203,7 @@ public sealed class DonationSettings
             new() { Id = "legend30", Name = "Legend 30 days", LegendDays = 30, PriceCoins = 100 },
             new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceCoins = 50 },
             new() { Id = "name", Name = "Name change", NameChange = true, PriceCoins = 100 },
+            new() { Id = "class", Name = "Class change", ClassChange = true, PriceCoins = 200 },
         ],
     };
 }
@@ -240,6 +247,12 @@ public sealed class DonationOrder
 
     /// <summary>Gets or sets the new name for the character; <c>null</c> if the order isn't for a name change.</summary>
     public string? NewName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the new class for the character, e.g. <c>Dark Wizard</c>; <c>null</c> if the order isn't for a class change.
+    /// After the change it's the class which the character has, so with finished class quests <c>Soul Master</c>.
+    /// </summary>
+    public string? NewClass { get; set; }
 
     /// <summary>Gets or sets the payment method.</summary>
     public PaymentMethod Method { get; set; }

@@ -105,7 +105,8 @@ public enum RewardStatus
 /// <param name="VipUntil">The new end of the VIP status (UTC), for a VIP reward.</param>
 /// <param name="InventoryExtensions">The inventory extensions of the character, for a Magic Backpack reward.</param>
 /// <param name="LegendUntil">The new end of the Legend status (UTC), for a Legend reward.</param>
-public sealed record RewardResult(RewardStatus Status, string? Error, string? LoginName = null, DateTime? VipUntil = null, int? InventoryExtensions = null, DateTime? LegendUntil = null);
+/// <param name="CharacterClass">The class which the character has now, for a class change.</param>
+public sealed record RewardResult(RewardStatus Status, string? Error, string? LoginName = null, DateTime? VipUntil = null, int? InventoryExtensions = null, DateTime? LegendUntil = null, string? CharacterClass = null);
 
 /// <summary>A character which the server found.</summary>
 /// <param name="Name">The exact name.</param>
@@ -572,7 +573,7 @@ public sealed partial class GameServerApi
 
     /// <summary>
     /// Gives the reward of a donation: VIP and Legend days to the account of the character, Magic Backpacks as inventory
-    /// extensions of the character, or another name for it.
+    /// extensions of the character, or another name or class for it.
     /// </summary>
     /// <param name="order">The paid order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -582,6 +583,7 @@ public sealed partial class GameServerApi
         var (path, body) = order switch
         {
             { NewName: { } newName } => ("api/donations/rename", (object)new { loginName = order.LoginName, characterName = order.Character, newName, reference = order.Code }),
+            { NewClass: { } newClass } => ("api/donations/class", new { loginName = order.LoginName, characterName = order.Character, classNumber = CharacterClasses.GetNumber(newClass), reference = order.Code }),
             { Backpacks: > 0 } => ("api/donations/inventory-extensions", new { characterName = order.Character, count = order.Backpacks, reference = order.Code }),
             { LegendDays: > 0 } => ("api/donations/legend", new { characterName = order.Character, days = order.LegendDays, vipDays = order.VipDays, reference = order.Code }),
             _ => ("api/donations/vip", new { characterName = order.Character, days = order.VipDays, reference = order.Code }),
@@ -624,7 +626,7 @@ public sealed partial class GameServerApi
             switch (response.StatusCode)
             {
                 case HttpStatusCode.OK:
-                    return new(RewardStatus.Granted, null, (string?)node?["loginName"], (DateTime?)node?["vipUntil"], (int?)node?["inventoryExtensions"], (DateTime?)node?["legendUntil"]);
+                    return new(RewardStatus.Granted, null, (string?)node?["loginName"], (DateTime?)node?["vipUntil"], (int?)node?["inventoryExtensions"], (DateTime?)node?["legendUntil"], (string?)node?["characterClass"]);
                 case HttpStatusCode.Conflict when error.Contains("online", StringComparison.OrdinalIgnoreCase):
                     return new(RewardStatus.Online, "The account is online; the reward is given after the player logs out.");
                 case HttpStatusCode.BadRequest:

@@ -64,6 +64,7 @@
 .account-shop :is(.choice-legend, .choice-both) { --glow: 255 194 96; }
 .account-shop .choice-backpack { --glow: 103 156 255; }
 .account-shop .choice-name { --glow: 87 233 218; }
+.account-shop .choice-class { --glow: 190 150 255; }
 .account-shop .choice .price { font-size: 18px; }
 .coin-checkout { max-width: 460px; margin-top: 18px; }
 .coin-checkout .field label { letter-spacing: normal; text-transform: none; }

@@ -44,5 +44,8 @@ window.OldMuClasses = (() => {
 
   const isFamily = (key) => families.some(([k]) => k === key);
 
-  return { family, familyName, short, matches, renderTabs, isFamily };
+  // The names of the first classes, which a new character can have, without the own one.
+  const otherClasses = (name) => families.filter(([key]) => key !== 'all' && key !== family(name)).map(([, label]) => label);
+
+  return { family, familyName, otherClasses, short, matches, renderTabs, isFamily };
 })();

@@ -31,9 +31,13 @@ builder.Services.AddSingleton<DonationWorker>();
 builder.Services.AddHttpClient(nameof(TelegramNotifier), client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddSingleton<TelegramNotifier>();
 builder.Services.AddHostedService(services => services.GetRequiredService<TelegramNotifier>());
+builder.Services.AddSingleton<SupportStore>();
+builder.Services.AddHttpClient(nameof(SupportTelegramBot), client => client.Timeout = SupportTelegramBot.Timeout);
+builder.Services.AddHostedService<SupportTelegramBot>();
 
 // The request log of the http client names the address, and Telegram has the bot token in it.
 builder.Logging.AddFilter("System.Net.Http.HttpClient." + nameof(TelegramNotifier), LogLevel.Warning);
+builder.Logging.AddFilter("System.Net.Http.HttpClient." + nameof(SupportTelegramBot), LogLevel.Warning);
 builder.Services.AddHostedService(services => services.GetRequiredService<DonationWorker>());
 
 // The admin page of the donations signs in with a cookie, and so do the players on their account page, each with
@@ -103,6 +107,14 @@ builder.Services.AddRateLimiter(limiter =>
 
     // An open market page asks for the list twice a minute, and many players can share one address.
     limiter.AddPolicy(MarketEndpoints.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(5) }));
+
+    // The support messenger: enough for a real talk, but no flood in the Telegram chat of the staff.
+    limiter.AddPolicy(SupportEndpoints.WriteRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
+    limiter.AddPolicy(SupportEndpoints.ReadRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(5) }));
 
@@ -249,6 +261,7 @@ app.MapCrashReportEndpoints();
 app.MapPlayerEndpoints();
 app.MapCoinEndpoints();
 app.MapMarketEndpoints();
+app.MapSupportEndpoints();
 
 app.MapGet("/api/bosses", async (BossBoard board, HttpResponse response, CancellationToken token) =>
 {

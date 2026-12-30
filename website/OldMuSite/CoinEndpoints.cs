@@ -83,7 +83,7 @@ public static class CoinEndpoints
     /// <param name="settings">The settings.</param>
     /// <returns>The services, as the pages show them.</returns>
     public static IEnumerable<object> GetServices(DonationSettings settings)
-        => settings.Packages.Where(IsService).Select(p => new { p.Id, p.VipDays, p.LegendDays, p.Backpacks, p.NameChange, price = p.PriceCoins });
+        => settings.Packages.Where(IsService).Select(p => new { p.Id, p.VipDays, p.LegendDays, p.Backpacks, p.NameChange, p.ClassChange, price = p.PriceCoins });
 
     private static bool IsService(DonationPackage package) => package is { Active: true, Coins: 0, PriceCoins: > 0 };
 
@@ -120,15 +120,15 @@ public static class CoinEndpoints
         }
 
         // VIP and Legend are for the whole account; the game server finds it by any of its characters.
-        var characters = (account["characters"] as JsonArray ?? []).Select(c => (string?)c?["name"]).OfType<string>().ToList();
+        var characters = (account["characters"] as JsonArray ?? []).Select(c => (Name: (string?)c?["name"], Class: (string?)c?["characterClass"])).Where(c => c.Name is not null).ToList();
         if (characters.Count == 0)
         {
             return Results.BadRequest(new { error = "Create a character in the game first." });
         }
 
-        var forCharacter = package.Backpacks > 0 || package.NameChange;
-        var character = forCharacter ? request.Character ?? string.Empty : characters[0];
-        if (!characters.Contains(character))
+        var forCharacter = package.Backpacks > 0 || package.NameChange || package.ClassChange;
+        var (character, currentClass) = forCharacter ? characters.FirstOrDefault(c => c.Name == request.Character) : characters[0];
+        if (character is null)
         {
             return Results.BadRequest(new { error = "This character isn't on your account.", field = "character" });
         }
@@ -144,6 +144,12 @@ public static class CoinEndpoints
             return refusal;
         }
 
+        var newClass = package.ClassChange ? request.NewClass ?? string.Empty : null;
+        if (newClass is not null && (!CharacterClasses.IsFirstClass(newClass) || CharacterClasses.GetNumber(newClass) == CharacterClasses.GetNumber(currentClass)))
+        {
+            return Results.BadRequest(new { error = "Choose another class.", field = "newClass" });
+        }
+
         var now = DateTime.UtcNow;
         var order = store.TryPurchase(new DonationOrder
         {
@@ -154,6 +160,7 @@ public static class CoinEndpoints
             LegendDays = package.LegendDays,
             Backpacks = package.Backpacks,
             NewName = newName,
+            NewClass = newClass,
             LoginName = login,
             Method = PaymentMethod.MuCoin,
             Amount = package.PriceCoins,
@@ -200,10 +207,11 @@ public static class CoinEndpoints
 /// <summary>A service which a player buys with Mu Coins.</summary>
 /// <param name="Package">The package id.</param>
 /// <param name="Price">The price which the page showed.</param>
-/// <param name="Character">The character, for a Magic Backpack or a name change.</param>
+/// <param name="Character">The character, for a Magic Backpack, a name change or a class change.</param>
 /// <param name="NewName">The new name of the character, for a name change.</param>
+/// <param name="NewClass">The new class of the character, for a class change.</param>
 /// <param name="RequestId">A GUID which the page makes up for each purchase, see <see cref="DonationOrder.RequestId"/>.</param>
-internal sealed record PurchaseRequest(string? Package, int Price, string? Character, string? NewName, string? RequestId);
+internal sealed record PurchaseRequest(string? Package, int Price, string? Character, string? NewName, string? NewClass, string? RequestId);
 
 /// <summary>A change of the balance of an account by an admin.</summary>
 /// <param name="Login">The exact login name.</param>

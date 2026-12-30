@@ -420,6 +420,43 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
             },
             cancellationToken);
 
+    /// <summary>Turns an offline character into another class as the reward of a donation, see <see cref="CharacterClassChange"/>.</summary>
+    /// <param name="loginName">The exact login name of the donor, who may only change an own character.</param>
+    /// <param name="characterName">The exact name of the character.</param>
+    /// <param name="classNumber">The number of the new class, as at the creation of a character.</param>
+    /// <param name="reference">The order of the donation, for the audit trail.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The login name, the name of the character and the class which it has now.</returns>
+    /// <remarks>
+    /// It needs only the <see cref="AdminRoles.CashShop"/> role, like <see cref="GrantDonationVipAsync"/>.
+    /// A refused change leaves the character as it is, so that an order is either rewarded completely or not at all.
+    /// </remarks>
+    [AdminOperation("CashShop", ReadOnly = false)]
+    [NotExposedToAgents("It rewards payments which the donation website has received.")]
+    public ValueTask<JsonObject> ChangeDonationCharacterClassAsync(string loginName, string characterName, byte classNumber, string reference, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.CashShop,
+            "donations_change_class",
+            new { loginName, characterName, classNumber, reference },
+            async _ =>
+            {
+                ValidateDonationReference(reference);
+                var config = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                using var context = persistence.CreateNewPlayerContext(config);
+                var account = await context.GetAccountByCharacterNameAsync(characterName, cancellationToken).ConfigureAwait(false);
+                var character = account?.Characters.FirstOrDefault(c => c.Name == characterName);
+                if (account is null || character is null || account.LoginName != loginName)
+                {
+                    throw new AdminOperationException("Character not found.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
+                var characterClass = await CharacterClassChange.ApplyAsync(context, config, account, character, classNumber).ConfigureAwait(false);
+                await SaveAsync(context, cancellationToken).ConfigureAwait(false);
+                return AdminReadResult.From(new { loginName = account.LoginName, characterName, characterClass = characterClass.Name.ToString() });
+            },
+            cancellationToken);
+
     /// <summary>Ends the VIP status of an offline account immediately.</summary>
     /// <param name="loginName">The exact login name.</param>
     /// <param name="reason">The audit reason.</param>

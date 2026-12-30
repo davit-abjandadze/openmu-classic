@@ -1060,9 +1060,10 @@ body:has(#start:target) .nav [href="#start"] {
   background: linear-gradient(120deg, rgb(var(--glow) / .14), transparent 50%), var(--panel);
   box-shadow: inset 0 1px rgb(var(--glow) / .16), inset 0 -12px 28px #02091355;
 }
-.shop-coins, .legend-perks { --glow: 255 194 96; }
+.legend-perks { --glow: 255 194 96; }
 .backpack-perks { --glow: 103 156 255; }
 .name-perks { --glow: 87 233 218; }
+.class-perks { --glow: 190 150 255; }
 .shop-group { padding: 16px 20px 20px; container-type: inline-size; }
 .shop-group h3, .donate-details h3 {
   display: flex; align-items: center; gap: 10px; font-size: 21px; color: var(--bright);
@@ -1072,9 +1073,43 @@ body:has(#start:target) .nav [href="#start"] {
 }
 .shop-group p { margin: 4px 0 14px; color: #c4d5e5; font-size: 15px; line-height: 1.5; }
 .shop-coins .choice-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); }
-.shop-prices ul { margin: 10px 0 0; padding: 0; list-style: none; columns: 2 230px; column-gap: 34px; }
-.shop-prices li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); break-inside: avoid; color: #c4d5e5; font-size: 15px; }
-.shop-prices b { color: var(--bright); white-space: nowrap; }
+.shop-prices { padding: 10px 14px 14px; }
+.shop-prices ul {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px; margin: 8px 0 0; padding: 0; list-style: none;
+}
+@container (max-width: 577px) {
+  .shop-prices ul { grid-template-columns: minmax(0, 1fr); }
+}
+.service-link {
+  display: grid; grid-template-columns: 60px minmax(0, 1fr); align-content: center; column-gap: 10px;
+  position: relative; height: 100%; padding: 8px 12px; line-height: 1.3; color: var(--bright); text-decoration: none;
+  border: 1px solid rgb(var(--glow) / .38); border-radius: var(--radius);
+  background: radial-gradient(ellipse at left, rgb(var(--glow) / .17), transparent 65%), #05101d;
+}
+.service-link::after {
+  content: ""; position: absolute; top: 12px; right: 14px; width: 8px; height: 8px;
+  border: solid rgb(var(--glow)); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.service-link:is(:hover, :focus-visible), .donate-details .vip-perks:target {
+  color: var(--bright); text-decoration: none; border-color: rgb(var(--glow));
+  box-shadow: inset 0 0 24px rgb(var(--glow) / .18), 0 0 12px rgb(var(--glow) / .16);
+}
+.service-link img, .donate-details h3 img {
+  width: 78px; height: 72px; object-fit: contain; filter: drop-shadow(0 2px 8px rgb(var(--glow) / .3));
+}
+.service-link img { position: absolute; width: 60px; height: 56px; left: 10px; top: 50%; transform: translateY(-50%); }
+.service-link strong { grid-column: 2; padding-right: 18px; font-size: 16px; margin-bottom: 3px; }
+.service-rate {
+  grid-column: 2; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;
+  gap: 0 6px; padding: 1px 0; border-top: 1px solid rgb(var(--glow) / .16); color: #c4d5e5; font-size: 14px;
+}
+.service-rate b { color: rgb(var(--glow)); white-space: nowrap; }
+.donate-details .vip-perks { scroll-margin-top: 94px; }
+@container (max-width: 330px) {
+  .service-link { grid-template-columns: 54px minmax(0, 1fr); padding: 8px; gap: 0 8px; }
+  .service-link img { width: 54px; height: 50px; left: 8px; }
+}
 .shop-account { margin: 10px 0 18px; color: #c4d5e5; line-height: 1.6; }
 .shop-account b { color: var(--bright); overflow-wrap: anywhere; }
 .shop-signin { margin: 10px 0 18px; }
@@ -1100,6 +1135,8 @@ body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
 .donate-details:has(.name-perks:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .donate-details > h2, .donate-notes h2 { grid-column: 1 / -1; font-size: 24px; color: var(--bright); }
 .donate-details .vip-perks { width: auto; margin: 0; }
+.donate-details .class-perks { grid-column: 1 / -1; }
+.donate-details .class-perks ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 10px 26px; }
 .donate-details h3 { margin: 0 0 12px; }
 .donate-notes dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 14px 0 0; }
 .donate-notes dl > div { padding: 16px 18px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius); background: var(--panel); }

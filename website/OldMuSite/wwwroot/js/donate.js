@@ -6,7 +6,7 @@
 // later visit shows its state. The Mu Coins are spent in the shop of the account page (account.js).
 (() => {
   const { page, pick, t } = window.OldMuLocale;
-  const { choice, coins, element, kind, money, name: packageName, pictures: packagePictures, progress, statusLine } = window.OldMuPackages;
+  const { choice, coins, days, element, kind, money, name: packageName, pictures: packagePictures, progress, statusLine } = window.OldMuPackages;
   const form = document.getElementById('donate-form');
   const message = form.querySelector('[data-message]');
   const submit = form.querySelector('[data-submit]');
@@ -126,15 +126,33 @@
   function renderServices() {
     const { services } = options;
     form.querySelector('[data-services]').hidden = !services.length;
-    form.querySelector('[data-prices]').replaceChildren(...services.map((service) => {
-      const line = element('li');
-      line.append(element('span', '', packageName(service)), element('b', '', coins(service.price)));
-      return line;
-    }));
+    const cards = [];
+    const combined = services.filter((service) => kind(service) === 'both');
+    for (const box of details.querySelectorAll('[data-service]')) {
+      const key = box.dataset.service;
+      const offers = services.filter((service) => kind(service) === key);
+      if (key === 'vip' || key === 'legend') offers.push(...combined);
+      box.hidden = !offers.length;
+      if (box.hidden) continue;
 
-    const kinds = new Set(services.flatMap((service) => kind(service) === 'both' ? ['vip', 'legend'] : [kind(service)]));
-    for (const box of details.querySelectorAll('[data-service]')) box.hidden = !kinds.has(box.dataset.service);
-    details.hidden = !kinds.size;
+      const card = element('li', key === 'vip' ? '' : key + '-perks');
+      const link = element('a', 'service-link');
+      link.href = '#' + box.id;
+      const heading = box.querySelector('h3');
+      link.append(heading.querySelector('img').cloneNode(), element('strong', '', heading.textContent));
+      for (const offer of offers) {
+        const row = element('span', 'service-rate');
+        const label = kind(offer) === 'both' ? packageName(offer)
+          : offer.backpacks ? '×' + offer.backpacks
+          : offer.vipDays || offer.legendDays ? days(offer.vipDays || offer.legendDays) : '';
+        row.append(element('span', '', label), element('b', '', coins(offer.price)));
+        link.append(row);
+      }
+      card.append(link);
+      cards.push(card);
+    }
+    form.querySelector('[data-prices]').replaceChildren(...cards);
+    details.hidden = !cards.length;
   }
 
   function renderForm() {

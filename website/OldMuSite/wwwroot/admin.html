@@ -6,8 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>დონაციები – Old MU</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/site.css?v=coin1">
-  <script src="/js/admin.js?v=coin1" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=class1">
+  <link rel="stylesheet" href="/css/support.css?v=1">
+  <script src="/js/admin.js?v=class1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -35,6 +36,7 @@
         <h1>დონაციები</h1>
         <div class="tabs" role="tablist">
           <button type="button" role="tab" aria-selected="true" data-tab="orders">შეკვეთები</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="support">დახმარება<span class="support-count" data-support-count hidden></span></button>
           <button type="button" role="tab" aria-selected="false" data-tab="coins">Mu Coin</button>
           <button type="button" role="tab" aria-selected="false" data-tab="settings">პარამეტრები</button>
           <button type="button" role="tab" aria-selected="false" data-tab="news">სიახლეები</button>
@@ -66,6 +68,25 @@
             </thead>
             <tbody data-orders></tbody>
           </table>
+        </div>
+      </section>
+
+      <section data-panel="support" hidden>
+        <p class="hint">აქ ჩანს, რასაც მოთამაშეები საიტის დახმარების ფანჯარაში წერენ. პასუხი მათ იმავე ფანჯარაში მიუვათ. Telegram-იდანაც შეგიძლია უპასუხო: ბოტის შეტყობინებას Reply გაუკეთე. მიმოწერა ბოლო შეტყობინებიდან 90 დღეში იშლება.</p>
+        <div class="admin-support">
+          <div class="admin-chats" data-support-chats></div>
+          <div class="admin-chat" data-support-chat hidden>
+            <div class="admin-tools">
+              <b data-support-title></b>
+              <button class="mini-btn" type="button" data-support-close>პასუხი არ სჭირდება</button>
+              <button class="mini-btn bad" type="button" data-support-delete>წაშლა</button>
+            </div>
+            <div class="support-messages" role="log" aria-label="მიმოწერა" tabindex="0" data-support-messages></div>
+            <form class="support-form" data-support-form>
+              <textarea rows="3" maxlength="4096" placeholder="პასუხი" aria-label="პასუხი" name="text"></textarea>
+              <button class="btn btn-red btn-small" type="submit">გაგზავნა</button>
+            </form>
+          </div>
         </div>
       </section>
 
@@ -149,17 +170,18 @@
             <div class="table-scroll">
               <table class="admin-table">
                 <thead>
-                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>სახელის შეცვლა</th><th>ფასი Mu Coin</th><th>აქტიური</th><th></th></tr>
+                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>სახელის შეცვლა</th><th>კლასის ცვლილება</th><th>ფასი Mu Coin</th><th>აქტიური</th><th></th></tr>
                 </thead>
                 <tbody data-packages></tbody>
               </table>
             </div>
-            <p class="hint">ამას მოთამაშე თავის კაბინეტში თვითონ ყიდულობს. სერვისი იძლევა ან VIP და Legend დღეებს (ცალკე ან ერთად), ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4), ან სახელის შეცვლას (მხოლოდ მონიშვნა). რასაც სერვისი არ იძლევა, იმ ველში 0 უნდა ეწეროს. ახალი ფასი მხოლოდ ახალ შენაძენებზე მოქმედებს.</p>
+            <p class="hint">ამას მოთამაშე თავის კაბინეტში თვითონ ყიდულობს. სერვისი იძლევა ან VIP და Legend დღეებს (ცალკე ან ერთად), ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4), ან სახელის შეცვლას ან კლასის ცვლილებას (მხოლოდ მონიშვნა). რასაც სერვისი არ იძლევა, იმ ველში 0 უნდა ეწეროს. ახალი ფასი მხოლოდ ახალ შენაძენებზე მოქმედებს.</p>
             <p>
               <button class="mini-btn" type="button" data-add-package="vip">+ VIP</button>
               <button class="mini-btn" type="button" data-add-package="legend">+ Legend</button>
               <button class="mini-btn" type="button" data-add-package="backpack">+ Magic Backpack</button>
               <button class="mini-btn" type="button" data-add-package="name">+ სახელის შეცვლა</button>
+              <button class="mini-btn" type="button" data-add-package="class">+ კლასის ცვლილება</button>
             </p>
           </div>
 

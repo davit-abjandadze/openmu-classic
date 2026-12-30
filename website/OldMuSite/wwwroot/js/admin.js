@@ -86,21 +86,27 @@
     adminBox.hidden = false;
     logout.hidden = false;
     clearInterval(refreshTimer);
-    refreshTimer = setInterval(() => { if (!document.hidden && !document.querySelector('[data-panel="orders"]').hidden) loadOrders(); }, 30000);
+    refreshTimer = setInterval(() => {
+      if (document.hidden) return;
+      if (!document.querySelector('[data-panel="orders"]').hidden) loadOrders();
+      loadSupport();
+    }, 15000);
   }
 
-  // What an order gives: Mu Coins, another name, Magic Backpacks, or VIP and Legend days.
+  // What an order gives: Mu Coins, another name or class, Magic Backpacks, or VIP and Legend days.
   const contents = (order) => order.coins
     ? money(order.coins, 'MUC')
     : order.newName
     ? `სახელის შეცვლა → ${order.newName}`
+    : order.newClass
+    ? `კლასის ცვლილება → ${order.newClass}`
     : order.backpacks
     ? `${order.backpacks} Magic Backpack`
     : [order.vipDays && `${order.vipDays} დღე VIP`, order.legendDays && `${order.legendDays} დღე Legend`].filter(Boolean).join(' + ');
 
   async function runAction(order, action) {
     const reward = order.backpacks ? `${order.character}-ს ${contents(order)}` : `${order.character}-ის ანგარიშს ${contents(order)}`;
-    const effect = order.coins ? `ანგარიშს ${order.loginName} მაშინვე დაერიცხება ${contents(order)}.` : order.newName ? `${order.character}-ს ახალი სახელი დაერქმევა: ${order.newName}.` : `${reward} ჩაერიცხება.`;
+    const effect = order.coins ? `ანგარიშს ${order.loginName} მაშინვე დაერიცხება ${contents(order)}.` : order.newName ? `${order.character}-ს ახალი სახელი დაერქმევა: ${order.newName}.` : order.newClass ? `${order.character}-ს კლასი შეეცვლება: ${order.newClass}.` : `${reward} ჩაერიცხება.`;
     const seen = isCrypto(order.method)
       ? `${methodNames[order.method]}-ის კაბინეტში ნამდვილად ჩანს ${money(order.amount, order.currency)}-ის გადახდა შეკვეთაზე ${order.code}?`
       : order.method === 'PayPal'
@@ -225,6 +231,7 @@
         input('legendDays', p.legendDays, 'number'),
         input('backpacks', p.backpacks, 'number'),
         input('nameChange', p.nameChange, 'checkbox'),
+        input('classChange', p.classChange, 'checkbox'),
         input('priceCoins', p.priceCoins, 'number'),
       ]),
       input('active', p.active, 'checkbox'),
@@ -295,6 +302,7 @@
     legend: { id: '', name: 'Legend 30 days', vipDays: 0, legendDays: 30, backpacks: 0 },
     backpack: { id: '', name: 'Magic Backpack', vipDays: 0, legendDays: 0, backpacks: 1 },
     name: { id: 'name', name: 'Name change', vipDays: 0, legendDays: 0, backpacks: 0, nameChange: true },
+    class: { id: 'class', name: 'Class change', vipDays: 0, legendDays: 0, backpacks: 0, classChange: true },
   };
   document.querySelectorAll('[data-add-package]').forEach((button) => button.addEventListener('click', () => {
     const added = newPackages[button.dataset.addPackage];
@@ -513,6 +521,109 @@
     loadCrashes();
   });
 
+  // ---------- support messenger ----------
+
+  const supportCount = document.querySelector('[data-support-count]');
+  const supportChats = document.querySelector('[data-support-chats]');
+  const supportChat = document.querySelector('[data-support-chat]');
+  const supportMessages = document.querySelector('[data-support-messages]');
+  const supportForm = document.querySelector('[data-support-form]');
+  let chats = [];
+  let chosenChat = null;
+  let shownSupport = '';
+  // An answer which isn't sent yet stays with its chat.
+  const answers = new Map();
+
+  const chatName = (chat) => chat.loginName ? `ანგარიში ${chat.loginName}` : chat.name ? `„${chat.name}“ (არ არის შესული)` : 'არ არის შესული';
+
+  function renderSupport() {
+    const state = JSON.stringify([chosenChat, chats]);
+    if (state === shownSupport) return;
+    shownSupport = state;
+    const waiting = chats.filter((chat) => chat.waiting).length;
+    supportCount.textContent = waiting || '';
+    supportCount.hidden = !waiting;
+    supportChats.replaceChildren(...chats.map((chat) => {
+      const button = element('button', chat.waiting ? 'admin-chat-row waiting' : 'admin-chat-row');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(chat.code === chosenChat));
+      const last = chat.messages.at(-1);
+      button.append(
+        element('b', '', chatName(chat)),
+        element('small', '', `${chat.code} · ${chat.language} · ${date(last.sentUtc)}`),
+        element('span', '', `${last.fromStaff ? 'შენ: ' : ''}${last.text}`),
+      );
+      button.addEventListener('click', () => {
+        chosenChat = chat.code;
+        renderSupport();
+        supportForm.text.focus();
+      });
+      return button;
+    }));
+    if (!chats.length) supportChats.append(element('p', 'hint', 'ჯერ არავის მოუწერია.'));
+
+    const chat = chats.find((c) => c.code === chosenChat);
+    supportChat.hidden = !chat;
+    if (!chat) return;
+    supportChat.querySelector('[data-support-title]').textContent = `${chat.code} · ${chatName(chat)}${chat.loginName && chat.name ? ` · „${chat.name}“` : ''}`;
+    supportChat.querySelector('[data-support-close]').hidden = !chat.waiting;
+    // Only when there's something new, so that reading further up isn't disturbed.
+    const shown = `${chat.code} ${chat.messages.length} ${chat.messages.at(-1).sentUtc}`;
+    if (supportMessages.dataset.shown === shown) return;
+    if (!supportMessages.dataset.shown?.startsWith(chat.code)) supportForm.text.value = answers.get(chat.code) || '';
+    supportMessages.dataset.shown = shown;
+    supportMessages.replaceChildren(...chat.messages.map((entry) => {
+      const node = element('div', entry.fromStaff ? 'support-message' : 'support-message staff');
+      node.append(element('p', '', entry.text), element('time', '', date(entry.sentUtc)));
+      return node;
+    }));
+    supportMessages.scrollTop = supportMessages.scrollHeight;
+  }
+
+  async function loadSupport() {
+    try {
+      chats = (await api('/api/admin/support')).chats;
+      renderSupport();
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  async function changeSupport(path, options) {
+    try {
+      await api(`/api/admin/support/${chosenChat}${path}`, options);
+      showMessage('');
+      return true;
+    } catch (error) {
+      showMessage(error.message);
+      return false;
+    } finally {
+      loadSupport();
+    }
+  }
+
+  supportForm.text.addEventListener('input', () => answers.set(chosenChat, supportForm.text.value));
+  supportForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const text = supportForm.text.value.trim();
+    const button = supportForm.querySelector('button');
+    if (!text || button.disabled) return;
+    button.disabled = true;
+    const code = chosenChat;
+    if (await changeSupport('', { method: 'POST', body: JSON.stringify({ text }) })) {
+      answers.delete(code);
+      if (chosenChat === code) supportForm.text.value = '';
+    }
+    button.disabled = false;
+  });
+  supportForm.text.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) supportForm.requestSubmit();
+  });
+  document.querySelector('[data-support-close]').addEventListener('click', () => changeSupport('/close', { method: 'POST' }));
+  document.querySelector('[data-support-delete]').addEventListener('click', () => {
+    if (confirm(`წავშალო მიმოწერა ${chosenChat}? მოთამაშესაც წაეშლება და უკან ვეღარ დაბრუნდება.`)) changeSupport('', { method: 'DELETE' });
+  });
+
   // ---------- tabs, login ----------
 
   document.querySelectorAll('[data-tab]').forEach((tab) => tab.addEventListener('click', () => {
@@ -520,6 +631,7 @@
     document.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== tab.dataset.tab; });
     showMessage('');
     if (tab.dataset.tab === 'settings') loadSettings();
+    else if (tab.dataset.tab === 'support') loadSupport();
     else if (tab.dataset.tab === 'coins') loadCoins();
     else if (tab.dataset.tab === 'news') loadNews();
     else if (tab.dataset.tab === 'crashes') loadCrashes();
@@ -549,6 +661,7 @@
       }
       loginForm.password.value = '';
       loadOrders();
+      loadSupport();
     } catch (error) {
       loginMessage.textContent = error.message;
       loginMessage.className = 'form-message error';
@@ -560,5 +673,5 @@
     showLogin();
   });
 
-  loadOrders().then(() => { if (adminBox.hidden) showLogin(); });
+  loadOrders().then(() => { if (adminBox.hidden) showLogin(); else loadSupport(); });
 })();

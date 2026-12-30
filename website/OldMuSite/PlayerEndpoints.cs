@@ -345,6 +345,7 @@ public static class PlayerEndpoints
         order.LegendDays,
         order.Backpacks,
         order.NewName,
+        order.NewClass,
         method = DonationEndpoints.ToName(order.Method),
         order.Amount,
         order.Currency,

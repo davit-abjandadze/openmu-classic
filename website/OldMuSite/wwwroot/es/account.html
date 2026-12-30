@@ -31,14 +31,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=coin1">
-  <script src="/js/localization.js?v=coin1" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=class1">
+  <script src="/js/localization.js?v=class1" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost2">
   <script src="/js/stream.js?v=es" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=coin1">
-  <script src="/js/packages.js?v=coin1" defer></script>
-  <script src="/js/account.js?v=coin1" defer></script>
+  <link rel="stylesheet" href="/css/support.css?v=1">
+  <script src="/js/support.js?v=1" defer></script>
+  <link rel="stylesheet" href="/css/account.css?v=class1">
+  <script src="/js/classes.js?v=class1" defer></script>
+  <script src="/js/packages.js?v=class1" defer></script>
+  <script src="/js/account.js?v=class1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -132,7 +135,7 @@
 
       <section class="ranking-card account-section account-shop" id="shop">
         <div class="coin-head">
-          <img src="/img/mu-coin.svg" width="60" height="54" alt="">
+          <img src="/img/mu-coin-frost.png" width="56" height="56" alt="">
           <div>
             <h2>Mu Coin</h2>
             <p>En tu saldo: <b data-coins></b></p>
@@ -155,6 +158,11 @@
               <label for="shop-name">Nombre nuevo</label>
               <input id="shop-name" name="newName" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="10">
               <div class="hint" role="alert" data-hint="De 3 a 10 letras (a-z) o números.">De 3 a 10 letras (a-z) o números.</div>
+            </div>
+            <div class="field" data-field="newClass">
+              <label for="shop-class">Clase nueva</label>
+              <select id="shop-class" name="newClass"></select>
+              <div class="hint" role="alert" data-hint="Quítate el equipo antes de salir del juego. Las habilidades de la clase anterior se pierden y todos los puntos de estadísticas vuelven.">Quítate el equipo antes de salir del juego. Las habilidades de la clase anterior se pierden y todos los puntos de estadísticas vuelven.</div>
             </div>
             <p class="coin-summary"><b data-summary></b> <span data-summary-coins></span></p>
             <button class="btn btn-red" type="submit" data-submit></button>

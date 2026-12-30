@@ -90,9 +90,12 @@ public sealed class SiteOptions
     /// </summary>
     public string PublicUrl { get; set; } = string.Empty;
 
-    /// <summary>Token of the Telegram bot (@BotFather) which tells the admin about donations; no messages while it's empty.</summary>
+    /// <summary>Token of the Telegram bot (@BotFather) which tells the admin about donations and messages of visitors; no messages while it's empty.</summary>
     public string TelegramBotToken { get; set; } = string.Empty;
 
     /// <summary>The chat to which the bot writes: the id of the admin's chat with the bot, which opens with Start.</summary>
     public string TelegramChatId { get; set; } = string.Empty;
+
+    /// <summary>The address of the Telegram Bot API; another one is only for tests.</summary>
+    public string TelegramApiUrl { get; set; } = "https://api.telegram.org";
 }

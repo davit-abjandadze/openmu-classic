@@ -203,6 +203,21 @@ public class OlympiadTest
         Assert.That(restored.Ranking(this._rules).Select(s => s.Points), Is.EqualTo(new[] { 110, 110, 80 }));
     }
 
+    /// <summary>A character which changed its class starts over, because its victories don't count for the title of the new class.</summary>
+    [Test]
+    public async Task ClassChangeStartsOverAsync()
+    {
+        var season = new OlympiadSeason(this._rules.DirectoryPath, 0, this._monday);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._first, this._second, this._first.Id)).ConfigureAwait(false);
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday, this._first, this._second, this._first.Id)).ConfigureAwait(false);
+        var changed = this._first with { ClassNumber = 99 };
+        await season.RecordAsync(new OlympiadSeason.Match(this._monday.AddDays(1), this._second, changed, changed.Id)).ConfigureAwait(false);
+
+        var standing = season.Ranking(this._rules).Single(s => s.Player.Id == changed.Id);
+        Assert.That((standing.Player.ClassNumber, standing.Points, standing.Wins, standing.Losses), Is.EqualTo(((byte)99, 110, 1, 0)));
+        Assert.That(season.Played(changed.Id, this._monday), Is.EqualTo(2));
+    }
+
     /// <summary>Checks confirmation, persistence, continued scoring and the normal Monday rollover.</summary>
     [Test]
     public async Task DeclareCurrentLeadersAsync()

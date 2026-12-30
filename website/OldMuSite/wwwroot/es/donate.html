@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Donar – Old MU</title>
-  <meta name="description" content="Apoya a Old MU con Mu Coin y elige tú mismo la recompensa: estado VIP o Legend, una Magic Backpack o un nombre nuevo. Paga con PayPal, criptomonedas o una transferencia bancaria en Georgia.">
+  <meta name="description" content="Apoya a Old MU con Mu Coin y elige tú mismo la recompensa: estado VIP o Legend, una Magic Backpack, un nombre nuevo u otra clase. Paga con PayPal, criptomonedas o una transferencia bancaria en Georgia.">
   <link rel="canonical" href="https://oldmu.evote.ge/es/donate">
   <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate">
   <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="Donar – Old MU">
-  <meta property="og:description" content="Apoya a Old MU con Mu Coin y elige tú mismo la recompensa: estado VIP o Legend, una Magic Backpack o un nombre nuevo. Paga con PayPal, criptomonedas o una transferencia bancaria en Georgia.">
+  <meta property="og:description" content="Apoya a Old MU con Mu Coin y elige tú mismo la recompensa: estado VIP o Legend, una Magic Backpack, un nombre nuevo u otra clase. Paga con PayPal, criptomonedas o una transferencia bancaria en Georgia.">
   <meta property="og:url" content="https://oldmu.evote.ge/es/donate">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -30,13 +30,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=coin1">
-  <script src="/js/localization.js?v=coin1" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=class1">
+  <script src="/js/localization.js?v=class1" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=es" defer></script>
-  <script src="/js/packages.js?v=coin1" defer></script>
-  <script src="/js/donate.js?v=coin1" defer></script>
+  <link rel="stylesheet" href="/css/support.css?v=1">
+  <script src="/js/support.js?v=1" defer></script>
+  <script src="/js/packages.js?v=class1" defer></script>
+  <script src="/js/donate.js?v=class1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -71,7 +73,7 @@
     <section class="page-hero donate-hero">
       <div class="wrap">
         <h1>Donar</h1>
-        <p class="page-lead">Compra Mu Coin y gástalos en lo que quieras: VIP, Legend, una Magic Backpack o un nombre nuevo.</p>
+        <p class="page-lead">Compra Mu Coin y gástalos en lo que quieras: VIP, Legend, una Magic Backpack, un nombre nuevo u otra clase.</p>
       </div>
     </section>
 
@@ -114,8 +116,8 @@
 
       <div class="donate-details" data-details>
         <h2>Qué puedes comprar</h2>
-        <div class="vip-perks" data-service="vip">
-          <h3>VIP</h3>
+        <div class="vip-perks" data-service="vip" id="service-vip" tabindex="-1">
+          <h3><img src="/img/frost-gold.png" width="96" height="87" alt="">VIP</h3>
           <ul>
             <li><b>150x EXP</b> en lugar de 100x, para todos los personajes de la cuenta.</li>
             <li><b>Offline leveling de hasta 24 horas</b> seguidas en lugar de 9, con <span class="cmd">/offlevel</span>.</li>
@@ -123,8 +125,8 @@
             <li><b>Los días se suman:</b> otro paquete prolonga tu estado VIP.</li>
           </ul>
         </div>
-        <div class="vip-perks legend-perks" data-service="legend">
-          <h3>Legend</h3>
+        <div class="vip-perks legend-perks" data-service="legend" id="service-legend" tabindex="-1">
+          <h3><img src="/img/frost-legend.png" width="96" height="87" alt="">Legend</h3>
           <ul>
             <li><b>El aura de un Héroe,</b> que todos ven. <span class="cmd">/legend aura</span> la oculta o la muestra.</li>
             <li><b>Tu propio chat:</b> <span class="cmd">/legend texto</span> escribe a los jugadores de todos los servidores, una vez cada 30 segundos.</li>
@@ -134,21 +136,32 @@
             <li><b>Sin fuerza adicional:</b> ni daño, ni ítems, ni experiencia. El título de Héroe solo se gana en la <a href="/es/guide#olympiad">Olimpiada</a>.</li>
           </ul>
         </div>
-        <div class="vip-perks backpack-perks" data-service="backpack">
-          <h3>Magic Backpack</h3>
+        <div class="vip-perks backpack-perks" data-service="backpack" id="service-backpack" tabindex="-1">
+          <h3><img src="/img/frost-backpack.png" width="96" height="87" alt="">Magic Backpack</h3>
           <ul>
             <li><b>4 filas más de inventario</b> por mochila, 16 con las cuatro.</li>
             <li><b>Solo para un personaje,</b> el que tú elijas.</li>
             <li><b>No es un ítem:</b> las filas se abren solas. Pulsa <span class="cmd">K</span> en el juego para verlas.</li>
           </ul>
         </div>
-        <div class="vip-perks name-perks" data-service="name">
-          <h3>Cambio de nombre</h3>
+        <div class="vip-perks name-perks" data-service="name" id="service-name" tabindex="-1">
+          <h3><img src="/img/frost-rename.png" width="96" height="87" alt="">Cambio de nombre</h3>
           <ul>
             <li><b>Un nombre nuevo para un personaje.</b> El nivel, los ítems, la guild, los amigos y los estados se quedan como están.</li>
             <li><b>Solo para tu propio personaje:</b> lo eliges en la página de tu cuenta.</li>
             <li><b>Comprobamos el nombre antes de la compra.</b> Si alguien lo toma mientras tanto, tus Mu Coin vuelven al saldo.</li>
             <li><b>El nombre antiguo queda libre,</b> así que otro jugador puede usarlo.</li>
+          </ul>
+        </div>
+        <div class="vip-perks class-perks" data-service="class" id="service-class" tabindex="-1">
+          <h3><img src="/img/frost-class.png" width="96" height="87" alt="">Cambio de clase</h3>
+          <ul>
+            <li><b>Otra clase para un personaje:</b> Dark Knight, Dark Wizard, Fairy Elf o Magic Gladiator.</li>
+            <li><b>El nivel, los resets y los ítems se quedan.</b> Recuperas todos los puntos de estadísticas y los repartes de nuevo.</li>
+            <li><b>Las misiones de clase terminadas cuentan.</b> Un Blade Knight pasa a ser directamente Soul Master o Muse Elf. Un Magic Gladiator no tiene misiones de clase, así que empieza con la primera clase.</li>
+            <li><b>Las habilidades de la clase anterior se pierden,</b> y los atajos de teclado y el MU Helper se configuran de nuevo.</li>
+            <li><b>Quítate primero el equipo.</b> Si la nueva clase no puede llevarlo, no cambia nada y tus Mu Coin vuelven al saldo.</li>
+            <li><b>Olimpiada:</b> los puntos de la semana empiezan de cero con la nueva clase.</li>
           </ul>
         </div>
       </div>
@@ -159,7 +172,7 @@
           <div><dt>¿Cuándo recibo los Mu Coin?</dt><dd>Con criptomonedas, automáticamente después del pago. Los pagos de PayPal y las transferencias bancarias los comprobamos a mano, normalmente en menos de 24 horas. En cuanto se confirma el pago, los Mu Coin están en tu saldo.</dd></div>
           <div><dt>¿Cómo los gasto?</dt><dd>En la página de <a href="/es/account#shop">tu cuenta</a>, en la sección «Mu Coin». Elige lo que quieras y sal del juego: lo recibes en unos segundos.</dd></div>
           <div><dt>Reembolsos</dt><dd>Una donación es voluntaria y no se puede reembolsar una vez que los Mu Coin están en tu saldo. Si algo no se puede entregar, sus Mu Coin vuelven al saldo. Mira las <a href="/es/terms#refunds">reglas de reembolso</a>.</dd></div>
-          <div><dt>¿Algo salió mal?</dt><dd>Escríbenos en <a href="#" data-discord>Discord</a> con el código de tu pedido.</dd></div>
+          <div><dt>¿Algo salió mal?</dt><dd>Escríbenos <a href="#support">aquí mismo</a> o en <a href="#" data-discord>Discord</a> con el código de tu pedido.</dd></div>
         </dl>
       </div>
     </section>
