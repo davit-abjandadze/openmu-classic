@@ -12,7 +12,7 @@ using MUnique.OpenMU.GameLogic.Views.Inventory;
 internal static class JewelStackExtensions
 {
     /// <summary>
-    /// Determines whether an item which the player gets is put onto a stack in the inventory.
+    /// Determines whether an item which the player buys is put onto a stack in the inventory.
     /// </summary>
     /// <param name="player">The player.</param>
     /// <param name="item">The item.</param>

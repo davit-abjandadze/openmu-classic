@@ -459,38 +459,71 @@ public class PlayerStorePostgreSqlTest
     }
 
     /// <summary>
-    /// Thrown jewels which are picked up onto a stack are in the database at once, and their own row is gone.
+    /// Thrown pieces which are picked up onto a stack are in the database at once, and their own row is gone.
     /// </summary>
     [Test]
-    public async Task JewelsPickedUpOntoStackAreSavedAtOnceAsync()
+    public async Task PiecesPickedUpOntoStackAreSavedAtOnceAsync()
     {
         var (dropper, player) = await this.EnterWorldAsync().ConfigureAwait(false);
-        var bless = this._configuration.Items.First(item => item is { Group: 14, Number: 13 });
-        var dropped = await AddJewelsAsync(dropper, 20).ConfigureAwait(false);
-        await AddJewelsAsync(player, 5).ConfigureAwait(false);
-        Assert.That(await player.SaveProgressAsync().ConfigureAwait(false), Is.True);
-        await dropper.Inventory!.RemoveItemAsync(dropped).ConfigureAwait(false);
-        Assert.That(await dropper.SaveProgressAsync().ConfigureAwait(false), Is.True);
-        dropper.PersistenceContext.Detach(dropped);
-        var map = (await this._game.GetMapAsync((ushort)player.SelectedCharacter!.CurrentMap!.Number).ConfigureAwait(false))!;
+        var definition = this._configuration.Items.First(item => item is { Group: 14, Number: 3 });
+        var previousStackSize = definition.Durability;
+        definition.Durability = 255;
+        try
+        {
+            var dropped = await AddStackAsync(dropper, 20).ConfigureAwait(false);
+            await AddStackAsync(player, 5).ConfigureAwait(false);
+            await dropper.Inventory!.RemoveItemAsync(dropped).ConfigureAwait(false);
+            Assert.That(await dropper.SaveProgressAsync().ConfigureAwait(false), Is.True);
+            dropper.PersistenceContext.Detach(dropped);
+            var map = (await this._game.GetMapAsync((ushort)player.SelectedCharacter!.CurrentMap!.Number).ConfigureAwait(false))!;
 
-        var (success, _) = await new DroppedItem(dropped, player.Position, map, dropper, null, true).TryPickUpByAsync(player).ConfigureAwait(false);
+            var (success, _) = await new DroppedItem(dropped, player.Position, map, dropper, null, true).TryPickUpByAsync(player).ConfigureAwait(false);
 
-        Assert.That(success, Is.True);
-        var savedItems = (await this.LoadAsync(player).ConfigureAwait(false)).Characters.Single().Inventory!.Items;
-        Assert.That(savedItems.Select(item => item.Durability), Is.EqualTo(new[] { 25d }));
-        using var context = this._contextProvider.CreateNewContext(this._configuration);
-        Assert.That(await context.GetByIdAsync<Item>(dropped.GetId()).ConfigureAwait(false), Is.Null);
+            Assert.That(success, Is.True);
+            var savedItems = (await this.LoadAsync(player).ConfigureAwait(false)).Characters.Single().Inventory!.Items;
+            Assert.That(savedItems.Select(item => item.Durability), Is.EqualTo(new[] { 25d }));
+            using var context = this._contextProvider.CreateNewContext(this._configuration);
+            Assert.That(await context.GetByIdAsync<Item>(dropped.GetId()).ConfigureAwait(false), Is.Null);
+        }
+        finally
+        {
+            definition.Durability = previousStackSize;
+        }
 
-        async Task<Item> AddJewelsAsync(Player owner, int pieces)
+        async Task<Item> AddStackAsync(Player owner, int pieces)
         {
             var item = owner.PersistenceContext.CreateNew<Item>();
-            item.Definition = bless;
+            item.Definition = definition;
             item.Durability = pieces;
             Assert.That(await owner.Inventory!.AddItemAsync(JewelSlot, item).ConfigureAwait(false), Is.True);
             Assert.That(await owner.SaveProgressAsync().ConfigureAwait(false), Is.True);
             return item;
         }
+    }
+
+    /// <summary>
+    /// Thrown jewels which are picked up get their own slot next to the ones in the inventory, and are saved there at once.
+    /// </summary>
+    [Test]
+    public async Task PickedUpJewelsAreSavedSeparatelyAsync()
+    {
+        var (dropper, player) = await this.EnterWorldAsync().ConfigureAwait(false);
+        var dropped = (await this.AddJewelsAsync(dropper, 1).ConfigureAwait(false)).Single();
+        await this.AddJewelsAsync(player, 1).ConfigureAwait(false);
+        Assert.That(await player.SaveProgressAsync().ConfigureAwait(false), Is.True);
+        Assert.That(await dropper.SaveProgressAsync().ConfigureAwait(false), Is.True);
+        await dropper.Inventory!.RemoveItemAsync(dropped).ConfigureAwait(false);
+        Assert.That(await dropper.SaveProgressAsync().ConfigureAwait(false), Is.True);
+        dropper.PersistenceContext.Detach(dropped);
+        var map = (await this._game.GetMapAsync((ushort)player.SelectedCharacter!.CurrentMap!.Number).ConfigureAwait(false))!;
+
+        var (success, stackTarget) = await new DroppedItem(dropped, player.Position, map, dropper, null, true).TryPickUpByAsync(player).ConfigureAwait(false);
+
+        Assert.That(success, Is.True);
+        Assert.That(stackTarget, Is.Null);
+        var savedItems = (await this.LoadAsync(player).ConfigureAwait(false)).Characters.Single().Inventory!.Items;
+        Assert.That(savedItems.Select(item => item.Durability), Is.EqualTo(new[] { 1d, 1d }));
+        Assert.That(savedItems.Select(item => item.GetId()), Does.Contain(dropped.GetId()));
     }
 
     private static async Task BuyAsync(Player buyer, Player seller, byte? slot = null)

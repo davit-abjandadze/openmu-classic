@@ -16,6 +16,7 @@ using MUnique.OpenMU.GameLogic.PlayerActions.Trade;
 using MUnique.OpenMU.GameLogic.PlayerShopCurrencies;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.GameLogic.Views.NPC;
+using ItemExtensions = MUnique.OpenMU.DataModel.ItemExtensions;
 
 /// <summary>
 /// Tests for the stacks of jewels in the inventory.
@@ -27,6 +28,7 @@ public class JewelStackTest
     private const byte SecondSlot = 21;
 
     private readonly ItemDefinition _bless = new Persistence.BasicModel.ItemDefinition { Name = "Jewel of Bless", Group = 14, Number = 13, Width = 1, Height = 1, Durability = 1, IsDroppable = true };
+    private readonly ItemDefinition _medal = new Persistence.BasicModel.ItemDefinition { Name = "Silver Medal", Group = ItemExtensions.SilverMedalGroup, Number = ItemExtensions.SilverMedalNumber, Width = 1, Height = 1, Durability = 1, IsDroppable = true };
     private readonly ItemDefinition _bundle = new Persistence.BasicModel.ItemDefinition { Name = "Bless (bundle)", Group = 12, Number = 30, Width = 1, Height = 1, Durability = 1 };
 
     /// <summary>
@@ -154,30 +156,70 @@ public class JewelStackTest
     }
 
     /// <summary>
-    /// Jewels which are picked up go onto the stack. The ones of the bots stay separate, because they count them one by one.
+    /// Jewels which are picked up stay separate, although there is a stack with room for them.
     /// </summary>
-    /// <param name="isBot">If set to <c>true</c>, it's a bot.</param>
+    /// <param name="pieces">The number of jewels in each drop.</param>
     /// <param name="expected">The expected stacks.</param>
-    [TestCase(false, new[] { 3, 30 })]
-    [TestCase(true, new[] { 1, 1, 1, 30 })]
-    public async ValueTask PickedUpJewelsJoinAsync(bool isBot, int[] expected)
+    [TestCase(1, new[] { 1, 1, 1, 5 })]
+    [TestCase(10, new[] { 5, 10, 10, 10 })]
+    public async ValueTask PickedUpJewelsStaySeparateAsync(int pieces, int[] expected)
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        player.Account = new Persistence.BasicModel.Account { IsBot = isBot };
-        await this.AddAsync(player, FirstSlot, 30).ConfigureAwait(false);
+        await this.AddAsync(player, FirstSlot, 5).ConfigureAwait(false);
 
         for (var i = 0; i < 3; i++)
         {
-            var item = new TemporaryItem { Definition = this._bless, Durability = 1 };
-            var (success, _) = await new DroppedItem(item, player.Position, player.CurrentMap!, null, null).TryPickUpByAsync(player).ConfigureAwait(false);
+            var item = new TemporaryItem { Definition = this._bless, Durability = pieces };
+            var (success, stackTarget) = await new DroppedItem(item, player.Position, player.CurrentMap!, null, null).TryPickUpByAsync(player).ConfigureAwait(false);
             Assert.That(success, Is.True);
+            Assert.That(stackTarget, Is.Null);
         }
 
         Assert.That(GetStacks(player), Is.EqualTo(expected));
     }
 
     /// <summary>
-    /// The row of thrown jewels is deleted only after the stack which got them is saved. Otherwise, a crash in between would destroy them.
+    /// A jewel stays on the ground when the inventory has no free slot. It doesn't go onto the stack either.
+    /// </summary>
+    [Test]
+    public async ValueTask PickedUpJewelNeedsFreeSlotAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var stack = await this.AddAsync(player, FirstSlot, 5).ConfigureAwait(false);
+        foreach (var slot in player.Inventory!.FreeSlots.ToList())
+        {
+            await AddAsync(player, slot, this._bundle, 1).ConfigureAwait(false);
+        }
+
+        var drop = new DroppedItem(new TemporaryItem { Definition = this._bless, Durability = 1 }, player.Position, player.CurrentMap!, null, null);
+        var (success, _) = await drop.TryPickUpByAsync(player).ConfigureAwait(false);
+
+        Assert.That(success, Is.False);
+        Assert.That(stack.Durability, Is.EqualTo(5));
+        Assert.That(drop.Item.Durability, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Silver Medals still go onto the stack when they're picked up.
+    /// </summary>
+    [Test]
+    public async ValueTask PickedUpMedalsJoinAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await this.AddMedalsAsync(player, 5).ConfigureAwait(false);
+
+        for (var i = 0; i < 3; i++)
+        {
+            var item = new TemporaryItem { Definition = this._medal, Level = ItemExtensions.SilverMedalLevel, Durability = 1 };
+            var (success, _) = await new DroppedItem(item, player.Position, player.CurrentMap!, null, null).TryPickUpByAsync(player).ConfigureAwait(false);
+            Assert.That(success, Is.True);
+        }
+
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 8 }));
+    }
+
+    /// <summary>
+    /// The row of thrown medals is deleted only after the stack which got them is saved. Otherwise, a crash in between would destroy them.
     /// </summary>
     /// <param name="canSave">If set to <c>true</c>, the player can be saved.</param>
     /// <param name="expected">The expected steps.</param>
@@ -186,13 +228,13 @@ public class JewelStackTest
     public async ValueTask PickedUpStackIsSavedBeforeRowIsDeletedAsync(bool canSave, string[] expected)
     {
         var (player, faults, steps) = await CreateObservedPlayerAsync().ConfigureAwait(false);
-        await this.AddAsync(player, FirstSlot, 5).ConfigureAwait(false);
+        await this.AddMedalsAsync(player, 5).ConfigureAwait(false);
         if (!canSave)
         {
             faults.UnsaveablePlayers.Add(player.PersistenceContext);
         }
 
-        var drop = new DroppedItem(this.CreateJewels(player, 20), player.Position, player.CurrentMap!, player, null, true);
+        var drop = new DroppedItem(this.CreateMedals(player, 20), player.Position, player.CurrentMap!, player, null, true);
         var (success, _) = await drop.TryPickUpByAsync(player).ConfigureAwait(false);
 
         Assert.That(success, Is.True);
@@ -201,23 +243,23 @@ public class JewelStackTest
     }
 
     /// <summary>
-    /// The filled stack is also saved when the rest of the thrown jewels finds no room.
+    /// The filled stack is also saved when the rest of the thrown medals finds no room.
     /// </summary>
     [Test]
     public async ValueTask FilledStackIsSavedWhenRestStaysOnGroundAsync()
     {
         var (player, _, steps) = await CreateObservedPlayerAsync().ConfigureAwait(false);
-        var stack = await this.AddAsync(player, FirstSlot, 25).ConfigureAwait(false);
+        var stack = await this.AddMedalsAsync(player, 250).ConfigureAwait(false);
         foreach (var slot in player.Inventory!.FreeSlots.ToList())
         {
             await AddAsync(player, slot, this._bundle, 1).ConfigureAwait(false);
         }
 
-        var drop = new DroppedItem(this.CreateJewels(player, 20), player.Position, player.CurrentMap!, player, null, true);
+        var drop = new DroppedItem(this.CreateMedals(player, 20), player.Position, player.CurrentMap!, player, null, true);
         var (success, _) = await drop.TryPickUpByAsync(player).ConfigureAwait(false);
 
         Assert.That(success, Is.False);
-        Assert.That(stack.Durability, Is.EqualTo(30));
+        Assert.That(stack.Durability, Is.EqualTo(255));
         Assert.That(drop.Item.Durability, Is.EqualTo(15));
         Assert.That(steps, Is.EqualTo(new[] { "player" }));
     }
@@ -418,6 +460,20 @@ public class JewelStackTest
     {
         var item = player.PersistenceContext.CreateNew<Item>();
         (item.Definition, item.Durability) = (this._bless, pieces);
+        return item;
+    }
+
+    private Item CreateMedals(Player player, int pieces)
+    {
+        var item = player.PersistenceContext.CreateNew<Item>();
+        (item.Definition, item.Level, item.Durability) = (this._medal, ItemExtensions.SilverMedalLevel, pieces);
+        return item;
+    }
+
+    private async ValueTask<Item> AddMedalsAsync(Player player, int pieces)
+    {
+        var item = this.CreateMedals(player, pieces);
+        Assert.That(await player.Inventory!.AddItemAsync(FirstSlot, item).ConfigureAwait(false), Is.True);
         return item;
     }
 

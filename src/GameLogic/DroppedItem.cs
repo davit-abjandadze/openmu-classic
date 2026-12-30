@@ -107,6 +107,12 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
     public bool IsOwnerPickupPriorityActive => DateTime.UtcNow < this._dropTimestamp.Add(TimeUntilDropIsFree);
 
     /// <summary>
+    /// Gets a value indicating whether this item is put onto a stack in the inventory when it's picked up.
+    /// Jewels are not: each of them gets its own slot, and the player stacks them by hand.
+    /// </summary>
+    private bool GoesOnStack => this.Item.IsStackable() && !this.Item.IsStackableJewel();
+
+    /// <summary>
     /// Tries to pick the item up by the specified player.
     /// </summary>
     /// <param name="player">The player.</param>
@@ -130,7 +136,7 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
             return (false, stackTarget);
         }
 
-        if (player.PutsOnStack(this.Item))
+        if (this.GoesOnStack)
         {
             stackTarget = player.Inventory?.Items.FirstOrDefault(i => i.CanCompletelyStackOn(this.Item));
         }
@@ -157,7 +163,7 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
         }
 
         // The whole drop doesn't fit on any stack: fill the incomplete stack first, the rest is picked up as usual.
-        var isPartiallyStacked = player.PutsOnStack(this.Item) && await this.TryFillPartialStackAsync(player).ConfigureAwait(false);
+        var isPartiallyStacked = this.GoesOnStack && await this.TryFillPartialStackAsync(player).ConfigureAwait(false);
         var isPickedUp = await this.TryPickUpAsync(player).ConfigureAwait(false);
         if (isPartiallyStacked && !isPickedUp && this._wasItemPersisted)
         {
