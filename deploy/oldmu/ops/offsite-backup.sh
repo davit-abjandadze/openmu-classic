@@ -42,9 +42,10 @@ if [ -n "$OLYMPIAD_ARCHIVE" ]; then
 fi
 
 # The website data (donation orders and settings, registrations, keys) is a docker volume which the database dumps don't contain.
+# The photos and videos of the support chats stay out: a single video would make the archive too large for Telegram.
 # A failure here doesn't stop the backup of the databases; the caption tells it.
 WEBSITE_ARCHIVE="$STAGE/db/website-data-$STAMP.tgz"
-if docker run --rm --network none -v oldmu_website-data:/d:ro alpine tar czf - -C /d . > "$WEBSITE_ARCHIVE" && [ -s "$WEBSITE_ARCHIVE" ]; then
+if docker run --rm --network none -v oldmu_website-data:/d:ro alpine tar czf - -C /d --exclude=support-files . > "$WEBSITE_ARCHIVE" && [ -s "$WEBSITE_ARCHIVE" ]; then
   WEBSITE_LINE="• OldMu website data: $(basename "$WEBSITE_ARCHIVE") ($(du -h "$WEBSITE_ARCHIVE" | awk '{print $1}'))"
 else
   rm -f "$WEBSITE_ARCHIVE"

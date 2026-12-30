@@ -10,7 +10,8 @@
     * every archive of the Olympiad files (heroes, rankings, handed out rewards), which the server
       writes next to the dumps,
     * a fresh archive of the website data (docker volume oldmu_website-data: donation orders and
-      settings, registrations, keys), which the server doesn't back up itself.
+      settings, registrations, keys), but not the photos and videos of the support chats: they can take
+      2 GB, and every run would copy them again.
 
     Copies older than -KeepDays are deleted. Each run appends a line to backup.log in the target folder.
     It's meant to run from the Windows task scheduler, see README.md.
@@ -128,7 +129,7 @@ try {
 
     # 2. Website data: an archive of the volume, written on the server and copied.
     $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')
-    Invoke-Remote "docker run --rm --network none -v oldmu_website-data:/d:ro alpine tar czf - -C /d . > $remoteWebsiteArchive && test -s $remoteWebsiteArchive" | Out-Null
+    Invoke-Remote "docker run --rm --network none -v oldmu_website-data:/d:ro alpine tar czf - -C /d --exclude=support-files . > $remoteWebsiteArchive && test -s $remoteWebsiteArchive" | Out-Null
     $websiteLocal = Join-Path $websiteTarget "website-data-$stamp.tgz"
     $partial = Copy-FromServer $remoteWebsiteArchive $websiteLocal
     Move-Item -Path $partial -Destination $websiteLocal -Force
