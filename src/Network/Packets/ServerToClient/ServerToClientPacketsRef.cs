@@ -44340,6 +44340,92 @@ public readonly ref struct AccountPasswordChangeResultRef
 
 
 /// <summary>
+/// Is sent by the server when: The account is played on another device. It's only sent to clients which sent a LoginOrigin packet.
+/// Causes reaction on client side: The client tells the player why the session ended (a LogoutResponse follows), or why its automatic login was refused (instead of a LoginResponse), and doesn't log in again by itself.
+/// </summary>
+public readonly ref struct AccountUsedElsewhereRef
+{
+    private readonly Span<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AccountUsedElsewhereRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public AccountUsedElsewhereRef(Span<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AccountUsedElsewhereRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private AccountUsedElsewhereRef(Span<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC1;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xF1;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x07;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 5;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C1HeaderWithSubCodeRef Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets if true, an automatic login was refused. If false, the session of this client ends, because the player logged in on another device.
+    /// </summary>
+    public bool IsLoginRefused
+    {
+        get => this._data[4..].GetBoolean();
+        set => this._data[4..].SetBoolean(value);
+    }
+
+    /// <summary>
+    /// Performs an implicit conversion from a Span of bytes to a <see cref="AccountUsedElsewhere"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator AccountUsedElsewhereRef(Span<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="AccountUsedElsewhere"/> to a Span of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Span<byte>(AccountUsedElsewhereRef packet) => packet._data; 
+}
+
+
+/// <summary>
 /// Is sent by the server when: Answer to the client packet C1 F1 06 which is sent from the game server channel message box. Purpose not fully identified.
 /// Causes reaction on client side: If Result is 1, the client continues with the given value.
 /// </summary>

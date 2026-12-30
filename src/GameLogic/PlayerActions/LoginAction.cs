@@ -18,6 +18,17 @@ public class LoginAction
     /// </summary>
     private static readonly TimeSpan MaximumWaitForDeadSession = TimeSpan.FromSeconds(8);
 
+    /// <summary>
+    /// The maximum time to wait for the login server to release the account, after its other session has ended.
+    /// It's needed when that session runs in another process.
+    /// </summary>
+    private static readonly TimeSpan MaximumWaitForRelease = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// The maximum time to wait for the release when there was no session to end, e.g. because it's just logging off.
+    /// </summary>
+    private static readonly TimeSpan MaximumWaitForLogOff = TimeSpan.FromSeconds(1);
+
     private static int _templateCounter;
 
     private readonly LoginAttemptWarnings _loginAttemptWarnings = new();
@@ -168,7 +179,7 @@ public class LoginAction
     private static async ValueTask<bool> TryEndDeadSessionAsync(Player player, IGameServerContext gameServerContext, string username)
     {
         var deadPlayer = await FindConnectedPlayerAsync(player, gameServerContext, username).ConfigureAwait(false);
-        if (deadPlayer is not { IsClientUnreachable: true })
+        if (deadPlayer is not { IsClientUnreachable: true } || IsAutomaticLoginOfOtherDevice(player, deadPlayer))
         {
             return false;
         }
@@ -191,6 +202,57 @@ public class LoginAction
             player.Logger.LogWarning(ex, "The dead session of [{Username}] couldn't be ended in time.", username);
             return false;
         }
+    }
+
+    /// <summary>
+    /// Determines whether the client logs in by itself, while the account is played on another device. Such a login
+    /// never ends a session. Otherwise, a client which was offline for a while would throw out the player, who went on
+    /// playing on another device meanwhile.
+    /// </summary>
+    private static bool IsAutomaticLoginOfOtherDevice(Player player, Player? connectedPlayer)
+        => player.LoginOrigin is { IsTypedByPlayer: false } origin
+            && connectedPlayer?.LoginOrigin is { } otherOrigin
+            && otherOrigin.ClientId != origin.ClientId;
+
+    /// <summary>
+    /// Ends the session of the account on another device, and logs in at the login server instead of it.
+    /// </summary>
+    /// <param name="player">The player who logs in, whose password is already checked.</param>
+    /// <param name="gameServerContext">The game server context.</param>
+    /// <param name="username">The login name of the account.</param>
+    /// <returns>
+    /// <c>true</c>, if the account is reserved for the player now. The other session saved its progress before.
+    /// </returns>
+    private static async ValueTask<bool> TryTakeOverSessionAsync(Player player, IGameServerContext gameServerContext, string username)
+    {
+        player.Logger.LogInformation("The player logs in to [{Username}] again, so the other session of the account is ended.", username);
+        bool hasEnded;
+        try
+        {
+            hasEnded = await gameServerContext.EventPublisher.EndSessionForNewLoginAsync(username)
+                .AsTask()
+                .WaitAsync(MaximumWaitForDeadSession)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            player.Logger.LogWarning(ex, "The other session of [{Username}] couldn't be ended in time.", username);
+            return false;
+        }
+
+        var startedAt = Environment.TickCount64;
+        var maximumWait = hasEnded ? MaximumWaitForRelease : MaximumWaitForLogOff;
+        while (!await gameServerContext.LoginServer.TryLoginAsync(username, gameServerContext.Id).ConfigureAwait(false))
+        {
+            if (Environment.TickCount64 - startedAt >= maximumWait.TotalMilliseconds)
+            {
+                return false;
+            }
+
+            await Task.Delay(100).ConfigureAwait(false);
+        }
+
+        return true;
     }
 
     private async ValueTask<AccountState?> AuthenticateAsync(Player player, string username, string password)
@@ -305,6 +367,28 @@ public class LoginAction
                 reserved = await gameServerContext.LoginServer.TryLoginAsync(username, gameServerContext.Id).ConfigureAwait(false);
             }
 
+            if (!reserved && player.LoginOrigin is { IsTypedByPlayer: true })
+            {
+                // Everything which could refuse the login is checked before, so that the other session goes on then.
+                var otherPlayer = await FindConnectedPlayerAsync(player, gameServerContext, username).ConfigureAwait(false);
+                reservedPlace = TryReservePlace(player, gameServerContext, username, otherPlayer);
+                if (reservedPlace is null)
+                {
+                    return await RefuseBecauseFullAsync(player).ConfigureAwait(false);
+                }
+
+                if (!await this.CheckJoinRequirementsBeforeTakeoverAsync(player, username, gameServerContext).ConfigureAwait(false))
+                {
+                    return (false, null);
+                }
+
+                reserved = await TryTakeOverSessionAsync(player, gameServerContext, username).ConfigureAwait(false);
+                if (reserved && otherPlayer?.LoginOrigin?.ClientId != player.LoginOrigin.ClientId)
+                {
+                    await this.NotifyTakenOverAsync(gameServerContext, username).ConfigureAwait(false);
+                }
+            }
+
             if (reserved)
             {
                 // Remembered while the state change is in progress, which a disconnect waits for.
@@ -314,7 +398,7 @@ public class LoginAction
                 // A full game server refuses the login before the account gets loaded. When the account
                 // couldn't be reserved, it's loaded first, so that an account which is logged in
                 // somewhere else is still reported as such (unless it's a template account).
-                reservedPlace = TryReservePlace(player, gameServerContext, username, null);
+                reservedPlace ??= TryReservePlace(player, gameServerContext, username, null);
                 if (reservedPlace is null)
                 {
                     return await RefuseBecauseFullAsync(player).ConfigureAwait(false);
@@ -345,7 +429,16 @@ public class LoginAction
 
             if (!reserved && !loadedAccount.IsTemplate)
             {
-                await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.AccountAlreadyConnected)).ConfigureAwait(false);
+                if (IsAutomaticLoginOfOtherDevice(player, await FindConnectedPlayerAsync(player, gameServerContext, username).ConfigureAwait(false)))
+                {
+                    // The client would try "already connected" again and again.
+                    await player.InvokeViewPlugInAsync<IShowAccountUsedElsewherePlugIn>(p => p.ShowLoginRefusedAsync()).ConfigureAwait(false);
+                }
+                else
+                {
+                    await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.AccountAlreadyConnected)).ConfigureAwait(false);
+                }
+
                 await this.NotifyAlreadyLoggedInAsync(player, gameServerContext, username, LoginResult.AccountAlreadyConnected).ConfigureAwait(false);
                 return (false, null);
             }
@@ -412,6 +505,36 @@ public class LoginAction
             : LoginResult.NoChargeInfo;
         await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(result)).ConfigureAwait(false);
         return false;
+    }
+
+    /// <summary>
+    /// Checks the <see cref="IGameServerContext.JoinRequirements"/> before the other session of the account is ended.
+    /// </summary>
+    private async ValueTask<bool> CheckJoinRequirementsBeforeTakeoverAsync(Player player, string username, IGameServerContext gameServerContext)
+    {
+        if (!gameServerContext.JoinRequirements.Any()
+            || await player.PersistenceContext.GetAccountByLoginNameAsync(username).ConfigureAwait(false) is not { } account)
+        {
+            return true;
+        }
+
+        try
+        {
+            return await this.CheckJoinRequirementsAsync(player, account, gameServerContext).ConfigureAwait(false);
+        }
+        finally
+        {
+            // It's loaded again after the other session saved its progress.
+            player.PersistenceContext.Detach(account);
+        }
+    }
+
+    private async ValueTask NotifyTakenOverAsync(IGameServerContext gameServerContext, string username)
+    {
+        if (this._loginAttemptWarnings.TryStart(username, DateTime.UtcNow))
+        {
+            await gameServerContext.EventPublisher.GameEventAsync(new AccountTakenOverEvent(gameServerContext.Id, DateTime.UtcNow, username)).ConfigureAwait(false);
+        }
     }
 
     private async ValueTask<Account?> HandleOfflineSessionHandoverAsync(Player player, string username)

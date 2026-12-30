@@ -94,6 +94,22 @@ public class DiscordDirectMessagesTest
     }
 
     /// <summary>
+    /// Tests the direct message about a login on another device, which ended the session of the account.
+    /// </summary>
+    [Test]
+    public async Task LoginOnOtherDeviceIsReportedAsync()
+    {
+        var takenOver = new AccountTakenOverEvent(0, DateTime.UtcNow, "hero");
+        await this.TurnOnAsync(AccountNotificationTypes.LetterReceived).ConfigureAwait(false);
+        Assert.That(await this._directMessages.GetMessagesAsync(takenOver).ConfigureAwait(false), Is.Empty);
+
+        await this.TurnOnAsync(AccountNotificationTypes.LoginAttempt).ConfigureAwait(false);
+        var messages = await this._directMessages.GetMessagesAsync(takenOver).ConfigureAwait(false);
+
+        Assert.That(messages.Single().Embed.Description, Does.StartWith("Somebody logged into your account on Server 1 from another device"));
+    }
+
+    /// <summary>
     /// Tests that the friends of a character get a direct message when it enters the game, unless it's invisible.
     /// </summary>
     [Test]

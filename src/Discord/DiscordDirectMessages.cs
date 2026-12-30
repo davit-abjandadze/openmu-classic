@@ -57,11 +57,10 @@ public sealed class DiscordDirectMessages
         switch (gameEvent)
         {
             case AccountLoginBlockedEvent loginBlocked:
-                {
-                    using var context = this._createContext();
-                    var accountId = await context.GetAccountIdByLoginNameAsync(loginBlocked.LoginName).ConfigureAwait(false);
-                    return await this.CreateAsync(accountId, AccountNotificationTypes.LoginAttempt, nameof(Resources.Dm_LoginAttempt), this._getServerName(loginBlocked.ServerId) ?? loginBlocked.ServerId.ToString(this._culture)).ConfigureAwait(false);
-                }
+                return await this.CreateForLoginAsync(loginBlocked.LoginName, loginBlocked.ServerId, nameof(Resources.Dm_LoginAttempt)).ConfigureAwait(false);
+
+            case AccountTakenOverEvent takenOver:
+                return await this.CreateForLoginAsync(takenOver.LoginName, takenOver.ServerId, nameof(Resources.Dm_AccountTakenOver)).ConfigureAwait(false);
 
             case LetterReceivedEvent letter:
                 {
@@ -121,6 +120,13 @@ public sealed class DiscordDirectMessages
             .Select(link => this.Create(link, nameof(Resources.Dm_FriendOnline), DiscordMessageFormatter.Escape(entered.CharacterName)))
             .OfType<(ulong UserId, DiscordEmbed Embed)>()
             .ToList();
+    }
+
+    private async ValueTask<IReadOnlyList<(ulong UserId, DiscordEmbed Embed)>> CreateForLoginAsync(string loginName, byte serverId, string resourceKey)
+    {
+        using var context = this._createContext();
+        var accountId = await context.GetAccountIdByLoginNameAsync(loginName).ConfigureAwait(false);
+        return await this.CreateAsync(accountId, AccountNotificationTypes.LoginAttempt, resourceKey, this._getServerName(serverId) ?? serverId.ToString(this._culture)).ConfigureAwait(false);
     }
 
     private async ValueTask<IReadOnlyList<(ulong UserId, DiscordEmbed Embed)>> CreateForCharacterAsync(string characterName, AccountNotificationTypes type, string resourceKey, params object[] args)

@@ -4091,6 +4091,28 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the packet size calculation for LoginOrigin.
+    /// </summary>
+    [Test]
+    public void LoginOrigin_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 21;
+        var actualLength = LoginOriginRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'IsTypedByPlayer' boundary
+        Assert.That(4 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'IsTypedByPlayer' exceeds packet boundary");
+        
+        // Validate field 'ClientId' boundary
+        Assert.That(5 + 16, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ClientId' exceeds packet boundary");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for GameServerChannelRequest.
     /// </summary>
     [Test]

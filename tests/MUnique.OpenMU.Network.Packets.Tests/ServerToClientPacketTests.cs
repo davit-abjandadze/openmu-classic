@@ -9913,6 +9913,24 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the packet size calculation for AccountUsedElsewhere.
+    /// </summary>
+    [Test]
+    public void AccountUsedElsewhere_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 5;
+        var actualLength = AccountUsedElsewhereRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'IsLoginRefused' boundary
+        Assert.That(4 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'IsLoginRefused' exceeds packet boundary");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for GameServerChannelResult.
     /// </summary>
     [Test]

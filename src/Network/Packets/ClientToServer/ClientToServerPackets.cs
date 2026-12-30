@@ -18307,6 +18307,100 @@ public readonly struct RequestD000
 
 
 /// <summary>
+/// Is sent by the client when: Right before a login packet, by clients which log in again by themselves after a lost connection.
+/// Causes reaction on server side: If the player typed the login, it ends the session of the account on another device. A login which the client sends by itself never does.
+/// </summary>
+public readonly struct LoginOrigin
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="LoginOrigin"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public LoginOrigin(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="LoginOrigin"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private LoginOrigin(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC1;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xF1;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x07;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 21;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C1HeaderWithSubCode Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets if true, the player entered the login. If false, the client logs in again by itself.
+    /// </summary>
+    public bool IsTypedByPlayer
+    {
+        get => this._data.Span[4..].GetBoolean();
+        set => this._data.Span[4..].SetBoolean(value);
+    }
+
+    /// <summary>
+    /// Gets or sets a random identifier of the running client, which stays the same until it's closed.
+    /// </summary>
+    public Span<byte> ClientId
+    {
+        get => this._data.Slice(5, 16).Span;
+    }
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="LoginOrigin"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator LoginOrigin(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="LoginOrigin"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(LoginOrigin packet) => packet._data; 
+}
+
+
+/// <summary>
 /// Is sent by the client when: Sent when the player confirms the game server channel message box.
 /// Causes reaction on server side: The server answers with GameServerChannelResult (F1 06).
 /// </summary>

@@ -59,6 +59,16 @@ public interface IEventPublisher
     ValueTask PlayerAlreadyLoggedInAsync(byte serverId, string loginName);
 
     /// <summary>
+    /// Ends the session of an account on whichever game server it's on, because the player logs in on another device.
+    /// </summary>
+    /// <param name="loginName">The login name.</param>
+    /// <returns>
+    /// <c>true</c>, if there was such a session. When the game servers are other processes, it's always <c>true</c>, and
+    /// the session may end a moment later. The account is free as soon as the login server accepts its login.
+    /// </returns>
+    ValueTask<bool> EndSessionForNewLoginAsync(string loginName);
+
+    /// <summary>
     /// Publishes an event of the game to the whole server, e.g. to notify external systems like Discord.
     /// </summary>
     /// <param name="gameEvent">The game event.</param>

@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.Interfaces;
@@ -38,19 +39,26 @@ internal static class LoginTestSetup
     /// <param name="eventPublisher">The event publisher; a mock, when it's <c>null</c>.</param>
     /// <param name="maximumPlayers">The maximum players of the game server.</param>
     /// <param name="serverId">The id of the game server.</param>
+    /// <param name="joinRequirement">The requirement which an account has to fulfill to join the game server.</param>
     /// <returns>The game server context.</returns>
-    public static GameServerContext CreateGameServerContext(IPersistenceContextProvider persistence, ILoginServer loginServer, IEventPublisher? eventPublisher = null, short maximumPlayers = 10, byte serverId = 0)
+    public static GameServerContext CreateGameServerContext(IPersistenceContextProvider persistence, ILoginServer loginServer, IEventPublisher? eventPublisher = null, short maximumPlayers = 10, byte serverId = 0, AttributeRequirement? joinRequirement = null)
     {
         var gameConfiguration = new Persistence.BasicModel.GameConfiguration();
         gameConfiguration.Maps.Add(new Persistence.BasicModel.GameMapDefinition { TerrainData = new byte[ushort.MaxValue + 3] });
         var mapInitializer = new MapInitializer(gameConfiguration, new NullLogger<MapInitializer>(), NullDropGenerator.Instance, null);
+        var serverDefinition = new Persistence.BasicModel.GameServerDefinition
+        {
+            ServerID = serverId,
+            GameConfiguration = gameConfiguration,
+            ServerConfiguration = new Persistence.BasicModel.GameServerConfiguration { MaximumPlayers = maximumPlayers },
+        };
+        if (joinRequirement is not null)
+        {
+            serverDefinition.JoinRequirements.Add(joinRequirement);
+        }
+
         var gameServerContext = new GameServerContext(
-            new Persistence.BasicModel.GameServerDefinition
-            {
-                ServerID = serverId,
-                GameConfiguration = gameConfiguration,
-                ServerConfiguration = new Persistence.BasicModel.GameServerConfiguration { MaximumPlayers = maximumPlayers },
-            },
+            serverDefinition,
             new Mock<IGuildServer>().Object,
             eventPublisher ?? new Mock<IEventPublisher>().Object,
             loginServer,

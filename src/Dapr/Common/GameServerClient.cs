@@ -99,6 +99,14 @@ public sealed partial class GameServerClient : ManageableServerClient, IGameServ
     }
 
     /// <inheritdoc />
+    /// <returns><c>true</c>, when the request got published. The result of the game server which hosts the account is unknown.</returns>
+    public async ValueTask<bool> EndSessionForNewLoginAsync(string accountName)
+    {
+        await this.PublishCommandAsync(nameof(this.EndSessionForNewLoginAsync), accountName).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <inheritdoc />
     /// <returns>
     /// Always <see cref="TownMoveResult.Busy"/>: a published request has no result, so the account has to leave the game before.
     /// </returns>

@@ -316,6 +316,31 @@ public class MaximumConnectionsPerIpPlugInTests
     }
 
     /// <summary>
+    /// Tests that the session of an account isn't counted for a login which the player typed on another device, because
+    /// the login ends it. It counts for other accounts, and for a login which a client sends by itself.
+    /// </summary>
+    /// <param name="loginName">The login name of the joining player.</param>
+    /// <param name="isTyped">Whether the player typed the login.</param>
+    /// <param name="isRefused">Whether the login is refused.</param>
+    [TestCase("PLAYED", true, false)]
+    [TestCase("PLAYED", false, true)]
+    [TestCase("other", true, true)]
+    public async ValueTask SessionOnOtherDeviceAsync(string loginName, bool isTyped, bool isRefused)
+    {
+        // Arrange
+        this._plugin.Configuration!.MaximumConnectionsPerIp = 1;
+        await this.AddLoggedInPlayerAsync("127.0.0.1", "played", TimeSpan.Zero).ConfigureAwait(false);
+        var (joiningPlayer, eventArgs) = await this.CreateJoiningPlayerAsync("127.0.0.1", loginName).ConfigureAwait(false);
+        joiningPlayer.LoginOrigin = new LoginOrigin(isTyped, Guid.NewGuid());
+
+        // Act
+        await this._plugin.PlayerStateChangingAsync(joiningPlayer, eventArgs).ConfigureAwait(false);
+
+        // Assert
+        Assert.That(eventArgs.Cancel, Is.EqualTo(isRefused));
+    }
+
+    /// <summary>
     /// Tests that the sessions on the other game servers of the process count, too,
     /// when the plugin is created by the plugin manager with the game servers of the process.
     /// </summary>

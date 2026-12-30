@@ -293,6 +293,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     public string? LoginNameInProgress { get; internal set; }
 
     /// <summary>
+    /// Gets or sets where the last login of this player came from. It's <c>null</c> when the client doesn't report it.
+    /// </summary>
+    public LoginOrigin? LoginOrigin { get; set; }
+
+    /// <summary>
     /// Gets the point in time (UTC) when the client of this player reported the last time that it's alive,
     /// e.g. by its periodic ping, while the player is in the world. It's <c>null</c>, if the client didn't report
     /// it since the player entered the world, e.g. because it doesn't support it, or because this player has no

@@ -91,6 +91,18 @@ public class InMemoryEventPublisher : IEventPublisher
     }
 
     /// <inheritdoc />
+    public async ValueTask<bool> EndSessionForNewLoginAsync(string loginName)
+    {
+        var hasEnded = false;
+        foreach (var gameServer in this._gameServers)
+        {
+            hasEnded |= await gameServer.Value.EndSessionForNewLoginAsync(loginName).ConfigureAwait(false);
+        }
+
+        return hasEnded;
+    }
+
+    /// <inheritdoc />
     public async ValueTask GameEventAsync(GameEvent gameEvent)
     {
         foreach (var listener in this._gameEventListeners)

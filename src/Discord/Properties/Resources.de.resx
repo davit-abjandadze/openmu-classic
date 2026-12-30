@@ -323,6 +323,9 @@
   <data name="Dm_LetterReceived" xml:space="preserve">
     <value>{0} hat einen Brief von {1} erhalten: {2}</value>
   </data>
+  <data name="Dm_AccountTakenOver" xml:space="preserve">
+    <value>Jemand hat sich auf {0} von einem anderen Gerät in dein Konto eingeloggt und damit deine Sitzung dort beendet. Wenn du es nicht warst, ändere dein Passwort.</value>
+  </data>
   <data name="Dm_LoginAttempt" xml:space="preserve">
     <value>Jemand hat versucht, sich auf {0} in dein Konto einzuloggen, während du eingeloggt warst. Wenn du es nicht warst, ändere dein Passwort.</value>
   </data>

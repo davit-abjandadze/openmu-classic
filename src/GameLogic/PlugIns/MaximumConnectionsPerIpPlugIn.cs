@@ -21,7 +21,8 @@ using MUnique.OpenMU.PlugIns;
 /// An offline session (<see cref="OfflinePlayer"/>, e.g. by the <c>/offlevel</c> command) counts for the IP address
 /// of the game client which started it, so leaving accounts in the offline mode doesn't get around the limit.
 /// A login into the account of an offline session on the same game server takes that session over, so it doesn't count
-/// for that login. In the all-in-one deployment, the sessions of all game servers of the process count;
+/// for that login, and neither does the session which ends because the player logs in again on another device.
+/// In the all-in-one deployment, the sessions of all game servers of the process count;
 /// otherwise only the ones of the own game server.
 /// The accounts of <see cref="MaximumConnectionsPerIpPlugInConfiguration.ExemptAccounts"/> are not limited and don't count.
 /// </remarks>
@@ -126,23 +127,28 @@ public class MaximumConnectionsPerIpPlugIn : IPlayerStateChangingPlugIn, ISuppor
         => loginName is { Length: > 0 } && exemptAccounts.Contains(loginName);
 
     /// <summary>
-    /// Determines whether the player is the offline session, or the session with a lost connection, which the login of <paramref name="loggingInPlayer"/> takes over.
+    /// Determines whether the player is a session of the account which the login of <paramref name="loggingInPlayer"/> takes over.
     /// </summary>
     /// <remarks>
-    /// The login only takes over the offline session of its account on its own game server (see the <see cref="PlayerActions.LoginAction"/>).
-    /// A session on another game server keeps running, so it still counts.
+    /// A login which the player typed ends every other session of the account (see the <see cref="PlayerActions.LoginAction"/>).
+    /// Another login only takes over the offline session, or the session with a lost connection, on its own game server.
+    /// A session on another game server keeps running then, so it still counts.
     /// </remarks>
     private static bool IsTakenOverBy(Player player, Player loggingInPlayer)
     {
-        if (player.GameContext != loggingInPlayer.GameContext || loggingInPlayer.LoginNameInProgress is not { } loginName)
+        if (loggingInPlayer.LoginNameInProgress is not { } loginName)
         {
             return false;
         }
 
-        var accountName = player is OfflinePlayer offlinePlayer
-            ? offlinePlayer.AccountLoginName
-            : player.IsClientUnreachable ? player.Account?.LoginName : null;
-        return string.Equals(accountName, loginName, StringComparison.OrdinalIgnoreCase);
+        var accountName = player is OfflinePlayer offlinePlayer ? offlinePlayer.AccountLoginName : player.Account?.LoginName;
+        if (!string.Equals(accountName, loginName, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return loggingInPlayer.LoginOrigin is { IsTypedByPlayer: true }
+            || (player.GameContext == loggingInPlayer.GameContext && (player is OfflinePlayer || player.IsClientUnreachable));
     }
 
     private List<IGameContext> GetGameContexts(IGameContext ownContext)

@@ -376,6 +376,10 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
         => this.DisconnectAccountAsync(accountName, "logged out on the website", SendToLoginScreenAsync);
 
     /// <inheritdoc />
+    public ValueTask<bool> EndSessionForNewLoginAsync(string accountName)
+        => this.DisconnectAccountAsync(accountName, "replaced by a new login of the account", ReplaceSessionAsync);
+
+    /// <inheritdoc />
     public async ValueTask<TownMoveResult> MoveCharacterToTownAsync(string accountName, string characterName)
     {
         if (this._gameContext.OfflinePlayerManager.IsActive(accountName))
@@ -609,6 +613,12 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
             // lost on its way. Then the client would take it for a lost connection, and log in again by itself.
             await WaitForStateAsync(player, state => state.IsDisconnectedOrFinished(), MaximumWaitForClosing).ConfigureAwait(false);
         }
+    }
+
+    private static async ValueTask ReplaceSessionAsync(Player player)
+    {
+        await player.InvokeViewPlugInAsync<IShowAccountUsedElsewherePlugIn>(p => p.ShowSessionReplacedAsync()).ConfigureAwait(false);
+        await SendToLoginScreenAsync(player).ConfigureAwait(false);
     }
 
     private static async ValueTask WaitForStateAsync(Player player, Func<State, bool> isExpected, TimeSpan maximumWait)

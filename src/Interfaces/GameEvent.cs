@@ -31,6 +31,7 @@ using System.Text.Json.Serialization;
 [JsonDerivedType(typeof(AccountUnlinkedEvent), nameof(AccountUnlinkedEvent))]
 [JsonDerivedType(typeof(ChatMessageEvent), nameof(ChatMessageEvent))]
 [JsonDerivedType(typeof(AccountLoginBlockedEvent), nameof(AccountLoginBlockedEvent))]
+[JsonDerivedType(typeof(AccountTakenOverEvent), nameof(AccountTakenOverEvent))]
 [JsonDerivedType(typeof(LetterReceivedEvent), nameof(LetterReceivedEvent))]
 [JsonDerivedType(typeof(PlayerEnteredGameEvent), nameof(PlayerEnteredGameEvent))]
 [JsonDerivedType(typeof(OlympiadAnnouncedEvent), nameof(OlympiadAnnouncedEvent))]

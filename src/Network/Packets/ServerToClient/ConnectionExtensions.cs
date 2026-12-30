@@ -10328,6 +10328,34 @@ public static class ConnectionExtensions
     }
 
     /// <summary>
+    /// Sends a <see cref="AccountUsedElsewhere" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="isLoginRefused">If true, an automatic login was refused. If false, the session of this client ends, because the player logged in on another device.</param>
+    /// <remarks>
+    /// Is sent by the server when: The account is played on another device. It's only sent to clients which sent a LoginOrigin packet.
+    /// Causes reaction on client side: The client tells the player why the session ended (a LogoutResponse follows), or why its automatic login was refused (instead of a LoginResponse), and doesn't log in again by itself.
+    /// </remarks>
+    public static async ValueTask SendAccountUsedElsewhereAsync(this IConnection? connection, bool @isLoginRefused)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = AccountUsedElsewhereRef.Length;
+            var packet = new AccountUsedElsewhereRef(connection.Output.GetSpan(length)[..length]);
+            packet.IsLoginRefused = @isLoginRefused;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Sends a <see cref="GameServerChannelResult" /> to this connection.
     /// </summary>
     /// <param name="connection">The connection.</param>

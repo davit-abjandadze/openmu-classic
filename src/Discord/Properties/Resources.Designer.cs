@@ -745,6 +745,15 @@ namespace MUnique.OpenMU.Discord.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Somebody logged into your account on {0} from another device, which ended your session there. If it wasn't you, change your password..
+        /// </summary>
+        public static string Dm_AccountTakenOver {
+            get {
+                return ResourceManager.GetString("Dm_AccountTakenOver", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Somebody tried to log into your account on {0}, while you were logged in. If it wasn't you, change your password..
         /// </summary>
         public static string Dm_LoginAttempt {

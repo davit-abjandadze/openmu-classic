@@ -138,6 +138,21 @@ public class EventPublisher : IEventPublisher
     }
 
     /// <inheritdoc />
+    public async ValueTask<bool> EndSessionForNewLoginAsync(string loginName)
+    {
+        try
+        {
+            await this._daprClient.PublishEventAsync(PubSubName, nameof(IGameServer.EndSessionForNewLoginAsync), loginName).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            this._logger.LogError(ex, "Unexpected error when publishing the end of a session for a new login");
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
     public async ValueTask GameEventAsync(GameEvent gameEvent)
     {
         try

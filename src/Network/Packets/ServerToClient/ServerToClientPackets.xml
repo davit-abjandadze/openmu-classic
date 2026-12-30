@@ -16736,6 +16736,24 @@
     <Packet>
       <HeaderType>C1HeaderWithSubCode</HeaderType>
       <Code>F1</Code>
+      <SubCode>07</SubCode>
+      <Name>AccountUsedElsewhere</Name>
+      <Length>5</Length>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The account is played on another device. It's only sent to clients which sent a LoginOrigin packet.</SentWhen>
+      <CausedReaction>The client tells the player why the session ended (a LogoutResponse follows), or why its automatic login was refused (instead of a LoginResponse), and doesn't log in again by itself.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>Boolean</Type>
+          <Name>IsLoginRefused</Name>
+          <Description>If true, an automatic login was refused. If false, the session of this client ends, because the player logged in on another device.</Description>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>F1</Code>
       <SubCode>06</SubCode>
       <Name>GameServerChannelResult</Name>
       <Length>6</Length>

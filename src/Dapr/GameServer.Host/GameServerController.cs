@@ -273,6 +273,18 @@ public class GameServerController : ControllerBase
     }
 
     /// <summary>
+    /// Ends the session of an account, because the player logs in on another device.
+    /// </summary>
+    /// <param name="accountName">Name of the account.</param>
+    /// <returns>True, if the account had a session on this game server, which has ended; False, otherwise.</returns>
+    [HttpPost(nameof(IGameServer.EndSessionForNewLoginAsync))]
+    [Topic("pubsub", nameof(IGameServer.EndSessionForNewLoginAsync))]
+    public ValueTask<bool> EndSessionForNewLoginAsync([FromBody] string accountName)
+    {
+        return this._gameServer.EndSessionForNewLoginAsync(accountName);
+    }
+
+    /// <summary>
     /// Bans the player from the game.
     /// </summary>
     /// <param name="playerName">Name of the player.</param>

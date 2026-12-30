@@ -13,6 +13,7 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.GameServer.MessageHandler;
+using MUnique.OpenMU.GameServer.MessageHandler.Login;
 using MUnique.OpenMU.GameServer.RemoteView;
 using MUnique.OpenMU.GameServer.RemoteView.Login;
 using MUnique.OpenMU.Interfaces;
@@ -46,6 +47,7 @@ public class GameServerLogOutRemotePlayerTests
         this._gameServer = TestGameServers.Create(TestGameServers.CreateStartableConfiguration());
         this._gameServer.Context.PlugInManager.RegisterPlugIn<IPacketHandlerPlugIn, TestPacketHandler>();
         this._gameServer.Context.PlugInManager.RegisterPlugIn<IViewPlugIn, LogoutPlugIn>();
+        this._gameServer.Context.PlugInManager.RegisterPlugIn<IViewPlugIn, ShowAccountUsedElsewherePlugIn>();
         this._listener = new TcpListener(IPAddress.Loopback, 0);
         this._listener.Start();
         this._client = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { ReceiveBufferSize = 1024 };
@@ -100,6 +102,55 @@ public class GameServerLogOutRemotePlayerTests
         Assert.That(TestPacketHandler.Count, Is.EqualTo(1), "The packet which came after the logout isn't handled.");
         Assert.That(await this._gameServer.Context.GetPlayersAsync().ConfigureAwait(false), Is.Empty);
         Assert.That(await receive.ConfigureAwait(false), Is.EqualTo(new byte[] { 0xC3, 0x05, 0xF1, 0x02, 0x02 }), "The client goes to its login screen.");
+    }
+
+    /// <summary>
+    /// When the player logs in on another device, the client gets told why it goes to the login screen. Other clients
+    /// don't know that packet, so they only get the logout.
+    /// </summary>
+    /// <param name="isOldClient">If set to <c>true</c>, the client doesn't report the origin of its login.</param>
+    /// <returns>The task.</returns>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task SessionEndsForNewLoginAsync(bool isOldClient)
+    {
+        var (player, _) = await this.AddPlayerAsync().ConfigureAwait(false);
+        player.LoginOrigin = isOldClient ? null : new LoginOrigin(true, Guid.NewGuid());
+        byte[] logout = [0xC3, 0x05, 0xF1, 0x02, 0x02];
+        byte[] expected = isOldClient ? logout : [0xC1, 0x05, 0xF1, 0x07, 0x00, .. logout];
+
+        var receive = this.ReceiveAsync(expected.Length);
+        Assert.That(await this._gameServer.EndSessionForNewLoginAsync(LoginName).AsTask().WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false), Is.True);
+
+        Assert.That(await receive.ConfigureAwait(false), Is.EqualTo(expected));
+        Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.Finished));
+        Assert.That(await this._gameServer.EndSessionForNewLoginAsync(LoginName).ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// The client reports the origin before the login. The one of a running session can't be changed anymore.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task OriginIsRememberedAtLoginScreenAsync()
+    {
+        var handler = new LoginOriginHandlerPlugIn();
+        var clientId = Guid.NewGuid();
+        var player = new LoginTestPlayer(this._gameServer.Context);
+        await player.PlayerState.TryAdvanceToAsync(PlayerState.LoginScreen).ConfigureAwait(false);
+
+        await handler.HandlePacketAsync(player, CreatePacket(true)[..20]).ConfigureAwait(false);
+        Assert.That(player.LoginOrigin, Is.Null);
+        await handler.HandlePacketAsync(player, CreatePacket(true)).ConfigureAwait(false);
+        Assert.That(player.LoginOrigin, Is.EqualTo(new LoginOrigin(true, clientId)));
+        await handler.HandlePacketAsync(player, CreatePacket(false)).ConfigureAwait(false);
+        Assert.That(player.LoginOrigin, Is.EqualTo(new LoginOrigin(false, clientId)));
+
+        await player.PlayerState.TryAdvanceToAsync(PlayerState.Authenticated).ConfigureAwait(false);
+        await handler.HandlePacketAsync(player, CreatePacket(true)).ConfigureAwait(false);
+        Assert.That(player.LoginOrigin, Is.EqualTo(new LoginOrigin(false, clientId)));
+
+        byte[] CreatePacket(bool isTyped) => [0xC1, 21, 0xF1, 0x07, isTyped ? (byte)1 : (byte)0, .. clientId.ToByteArray()];
     }
 
     /// <summary>
@@ -186,6 +237,19 @@ public class GameServerLogOutRemotePlayerTests
         }
 
         return buffer[..length];
+    }
+
+    private async Task<byte[]> ReceiveAsync(int length)
+    {
+        var buffer = new byte[length];
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        for (var received = 0; received < length;)
+        {
+            received += await this._client.ReceiveAsync(buffer.AsMemory(received), SocketFlags.None, timeout.Token).ConfigureAwait(false);
+        }
+
+        this._client.Close();
+        return buffer;
     }
 
     /// <summary>

@@ -377,7 +377,7 @@ and each player turns them on with `/notify` in Discord, or with
 
 | Type | Direct message |
 |---|---|
-| `login` | Somebody tried to log into the account with the correct password, while it was logged in. |
+| `login` | Somebody logged into the account with the correct password, while it was logged in. A login which the player typed ends the other session, an automatic one of the game client is refused. |
 | `letter` | A character of the account received a letter. |
 | `friend` | A friend entered the game. Friends who are invisible in the game don't cause a message. |
 | `death` | A character of the account died, with the map and the killer. Deaths in events, duels and the castle siege are left out, and there's at most one message per character in 5 minutes. |

@@ -77,6 +77,16 @@ public interface IGameServer : IManageableServer, IFriendSystemSubscriber
     ValueTask<bool> LogOutAccountAsync(string accountName);
 
     /// <summary>
+    /// Ends the session of an account, because the player logs in on another device. Its progress is saved before.
+    /// </summary>
+    /// <param name="accountName">Name of the account.</param>
+    /// <returns>True, if the account had a session on this game server, which has ended; False, otherwise.</returns>
+    /// <remarks>
+    /// The game client goes back to its login screen, like after <see cref="LogOutAccountAsync"/>, and tells the player why.
+    /// </remarks>
+    ValueTask<bool> EndSessionForNewLoginAsync(string accountName);
+
+    /// <summary>
     /// Moves a character to the town Lorencia, because its owner asked for it outside of the game, e.g. on the website.
     /// </summary>
     /// <param name="accountName">Name of the account.</param>

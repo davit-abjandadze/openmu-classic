@@ -5806,6 +5806,36 @@ public static class ConnectionExtensions
     }
 
     /// <summary>
+    /// Sends a <see cref="LoginOrigin" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="isTypedByPlayer">If true, the player entered the login. If false, the client logs in again by itself.</param>
+    /// <param name="clientId">A random identifier of the running client, which stays the same until it's closed.</param>
+    /// <remarks>
+    /// Is sent by the client when: Right before a login packet, by clients which log in again by themselves after a lost connection.
+    /// Causes reaction on server side: If the player typed the login, it ends the session of the account on another device. A login which the client sends by itself never does.
+    /// </remarks>
+    public static async ValueTask SendLoginOriginAsync(this IConnection? connection, bool @isTypedByPlayer, Memory<byte> @clientId)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = LoginOriginRef.Length;
+            var packet = new LoginOriginRef(connection.Output.GetSpan(length)[..length]);
+            packet.IsTypedByPlayer = @isTypedByPlayer;
+            @clientId.Span.CopyTo(packet.ClientId);
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Sends a <see cref="GameServerChannelRequest" /> to this connection.
     /// </summary>
     /// <param name="connection">The connection.</param>

@@ -57,6 +57,7 @@ public class GameEventPublisherPlugInTest
         new AccountUnlinkedEvent(1, DateTime.UtcNow, "discord", "42"),
         new ChatMessageEvent(1, DateTime.UtcNow, GameChatChannel.Alliance, 7, "Hero", "Hello"),
         new AccountLoginBlockedEvent(1, DateTime.UtcNow, "hero"),
+        new AccountTakenOverEvent(1, DateTime.UtcNow, "hero"),
         new LetterReceivedEvent(1, DateTime.UtcNow, "Hero", "Elf", "Hello"),
         new PlayerEnteredGameEvent(1, DateTime.UtcNow, Guid.NewGuid(), "Hero"),
         new CharacterDiedEvent(1, DateTime.UtcNow, "Hero", "Gorgon", "Dungeon", true),

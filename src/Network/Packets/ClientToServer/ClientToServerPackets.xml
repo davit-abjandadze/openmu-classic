@@ -4437,6 +4437,31 @@
     <Packet>
       <HeaderType>C1HeaderWithSubCode</HeaderType>
       <Code>F1</Code>
+      <SubCode>07</SubCode>
+      <Name>LoginOrigin</Name>
+      <Length>21</Length>
+      <Direction>ClientToServer</Direction>
+      <SentWhen>Right before a login packet, by clients which log in again by themselves after a lost connection.</SentWhen>
+      <CausedReaction>If the player typed the login, it ends the session of the account on another device. A login which the client sends by itself never does.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>Boolean</Type>
+          <Name>IsTypedByPlayer</Name>
+          <Description>If true, the player entered the login. If false, the client logs in again by itself.</Description>
+        </Field>
+        <Field>
+          <Index>5</Index>
+          <Type>Binary</Type>
+          <Name>ClientId</Name>
+          <Length>16</Length>
+          <Description>A random identifier of the running client, which stays the same until it's closed.</Description>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>F1</Code>
       <SubCode>06</SubCode>
       <Name>GameServerChannelRequest</Name>
       <Length>5</Length>
