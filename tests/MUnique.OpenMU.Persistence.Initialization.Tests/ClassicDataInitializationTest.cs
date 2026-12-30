@@ -5303,6 +5303,42 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the wizards, and only they, deal more damage to ordinary monsters, the more with resets, in a new database and after the
+    /// <see cref="ClassicMonsterDamageByClassUpdatePlugIn"/>, which changes no other plugin and can be applied again.
+    /// </summary>
+    [Test]
+    public async ValueTask WizardsDealMoreDamageToMonstersAsync()
+    {
+        var typeId = typeof(MUnique.OpenMU.GameLogic.PlugIns.MonsterDamageByClassPlugIn).GUID;
+        void AssertFactors(string state)
+        {
+            var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
+            Assert.That(plugInConfiguration.IsActive, Is.True, state);
+            var configuration = plugInConfiguration.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.MonsterDamageByClassConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+            foreach (var wizard in new[] { CharacterClasses.CharacterClassNumber.DarkWizard, CharacterClasses.CharacterClassNumber.SoulMaster, CharacterClasses.CharacterClassNumber.GrandMaster })
+            {
+                Assert.That(configuration.Classes.Where(c => c.ClassNumber == (byte)wizard).Select(c => (c.Resets, c.DamageFactor)), Is.EqualTo(new[] { (1, 1.15f), (5, 1.35f), (10, 1.5f) }), $"{state}, {wizard}");
+            }
+
+            Assert.That(configuration.Classes, Has.Count.EqualTo(9), state);
+        }
+
+        List<string> DescribeOthers() => this._gameConfiguration.PlugInConfigurations.Where(c => c.TypeId != typeId).Select(c => $"{c.TypeId} {c.IsActive} {c.CustomConfiguration}").ToList();
+
+        AssertFactors("fresh data");
+
+        this._gameConfiguration.PlugInConfigurations.Remove(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId));
+        var others = DescribeOthers();
+        var update = new ClassicMonsterDamageByClassUpdatePlugIn();
+        for (var run = 0; run < 2; run++)
+        {
+            await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+            AssertFactors("updated data");
+            Assert.That(DescribeOthers(), Is.EqualTo(others));
+        }
+    }
+
+    /// <summary>
     /// Tests that the <see cref="ClassicBossResetDamageUpdatePlugIn"/> adds the rules of version 4 to a database with version 3,
     /// but keeps the limit of one hit which the server owner changed in the admin panel.
     /// </summary>

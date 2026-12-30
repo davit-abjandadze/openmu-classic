@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 
 /// <summary>
@@ -88,6 +89,18 @@ public static class ClassicClassBalance
     /// The magic speed the wizards get per agility point. The Season 6 data gives 0.1 (1 per 10 agility).
     /// </summary>
     internal const float WizardMagicSpeedPerAgility = 0.2f;
+
+    /// <summary>
+    /// The factors of the damage of the wizards to ordinary monsters by their resets, see <see cref="MonsterDamageByClassPlugIn"/>.
+    /// </summary>
+    /// <remarks>
+    /// The spells of the wizards have no skill damage multiplier, while the Magic Gladiator has 2 and the Knight up to 3.8, depending on
+    /// the energy. The PvP balance evens that out between players, but nothing did it for monsters. The gap grows with the resets: with equal
+    /// gear, an energy Magic Gladiator dealt 1.24 times the damage per second of a Soul Master to a single monster with 1 reset, 1.59 times with 5,
+    /// 1.67 times with 10 and 1.78 times with 20 resets. One factor for all would make the wizards with few resets stronger than the other classes.
+    /// With these factors he deals 7 to 18 % more to a single monster, and both kill about the same number of monsters on a farm spot.
+    /// </remarks>
+    internal static readonly IReadOnlyList<(int Resets, float Factor)> WizardMonsterDamageFactors = [(1, 1.15f), (5, 1.35f), (10, 1.5f)];
 
     /// <summary>
     /// The factor of all damage of the Elf. The Season 6 data has no factor (1).
@@ -172,6 +185,18 @@ public static class ClassicClassBalance
             SetOperand(characterClass, Stats.SkillMultiplier, Stats.TotalEnergy, KnightSkillMultiplierPerEnergy);
         }
     }
+
+    /// <summary>
+    /// Creates the configuration of the <see cref="MonsterDamageByClassPlugIn"/> with the <see cref="WizardMonsterDamageFactors"/>.
+    /// </summary>
+    /// <returns>The configuration.</returns>
+    public static MonsterDamageByClassConfiguration CreateMonsterDamageConfiguration()
+        => new()
+        {
+            Classes = WizardClasses
+                .SelectMany(number => WizardMonsterDamageFactors.Select(step => new MonsterDamageByClassConfiguration.ClassDamageFactor { ClassNumber = (byte)number, Resets = step.Resets, DamageFactor = step.Factor }))
+                .ToList(),
+        };
 
     private static IEnumerable<CharacterClass> GetClasses(GameConfiguration gameConfiguration, CharacterClassNumber[] numbers)
     {

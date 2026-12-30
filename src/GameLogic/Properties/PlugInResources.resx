@@ -2293,6 +2293,15 @@
   <data name="MapExcellentDropLevelsConfiguration_MinimumDropLevel_Description" xml:space="preserve"><value>Excellent items with a lower drop level don't drop on the map.</value></data>
   <data name="MapExcellentDropLevelsConfiguration_MaximumDropLevel_Name" xml:space="preserve"><value>Maximum drop level</value></data>
   <data name="MapExcellentDropLevelsConfiguration_MaximumDropLevel_Description" xml:space="preserve"><value>Excellent items with a higher drop level don't drop on the map.</value></data>
+  <data name="MonsterDamageByClassPlugIn_Name" xml:space="preserve"><value>Damage to monsters by class</value></data>
+  <data name="MonsterDamageByClassPlugIn_Description" xml:space="preserve"><value>Changes the damage which the players of a character class deal to ordinary monsters, by factors of their reset count, e.g. 1.5 for 50% more. It doesn't apply to players and to the bosses of "Boss damage by resets", which have their own factors.</value></data>
+  <data name="MonsterDamageByClassConfiguration_Classes_Name" xml:space="preserve"><value>Classes</value></data>
+  <data name="MonsterDamageByClassConfiguration_Classes_Description" xml:space="preserve"><value>The factors of the damage to monsters per character class and reset count. Between two reset counts of a class, the factor changes evenly. Classes which aren't listed deal their normal damage.</value></data>
+  <data name="MonsterDamageByClassConfiguration_ClassNumber_Name" xml:space="preserve"><value>Character class number</value></data>
+  <data name="MonsterDamageByClassConfiguration_Resets_Name" xml:space="preserve"><value>Resets</value></data>
+  <data name="MonsterDamageByClassConfiguration_Resets_Description" xml:space="preserve"><value>The reset count at which the damage factor applies. The lowest one of a class applies to fewer resets, too, and the highest one to more.</value></data>
+  <data name="MonsterDamageByClassConfiguration_DamageFactor_Name" xml:space="preserve"><value>Damage factor</value></data>
+  <data name="MonsterDamageByClassConfiguration_DamageFactor_Description" xml:space="preserve"><value>The factor of the damage of every hit on a monster, after its defense: 1 for the normal damage, 1.5 for 50% more.</value></data>
   <data name="MonsterDropLevelsPlugIn_Name" xml:space="preserve"><value>Drop levels of monsters</value></data>
   <data name="MonsterDropLevelsPlugIn_Description" xml:space="preserve"><value>Lets monsters drop items like a monster of another level, e.g. the strong monsters of Aida 2 like the weaker ones of Aida 1. Their strength and experience stay the same.</value></data>
   <data name="MonsterDropLevelsConfiguration_Monsters_Name" xml:space="preserve"><value>Monsters</value></data>

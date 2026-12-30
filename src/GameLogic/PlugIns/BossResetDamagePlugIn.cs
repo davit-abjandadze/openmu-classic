@@ -201,9 +201,16 @@ public class BossResetDamagePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     /// </summary>
     /// <param name="resets">The reset count of the attacking player.</param>
     /// <returns>The damage factor.</returns>
-    public float GetDamageFactor(float resets)
+    public float GetDamageFactor(float resets) => GetDamageFactor(this._steps, resets);
+
+    /// <summary>
+    /// Gets the damage factor at the reset count: linearly between the steps, and the one of the nearest step outside of them.
+    /// </summary>
+    /// <param name="steps">The steps, sorted by their resets.</param>
+    /// <param name="resets">The reset count of the attacking player.</param>
+    /// <returns>The damage factor; 1 without steps.</returns>
+    internal static float GetDamageFactor(BossResetDamageStep[] steps, float resets)
     {
-        var steps = this._steps;
         if (steps.Length == 0)
         {
             return 1;

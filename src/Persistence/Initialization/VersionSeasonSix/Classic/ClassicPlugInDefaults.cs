@@ -279,6 +279,12 @@ public static class ClassicPlugInDefaults
             excellentOptionRates.SetConfiguration(CreateExcellentOptionRatesConfiguration(), referenceHandler);
         }
 
+        if (Find<MonsterDamageByClassPlugIn>(gameConfiguration) is { } monsterDamageByClass)
+        {
+            monsterDamageByClass.IsActive = true;
+            monsterDamageByClass.SetConfiguration(ClassicClassBalance.CreateMonsterDamageConfiguration(), referenceHandler);
+        }
+
         if (Find<BossResetDamagePlugIn>(gameConfiguration) is { } bossResetDamage)
         {
             bossResetDamage.IsActive = true;
@@ -815,6 +821,28 @@ public static class ClassicPlugInDefaults
 
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(CreateExcellentOptionRatesConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="MonsterDamageByClassPlugIn"/> with the factors of the <see cref="ClassicClassBalance"/>,
+    /// and creates its plugin configuration if it doesn't exist yet.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivateMonsterDamageByClass(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<MonsterDamageByClassPlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(MonsterDamageByClassPlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(ClassicClassBalance.CreateMonsterDamageConfiguration(), referenceHandler);
     }
 
     /// <summary>

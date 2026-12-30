@@ -321,6 +321,7 @@ public static class AttackableExtensions
             }
             else if (attackerPlayer is not null)
             {
+                dmg = MonsterDamageByClassPlugIn.GetDamage(attackerPlayer, defender, dmg);
                 dmg = BossResetDamagePlugIn.GetDamage(attackerPlayer, defender, dmg);
             }
 

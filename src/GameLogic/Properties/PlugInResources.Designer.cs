@@ -9278,6 +9278,87 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Damage to monsters by class
+        /// </summary>
+        public static string MonsterDamageByClassPlugIn_Name {
+            get {
+                return ResourceManager.GetString("MonsterDamageByClassPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Changes the damage which the players of a character class deal to ordinary monsters, by factors of their reset count, e.g. 1.5 for 50% more. It doesn't apply to players and to the bosses of "Boss damage by resets", which have their own factors.
+        /// </summary>
+        public static string MonsterDamageByClassPlugIn_Description {
+            get {
+                return ResourceManager.GetString("MonsterDamageByClassPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Classes
+        /// </summary>
+        public static string MonsterDamageByClassConfiguration_Classes_Name {
+            get {
+                return ResourceManager.GetString("MonsterDamageByClassConfiguration_Classes_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The factors of the damage to monsters per character class and reset count. Between two reset counts of a class, the factor changes evenly. Classes which aren't listed deal their normal damage.
+        /// </summary>
+        public static string MonsterDamageByClassConfiguration_Classes_Description {
+            get {
+                return ResourceManager.GetString("MonsterDamageByClassConfiguration_Classes_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Character class number
+        /// </summary>
+        public static string MonsterDamageByClassConfiguration_ClassNumber_Name {
+            get {
+                return ResourceManager.GetString("MonsterDamageByClassConfiguration_ClassNumber_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Resets
+        /// </summary>
+        public static string MonsterDamageByClassConfiguration_Resets_Name {
+            get {
+                return ResourceManager.GetString("MonsterDamageByClassConfiguration_Resets_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The reset count at which the damage factor applies. The lowest one of a class applies to fewer resets, too, and the highest one to more.
+        /// </summary>
+        public static string MonsterDamageByClassConfiguration_Resets_Description {
+            get {
+                return ResourceManager.GetString("MonsterDamageByClassConfiguration_Resets_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Damage factor
+        /// </summary>
+        public static string MonsterDamageByClassConfiguration_DamageFactor_Name {
+            get {
+                return ResourceManager.GetString("MonsterDamageByClassConfiguration_DamageFactor_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The factor of the damage of every hit on a monster, after its defense: 1 for the normal damage, 1.5 for 50% more.
+        /// </summary>
+        public static string MonsterDamageByClassConfiguration_DamageFactor_Description {
+            get {
+                return ResourceManager.GetString("MonsterDamageByClassConfiguration_DamageFactor_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Drop levels of monsters
         /// </summary>
         public static string MonsterDropLevelsPlugIn_Name {

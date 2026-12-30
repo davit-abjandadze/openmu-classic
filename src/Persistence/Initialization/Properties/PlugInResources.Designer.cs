@@ -1720,5 +1720,11 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
 
         /// <summary>Gets the localized ClassicAtlansAttacksUpdatePlugIn_Description text.</summary>
         public static string ClassicAtlansAttacksUpdatePlugIn_Description => ResourceManager.GetString("ClassicAtlansAttacksUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicMonsterDamageByClassUpdatePlugIn_Name text.</summary>
+        public static string ClassicMonsterDamageByClassUpdatePlugIn_Name => ResourceManager.GetString("ClassicMonsterDamageByClassUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicMonsterDamageByClassUpdatePlugIn_Description text.</summary>
+        public static string ClassicMonsterDamageByClassUpdatePlugIn_Description => ResourceManager.GetString("ClassicMonsterDamageByClassUpdatePlugIn_Description", resourceCulture)!;
     }
 }
