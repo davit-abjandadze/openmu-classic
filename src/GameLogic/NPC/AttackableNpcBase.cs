@@ -105,6 +105,13 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
                                   || (this.SpawnArea.SpawnTrigger == SpawnTrigger.AutomaticDuringEvent && (this._eventStateProvider?.IsEventRunning ?? false))
                                   || (this.SpawnArea.SpawnTrigger == SpawnTrigger.AutomaticDuringWave && (this._eventStateProvider?.IsSpawnWaveActive(this.SpawnArea.WaveNumber) ?? false));
 
+    /// <summary>
+    /// Gets the delay after which this instance respawns. An event may have its own delay for the monsters which respawn during it.
+    /// </summary>
+    private TimeSpan RespawnDelay => this.SpawnArea.SpawnTrigger is SpawnTrigger.AutomaticDuringEvent or SpawnTrigger.AutomaticDuringWave
+        ? this._eventStateProvider?.MonsterRespawnDelay ?? this.Definition.RespawnDelay
+        : this.Definition.RespawnDelay;
+
     /// <inheritdoc />
     public async ValueTask<HitInfo?> AttackByAsync(IAttacker attacker, SkillEntry? skill, bool isCombo, double damageFactor = 1.0, bool? isFinalStreakHit = null)
     {
@@ -381,7 +388,7 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         var dropOwner = player is null ? null : this.GetDropOwner(player);
         if (this.ShouldRespawn)
         {
-            this.RespawnAfter(this.Definition.RespawnDelay);
+            this.RespawnAfter(this.RespawnDelay);
             if (this.CurrentMap.BossRespawns is { } bossRespawns)
             {
                 await bossRespawns.SaveAsync(this).ConfigureAwait(false);

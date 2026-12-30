@@ -225,6 +225,13 @@ public class Character
     public bool IsStoreOpened { get; set; }
 
     /// <summary>
+    /// Gets or sets the percentages by which new level up points are spent on the stats automatically,
+    /// separated by spaces: strength, agility, vitality, energy and leadership, e.g. "50 30 20 0 0".
+    /// If it's empty, the player spends the points.
+    /// </summary>
+    public string? AutoStatPercentages { get; set; }
+
+    /// <summary>
     /// Gets or sets the stat attributes.
     /// </summary>
     /// <remarks>

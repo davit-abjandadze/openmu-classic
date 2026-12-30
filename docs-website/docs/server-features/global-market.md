@@ -21,6 +21,7 @@ the items, so what they do on the website is visible in the game immediately.
 * **Selling** takes the item out of the inventory. Items which can't be traded
   or sold in a personal store can't be sold here, too, and neither can items
   which are bound to a character or lent, like the weapon of an Olympiad hero.
+  Healing and mana potions (and apples) aren't offered for selling either.
 * **Of a stack**, e.g. five Silver Medals, also only some pieces can be sold. The
   price is for all of these pieces together.
 * **Buying** takes the price out of the inventory and puts the item into it. The

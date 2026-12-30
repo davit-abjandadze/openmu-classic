@@ -72,6 +72,8 @@ const sidebars = {
         "server-features/player-shop-currencies",
         "server-features/lucky-coins",
         "server-features/waiting-items",
+        "server-features/auto-stat",
+        "server-features/item-registration",
         "server-features/global-market",
       ],
     },

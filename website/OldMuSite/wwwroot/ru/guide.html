@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=exchange">
+  <link rel="stylesheet" href="/css/site.css?v=news">
   <script src="/js/localization.js?v=es" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
@@ -51,7 +51,7 @@
       <nav class="nav">
         <a href="/ru/exchange">Обмен</a>
         <a href="/ru/guide" aria-current="page">Гайд</a>
-        <a href="/ru/#events">События</a>
+        <a href="/ru/news">Новости</a>
         <a href="/ru/#olympiad">Олимпиада</a>
         <a href="/ru/ranking">Рейтинг</a>
         <a href="/ru/market">Рынок</a>
@@ -108,7 +108,7 @@
           <p>Вводите команды из этого гайда в игровой чат. Нажмите Enter, затем введите команду. <span class="cmd">/list</span> покажет все команды, а <span class="cmd">/help /reset</span> — описание команды ресета.</p>
           <p><b>Группа:</b> каждый участник группы рядом с убитым монстром получает столько же опыта, сколько получил бы в одиночку.</p>
           <p><b>Камни:</b> положите камень на такой же, и они станут одной стопкой, до 30 штук. Это работает с Bless, Soul, Chaos, Life, Creation и Guardian. Щёлкните по стопке правой кнопкой (на телефоне – удерживайте палец), чтобы достать один камень. Когда открыт обмен или склад, так переносится вся стопка. Для некоторых миксов в Chaos Machine нужны отдельные камни – достаньте их до того, как откроете её.</p>
-          <p><b>Аида:</b> карта для охоты сильных персонажей с 150 уровня. Попасть туда можно через окно перемещения (M) или врата в Нории. Из её монстров очень редко выпадает excellent-часть высших сетов, например Great Dragon, Dark Soul или Hurricane. Здесь тоже живёт босс <b>Хелл Мейн</b>; вокруг него — PvP-зона.</p>
+          <p><b>Аида:</b> карта для охоты сильных персонажей с 150 уровня. Попасть туда можно через окно перемещения (M) или врата в Нории. Здесь тоже живёт босс <b>Хелл Мейн</b>; вокруг него — PvP-зона. Во второй части карты, <b>Аида 2</b> (она тоже есть в окне перемещения), монстры намного сильнее (уровни 114–120). Только из этих красных монстров очень редко выпадает excellent-часть высших сетов, например Great Dragon, Dark Soul или Hurricane.</p>
         </section>
 
         <section class="guide-section" id="keys">
@@ -180,6 +180,7 @@
             <tr><td><span class="cmd">/addvit 100</span></td><td>Выносливость.</td></tr>
             <tr><td><span class="cmd">/addene 100</span></td><td>Энергия.</td></tr>
           </table>
+          <p>Не хотите раздавать очки после каждого ресета? Введите один раз <span class="cmd">/autostat 50 30 20 0</span>: проценты для силы, ловкости, выносливости и энергии, вместе 100. Свободные очки распределятся сразу, а дальше сами будут распределяться очки за каждый уровень и каждый ресет. <span class="cmd">/autostat</span> показывает вашу настройку, <span class="cmd">/autostat off</span> выключает её. После <span class="cmd">/resetstats</span> введите <span class="cmd">/autostat</span> с новыми процентами.</p>
           <p>Ошиблись с распределением? <span class="cmd">/resetstats</span> возвращает все очки, вложенные в характеристики, чтобы распределить их заново. Стоит 1 000 000 000 зен, работает с 50 уровня и только в безопасной зоне (в городе). После этого вы вернётесь к выбору персонажа.</p>
         </section>
 
@@ -208,6 +209,7 @@
           </table>
           <p><b>Каждый час, днём и ночью</b>, открывается Площадь Дьявола, Кровавый замок или Замок Хаоса, и входить можно <b>сколько угодно раз</b>. На Площади Дьявола и в Кровавом замке вы попадёте в зал с игроками вашего уровня и будете получать двойной опыт. На Площади Дьявола игроки не могут наносить урон друг другу. Лучшие игроки получают <a href="#medals">серебряные медали</a>.</p>
           <p><b>Группа (party) на Площади Дьявола и в Кровавом замке:</b> соберите её до события – команду пишет лидер, и вместе с ним входят все участники, они должны стоять рядом – или уже внутри, с любым игроком вашего зала. Каждый участник рядом с убийством получает полный опыт.</p>
+          <p><b>Рена:</b> монстры Кровавого замка иногда роняют Рену (Rena). Отнесите её <b>Golden Archer</b> в Девиасе (226, 66) и один раз нажмите кнопку регистрации: он примет все Рены сразу и даст по <b>5 000 000 зен</b> за каждую. За каждые <b>10 Рен</b> вы также получите случайный камень: Bless, Soul или Chaos. Рены, сданные раньше, тоже считаются. Знаки лорда останутся у вас.</p>
           <p><b>Олимпиада</b>: бои один на один каждый день с 20:00 до 23:00. Чтобы встать в очередь, введите <span class="cmd">/oly open</span>. <a href="#olympiad">Правила и награды Героев →</a></p>
           <p>В <b>Замке Хаоса</b> каждый сам за себя: все игроки вашего уровня входят в один замок (до 70) без группы, и все сражаются со всеми – с монстрами и с игроками. Если вы погибли, игра для вас окончена. По мере гибели монстров замок сужается, а взрыв монстра может сбросить вас с края. Побеждает последний выживший или лучший по очкам через 10 минут (монстр – 2 очка, игрок – 1). Входить можно сколько угодно раз; ездовые животные (Uniria, Dinorant, Fenrir) и кольца превращения запрещены. Победитель получает камень и 3 <a href="#medals">серебряные медали</a>.</p>
         </section>
@@ -433,6 +435,7 @@
             <tr><td><span class="cmd">/list</span></td><td>Показывает все команды.</td></tr>
             <tr><td><span class="cmd">/help command</span></td><td>Описывает команду. Например, <span class="cmd">/help /reset</span>.</td></tr>
             <tr><td><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span> <i>очки</i></td><td>Добавляет очки характеристик.</td></tr>
+            <tr><td><span class="cmd">/autostat</span> <i>сила ловк. вын. энерг.</i></td><td>Очки распределяются сами, в том числе после ресета: процент для каждой характеристики, вместе 100. <span class="cmd">/autostat off</span> выключает.</td></tr>
             <tr><td><span class="cmd">/resetstats</span></td><td>Возвращает все вложенные очки характеристик, чтобы распределить их заново (с 50 уровня, за 1 000 000 000 зен, только в безопасной зоне).</td></tr>
             <tr><td><span class="cmd">/reset</span></td><td>Делает ресет персонажа (с 350-го уровня).</td></tr>
             <tr><td><span class="cmd">/resetinfo</span></td><td>Показывает условия и награду следующего ресета.</td></tr>
@@ -466,7 +469,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online — товарный знак Webzen. Это частный некоммерческий сервер.</span>
-      <span><a href="/ru/register">Регистрация</a> · <a href="/ru/ranking">Рейтинг</a> · <a href="/ru/vote">Голосовать</a> · <a href="/ru/">Главная</a> · <a href="/ru/terms">Условия</a> · <a href="/ru/privacy">Конфиденциальность</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/ru/register">Регистрация</a> · <a href="/ru/ranking">Рейтинг</a> · <a href="/ru/vote">Голосовать</a> · <a href="/ru/">Главная</a> · <a href="/ru/news">Новости</a> · <a href="/ru/terms">Условия</a> · <a href="/ru/privacy">Конфиденциальность</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

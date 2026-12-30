@@ -18,6 +18,7 @@ using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Maps;
 /// The spots are shared round-robin by the normal monsters of the map, sorted by level. A spot is placed
 /// in or next to the area where its monster lives anyway, on a square of walkable tiles outside of the safezone,
 /// as far as possible from the other spots and not too near to the safezone.
+/// The second part of Aida gets the same number of spots for its own monsters, see <see cref="ClassicAida2"/>.
 /// Additionally, there are the <see cref="FixedSpots"/>, which were chosen by hand.
 /// The spots are normal monster spawn areas, so they can be adjusted in the map editor of the admin panel.
 /// </remarks>
@@ -123,6 +124,11 @@ public static class ClassicFarmSpots
         new(Arena.Number, 74, 38, 8),
     ];
 
+    /// <summary>
+    /// The first number of the monster spawn areas of the spots in Aida 2.
+    /// </summary>
+    public const short FirstAida2SpawnNumber = 0x0F40;
+
     private const int SearchMargin = 4;
 
     /// <summary>
@@ -131,7 +137,10 @@ public static class ClassicFarmSpots
     /// <param name="context">The context.</param>
     /// <param name="gameConfiguration">The game configuration.</param>
     public static void Apply(IContext context, GameConfiguration gameConfiguration)
-        => Apply(context, gameConfiguration, MapNumbers.Concat(FixedSpots.Select(s => s.MapNumber)).Distinct());
+    {
+        Apply(context, gameConfiguration, MapNumbers.Concat(FixedSpots.Select(s => s.MapNumber)).Distinct());
+        ApplyAida2(context, gameConfiguration);
+    }
 
     /// <summary>
     /// Adds or updates the Arena spots in a configuration that already has the other farm spots.
@@ -150,6 +159,27 @@ public static class ClassicFarmSpots
         => Apply(context, gameConfiguration, [ClassicAida.MapNumber]);
 
     /// <summary>
+    /// Adds or updates the spots of Aida 2. The spots of the first part of the map stay as they are, and the new ones keep the distance to them.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    internal static void ApplyAida2(IContext context, GameConfiguration gameConfiguration)
+    {
+        if (gameConfiguration.Maps.FirstOrDefault(m => m.Number == ClassicAida.MapNumber && m.Discriminator == 0) is not { TerrainData: not null } map)
+        {
+            return;
+        }
+
+        var otherSpots = map.MonsterSpawns
+            .Where(s => s.MonsterDefinition is not null && IsFarmSpot(s) && !IsAida2Spot(s))
+            .Select(s => new Spot(s.MonsterDefinition!, (s.X1 + s.X2) / 2, (s.Y1 + s.Y2) / 2))
+            .ToList();
+        var arrival = gameConfiguration.WarpList.FirstOrDefault(w => w.Index == ClassicAida2.WarpIndex && w.Gate?.Map == map)?.Gate;
+        var spots = FindSpots(map, otherSpots, arrival, monster => ClassicAida2.Monsters.ContainsKey(monster.Number));
+        ApplySpots(context, map, spots, FirstAida2SpawnNumber);
+    }
+
+    /// <summary>
     /// Gets the identifier of the monster spawn area of a spot.
     /// </summary>
     /// <param name="mapNumber">The map number.</param>
@@ -162,7 +192,14 @@ public static class ClassicFarmSpots
     /// </summary>
     /// <param name="spawn">The spawn area.</param>
     /// <returns><c>true</c>, if the spawn area is a farm spot.</returns>
-    internal static bool IsFarmSpot(MonsterSpawnArea spawn) => GetSpotIndex(spawn) >= 0 || IsFixedSpot(spawn);
+    internal static bool IsFarmSpot(MonsterSpawnArea spawn) => GetSpotIndex(spawn, FirstSpawnNumber) >= 0 || IsFixedSpot(spawn) || IsAida2Spot(spawn);
+
+    /// <summary>
+    /// Determines whether the spawn area is one of the farm spots of Aida 2.
+    /// </summary>
+    /// <param name="spawn">The spawn area.</param>
+    /// <returns><c>true</c>, if the spawn area is a farm spot of Aida 2.</returns>
+    internal static bool IsAida2Spot(MonsterSpawnArea spawn) => spawn.GameMap?.Number == ClassicAida.MapNumber && GetSpotIndex(spawn, FirstAida2SpawnNumber) >= 0;
 
     /// <summary>
     /// Determines whether the spawn area is one of the <see cref="FixedSpots"/>.
@@ -203,27 +240,34 @@ public static class ClassicFarmSpots
                 continue;
             }
 
-            var spots = FindSpots(map, fixedSpots);
-            for (var index = 0; index < spots.Count; index++)
-            {
-                ApplySpawn(context, map, (short)(FirstSpawnNumber + index), spots[index]);
-            }
-
-            // Spots of an earlier version which aren't found anymore.
-            foreach (var obsolete in map.MonsterSpawns.Where(s => GetSpotIndex(s) >= spots.Count).ToList())
-            {
-                map.MonsterSpawns.Remove(obsolete);
-            }
+            // The monsters of Aida 2 get their own spots, so that the ones of the first part don't change.
+            var arrival = map.ExitGates.FirstOrDefault(g => g.IsSpawnGate);
+            var spots = FindSpots(map, fixedSpots, arrival, monster => mapNumber != ClassicAida.MapNumber || !ClassicAida2.Monsters.ContainsKey(monster.Number));
+            ApplySpots(context, map, spots, FirstSpawnNumber);
         }
     }
 
-    private static int GetSpotIndex(MonsterSpawnArea spawn)
+    private static void ApplySpots(IContext context, GameMapDefinition map, List<Spot> spots, short firstSpawnNumber)
+    {
+        for (var index = 0; index < spots.Count; index++)
+        {
+            ApplySpawn(context, map, (short)(firstSpawnNumber + index), spots[index]);
+        }
+
+        // Spots of an earlier version which aren't found anymore.
+        foreach (var obsolete in map.MonsterSpawns.Where(s => GetSpotIndex(s, firstSpawnNumber) >= spots.Count).ToList())
+        {
+            map.MonsterSpawns.Remove(obsolete);
+        }
+    }
+
+    private static int GetSpotIndex(MonsterSpawnArea spawn, short firstSpawnNumber)
     {
         var mapNumber = spawn.GameMap?.Number ?? -1;
         var id = spawn.GetId();
         for (var index = 0; index < SpotsPerMap; index++)
         {
-            if (GetSpawnId(mapNumber, (short)(FirstSpawnNumber + index)) == id)
+            if (GetSpawnId(mapNumber, (short)(firstSpawnNumber + index)) == id)
             {
                 return index;
             }
@@ -232,18 +276,18 @@ public static class ClassicFarmSpots
         return -1;
     }
 
-    private static List<Spot> FindSpots(GameMapDefinition map, IReadOnlyCollection<Spot> fixedSpots)
+    private static List<Spot> FindSpots(GameMapDefinition map, IReadOnlyCollection<Spot> fixedSpots, ExitGate? arrival, Func<MonsterDefinition, bool> isIncluded)
     {
         var terrain = new GameMapTerrain(map);
-        var safezone = map.ExitGates.FirstOrDefault(g => g.IsSpawnGate);
-        var safeX = safezone is null ? -1000 : (safezone.X1 + safezone.X2) / 2;
-        var safeY = safezone is null ? -1000 : (safezone.Y1 + safezone.Y2) / 2;
+        var safeX = arrival is null ? -1000 : (arrival.X1 + arrival.X2) / 2;
+        var safeY = arrival is null ? -1000 : (arrival.Y1 + arrival.Y2) / 2;
         var bossNumbers = ClassicBosses.Bosses.Select(b => b.MonsterNumber).ToHashSet();
 
         var monsters = map.MonsterSpawns
             .Where(s => s.SpawnTrigger == SpawnTrigger.Automatic && !IsFarmSpot(s))
             .Where(s => s.MonsterDefinition is { ObjectKind: NpcObjectKind.Monster, IsActive: true } monster
                         && !bossNumbers.Contains(monster.Number)
+                        && isIncluded(monster)
                         && monster.RespawnDelay <= TimeSpan.FromMinutes(1))
             .GroupBy(s => s.MonsterDefinition!)
             .OrderBy(g => GetLevel(g.Key))

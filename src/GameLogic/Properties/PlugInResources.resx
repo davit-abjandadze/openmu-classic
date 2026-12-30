@@ -1460,6 +1460,12 @@
   <data name="NpcItemRegistrationRule_RewardZen_Description" xml:space="preserve"><value>Zen awarded upon reaching the required item count.</value></data>
   <data name="NpcItemRegistrationRule_RewardDropItemGroup_Name" xml:space="preserve"><value>Reward Drop Item Group</value></data>
   <data name="NpcItemRegistrationRule_RewardDropItemGroup_Description" xml:space="preserve"><value>The DropItemGroup used to generate the item reward drop. If empty, no item drops (Zen reward only).</value></data>
+  <data name="NpcItemRegistrationRule_AcceptedItemLevel_Name" xml:space="preserve"><value>Accepted Item Level</value></data>
+  <data name="NpcItemRegistrationRule_AcceptedItemLevel_Description" xml:space="preserve"><value>Level of the accepted item. Items of other levels are not touched, e.g. a Rena of level 3 is the Sign of Lord for the Castle Siege.</value></data>
+  <data name="NpcItemRegistrationRule_ItemsPerBonus_Name" xml:space="preserve"><value>Items per Bonus</value></data>
+  <data name="NpcItemRegistrationRule_ItemsPerBonus_Description" xml:space="preserve"><value>Number of registered items for which the player gets one of the bonus items. All items which the character ever registered count. 0 = no bonus.</value></data>
+  <data name="NpcItemRegistrationRule_BonusItems_Name" xml:space="preserve"><value>Bonus Items</value></data>
+  <data name="NpcItemRegistrationRule_BonusItems_Description" xml:space="preserve"><value>The bonus items, of which one is chosen randomly, as group/number of the item, e.g. 14/13 for the Jewel of Bless.</value></data>
   <data name="ChaosCastleStartPlugIn_Name" xml:space="preserve"><value>ChaosCastleStartPlugIn</value></data>
   <data name="ChaosCastleStartPlugIn_Description" xml:space="preserve"><value>Chaos Castle event</value></data>
   <data name="KanturuStartPlugIn_Name" xml:space="preserve"><value>KanturuStartPlugIn</value></data>
@@ -2287,6 +2293,13 @@
   <data name="MapExcellentDropLevelsConfiguration_MinimumDropLevel_Description" xml:space="preserve"><value>Excellent items with a lower drop level don't drop on the map.</value></data>
   <data name="MapExcellentDropLevelsConfiguration_MaximumDropLevel_Name" xml:space="preserve"><value>Maximum drop level</value></data>
   <data name="MapExcellentDropLevelsConfiguration_MaximumDropLevel_Description" xml:space="preserve"><value>Excellent items with a higher drop level don't drop on the map.</value></data>
+  <data name="MonsterDropLevelsPlugIn_Name" xml:space="preserve"><value>Drop levels of monsters</value></data>
+  <data name="MonsterDropLevelsPlugIn_Description" xml:space="preserve"><value>Lets monsters drop items like a monster of another level, e.g. the strong monsters of Aida 2 like the weaker ones of Aida 1. Their strength and experience stay the same.</value></data>
+  <data name="MonsterDropLevelsConfiguration_Monsters_Name" xml:space="preserve"><value>Monsters</value></data>
+  <data name="MonsterDropLevelsConfiguration_Monsters_Description" xml:space="preserve"><value>The monsters with the level by which they drop items. Monsters which aren't listed drop items by their own level.</value></data>
+  <data name="MonsterDropLevelsConfiguration_MonsterNumber_Name" xml:space="preserve"><value>Monster number</value></data>
+  <data name="MonsterDropLevelsConfiguration_DropLevel_Name" xml:space="preserve"><value>Drop level</value></data>
+  <data name="MonsterDropLevelsConfiguration_DropLevel_Description" xml:space="preserve"><value>The monster drops the items which a monster of this level would drop.</value></data>
   <data name="PartySizeScaling_PlayerCount_Caption" xml:space="preserve">
     <value>Player Count</value>
   </data>
@@ -2310,6 +2323,12 @@
   </data>
   <data name="InstancedMiniGameStartConfiguration_GameDuration_Caption" xml:space="preserve">
     <value>Game Duration (Instances)</value>
+  </data>
+  <data name="InstancedMiniGameStartConfiguration_MonsterRespawnDelay_Caption" xml:space="preserve">
+    <value>Monster Respawn Delay (Instances)</value>
+  </data>
+  <data name="InstancedMiniGameStartConfiguration_MonsterRespawnDelay_Description" xml:space="preserve">
+    <value>After how long killed monsters come back in Devil Square or Blood Castle. With 00:00:00, every monster comes back after its own delay, like on the other maps.</value>
   </data>
   <data name="InstancedMiniGameStartConfiguration_MaximumPartyDistance_Caption" xml:space="preserve">
     <value>Maximum Party Distance</value>
@@ -2481,5 +2500,11 @@
   </data>
   <data name="GlobalMarketConfiguration_ListingDuration_Description" xml:space="preserve">
     <value>The maximum time for which an item is on sale. After that, it goes back into the inventory of its seller, who has to be in the game for it. There is no limit when it's zero.</value>
+  </data>
+  <data name="AutoStatChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Auto stat chat command</value>
+  </data>
+  <data name="AutoStatChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/autostat (str) (agi) (vit) (ene) (cmd)'. The level up points of the character are spent by these percentages automatically: at once, with every new level and after every reset. '/autostat off' stops it.</value>
   </data>
 </root>

@@ -1096,4 +1096,34 @@ Inventarerweiterungen: {18}</value>
   <data name="MarketItemWaits" xml:space="preserve">
     <value>Ihr Gegenstand {0} wurde nicht rechtzeitig verkauft. Er wartet auf dem Markt, bis in Ihrem Inventar Platz ist.</value>
   </data>
+  <data name="AutoStatEnabled" xml:space="preserve">
+    <value>Auto Stat ist an: {0}. Neue Punkte werden von selbst verteilt, auch nach einem Reset.</value>
+  </data>
+  <data name="AutoStatDisabled" xml:space="preserve">
+    <value>Auto Stat ist aus. Du verteilst deine Punkte selbst.</value>
+  </data>
+  <data name="AutoStatPointsSpent" xml:space="preserve">
+    <value>{0} freie Punkte wurden auf deine Werte verteilt.</value>
+  </data>
+  <data name="AutoStatWrongSum" xml:space="preserve">
+    <value>Die Prozente müssen zusammen 100 ergeben, es sind aber {0}.</value>
+  </data>
+  <data name="AutoStatCommandUsage" xml:space="preserve">
+    <value>{0} 50 30 20 0 = Prozent für STR AGI VIT ENE, zusammen 100. {0} off schaltet es aus.</value>
+  </data>
+  <data name="ItemRegistrationDone" xml:space="preserve">
+    <value>Registriert: {0}. Insgesamt: {1}.</value>
+  </data>
+  <data name="ItemRegistrationReward" xml:space="preserve">
+    <value>Du erhältst: {0}.</value>
+  </data>
+  <data name="ItemRegistrationNextReward" xml:space="preserve">
+    <value>Noch {0} bis zum nächsten Bonus.</value>
+  </data>
+  <data name="ItemRegistrationMoneyLimit" xml:space="preserve">
+    <value>Dein Zen würde das Limit überschreiten, daher wurden {0} nicht registriert.</value>
+  </data>
+  <data name="ItemRegistrationInventoryFull" xml:space="preserve">
+    <value>Dein Inventar ist voll. Schaffe zuerst Platz für die Belohnung; es wurde nichts registriert.</value>
+  </data>
 </root>

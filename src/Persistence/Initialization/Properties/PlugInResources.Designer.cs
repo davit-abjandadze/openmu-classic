@@ -1349,6 +1349,30 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicNpcCommandUpdatePlugIn_Description text.</summary>
         public static string ClassicNpcCommandUpdatePlugIn_Description => ResourceManager.GetString("ClassicNpcCommandUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicRenaJewelsUpdatePlugIn_Name text.</summary>
+        public static string ClassicRenaJewelsUpdatePlugIn_Name => ResourceManager.GetString("ClassicRenaJewelsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicRenaJewelsUpdatePlugIn_Description text.</summary>
+        public static string ClassicRenaJewelsUpdatePlugIn_Description => ResourceManager.GetString("ClassicRenaJewelsUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicEventRespawnUpdatePlugIn_Name text.</summary>
+        public static string ClassicEventRespawnUpdatePlugIn_Name => ResourceManager.GetString("ClassicEventRespawnUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicEventRespawnUpdatePlugIn_Description text.</summary>
+        public static string ClassicEventRespawnUpdatePlugIn_Description => ResourceManager.GetString("ClassicEventRespawnUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicAidaRedMonstersUpdatePlugIn_Name text.</summary>
+        public static string ClassicAidaRedMonstersUpdatePlugIn_Name => ResourceManager.GetString("ClassicAidaRedMonstersUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicAidaRedMonstersUpdatePlugIn_Description text.</summary>
+        public static string ClassicAidaRedMonstersUpdatePlugIn_Description => ResourceManager.GetString("ClassicAidaRedMonstersUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicAida2UpdatePlugIn_Name text.</summary>
+        public static string ClassicAida2UpdatePlugIn_Name => ResourceManager.GetString("ClassicAida2UpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicAida2UpdatePlugIn_Description text.</summary>
+        public static string ClassicAida2UpdatePlugIn_Description => ResourceManager.GetString("ClassicAida2UpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicAidaUpdatePlugIn_Name text.</summary>
         public static string ClassicAidaUpdatePlugIn_Name => ResourceManager.GetString("ClassicAidaUpdatePlugIn_Name", resourceCulture)!;
 

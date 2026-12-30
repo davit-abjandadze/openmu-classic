@@ -25,6 +25,20 @@ using MUnique.OpenMU.Persistence;
 public static class GlobalMarketActions
 {
     /// <summary>
+    /// The healing and mana potions (and the apple, which heals, too). Every shop sells them, so they would only fill the list of the items to sell.
+    /// </summary>
+    private static readonly IReadOnlySet<ItemIdentifier> PotionsNotForSale = new HashSet<ItemIdentifier>
+    {
+        ItemConstants.Apple,
+        ItemConstants.SmallHealingPotion,
+        ItemConstants.MediumHealingPotion,
+        ItemConstants.LargeHealingPotion,
+        ItemConstants.SmallManaPotion,
+        ItemConstants.MediumManaPotion,
+        ItemConstants.LargeManaPotion,
+    };
+
+    /// <summary>
     /// The result of moving items in the database.
     /// </summary>
     private enum SaveResult
@@ -296,7 +310,8 @@ public static class GlobalMarketActions
 
     private static bool IsSellable(Player player, Item item)
     {
-        if (item.Definition is not { IsTradable: true, IsPersonalStoreSellable: true, IsBoundToCharacter: false })
+        if (item.Definition is not { IsTradable: true, IsPersonalStoreSellable: true, IsBoundToCharacter: false } definition
+            || PotionsNotForSale.Contains(new ItemIdentifier(definition.Number, definition.Group)))
         {
             return false;
         }

@@ -1069,6 +1069,9 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.Migrations
                     b.Property<Guid?>("AccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AutoStatPercentages")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("CharacterClassId")
                         .HasColumnType("uuid");
 

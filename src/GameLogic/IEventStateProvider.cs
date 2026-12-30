@@ -18,6 +18,15 @@ public interface IEventStateProvider
     bool IsEventRunning { get; }
 
     /// <summary>
+    /// Gets the delay after which the monsters of the event respawn, or <see langword="null"/> when every monster
+    /// respawns after its own <see cref="MonsterDefinition.RespawnDelay"/>.
+    /// </summary>
+    /// <remarks>
+    /// A monster definition is shared by all maps, so this allows other delays in an event than on the hunting maps.
+    /// </remarks>
+    TimeSpan? MonsterRespawnDelay => null;
+
+    /// <summary>
     /// Determines, if a spawn wave is currently active.
     /// </summary>
     /// <param name="waveNumber">The number of the wave.</param>

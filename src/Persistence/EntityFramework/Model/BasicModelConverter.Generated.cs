@@ -838,6 +838,7 @@ internal sealed class BasicModelConverter
         target.MuHelperConfiguration = source.MuHelperConfiguration;
         target.StoreName = source.StoreName;
         target.IsStoreOpened = source.IsStoreOpened;
+        target.AutoStatPercentages = source.AutoStatPercentages;
         if (source.Attributes is { } attributesItems)
         {
             foreach (var item in attributesItems)

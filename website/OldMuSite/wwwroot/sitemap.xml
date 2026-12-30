@@ -181,6 +181,42 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://oldmu.evote.ge/news</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/news"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/news"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/news"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/news"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/news"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/ru/news</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/news"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/news"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/news"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/news"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/news"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/ka/news</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/news"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/news"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/news"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/news"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/news"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://oldmu.evote.ge/es/news</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/news"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/news"/>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://oldmu.evote.ge/ka/news"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://oldmu.evote.ge/es/news"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://oldmu.evote.ge/news"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://oldmu.evote.ge/register</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/register"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/register"/>

@@ -41,6 +41,27 @@ public static class ClassicEvents
     public static readonly TimeSpan GameDuration = TimeSpan.FromMinutes(15);
 
     /// <summary>
+    /// The number of monsters of each kind in a wave of the Devil Square, for three players.
+    /// It's scaled by the number of players in the room (see <see cref="PartySizeScaling"/>), e.g. 30 for one player.
+    /// </summary>
+    public const short DevilSquareMonsterQuantity = 50;
+
+    /// <summary>
+    /// The delay after which the monsters of the Devil Square respawn while their wave goes on.
+    /// </summary>
+    /// <remarks>
+    /// Many of its monsters also live on the hunting maps, where they respawn after 10 seconds (see <see cref="ClassicMonsterRespawn"/>),
+    /// so the delays of the events are settings of the events.
+    /// </remarks>
+    public static readonly TimeSpan DevilSquareRespawnDelay = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// The delay after which the monsters of the Blood Castle respawn. It's longer than in the Devil Square, because they
+    /// come back at the same place, so that weaker players still get through to the gate.
+    /// </summary>
+    public static readonly TimeSpan BloodCastleRespawnDelay = TimeSpan.FromSeconds(5);
+
+    /// <summary>
     /// The duration of a whole slot: entrance, countdown, game and exit, with some reserve.
     /// </summary>
     public static readonly TimeSpan SlotDuration = TimeSpan.FromMinutes(25);
@@ -151,6 +172,39 @@ public static class ClassicEvents
     {
         Adapt(gameConfiguration, MiniGameType.DevilSquare, DevilSquareTierLevels);
         Adapt(gameConfiguration, MiniGameType.BloodCastle, BloodCastleTierLevels);
+        ApplyDevilSquareMonsterQuantity(gameConfiguration);
+    }
+
+    /// <summary>
+    /// Sets the number of monsters in the waves of the active Devil Squares. The bosses, which spawn once, are kept.
+    /// It can be applied multiple times with the same result.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void ApplyDevilSquareMonsterQuantity(GameConfiguration gameConfiguration)
+    {
+        var spawns = gameConfiguration.MiniGameDefinitions
+            .Where(d => d.Type == MiniGameType.DevilSquare && d.GameLevel >= 1 && d.GameLevel <= DevilSquareTierLevels.Count)
+            .Select(d => d.Entrance?.Map)
+            .OfType<GameMapDefinition>()
+            .Distinct()
+            .SelectMany(map => map.MonsterSpawns)
+            .Where(spawn => spawn.SpawnTrigger == SpawnTrigger.AutomaticDuringWave);
+        foreach (var spawn in spawns)
+        {
+            spawn.Quantity = DevilSquareMonsterQuantity;
+        }
+    }
+
+    /// <summary>
+    /// Sets the respawn delays of the monsters in the Devil Square and the Blood Castle in an existing configuration.
+    /// Everything else of it stays as it is.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <remarks>It's replaced in the JSON text for the same reason as in <see cref="ApplyTimetables"/>.</remarks>
+    public static void ApplyMonsterRespawnDelays(GameConfiguration gameConfiguration)
+    {
+        SetMonsterRespawnDelay<DevilSquareStartPlugIn>(gameConfiguration, DevilSquareRespawnDelay);
+        SetMonsterRespawnDelay<BloodCastleStartPlugIn>(gameConfiguration, BloodCastleRespawnDelay);
     }
 
     /// <summary>
@@ -310,6 +364,7 @@ public static class ClassicEvents
         {
             var configuration = DevilSquareStartConfiguration.Default;
             Configure(configuration, DevilSquareTimes, "Devil Square", GameLogic.MiniGames.JoinMiniGameChatCommandPlugInBase.GetCommand(MiniGameType.DevilSquare));
+            configuration.MonsterRespawnDelay = DevilSquareRespawnDelay;
             devilSquare.IsActive = true;
             devilSquare.SetConfiguration(configuration, referenceHandler);
         }
@@ -318,6 +373,7 @@ public static class ClassicEvents
         {
             var configuration = BloodCastleStartConfiguration.Default;
             Configure(configuration, BloodCastleTimes, "Blood Castle", GameLogic.MiniGames.JoinMiniGameChatCommandPlugInBase.GetCommand(MiniGameType.BloodCastle));
+            configuration.MonsterRespawnDelay = BloodCastleRespawnDelay;
             bloodCastle.IsActive = true;
             bloodCastle.SetConfiguration(configuration, referenceHandler);
         }
@@ -387,6 +443,18 @@ public static class ClassicEvents
         SetTimetable<BloodCastleStartPlugIn>(gameConfiguration, BloodCastleTimes);
         SetTimetable<ChaosCastleStartPlugIn>(gameConfiguration, ChaosCastleTimes);
         SetTimetable<TeamVsTeamPlugIn>(gameConfiguration, TeamVsTeamTimes);
+    }
+
+    private static void SetMonsterRespawnDelay<TPlugIn>(GameConfiguration gameConfiguration, TimeSpan delay)
+    {
+        if (Find<TPlugIn>(gameConfiguration) is not { CustomConfiguration: { Length: > 0 } json } plugIn
+            || JsonNode.Parse(json) is not JsonObject configuration)
+        {
+            return;
+        }
+
+        configuration[nameof(InstancedMiniGameStartConfiguration.MonsterRespawnDelay)] = delay.ToString("c", CultureInfo.InvariantCulture);
+        plugIn.CustomConfiguration = configuration.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
     private static void SetTimetable<TPlugIn>(GameConfiguration gameConfiguration, IReadOnlyList<TimeOnly> times)

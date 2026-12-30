@@ -194,6 +194,33 @@ public class GlobalMarketTest
     }
 
     /// <summary>
+    /// Healing and mana potions are neither offered nor sold, but other items of their group are.
+    /// </summary>
+    /// <param name="number">The number of the item in the group of the potions.</param>
+    /// <param name="isSellable">If set to <c>true</c>, the item can be sold.</param>
+    [TestCase(0, false)]
+    [TestCase(1, false)]
+    [TestCase(2, false)]
+    [TestCase(3, false)]
+    [TestCase(4, false)]
+    [TestCase(5, false)]
+    [TestCase(6, false)]
+    [TestCase(7, true)]
+    [TestCase(9, true)]
+    public async Task HealingAndManaPotionsAreNotSoldAsync(short number, bool isSellable)
+    {
+        var definition = new Persistence.BasicModel.ItemDefinition { Name = "Potion", Group = 14, Number = number, Width = 1, Height = 1, Durability = 3, IsTradable = true, IsPersonalStoreSellable = true };
+        this._game.Configuration.Items.Add(definition);
+        var potion = await this.AddAsync(this._seller, definition).ConfigureAwait(false);
+
+        Assert.That(await GlobalMarketActions.GetSellableItemsAsync(this._seller).ConfigureAwait(false), Has.Count.EqualTo(isSellable ? 1 : 0));
+        Assert.That(
+            await SellAsync(this._seller, potion, (Bless, 1)).ConfigureAwait(false),
+            Is.EqualTo(isSellable ? MarketActionResult.Success : MarketActionResult.ItemNotAvailable));
+        Assert.That(this._seller.Inventory!.Items.Contains(potion), Is.EqualTo(!isSellable));
+    }
+
+    /// <summary>
     /// An item which a plugin keeps in the inventory, e.g. the lent weapon of a hero, isn't sold.
     /// </summary>
     [Test]

@@ -63,7 +63,6 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; letter-spacing: 0.04
   text-transform: uppercase; transition: color .18s, text-shadow .18s;
 }
 .nav a:not(.btn):hover, .nav a:not(.btn)[aria-current],
-body:has(#events:target) .nav [href="#events"],
 body:has(#olympiad:target) .nav [href="#olympiad"], body:has(#ranking:target) .nav [href="#ranking"],
 body:has(#start:target) .nav [href="#start"] {
   color: #fff; text-shadow: 0 0 10px #56caff; --highlight: 1;
@@ -852,10 +851,11 @@ body:has(#start:target) .nav [href="#start"] {
 }
 @media (min-width: 1201px) and (max-width: 1305px) { html:lang(en) .nav { gap: 8px; } }
 @media (min-width: 1306px) and (max-width: 1410px) { html:lang(ru) .nav { gap: 8px; } }
-@media (min-width: 1330px) and (max-width: 1560px) { html:lang(ka) .nav { gap: 7px; } }
+@media (min-width: 1330px) and (max-width: 1600px) { html:lang(ka) .nav { gap: 7px; } }
+@media (min-width: 1330px) and (max-width: 1360px) { html:lang(ka) .nav { gap: 5px; } html:lang(ka) .nav .btn { padding-inline: 8px; } }
 @media (min-width: 1661px) { .nav a:not(.btn, .status-pill) { font-size: 14px; } }
-@media (min-width: 1441px) and (max-width: 1480px) { html:lang(ka) .nav a:not(.btn) { font-size: 12px; letter-spacing: 0; } }
-@media (min-width: 1661px) and (max-width: 1700px) { html:lang(ka) .nav a:not(.btn, .status-pill) { font-size: 13px; letter-spacing: 0; } }
+@media (min-width: 1441px) and (max-width: 1520px) { html:lang(ka) .nav a:not(.btn) { font-size: 12px; letter-spacing: 0; } }
+@media (min-width: 1661px) and (max-width: 1740px) { html:lang(ka) .nav a:not(.btn, .status-pill) { font-size: 13px; letter-spacing: 0; } }
 @media (min-width: 761px) and (max-width: 1220px) {
   .hero { padding-inline: 24px; grid-template-columns: max(345px, 34%) 1fr 335px; }
   .hero-title { max-width: 70%; }

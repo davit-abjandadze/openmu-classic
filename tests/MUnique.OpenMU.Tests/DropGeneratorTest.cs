@@ -602,6 +602,98 @@ public class DropGeneratorTest
         Assert.That(items.FirstOrDefault()?.Definition, Is.EqualTo(highItem));
     }
 
+    /// <summary>
+    /// Tests that a monster with a configured drop level drops random items, and their item level, like a monster of this level:
+    /// a Bloody Witch Queen (120) of Aida 2 drops the armor (91) of a Witch Queen (94), and not the gloves (111) of a level 380 set.
+    /// </summary>
+    /// <param name="isConfigured">If set to <c>true</c>, the monster has a drop level; otherwise, another monster has one.</param>
+    /// <param name="expectedNumber">The number of the expected item.</param>
+    /// <param name="expectedLevel">The expected item level.</param>
+    [TestCase(true, 18, 1)]
+    [TestCase(false, 30, 3)]
+    public async ValueTask TestRandomItemDropsByConfiguredDropLevelAsync(bool isConfigured, int expectedNumber, int expectedLevel)
+    {
+        var highItem = this.CreateItemDefinition(10, 30, 111);
+        var fittingItem = this.CreateItemDefinition(8, 18, 91);
+        foreach (var item in new[] { highItem, fittingItem })
+        {
+            item.DropsFromMonsters = true;
+            item.MaximumItemLevel = 13;
+        }
+
+        var monster = this.GetMonster(1, 120);
+        monster.Number = 552;
+        monster.DropItemGroups.Add(10000, SpecialItemType.RandomItem, false);
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        AddMonsterDropLevel(player, isConfigured ? (short)552 : (short)551, 94);
+
+        var generator = new DefaultDropGenerator(this.GetGameConfig(highItem, fittingItem), this.GetRandomizer(0));
+        var (items, _) = await generator.GenerateItemDropsAsync(monster, 1, player).ConfigureAwait(false);
+
+        var dropped = items.Single();
+        Assert.That((dropped.Definition!.Number, dropped.Level), Is.EqualTo(((short)expectedNumber, (byte)expectedLevel)));
+    }
+
+    /// <summary>
+    /// Tests that the monster levels of the drop item groups of a map are compared with the configured drop level of a monster.
+    /// </summary>
+    /// <param name="minimumLevel">The minimum monster level of the group.</param>
+    /// <param name="maximumLevel">The maximum monster level of the group.</param>
+    /// <param name="isDropped">If set to <c>true</c>, the item of the group should drop.</param>
+    [TestCase((byte)88, (byte)94, true)]
+    [TestCase((byte)95, null, false)]
+    public async ValueTask TestMapDropGroupsUseConfiguredDropLevelAsync(byte? minimumLevel, byte? maximumLevel, bool isDropped)
+    {
+        var item = this.CreateItemDefinition(14, 1, 10);
+        var monster = this.GetMonster(1, 120);
+        monster.Number = 552;
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        AddMonsterDropLevel(player, 552, 94);
+        var dropGroup = this.CreateExcellentDropGroup(item);
+        dropGroup.ItemType = SpecialItemType.None;
+        dropGroup.MinimumMonsterLevel = minimumLevel;
+        dropGroup.MaximumMonsterLevel = maximumLevel;
+        player.CurrentMap!.Definition.DropItemGroups.Clear();
+        player.CurrentMap.Definition.DropItemGroups.Add(dropGroup);
+
+        var generator = new DefaultDropGenerator(this.GetGameConfig(), this.GetRandomizer(0));
+        var (items, _) = await generator.GenerateItemDropsAsync(monster, 1, player).ConfigureAwait(false);
+
+        Assert.That(items.Select(i => i.Definition), Is.EqualTo(isDropped ? new[] { item } : []));
+    }
+
+    /// <summary>
+    /// Tests that a destructible without a level drops its items: the crystal statue of the Blood Castle has just health,
+    /// and without its weapon nobody can win the event.
+    /// </summary>
+    [Test]
+    public async ValueTask TestDestructibleWithoutLevelDropsItsItemAsync()
+    {
+        var weapon = this.CreateItemDefinition(13, 19, 0);
+        var statue = this.GetMonster(1, 0);
+        statue.Number = 132;
+        statue.ObjectKind = NpcObjectKind.Destructible;
+        statue.Attributes.Clear();
+        statue.Attributes.Add(new MonsterAttribute { AttributeDefinition = Stats.MaximumHealth, Value = 5000000 });
+        var dropGroup = this.CreateExcellentDropGroup(weapon);
+        dropGroup.ItemType = SpecialItemType.None;
+        statue.DropItemGroups.Add(dropGroup);
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        AddMonsterDropLevel(player, 552, 94);
+
+        var generator = new DefaultDropGenerator(this.GetGameConfig(), this.GetRandomizer(0));
+        var (items, _) = await generator.GenerateItemDropsAsync(statue, 0, player).ConfigureAwait(false);
+
+        Assert.That(items.Select(i => i.Definition), Is.EqualTo(new[] { weapon }));
+    }
+
+    private static void AddMonsterDropLevel(Player player, short monsterNumber, int dropLevel)
+    {
+        var configuration = new MonsterDropLevelsConfiguration();
+        configuration.Monsters.Add(new() { MonsterNumber = monsterNumber, DropLevel = dropLevel });
+        player.GameContext.FeaturePlugIns.AddPlugIn(new MonsterDropLevelsPlugIn { Configuration = configuration }, true);
+    }
+
     private static void AddExcellentDropLevels(Player player, short mapNumber, int minimumDropLevel, int maximumDropLevel)
     {
         var configuration = new MapExcellentDropLevelsConfiguration();

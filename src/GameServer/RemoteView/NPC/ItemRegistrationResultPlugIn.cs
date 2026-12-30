@@ -56,23 +56,28 @@ public class ItemRegistrationResultPlugIn : IItemRegistrationResultPlugIn
             return;
         }
 
-        // Calculate the number of matching items in the inventory; a stack counts with all of its pieces.
-        int invItem = this._player.Inventory?.Items
-            .Where(i => i.Definition?.Group == rule.AcceptedItemGroup && i.Definition?.Number == rule.AcceptedItemNumber)
-            .Sum(i => i.IsStackable() ? (int)i.Durability : 1) ?? 0;
-
-        // Stateless NPCs (e.g. TraderBob) have no TargetStat - report 0 instead of skipping the packet entirely.
-        int registered = 0;
-        if (strategy.TargetStat is { } targetStat)
+        // The all-time number is shown, because the progress towards the next reward would mostly be 0.
+        // NPCs without such a stat (e.g. TraderBob) report 0 instead of skipping the packet entirely.
+        var registered = 0;
+        if ((strategy.TargetTotalStat ?? strategy.TargetStat) is { } stat)
         {
-            var registeredStat = this._player.SelectedCharacter?.Attributes.FirstOrDefault(a => a.Definition == targetStat);
-            registered = (int)(registeredStat?.Value ?? this._player.Attributes?[targetStat] ?? 0);
+            var registeredStat = this._player.SelectedCharacter?.Attributes.FirstOrDefault(a => a.Definition is not null && (a.Definition == stat || a.Definition.Id == stat.Id));
+            registered = (int)(registeredStat?.Value ?? this._player.Attributes?[stat] ?? 0);
         }
 
-        // Only MissingItem gets a distinct result byte; OpenRegistrationDialog and RegistrationCompleted
-        // must both send 0 - the client doesn't recognize other values and falls back to the wrong window.
-        byte result = operation == ItemRegistrationOperation.MissingItem ? (byte)1 : (byte)0;
+        if (operation == ItemRegistrationOperation.RegistrationCompleted)
+        {
+            // Another registration result would let the client close and reopen its window. By closing it, the client
+            // ends the dialog with the NPC, so that the reopened window wouldn't work anymore.
+            await connection.SendEventChipCountAsync((uint)registered).ConfigureAwait(false);
+            return;
+        }
 
-        await connection.SendEventChipRegistrationResultAsync(result, (uint)registered, (ushort)invItem).ConfigureAwait(false);
+        // The number of matching items in the inventory; a stack counts with all of its pieces.
+        var inventoryCount = this._player.Inventory?.Items.Where(rule.Accepts).Sum(i => i.GetPieces()) ?? 0;
+
+        // Only MissingItem gets a distinct result byte; the client opens the registration window just with 0.
+        var result = operation == ItemRegistrationOperation.MissingItem ? (byte)1 : (byte)0;
+        await connection.SendEventChipRegistrationResultAsync(result, (uint)registered, (ushort)inventoryCount).ConfigureAwait(false);
     }
 }

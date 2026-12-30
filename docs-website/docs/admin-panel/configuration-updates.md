@@ -45,6 +45,29 @@ spots, with space left around Hell Maine.
 Arena, and the area around it is a PvP spot. The limit per hit and the other PvP
 spots, which you may have changed, stay as they are.
 
+**Classic: open Aida 2** opens the second part of the map Aida: the warp window
+offers it, 35 farm spots are added there, and the monsters Bloody Orc, Bloody
+Death Rider, Bloody Golem and Bloody Witch Queen (level 114 to 120) are activated.
+They drop the same items as their counterparts in the first part. The plugin
+**Drop levels of monsters** does that: without it, monsters of this level would
+drop much higher items. The spawns of the first part stay as they are.
+
+**Classic: high sets only from the red monsters of Aida 2** takes the excellent high
+sets (Storm Crow to Red Spirit) from the monsters of the first part of Aida; only the
+four Bloody monsters of Aida 2 still drop them. It puts Hell Maine back at 108/147 if it
+was removed, and sets the Move Range of all monsters of Aida to 0. No other spawn is
+added or changed.
+
+**Classic: jewels for Renas** lets the Golden Archer in Devias give a Jewel of Bless,
+Soul or Chaos for every 10 registered Renas. The zen for each Rena and the rules of
+other NPCs stay as they are. See [Item registration](../server-features/item-registration.md).
+
+**Classic: faster monsters in Devil Square and Blood Castle** lets killed monsters
+come back after 3 seconds in the Devil Square and after 5 seconds in the Blood
+Castle, and puts 50 instead of 35 monsters of each kind into the waves of the Devil
+Square (for three players; the number is scaled by the players in the room). The
+same monsters on other maps and all other settings of the events stay as they are.
+
 **Classic: more experience up to 15 resets** sets the multipliers of the plugin
 which reduces the experience by resets: 3 below 5 resets, 1.6 below 10 and 0.9
 below 15. Before, they were 1, 0.8 and 0.6. The multipliers from 15 resets on

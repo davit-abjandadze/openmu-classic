@@ -90,6 +90,8 @@ public class DefaultDropGenerator : IDropGenerator
         this._guaranteedDropGroups.Clear();
         this._chanceDropGroups.Clear();
 
+        // Usually the level of the monster.
+        var dropLevel = MonsterDropLevelsPlugIn.GetDropLevel(player.GameContext, monster);
         if (monster.ObjectKind == NpcObjectKind.Destructible)
         {
             this.PartitionDropGroups(monster.DropItemGroups ?? []);
@@ -97,15 +99,15 @@ public class DefaultDropGenerator : IDropGenerator
         else
         {
             this.PartitionDropGroups(monster.DropItemGroups ?? []);
-            this.PartitionDropGroups(character.DropItemGroups ?? [], monster);
-            this.PartitionDropGroups(map.DropItemGroups ?? [], monster);
-            this.PartitionDropGroups(await GetQuestItemGroupsAsync(player).ConfigureAwait(false) ?? [], monster);
+            this.PartitionDropGroups(character.DropItemGroups ?? [], monster, dropLevel);
+            this.PartitionDropGroups(map.DropItemGroups ?? [], monster, dropLevel);
+            this.PartitionDropGroups(await GetQuestItemGroupsAsync(player).ConfigureAwait(false) ?? [], monster, dropLevel);
         }
 
         uint money = 0;
         var itemDropRate = 1.0 + (player.Attributes?[Stats.BonusItemDropRate] ?? 0);
         var excellentDropLevels = MapExcellentDropLevelsPlugIn.GetDropLevels(player.GameContext, map);
-        var (droppedItems, moneyResult) = this.GenerateDrops(monster, gainedExperience, itemDropRate, excellentDropLevels);
+        var (droppedItems, moneyResult) = this.GenerateDrops(monster, dropLevel, gainedExperience, itemDropRate, excellentDropLevels);
         if (moneyResult > 0)
         {
             money = moneyResult;
@@ -260,14 +262,14 @@ public class DefaultDropGenerator : IDropGenerator
         return character.GetQuestDropItemGroups();
     }
 
-    private static bool IsGroupRelevant(MonsterDefinition monsterDefinition, DropItemGroup group)
+    private static bool IsGroupRelevant(MonsterDefinition monsterDefinition, int dropLevel, DropItemGroup group)
     {
-        if (group.MinimumMonsterLevel.HasValue && monsterDefinition[Stats.Level] < group.MinimumMonsterLevel)
+        if (group.MinimumMonsterLevel.HasValue && dropLevel < group.MinimumMonsterLevel)
         {
             return false;
         }
 
-        if (group.MaximumMonsterLevel.HasValue && monsterDefinition[Stats.Level] > group.MaximumMonsterLevel)
+        if (group.MaximumMonsterLevel.HasValue && dropLevel > group.MaximumMonsterLevel)
         {
             return false;
         }
@@ -304,7 +306,7 @@ public class DefaultDropGenerator : IDropGenerator
         return group.ItemType == SpecialItemType.Money ? group.Chance : group.Chance * itemDropRate;
     }
 
-    private (IList<Item>? Items, uint Money) GenerateDrops(MonsterDefinition monster, int gainedExperience, double itemDropRate, MapExcellentDropLevelsConfiguration.MapDropLevels? excellentDropLevels)
+    private (IList<Item>? Items, uint Money) GenerateDrops(MonsterDefinition monster, int dropLevel, int gainedExperience, double itemDropRate, MapExcellentDropLevelsConfiguration.MapDropLevels? excellentDropLevels)
     {
         uint money = 0;
         List<Item>? droppedItems = null;
@@ -318,7 +320,7 @@ public class DefaultDropGenerator : IDropGenerator
                 break;
             }
 
-            var item = this.GenerateItemDropOrMoney(monster, group, gainedExperience, excellentDropLevels, out var droppedMoney);
+            var item = this.GenerateItemDropOrMoney(monster, dropLevel, group, gainedExperience, excellentDropLevels, out var droppedMoney);
             if (item is not null)
             {
                 droppedItems ??= new List<Item>(monster.NumberOfMaximumItemDrops);
@@ -350,7 +352,7 @@ public class DefaultDropGenerator : IDropGenerator
                     continue;
                 }
 
-                var item = this.GenerateItemDropOrMoney(monster, group, gainedExperience, excellentDropLevels, out var droppedMoney);
+                var item = this.GenerateItemDropOrMoney(monster, dropLevel, group, gainedExperience, excellentDropLevels, out var droppedMoney);
                 if (item is not null)
                 {
                     droppedItems ??= new List<Item>(monster.NumberOfMaximumItemDrops);
@@ -367,11 +369,11 @@ public class DefaultDropGenerator : IDropGenerator
         return (droppedItems, money);
     }
 
-    private void PartitionDropGroups(IEnumerable<DropItemGroup> groups, MonsterDefinition? monster = null)
+    private void PartitionDropGroups(IEnumerable<DropItemGroup> groups, MonsterDefinition? monster = null, int dropLevel = 0)
     {
         foreach (var group in groups)
         {
-            if (monster is not null && !IsGroupRelevant(monster, group))
+            if (monster is not null && !IsGroupRelevant(monster, dropLevel, group))
             {
                 continue;
             }
@@ -606,16 +608,16 @@ public class DefaultDropGenerator : IDropGenerator
         }
     }
 
-    private Item? GenerateItemDropOrMoney(MonsterDefinition monster, DropItemGroup selectedGroup, int gainedExperience, MapExcellentDropLevelsConfiguration.MapDropLevels? excellentDropLevels, out uint? droppedMoney)
+    private Item? GenerateItemDropOrMoney(MonsterDefinition monster, int dropLevel, DropItemGroup selectedGroup, int gainedExperience, MapExcellentDropLevelsConfiguration.MapDropLevels? excellentDropLevels, out uint? droppedMoney)
     {
         droppedMoney = null;
 
         if (selectedGroup.PossibleItems?.Count > 0)
         {
-            return this.GenerateItemFromGroup(monster, selectedGroup);
+            return this.GenerateItemFromGroup(monster, dropLevel, selectedGroup);
         }
 
-        var item = this.GenerateSpecialItem(monster, selectedGroup, excellentDropLevels);
+        var item = this.GenerateSpecialItem(dropLevel, selectedGroup, excellentDropLevels);
         if (item is null && selectedGroup.ItemType == SpecialItemType.Money)
         {
             droppedMoney = (uint)Math.Min((long)Math.Max(gainedExperience, 0) + BaseMoneyDrop, int.MaxValue);
@@ -624,7 +626,7 @@ public class DefaultDropGenerator : IDropGenerator
         return item;
     }
 
-    private Item? GenerateItemFromGroup(MonsterDefinition monster, DropItemGroup selectedGroup)
+    private Item? GenerateItemFromGroup(MonsterDefinition monster, int dropLevel, DropItemGroup selectedGroup)
     {
         var isDropSpecificForMonster = monster.DropItemGroups.Contains(selectedGroup);
         if (isDropSpecificForMonster)
@@ -634,17 +636,15 @@ public class DefaultDropGenerator : IDropGenerator
 
         // The items of the group are configured explicitly, so only their own drop level
         // range applies. The drop level gap is just for randomly selected items, see GetPossibleList.
-        var monsterLevel = (int)monster[Stats.Level];
         var filteredPossibleItems = selectedGroup.PossibleItems!
-            .Where(it => CanDropAtMonsterLevel(it, monsterLevel))
+            .Where(it => CanDropAtMonsterLevel(it, dropLevel))
             .ToList();
 
         return this.GenerateItemDrop(selectedGroup, filteredPossibleItems);
     }
 
-    private Item? GenerateSpecialItem(MonsterDefinition monster, DropItemGroup selectedGroup, MapExcellentDropLevelsConfiguration.MapDropLevels? excellentDropLevels)
+    private Item? GenerateSpecialItem(int monsterLevel, DropItemGroup selectedGroup, MapExcellentDropLevelsConfiguration.MapDropLevels? excellentDropLevels)
     {
-        var monsterLevel = (int)monster[Stats.Level];
         return selectedGroup.ItemType switch
         {
             SpecialItemType.Ancient => this.GenerateRandomAncient(),

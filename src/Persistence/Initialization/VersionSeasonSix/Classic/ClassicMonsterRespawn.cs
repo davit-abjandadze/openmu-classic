@@ -13,7 +13,8 @@ using MUnique.OpenMU.DataModel.Configuration;
 /// <remarks>
 /// The mini bosses Ice Queen and Gorgon and the bosses (see <see cref="ClassicBosses"/>) keep their longer delays.
 /// A monster definition is shared by all maps, so a monster of a hunting map which also appears in an event
-/// (e.g. Drakan in the Devil Square) respawns after 10 seconds there, too.
+/// (e.g. Drakan in the Devil Square) respawns after 10 seconds there, too, unless the event has its own delay
+/// (see <see cref="ClassicEvents.DevilSquareRespawnDelay"/>).
 /// </remarks>
 public static class ClassicMonsterRespawn
 {

@@ -4,6 +4,8 @@
 
 namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.Attributes;
@@ -19,6 +21,7 @@ using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents;
+using MUnique.OpenMU.GameLogic.PlugIns.ItemRegistration;
 using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
 using MUnique.OpenMU.GameLogic.PlugIns.UnlockCharacterClass;
 using MUnique.OpenMU.GameLogic.PvP;
@@ -262,6 +265,12 @@ public static class ClassicPlugInDefaults
         {
             excellentDropLevels.IsActive = true;
             excellentDropLevels.SetConfiguration(CreateExcellentDropLevelsConfiguration(), referenceHandler);
+        }
+
+        if (Find<MonsterDropLevelsPlugIn>(gameConfiguration) is { } monsterDropLevels)
+        {
+            monsterDropLevels.IsActive = true;
+            monsterDropLevels.SetConfiguration(CreateMonsterDropLevelsConfiguration(gameConfiguration), referenceHandler);
         }
 
         if (Find<ExcellentOptionRatesPlugIn>(gameConfiguration) is { } excellentOptionRates)
@@ -576,6 +585,46 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
+    /// Lets the Golden Archer give a jewel for every <see cref="ItemRegistrationConfiguration.RenasPerJewel"/> registered Renas.
+    /// The zen for each Rena and the rules of other NPCs stay as they are.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <remarks>
+    /// The values are replaced in the JSON text, so that a reference to a drop item group, which may be set in the admin panel, is kept.
+    /// </remarks>
+    public static void ApplyRenaJewels(GameConfiguration gameConfiguration)
+    {
+        if (Find<ItemRegistrationFeaturePlugIn>(gameConfiguration) is not { CustomConfiguration: { Length: > 0 } json } plugInConfiguration
+            || JsonNode.Parse(json) is not JsonObject configuration)
+        {
+            return;
+        }
+
+        // With reference handling, a list is an object with an id and its values.
+        var ruleList = configuration[nameof(ItemRegistrationConfiguration.Rules)];
+        var rules = (ruleList is JsonObject list ? list["$values"] : ruleList) as JsonArray;
+        var archerRule = rules?.OfType<JsonObject>()
+            .FirstOrDefault(r => r[nameof(NpcItemRegistrationRule.NpcNumber)]?.GetValue<short>() == ItemRegistrationConfiguration.GoldenArcherNumber);
+        if (archerRule is null)
+        {
+            return;
+        }
+
+        archerRule[nameof(NpcItemRegistrationRule.AcceptedItemLevel)] = 0;
+        archerRule[nameof(NpcItemRegistrationRule.ItemsPerBonus)] = ItemRegistrationConfiguration.RenasPerJewel;
+        archerRule[nameof(NpcItemRegistrationRule.BonusItems)] = new JsonArray(ItemRegistrationConfiguration.RenaJewels.Select(jewel => (JsonNode?)JsonValue.Create(jewel)).ToArray());
+        plugInConfiguration.CustomConfiguration = configuration.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    /// <summary>
+    /// Creates the drop levels of the monsters on the classic server: the monsters of Aida 2 drop like their counterparts in the first part.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <returns>The configuration of the <see cref="MonsterDropLevelsPlugIn"/>.</returns>
+    public static MonsterDropLevelsConfiguration CreateMonsterDropLevelsConfiguration(GameConfiguration gameConfiguration)
+        => new() { Monsters = ClassicAida2.CreateDropLevels(gameConfiguration).ToList() };
+
+    /// <summary>
     /// Adds the excellent item drop levels of a map to the configuration of the <see cref="MapExcellentDropLevelsPlugIn"/>,
     /// if the map doesn't have any yet. The drop levels of the other maps are kept.
     /// </summary>
@@ -721,6 +770,28 @@ public static class ClassicPlugInDefaults
 
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(CreateExcellentDropLevelsConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="MonsterDropLevelsPlugIn"/> with the monsters of Aida 2, see <see cref="CreateMonsterDropLevelsConfiguration"/>,
+    /// and creates its plugin configuration if it doesn't exist yet.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivateMonsterDropLevels(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<MonsterDropLevelsPlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(MonsterDropLevelsPlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(CreateMonsterDropLevelsConfiguration(gameConfiguration), referenceHandler);
     }
 
     /// <summary>

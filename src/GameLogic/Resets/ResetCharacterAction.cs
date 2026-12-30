@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.Resets;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlayerActions;
+using MUnique.OpenMU.GameLogic.PlayerActions.Character;
 using MUnique.OpenMU.GameLogic.Views.Character;
 using MUnique.OpenMU.GameLogic.Views.Login;
 using MUnique.OpenMU.GameLogic.Views.NPC;
@@ -215,6 +216,8 @@ public class ResetCharacterAction
         {
             this._player.SelectedCharacter!.LevelUpPoints += resetProgression.PointsForReset;
         }
+
+        AutoStatAction.Spend(this._player, this._player.SelectedCharacter!.LevelUpPoints);
     }
 
     private async ValueTask MoveHomeAsync()

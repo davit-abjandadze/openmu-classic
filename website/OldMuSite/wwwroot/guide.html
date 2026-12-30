@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=exchange">
+  <link rel="stylesheet" href="/css/site.css?v=news">
   <script src="/js/localization.js?v=es" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
@@ -51,7 +51,7 @@
       <nav class="nav">
         <a href="/exchange">Exchange</a>
         <a href="/guide" aria-current="page">Guide</a>
-        <a href="/#events">Events</a>
+        <a href="/news">News</a>
         <a href="/#olympiad">Olympiad</a>
         <a href="/ranking">Ranking</a>
         <a href="/market">Market</a>
@@ -108,7 +108,7 @@
           <p>Type the commands of this guide into the chat (Enter, then the command). <span class="cmd">/list</span> shows all commands in the game, <span class="cmd">/help /reset</span> explains one of them.</p>
           <p><b>Party:</b> every party member near the kill gets the full experience, as much as when hunting alone – the experience isn't split.</p>
           <p><b>Jewels:</b> put a jewel onto another one of the same kind, and they become one stack of up to 30. This works with Bless, Soul, Chaos, Life, Creation and Guardian. Right-click a stack (on a phone, hold your finger on it) to take one jewel out. While a trade or the warehouse is open, this moves the whole stack. Some mixes of the Chaos Machine need single jewels – take them out before you open it.</p>
-          <p><b>Aida:</b> a hunting map for strong characters, from level 150 – with the warp window (M) or through the gate in Noria. Its monsters very rarely drop an excellent piece of the highest sets, e.g. Great Dragon, Dark Soul or Hurricane. The boss <b>Hell Maine</b> lives here, too; the area around it is a PvP spot.</p>
+          <p><b>Aida:</b> a hunting map for strong characters, from level 150 – with the warp window (M) or through the gate in Noria. The boss <b>Hell Maine</b> lives here, too; the area around it is a PvP spot. In the second part of the map, <b>Aida 2</b> (also in the warp window), the monsters are much stronger (level 114 to 120). Only these red monsters very rarely drop an excellent piece of the highest sets, e.g. Great Dragon, Dark Soul or Hurricane.</p>
         </section>
 
         <section class="guide-section" id="keys">
@@ -180,6 +180,7 @@
             <tr><td><span class="cmd">/addvit 100</span></td><td>Vitality.</td></tr>
             <tr><td><span class="cmd">/addene 100</span></td><td>Energy.</td></tr>
           </table>
+          <p>Don’t want to add points after every reset? Type once <span class="cmd">/autostat 50 30 20 0</span>: percent for strength, agility, vitality and energy, together 100. Your free points are spent at once, and from then on the points of every level and every reset, too. <span class="cmd">/autostat</span> shows your setting, <span class="cmd">/autostat off</span> stops it. After <span class="cmd">/resetstats</span> type <span class="cmd">/autostat</span> with the new percentages.</p>
           <p>Spent your points wrong? <span class="cmd">/resetstats</span> takes back all points you added to your stats, so you can add them again. It costs 1,000,000,000 zen and works from level 50 on, only in a safe zone (town). You are then taken back to the character selection.</p>
         </section>
 
@@ -208,6 +209,7 @@
           </table>
           <p><b>Every hour, day and night</b>, one of Devil Square, Blood Castle and Chaos Castle opens, and you can enter them <b>as often as you want</b>. In Devil Square and Blood Castle, you play in the room of your level, against players of your level, and the experience is doubled there. In Devil Square, players can't hurt each other. The best players get <a href="#medals">Silver Medals</a>.</p>
           <p><b>Party in Devil Square and Blood Castle:</b> form it before the event – the leader types the command and brings along all members, who must stand nearby – or inside, with anyone in your room. Every member near the kill gets the full experience.</p>
+          <p><b>Rena:</b> the monsters of the Blood Castle sometimes drop a Rena. Take your Renas to the <b>Golden Archer</b> in Devias (226, 66) and press the register button once: he takes all of them and gives <b>5,000,000 zen</b> for each. For every <b>10 Renas</b>, you also get a random jewel: Bless, Soul or Chaos. Renas from earlier visits count too. Your Signs of Lord stay in your bag.</p>
           <p><b>Olympiad</b>: one-on-one matches every day from 20:00 to 23:00. Join the queue with <span class="cmd">/oly open</span>. <a href="#olympiad">Rules and Hero rewards →</a></p>
           <p><b>Chaos Castle</b> is every player for himself: all players of your level enter one castle (up to 70) without a party, and everyone fights everyone – monsters and players. If you die, the game is over for you. The castle gets smaller as the monsters fall, and an exploding monster can throw you off the edge. The last one standing wins, or the best score when the 10 minutes are up (a monster 2 points, a player 1). You can enter it as often as you want; mounts (Uniria, Dinorant, Fenrir) and transformation rings are not allowed. The winner gets a jewel and 3 <a href="#medals">Silver Medals</a>.</p>
         </section>
@@ -433,6 +435,7 @@
             <tr><td><span class="cmd">/list</span></td><td>Lists all commands.</td></tr>
             <tr><td><span class="cmd">/help command</span></td><td>Explains a command, e.g. <span class="cmd">/help /reset</span>.</td></tr>
             <tr><td><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span> <i>points</i></td><td>Adds stat points.</td></tr>
+            <tr><td><span class="cmd">/autostat</span> <i>str agi vit ene</i></td><td>Spends your points automatically, also after a reset: percent for each stat, together 100. <span class="cmd">/autostat off</span> stops it.</td></tr>
             <tr><td><span class="cmd">/resetstats</span></td><td>Takes back all points you added to your stats, so you can add them again (from level 50, 1,000,000,000 zen, only in a safe zone).</td></tr>
             <tr><td><span class="cmd">/reset</span></td><td>Resets your character (from level 350).</td></tr>
             <tr><td><span class="cmd">/resetinfo</span></td><td>Shows what your next reset needs and gives.</td></tr>
@@ -466,7 +469,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online is a trademark of Webzen. This is a private, non-commercial server.</span>
-      <span><a href="/register">Register</a> · <a href="/ranking">Ranking</a> · <a href="/vote">Vote</a> · <a href="/">Home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/register">Register</a> · <a href="/ranking">Ranking</a> · <a href="/vote">Vote</a> · <a href="/">Home</a> · <a href="/news">News</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

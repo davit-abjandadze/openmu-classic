@@ -151,6 +151,96 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} 50 30 20 0 = percent for STR AGI VIT ENE, together 100. {0} off stops it..
+        /// </summary>
+        public static string AutoStatCommandUsage {
+            get {
+                return ResourceManager.GetString("AutoStatCommandUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto stat is off. You spend your points yourself..
+        /// </summary>
+        public static string AutoStatDisabled {
+            get {
+                return ResourceManager.GetString("AutoStatDisabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto stat is on: {0}. New points are spent by themselves, also after a reset..
+        /// </summary>
+        public static string AutoStatEnabled {
+            get {
+                return ResourceManager.GetString("AutoStatEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} free points were spent on your stats..
+        /// </summary>
+        public static string AutoStatPointsSpent {
+            get {
+                return ResourceManager.GetString("AutoStatPointsSpent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The percentages must add up to 100, but they are {0}..
+        /// </summary>
+        public static string AutoStatWrongSum {
+            get {
+                return ResourceManager.GetString("AutoStatWrongSum", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Registered: {0}. All-time: {1}..
+        /// </summary>
+        public static string ItemRegistrationDone {
+            get {
+                return ResourceManager.GetString("ItemRegistrationDone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your inventory is full. Make room for the reward first; nothing was registered..
+        /// </summary>
+        public static string ItemRegistrationInventoryFull {
+            get {
+                return ResourceManager.GetString("ItemRegistrationInventoryFull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your zen would exceed the limit, so {0} were not registered..
+        /// </summary>
+        public static string ItemRegistrationMoneyLimit {
+            get {
+                return ResourceManager.GetString("ItemRegistrationMoneyLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} more until the next bonus..
+        /// </summary>
+        public static string ItemRegistrationNextReward {
+            get {
+                return ResourceManager.GetString("ItemRegistrationNextReward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You receive: {0}..
+        /// </summary>
+        public static string ItemRegistrationReward {
+            get {
+                return ResourceManager.GetString("ItemRegistrationReward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Available languages:.
         /// </summary>
         public static string AvailableLanguagesCaption {

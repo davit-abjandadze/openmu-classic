@@ -168,6 +168,9 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
     /// <inheritdoc />
     public bool IsEventRunning => this.State == MiniGameState.Playing;
 
+    /// <inheritdoc />
+    public TimeSpan? MonsterRespawnDelay => this.InstanceSettings?.Slot.Configuration.EffectiveMonsterRespawnDelay;
+
     /// <summary>
     /// Gets the player count.
     /// </summary>

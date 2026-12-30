@@ -405,6 +405,18 @@ public class InstancedMiniGameTests
     }
 
     /// <summary>
+    /// Tests that an event without its own respawn delay, e.g. of a configuration which was stored before the setting existed,
+    /// leaves the delays of the monsters as they are.
+    /// </summary>
+    [Test]
+    public void RespawnDelayIsOptional()
+    {
+        Assert.That(new DevilSquareStartConfiguration().EffectiveMonsterRespawnDelay, Is.Null);
+        Assert.That(new DevilSquareStartConfiguration { MonsterRespawnDelay = TimeSpan.FromSeconds(-1) }.EffectiveMonsterRespawnDelay, Is.Null);
+        Assert.That(new BloodCastleStartConfiguration { MonsterRespawnDelay = TimeSpan.FromSeconds(5) }.EffectiveMonsterRespawnDelay, Is.EqualTo(TimeSpan.FromSeconds(5)));
+    }
+
+    /// <summary>
     /// Tests that the members of a shared instance grow with every group which entered it, without duplicates.
     /// </summary>
     [Test]

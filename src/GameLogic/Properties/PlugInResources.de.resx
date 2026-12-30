@@ -1581,6 +1581,24 @@
   <data name="NpcItemRegistrationRule_RewardDropItemGroup_Description" xml:space="preserve">
     <value>Die DropItemGroup, mit der der Belohnungsgegenstand erzeugt wird. Wenn leer, wird kein Gegenstand gedroppt (nur Zen-Belohnung).</value>
   </data>
+  <data name="NpcItemRegistrationRule_AcceptedItemLevel_Name" xml:space="preserve">
+    <value>Akzeptierte Gegenstandsstufe</value>
+  </data>
+  <data name="NpcItemRegistrationRule_AcceptedItemLevel_Description" xml:space="preserve">
+    <value>Stufe des akzeptierten Gegenstands. Andere Stufen bleiben unberührt, z. B. ist eine Rena der Stufe 3 das Sign of Lord für den Castle Siege.</value>
+  </data>
+  <data name="NpcItemRegistrationRule_ItemsPerBonus_Name" xml:space="preserve">
+    <value>Gegenstände pro Bonus</value>
+  </data>
+  <data name="NpcItemRegistrationRule_ItemsPerBonus_Description" xml:space="preserve">
+    <value>Anzahl der registrierten Gegenstände, für die der Spieler einen der Bonus-Gegenstände bekommt. Es zählen alle, die der Charakter je registriert hat. 0 = kein Bonus.</value>
+  </data>
+  <data name="NpcItemRegistrationRule_BonusItems_Name" xml:space="preserve">
+    <value>Bonus-Gegenstände</value>
+  </data>
+  <data name="NpcItemRegistrationRule_BonusItems_Description" xml:space="preserve">
+    <value>Die Bonus-Gegenstände, von denen einer zufällig gewählt wird, als Gruppe/Nummer des Gegenstands, z. B. 14/13 für Jewel of Bless.</value>
+  </data>
   <data name="ChaosCastleStartPlugIn_Name" xml:space="preserve">
     <value>Chaos-Castle-Start</value>
   </data>

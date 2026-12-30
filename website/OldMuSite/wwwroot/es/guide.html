@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=exchange">
+  <link rel="stylesheet" href="/css/site.css?v=news">
   <script src="/js/localization.js?v=es" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
@@ -51,7 +51,7 @@
       <nav class="nav">
         <a href="/es/exchange">Canje</a>
         <a href="/es/guide" aria-current="page">Guía</a>
-        <a href="/es/#events">Eventos</a>
+        <a href="/es/news">Noticias</a>
         <a href="/es/#olympiad">Olimpiada</a>
         <a href="/es/ranking">Ranking</a>
         <a href="/es/market">Mercado</a>
@@ -108,7 +108,7 @@
           <p>Escribe los comandos de esta guía en el chat (Enter y después el comando). <span class="cmd">/list</span> muestra todos los comandos en el juego; <span class="cmd">/help /reset</span> explica uno de ellos.</p>
           <p><b>Party:</b> cada miembro de la party que esté cerca recibe toda la experiencia de la muerte, la misma que cazando a solas: la experiencia no se reparte.</p>
           <p><b>Joyas:</b> pon una joya sobre otra del mismo tipo y se juntan en un montón de hasta 30. Funciona con Bless, Soul, Chaos, Life, Creation y Guardian. Haz clic derecho en el montón (en el móvil, mantén el dedo encima) para sacar una joya. Con el intercambio o el almacén abierto, así se mueve el montón entero. Algunas mezclas de la Chaos Machine necesitan joyas sueltas: sácalas antes de abrirla.</p>
-          <p><b>Aida:</b> un mapa de caza para personajes fuertes, desde el nivel 150: con la ventana de teletransporte (M) o por la puerta de Noria. Sus monstruos sueltan muy rara vez una pieza excelente de los sets más altos, p. ej. Great Dragon, Dark Soul o Hurricane. Aquí también vive el jefe <b>Hell Maine</b>; la zona a su alrededor es una zona PvP.</p>
+          <p><b>Aida:</b> un mapa de caza para personajes fuertes, desde el nivel 150: con la ventana de teletransporte (M) o por la puerta de Noria. Aquí también vive el jefe <b>Hell Maine</b>; la zona a su alrededor es una zona PvP. En la segunda parte del mapa, <b>Aida 2</b> (también en la ventana de teletransporte), los monstruos son mucho más fuertes (nivel 114 a 120). Solo estos monstruos rojos sueltan, muy rara vez, una pieza excelente de los sets más altos, p. ej. Great Dragon, Dark Soul o Hurricane.</p>
         </section>
 
         <section class="guide-section" id="keys">
@@ -180,6 +180,7 @@
             <tr><td><span class="cmd">/addvit 100</span></td><td>Vitalidad.</td></tr>
             <tr><td><span class="cmd">/addene 100</span></td><td>Energía.</td></tr>
           </table>
+          <p>¿No quieres repartir los puntos después de cada reset? Escribe una vez <span class="cmd">/autostat 50 30 20 0</span>: porcentaje para fuerza, agilidad, vitalidad y energía, en total 100. Tus puntos libres se reparten al momento, y desde entonces también los de cada nivel y cada reset. <span class="cmd">/autostat</span> muestra tu ajuste y <span class="cmd">/autostat off</span> lo desactiva. Después de <span class="cmd">/resetstats</span>, escribe <span class="cmd">/autostat</span> con los nuevos porcentajes.</p>
           <p>¿Repartiste mal los puntos? <span class="cmd">/resetstats</span> recupera todos los puntos que añadiste a tus stats para que los repartas de nuevo. Cuesta 1.000.000.000 de zen y funciona desde el nivel 50, solo en una zona segura (ciudad). Después vuelves a la selección de personaje.</p>
         </section>
 
@@ -208,6 +209,7 @@
           </table>
           <p><b>Cada hora, de día y de noche</b>, abre uno de estos eventos: Devil Square, Blood Castle o Chaos Castle, y puedes entrar <b>tantas veces como quieras</b>. En Devil Square y Blood Castle juegas en la sala de tu nivel, contra jugadores de tu nivel, y allí la experiencia es doble. En Devil Square los jugadores no pueden hacerse daño entre sí. Los mejores reciben <a href="#medals">Silver Medals</a>.</p>
           <p><b>Grupo (party) en Devil Square y Blood Castle:</b> fórmalo antes del evento – el líder escribe el comando y entra con todos los miembros, que deben estar cerca – o ya dentro, con cualquiera de tu sala. Cada miembro cerca de la muerte recibe la experiencia completa.</p>
+          <p><b>Rena:</b> los monstruos de Blood Castle a veces sueltan una Rena. Lleva tus Renas al <b>Golden Archer</b> en Devias (226, 66) y pulsa una vez el botón de registro: las acepta todas y te da <b>5 000 000 de zen</b> por cada una. Por cada <b>10 Renas</b> recibes además una joya al azar: Bless, Soul o Chaos. Las Renas de visitas anteriores también cuentan. Tus Signs of Lord se quedan en tu inventario.</p>
           <p><b>Olimpiada</b>: combates uno contra uno cada día de 20:00 a 23:00. Ponte en cola con <span class="cmd">/oly open</span>. <a href="#olympiad">Reglas y recompensas de Héroe →</a></p>
           <p><b>Chaos Castle</b> es un todos contra todos: los jugadores de tu nivel entran en un mismo castillo (hasta 70), sin party, y cada uno lucha contra todos, monstruos y jugadores. Si mueres, la partida termina para ti. El castillo se hace más pequeño a medida que caen los monstruos, y un monstruo que explota puede lanzarte fuera del borde. Gana quien quede en pie al final o, si se cumplen los 10 minutos, quien tenga más puntos (un monstruo 2 puntos, un jugador 1). Puedes entrar tantas veces como quieras; no se permiten monturas (Uniria, Dinorant, Fenrir) ni anillos de transformación. Quien gana recibe una joya y 3 <a href="#medals">Silver Medals</a>.</p>
         </section>
@@ -433,6 +435,7 @@
             <tr><td><span class="cmd">/list</span></td><td>Muestra todos los comandos.</td></tr>
             <tr><td><span class="cmd">/help comando</span></td><td>Explica un comando; por ejemplo, <span class="cmd">/help /reset</span>.</td></tr>
             <tr><td><span class="cmd">/addstr</span> <span class="cmd">/addagi</span> <span class="cmd">/addvit</span> <span class="cmd">/addene</span> <i>puntos</i></td><td>Añade puntos de stats.</td></tr>
+            <tr><td><span class="cmd">/autostat</span> <i>fue agi vit ene</i></td><td>Reparte tus puntos automáticamente, también después de un reset: porcentaje para cada stat, en total 100. <span class="cmd">/autostat off</span> lo desactiva.</td></tr>
             <tr><td><span class="cmd">/resetstats</span></td><td>Recupera todos los puntos que añadiste a tus stats para que los repartas de nuevo (desde el nivel 50, 1.000.000.000 de zen, solo en una zona segura).</td></tr>
             <tr><td><span class="cmd">/reset</span></td><td>Hace un reset de tu personaje (desde el nivel 350).</td></tr>
             <tr><td><span class="cmd">/resetinfo</span></td><td>Muestra qué pide y qué da tu próximo reset.</td></tr>
@@ -466,7 +469,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span>© Old MU. MU Online es una marca registrada de Webzen. Este es un servidor privado y no comercial.</span>
-      <span><a href="/es/register">Registrarse</a> · <a href="/es/ranking">Ranking</a> · <a href="/es/vote">Votar</a> · <a href="/es/">Inicio</a> · <a href="/es/terms">Términos</a> · <a href="/es/privacy">Privacidad</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
+      <span><a href="/es/register">Registrarse</a> · <a href="/es/ranking">Ranking</a> · <a href="/es/vote">Votar</a> · <a href="/es/">Inicio</a> · <a href="/es/news">Noticias</a> · <a href="/es/terms">Términos</a> · <a href="/es/privacy">Privacidad</a> <span data-discord hidden>· <a class="footer-discord" href="#" rel="noopener" target="_blank"><span class="icon-discord" aria-hidden="true"></span>Discord</a></span></span>
     </div>
     <div class="wrap toplists">
       <a href="https://servera-mu.online/" target="_blank" rel="noopener"><img src="https://servera-mu.online/mutop.webp" alt="MU Online servers" title="MU Online servers" width="180" height="54"></a>

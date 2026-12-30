@@ -67,6 +67,7 @@ The schedule and the scaling are in the configuration of the plugins
 | Entrance opened / closed message | The announcements when the entrance opens (`{0}` = minutes it stays open) and closes. |
 | Entrance duration (instances) | How long the instances can be entered after the start of a slot. All instances of a slot start their game when it ends. |
 | Game duration (instances) | The duration of the game of an instance. |
+| Monster respawn delay (instances) | After how long killed monsters come back while the event or their wave goes on; 3 seconds in the Devil Square and 5 in the Blood Castle of the classic data. With 00:00:00, every monster uses the delay of its own definition, like on the other maps. |
 | Task duration | The whole slot; it must be longer than entrance, game and exit together. |
 | Shared instance per tier | All solo players and parties of a tier share one room per slot; otherwise each gets its own. The maximum player count of the tier (mini game definition) is the size of a room. |
 | Maximum party distance | How near the party members must be to the leader. |

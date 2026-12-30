@@ -331,6 +331,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Handles the chat command &apos;/autostat (str) (agi) (vit) (ene) (cmd)&apos;. The level up points of the character are spent by these percentages automatically: at once, with every new level and after every reset. &apos;/autostat off&apos; stops it..
+        /// </summary>
+        public static string AutoStatChatCommandPlugIn_Description {
+            get {
+                return ResourceManager.GetString("AutoStatChatCommandPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto stat chat command.
+        /// </summary>
+        public static string AutoStatChatCommandPlugIn_Name {
+            get {
+                return ResourceManager.GetString("AutoStatChatCommandPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Handles the chat command &apos;/banacc &lt;acc&gt;&apos;. Bans an account from the game..
         /// </summary>
         public static string BanAccChatCommandPlugIn_Description {
@@ -6028,6 +6046,60 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Level of the accepted item. Items of other levels are not touched, e.g. a Rena of level 3 is the Sign of Lord for the Castle Siege..
+        /// </summary>
+        public static string NpcItemRegistrationRule_AcceptedItemLevel_Description {
+            get {
+                return ResourceManager.GetString("NpcItemRegistrationRule_AcceptedItemLevel_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accepted Item Level.
+        /// </summary>
+        public static string NpcItemRegistrationRule_AcceptedItemLevel_Name {
+            get {
+                return ResourceManager.GetString("NpcItemRegistrationRule_AcceptedItemLevel_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The bonus items, of which one is chosen randomly, as group/number of the item, e.g. 14/13 for the Jewel of Bless..
+        /// </summary>
+        public static string NpcItemRegistrationRule_BonusItems_Description {
+            get {
+                return ResourceManager.GetString("NpcItemRegistrationRule_BonusItems_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bonus Items.
+        /// </summary>
+        public static string NpcItemRegistrationRule_BonusItems_Name {
+            get {
+                return ResourceManager.GetString("NpcItemRegistrationRule_BonusItems_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Number of registered items for which the player gets one of the bonus items. All items which the character ever registered count. 0 = no bonus..
+        /// </summary>
+        public static string NpcItemRegistrationRule_ItemsPerBonus_Description {
+            get {
+                return ResourceManager.GetString("NpcItemRegistrationRule_ItemsPerBonus_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Items per Bonus.
+        /// </summary>
+        public static string NpcItemRegistrationRule_ItemsPerBonus_Name {
+            get {
+                return ResourceManager.GetString("NpcItemRegistrationRule_ItemsPerBonus_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Group of the accepted item (e.g. 14 for event items)..
         /// </summary>
         public static string NpcItemRegistrationRule_AcceptedItemGroup_Description {
@@ -9206,6 +9278,69 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Drop levels of monsters
+        /// </summary>
+        public static string MonsterDropLevelsPlugIn_Name {
+            get {
+                return ResourceManager.GetString("MonsterDropLevelsPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lets monsters drop items like a monster of another level, e.g. the strong monsters of Aida 2 like the weaker ones of Aida 1. Their strength and experience stay the same.
+        /// </summary>
+        public static string MonsterDropLevelsPlugIn_Description {
+            get {
+                return ResourceManager.GetString("MonsterDropLevelsPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Monsters
+        /// </summary>
+        public static string MonsterDropLevelsConfiguration_Monsters_Name {
+            get {
+                return ResourceManager.GetString("MonsterDropLevelsConfiguration_Monsters_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The monsters with the level by which they drop items. Monsters which aren't listed drop items by their own level.
+        /// </summary>
+        public static string MonsterDropLevelsConfiguration_Monsters_Description {
+            get {
+                return ResourceManager.GetString("MonsterDropLevelsConfiguration_Monsters_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Monster number
+        /// </summary>
+        public static string MonsterDropLevelsConfiguration_MonsterNumber_Name {
+            get {
+                return ResourceManager.GetString("MonsterDropLevelsConfiguration_MonsterNumber_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drop level
+        /// </summary>
+        public static string MonsterDropLevelsConfiguration_DropLevel_Name {
+            get {
+                return ResourceManager.GetString("MonsterDropLevelsConfiguration_DropLevel_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The monster drops the items which a monster of this level would drop.
+        /// </summary>
+        public static string MonsterDropLevelsConfiguration_DropLevel_Description {
+            get {
+                return ResourceManager.GetString("MonsterDropLevelsConfiguration_DropLevel_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Player Count.
         /// </summary>
         public static string PartySizeScaling_PlayerCount_Caption {
@@ -9274,6 +9409,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string InstancedMiniGameStartConfiguration_GameDuration_Caption {
             get {
                 return ResourceManager.GetString("InstancedMiniGameStartConfiguration_GameDuration_Caption", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Monster Respawn Delay (Instances).
+        /// </summary>
+        public static string InstancedMiniGameStartConfiguration_MonsterRespawnDelay_Caption {
+            get {
+                return ResourceManager.GetString("InstancedMiniGameStartConfiguration_MonsterRespawnDelay_Caption", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to After how long killed monsters come back in Devil Square or Blood Castle. With 00:00:00, every monster comes back after its own delay, like on the other maps..
+        /// </summary>
+        public static string InstancedMiniGameStartConfiguration_MonsterRespawnDelay_Description {
+            get {
+                return ResourceManager.GetString("InstancedMiniGameStartConfiguration_MonsterRespawnDelay_Description", resourceCulture);
             }
         }
 

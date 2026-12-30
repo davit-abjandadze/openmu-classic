@@ -47,6 +47,13 @@ public abstract class InstancedMiniGameStartConfiguration : MiniGameStartConfigu
     public TimeSpan GameDuration { get; set; } = DefaultGameDuration;
 
     /// <summary>
+    /// Gets or sets the delay after which killed monsters respawn in an instance, as long as the event or their wave goes on.
+    /// With <see cref="TimeSpan.Zero"/>, every monster respawns after the delay of its own definition, like on the other maps.
+    /// </summary>
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.InstancedMiniGameStartConfiguration_MonsterRespawnDelay_Caption), Description = nameof(PlugInResources.InstancedMiniGameStartConfiguration_MonsterRespawnDelay_Description), Order = 119)]
+    public TimeSpan MonsterRespawnDelay { get; set; }
+
+    /// <summary>
     /// Gets or sets the maximum distance of a party member to its leader, when the leader enters with the party.
     /// </summary>
     [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.InstancedMiniGameStartConfiguration_MaximumPartyDistance_Caption), Order = 114)]
@@ -87,6 +94,11 @@ public abstract class InstancedMiniGameStartConfiguration : MiniGameStartConfigu
     /// Gets the game duration, falling back to the default for configurations which were stored before it existed.
     /// </summary>
     internal TimeSpan EffectiveGameDuration => this.GameDuration > TimeSpan.Zero ? this.GameDuration : DefaultGameDuration;
+
+    /// <summary>
+    /// Gets the respawn delay of the monsters, or <c>null</c> when they respawn after the delay of their own definition.
+    /// </summary>
+    internal TimeSpan? EffectiveMonsterRespawnDelay => this.MonsterRespawnDelay > TimeSpan.Zero ? this.MonsterRespawnDelay : null;
 
     /// <summary>
     /// Gets the maximum party distance, falling back to the default for configurations which were stored before it existed.

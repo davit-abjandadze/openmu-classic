@@ -53,11 +53,13 @@
   function textWithLinks(text) {
     const paragraph = element('p');
     let last = 0;
-    for (const match of text.matchAll(/https?:\/\/[^\s<>"]+[^\s<>".,;:!?)»“”]/g)) {
+    // A plain address, or [text](/page) for a page of this site.
+    for (const match of text.matchAll(/\[([^\]\r\n]+)\]\((\/(?!\/)[^\s()\\]*)\)|https?:\/\/[^\s<>"]+[^\s<>".,;:!?)»“”]/g)) {
       appendText(paragraph, text.slice(last, match.index));
-      const link = element('a', '', match[0]);
-      link.href = match[0];
-      if (new URL(match[0]).origin !== location.origin) link.rel = 'noopener';
+      const address = match[2] ?? match[0];
+      const link = element('a', '', match[1] ?? match[0]);
+      link.href = address;
+      if (new URL(address, location.origin).origin !== location.origin) link.rel = 'noopener';
       paragraph.append(link);
       last = match.index + match[0].length;
     }

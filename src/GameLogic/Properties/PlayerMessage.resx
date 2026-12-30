@@ -1642,4 +1642,34 @@ Inventory Extensions: {18}</value>
   <data name="MarketItemWaits" xml:space="preserve">
     <value>Your {0} was not sold in time. It waits on the market until there is space in your inventory.</value>
   </data>
+  <data name="AutoStatEnabled" xml:space="preserve">
+    <value>Auto stat is on: {0}. New points are spent by themselves, also after a reset.</value>
+  </data>
+  <data name="AutoStatDisabled" xml:space="preserve">
+    <value>Auto stat is off. You spend your points yourself.</value>
+  </data>
+  <data name="AutoStatPointsSpent" xml:space="preserve">
+    <value>{0} free points were spent on your stats.</value>
+  </data>
+  <data name="AutoStatWrongSum" xml:space="preserve">
+    <value>The percentages must add up to 100, but they are {0}.</value>
+  </data>
+  <data name="AutoStatCommandUsage" xml:space="preserve">
+    <value>{0} 50 30 20 0 = percent for STR AGI VIT ENE, together 100. {0} off stops it.</value>
+  </data>
+  <data name="ItemRegistrationDone" xml:space="preserve">
+    <value>Registered: {0}. All-time: {1}.</value>
+  </data>
+  <data name="ItemRegistrationReward" xml:space="preserve">
+    <value>You receive: {0}.</value>
+  </data>
+  <data name="ItemRegistrationNextReward" xml:space="preserve">
+    <value>{0} more until the next bonus.</value>
+  </data>
+  <data name="ItemRegistrationMoneyLimit" xml:space="preserve">
+    <value>Your zen would exceed the limit, so {0} were not registered.</value>
+  </data>
+  <data name="ItemRegistrationInventoryFull" xml:space="preserve">
+    <value>Your inventory is full. Make room for the reward first; nothing was registered.</value>
+  </data>
 </root>

@@ -16,6 +16,7 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MiniGames.Medals;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.GameLogic.PlugIns.ItemRegistration;
 using MUnique.OpenMU.GameLogic.PlugIns.UnlockCharacterClass;
 using MUnique.OpenMU.Persistence.Initialization.Updates;
 using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
@@ -155,15 +156,15 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that no content newer than Season 1 is active, except the bosses which the classic server spawns additionally
-    /// the suppliers of the Castle Siege, the Magic Backpack, which the medal merchant sells, and the Duel Arena.
+    /// Tests that no content newer than Season 1 is active, except the bosses which the classic server spawns additionally,
+    /// the monsters of Aida 2, the suppliers of the Castle Siege, the Magic Backpack, which the medal merchant sells, and the Duel Arena.
     /// </summary>
     [Test]
     public void NoNewerContentIsActive()
     {
         var target = ClassicContentRestriction.TargetVersion;
         Assert.That(this._gameConfiguration.Maps.Where(m => m.IsActive && m.IntroducedIn > target && m.Number != 64), Is.Empty);
-        var addedMonsters = ClassicBosses.Bosses.Where(b => b.Spawn is not null).Select(b => b.MonsterNumber).Concat(ClassicCastleSiege.SupplierNumbers).ToHashSet();
+        var addedMonsters = ClassicBosses.Bosses.Where(b => b.Spawn is not null).Select(b => b.MonsterNumber).Concat(ClassicCastleSiege.SupplierNumbers).Concat(ClassicAida2.Monsters.Keys).ToHashSet();
         Assert.That(this._gameConfiguration.Monsters.Where(m => m.IsActive && m.IntroducedIn > target && !addedMonsters.Contains(m.Number)), Is.Empty);
         Assert.That(this._gameConfiguration.Items.Where(m => m.IsActive && m.IntroducedIn > target && !(m.Group == 14 && m.Number == 162) && !ClassicMagicGladiatorSkills.IsMagicGladiatorSkillItem(m) && !ClassicElfSkills.IsElfSkillItem(m)), Is.Empty);
         Assert.That(this._gameConfiguration.MiniGameDefinitions.Where(m => m.IsActive && m.IntroducedIn > target), Is.Empty);
@@ -172,7 +173,7 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the warp list offers no warps to removed or newer maps (Crywolf, Kanturu, Elvenland, Karutan, ...) and the empty part of Aida,
+    /// Tests that the warp list offers no warps to removed or newer maps (Crywolf, Kanturu, Elvenland, Karutan, ...),
     /// while it still offers the classic ones.
     /// </summary>
     [Test]
@@ -184,8 +185,8 @@ internal class ClassicDataInitializationTest
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 33).IsActive, Is.True, "Aida");
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 34).IsActive, Is.False, "Crywolf Fortress");
         Assert.That(warps.Select(w => w.Gate!.Map!).Where(m => !m.IsActive), Is.Empty);
-        Assert.That(warpIndexes, Does.Contain(2).And.Contain(23).And.Contain(25), "Lorencia, Icarus and Aida");
-        Assert.That(warpIndexes, Has.None.AnyOf(26, 27, 28, 29, 30, 31, 32, 33, 34, 42, 43, 45, 46, 47, 48));
+        Assert.That(warpIndexes, Does.Contain(2).And.Contain(23).And.Contain(25).And.Contain(27), "Lorencia, Icarus, Aida and Aida 2");
+        Assert.That(warpIndexes, Has.None.AnyOf(26, 28, 29, 30, 31, 32, 33, 34, 42, 43, 45, 46, 47, 48));
     }
 
     /// <summary>
@@ -1127,6 +1128,147 @@ internal class ClassicDataInitializationTest
                 plugIn.CustomConfiguration = configuration;
             }
         }
+    }
+
+    /// <summary>
+    /// Tests that the monsters respawn fast in the Devil Square and the Blood Castle, and that the Devil Square has more of them.
+    /// </summary>
+    [Test]
+    public void EventMonstersRespawnFast() => this.AssertEventMonstersRespawnFast();
+
+    /// <summary>
+    /// Tests that the update does the same on a database with the settings of the live server before it, that it keeps
+    /// all other settings of the events and all other spawns, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task EventRespawnUpdateKeepsOtherSettingsAsync()
+    {
+        var plugIns = this.GetEventStartPlugIns();
+        var originals = plugIns.Select(p => (PlugIn: p, p.CustomConfiguration)).ToList();
+        var waveSpawns = this.GetDevilSquareWaveSpawns();
+        var respawnDelays = this._gameConfiguration.Monsters.Select(m => (m.Number, m.RespawnDelay)).ToList();
+        List<string> DescribeOtherSpawns() => this._gameConfiguration.Maps
+            .SelectMany(m => m.MonsterSpawns.Except(waveSpawns).Select(s => $"{m.Number}/{m.Discriminator} {s.GetId()} {s.MonsterDefinition?.Number} {s.Quantity}")).ToList();
+        var otherSpawns = DescribeOtherSpawns();
+        try
+        {
+            var expected = new List<JsonNode>();
+            foreach (var plugIn in plugIns)
+            {
+                // Settings which were changed by hand have to stay.
+                var configuration = JsonNode.Parse(plugIn.CustomConfiguration!.Replace("00:02:00", "00:03:00", StringComparison.Ordinal))!;
+                expected.Add(configuration.DeepClone());
+                configuration.AsObject().Remove("MonsterRespawnDelay");
+                plugIn.CustomConfiguration = configuration.ToJsonString();
+            }
+
+            foreach (var spawn in waveSpawns)
+            {
+                spawn.Quantity = 35;
+            }
+
+            var update = new ClassicEventRespawnUpdatePlugIn();
+            for (var run = 0; run < 2; run++)
+            {
+                await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+                this.AssertEventMonstersRespawnFast();
+                foreach (var (plugIn, json) in plugIns.Zip(expected))
+                {
+                    Assert.That(JsonNode.DeepEquals(JsonNode.Parse(plugIn.CustomConfiguration!), json), Is.True, plugIn.CustomConfiguration);
+                }
+
+                Assert.That(DescribeOtherSpawns(), Is.EqualTo(otherSpawns), "the other spawns, e.g. of the bosses");
+                Assert.That(this._gameConfiguration.Monsters.Select(m => (m.Number, m.RespawnDelay)), Is.EqualTo(respawnDelays), "the monsters on the hunting maps");
+            }
+        }
+        finally
+        {
+            foreach (var (plugIn, configuration) in originals)
+            {
+                plugIn.CustomConfiguration = configuration;
+            }
+
+            foreach (var spawn in waveSpawns)
+            {
+                spawn.Quantity = ClassicEvents.DevilSquareMonsterQuantity;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tests that the update lets the Golden Archer give jewels on a database with the settings of the live server before it,
+    /// like a new database, that it keeps everything else, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task RenaJewelsUpdateKeepsOtherSettingsAsync()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(p => p.TypeId == typeof(ItemRegistrationFeaturePlugIn).GUID);
+        var original = plugIn.CustomConfiguration;
+        AssertArcher(5_000_000);
+        try
+        {
+            // The text of the live server, with another amount of zen and a rule for another NPC, which were changed by hand.
+            plugIn.CustomConfiguration = """
+                {
+                  "$id": "",
+                  "Rules": {
+                    "$id": "",
+                    "$values": [
+                      { "$id": "", "NpcNumber": 500, "AcceptedItemGroup": 14, "AcceptedItemNumber": 0, "RequiredItemsCount": 1, "RewardZen": 1000, "RewardDropItemGroup": null },
+                      { "$id": "", "NpcNumber": 236, "AcceptedItemGroup": 14, "AcceptedItemNumber": 21, "RequiredItemsCount": 1, "RewardZen": 7000000, "RewardDropItemGroup": null }
+                    ]
+                  }
+                }
+                """;
+            string? first = null;
+            for (var run = 0; run < 2; run++)
+            {
+                await new ClassicRenaJewelsUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+                AssertArcher(7_000_000);
+                Assert.That(GetRules().Single(r => r.NpcNumber == 500), Has.Property("ItemsPerBonus").Zero.And.Property("RewardZen").EqualTo(1000));
+                first ??= plugIn.CustomConfiguration;
+                Assert.That(plugIn.CustomConfiguration, Is.EqualTo(first));
+            }
+        }
+        finally
+        {
+            plugIn.CustomConfiguration = original;
+        }
+
+        ICollection<NpcItemRegistrationRule> GetRules()
+            => plugIn.GetConfiguration<ItemRegistrationConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!.Rules;
+
+        void AssertArcher(int zen)
+        {
+            var rule = GetRules().Single(r => r.NpcNumber == 236);
+            Assert.That((rule.AcceptedItemGroup, rule.AcceptedItemNumber, rule.AcceptedItemLevel, rule.RequiredItemsCount, rule.RewardZen, rule.ItemsPerBonus), Is.EqualTo((14, 21, 0, 1, zen, 10)));
+            Assert.That(rule.GetBonusItemDefinitions(this._gameConfiguration).Select(i => i.Name.ToString()), Is.EqualTo(new[] { "Jewel of Bless", "Jewel of Soul", "Jewel of Chaos" }));
+        }
+    }
+
+    private List<MonsterSpawnArea> GetDevilSquareWaveSpawns()
+        => this._gameConfiguration.MiniGameDefinitions
+            .Where(d => d.Type == MiniGameType.DevilSquare && d.GameLevel <= ClassicEvents.DevilSquareTierLevels.Count)
+            .SelectMany(d => d.Entrance!.Map!.MonsterSpawns)
+            .Where(s => s.SpawnTrigger == SpawnTrigger.AutomaticDuringWave)
+            .ToList();
+
+    private void AssertEventMonstersRespawnFast()
+    {
+        var startPlugIns = this.GetEventStartPlugIns();
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        Assert.That(startPlugIns[0].GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.DevilSquareStartConfiguration>(referenceHandler)!.MonsterRespawnDelay, Is.EqualTo(TimeSpan.FromSeconds(3)));
+        Assert.That(startPlugIns[1].GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.BloodCastleStartConfiguration>(referenceHandler)!.MonsterRespawnDelay, Is.EqualTo(TimeSpan.FromSeconds(5)));
+        Assert.That(startPlugIns[2].CustomConfiguration, Does.Not.Contain("MonsterRespawnDelay"), "in the Chaos Castle, the last one standing wins");
+
+        var waveSpawns = this.GetDevilSquareWaveSpawns();
+        Assert.That(waveSpawns, Has.Count.EqualTo(6 * 3 * 2), "six tiers with three waves of two kinds");
+        Assert.That(waveSpawns.Select(s => s.Quantity), Is.All.EqualTo(50));
+        var bosses = this._gameConfiguration.MiniGameDefinitions
+            .Where(d => d.Type == MiniGameType.DevilSquare)
+            .SelectMany(d => d.Entrance!.Map!.MonsterSpawns)
+            .Where(s => s.SpawnTrigger == SpawnTrigger.OnceAtWaveStart);
+        Assert.That(bosses.Select(s => s.Quantity), Is.All.EqualTo(5));
     }
 
     private PlugInConfiguration GetTeamVsTeamPlugIn()
@@ -3834,7 +3976,7 @@ internal class ClassicDataInitializationTest
 
     /// <summary>
     /// Tests that Aida is open with its NPCs and one Hell Maine, without the NPCs of the Jewel of Harmony, that all of its
-    /// farm spots can be reached on foot, and that its monsters rarely drop the high sets.
+    /// farm spots can be reached on foot, and that only the red monsters of its second part rarely drop the high sets.
     /// </summary>
     [Test]
     public void AidaIsOpen()
@@ -3865,6 +4007,11 @@ internal class ClassicDataInitializationTest
             // The state of the live server before the update.
             aida.IsActive = false;
             this._gameConfiguration.WarpList.Single(w => w.Index == 27).IsWarpable = true;
+            foreach (var monster in this._gameConfiguration.Monsters.Where(m => m.Number is >= 549 and <= 552))
+            {
+                monster.IsActive = false;
+            }
+
             var dropGroup = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == ClassicAida.GetHighSetDropGroupId());
             foreach (var monster in this._gameConfiguration.Monsters.Where(m => m.DropItemGroups.Contains(dropGroup)))
             {
@@ -3912,9 +4059,17 @@ internal class ClassicDataInitializationTest
 
             var otherMaps = DescribeOtherMaps();
             var update = new ClassicAidaUpdatePlugIn();
+            var update2 = new ClassicAida2UpdatePlugIn();
             for (var run = 0; run < 2; run++)
             {
                 await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+                if (run == 0)
+                {
+                    Assert.That(aida.MonsterSpawns.Where(ClassicFarmSpots.IsAida2Spot), Is.Empty, "the second part is opened by its own update");
+                    Assert.That(this._gameConfiguration.WarpList.Single(w => w.Index == 27).IsWarpable, Is.False);
+                }
+
+                await update2.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
                 this.AssertAidaIsOpen();
                 Assert.That(aida.MonsterSpawns.Select(s => s.GetId()), Is.EquivalentTo(spawnIds), "the same as in a new database");
@@ -3960,7 +4115,7 @@ internal class ClassicDataInitializationTest
             Assert.That(terrain.SafezoneMap[npc.X1, npc.Y1] && reached.Contains((npc.X1, npc.Y1)), Is.True, $"{npc.MonsterDefinition!.Designation} in the safezone");
         }
 
-        var spots = aida.MonsterSpawns.Where(ClassicFarmSpots.IsFarmSpot).ToList();
+        var spots = aida.MonsterSpawns.Where(s => ClassicFarmSpots.IsFarmSpot(s) && !ClassicFarmSpots.IsAida2Spot(s)).ToList();
         Assert.That(spots, Has.Count.EqualTo(ClassicFarmSpots.SpotsPerMap));
         Assert.That(spots.Select(s => (int)s.MonsterDefinition!.Number).Distinct(), Is.EquivalentTo(new[] { 304, 305, 306, 307, 308 }));
         Assert.That(spots.Select(s => ((s.X1 + s.X2) / 2, (s.Y1 + s.Y2) / 2)), Has.All.Matches<(int X, int Y)>(reached.Contains));
@@ -3969,8 +4124,8 @@ internal class ClassicDataInitializationTest
 
         var dropGroup = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == ClassicAida.GetHighSetDropGroupId());
         Assert.That(this._gameConfiguration.Maps.Where(m => m.DropItemGroups.Contains(dropGroup)), Is.Empty, "from a group of the map, monsters only drop items up to their own level");
-        Assert.That(this._gameConfiguration.Monsters.Where(m => m.DropItemGroups.Contains(dropGroup)).Select(m => (int)m.Number), Is.EquivalentTo(new[] { 304, 305, 306, 307, 308 }));
-        Assert.That(this._gameConfiguration.Monsters.SelectMany(m => m.DropItemGroups).Count(g => g == dropGroup), Is.EqualTo(5), "once per monster");
+        Assert.That(this._gameConfiguration.Monsters.Where(m => m.DropItemGroups.Contains(dropGroup)).Select(m => (int)m.Number), Is.EquivalentTo(new[] { 549, 550, 551, 552 }));
+        Assert.That(this._gameConfiguration.Monsters.SelectMany(m => m.DropItemGroups).Count(g => g == dropGroup), Is.EqualTo(4), "once per monster");
         var monsterMaps = this._gameConfiguration.Maps.Where(m => m.MonsterSpawns.Any(s => s.MonsterDefinition!.DropItemGroups.Contains(dropGroup)));
         Assert.That(monsterMaps, Is.EqualTo(new[] { aida }));
         Assert.That(dropGroup.Chance, Is.EqualTo(0.0001));
@@ -3979,7 +4134,193 @@ internal class ClassicDataInitializationTest
         Assert.That(dropGroup.PossibleItems, Has.All.Matches<ItemDefinition>(i => i.IsActive && i.Group is >= 7 and <= 11 && i.Number is >= 15 and <= 24 && i.MaximumSockets == 0));
 
         var warps = this._gameConfiguration.WarpList.Where(w => w.Gate?.Map == aida).ToList();
-        Assert.That(warps.Where(w => w.IsWarpable).Select(w => (w.Index, w.LevelRequirement, w.Gate!)), Is.EqualTo(new[] { (25, 150, arrival) }));
+        Assert.That(warps.Where(w => w.IsWarpable).Select(w => (w.Index, w.LevelRequirement, w.Gate!)), Is.EqualTo(new[] { (25, 150, arrival), (27, 150, aida.ExitGates.Single(g => g.X1 == 186 && g.Y1 == 173)) }));
+    }
+
+    /// <summary>
+    /// Tests that the second part of Aida is open with its own monsters and farm spots, and that these monsters drop
+    /// the same as their counterparts in the first part, and additionally the high sets.
+    /// </summary>
+    [Test]
+    public void Aida2IsOpen()
+    {
+        this.AssertAida2IsOpen();
+    }
+
+    /// <summary>
+    /// Tests that the update opens the second part of Aida on an existing classic database which has only the first part,
+    /// that it changes nothing else, even if the spots of the first part were changed by hand, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task Aida2UpdateKeepsFirstPartAsync()
+    {
+        var aida = this._gameConfiguration.Maps.Single(m => m.Number == 33);
+        var monsters = this._gameConfiguration.Monsters.Where(m => m.Number is >= 549 and <= 552).ToList();
+        var highSets = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == ClassicAida.GetHighSetDropGroupId());
+        var dropLevelsTypeId = typeof(MUnique.OpenMU.GameLogic.PlugIns.MonsterDropLevelsPlugIn).GUID;
+        var aida2Spots = aida.MonsterSpawns.Where(ClassicFarmSpots.IsAida2Spot).Select(DescribeSpawn).ToList();
+        var changedSpot = aida.MonsterSpawns.First(s => ClassicFarmSpots.IsFarmSpot(s) && !ClassicFarmSpots.IsAida2Spot(s) && s.Y1 < 100);
+
+        // The state of the live server before the update.
+        foreach (var monster in monsters)
+        {
+            monster.IsActive = false;
+            monster.DropItemGroups.Remove(highSets);
+        }
+
+        monsters.Single(m => m.Number == 549).RespawnDelay = TimeSpan.FromSeconds(8);
+        this._gameConfiguration.WarpList.Single(w => w.Index == 27).IsWarpable = false;
+        this._gameConfiguration.PlugInConfigurations.Remove(this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == dropLevelsTypeId));
+        foreach (var spawn in aida.MonsterSpawns.Where(ClassicFarmSpots.IsAida2Spot).ToList())
+        {
+            aida.MonsterSpawns.Remove(spawn);
+        }
+
+        changedSpot.Quantity = 5;
+        try
+        {
+            var others = DescribeOthers();
+            var update = new ClassicAida2UpdatePlugIn();
+            for (var run = 0; run < 2; run++)
+            {
+                await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+                this.AssertAida2IsOpen();
+                Assert.That(aida.MonsterSpawns.Where(ClassicFarmSpots.IsAida2Spot).Select(DescribeSpawn), Is.EquivalentTo(aida2Spots), "the same as in a new database");
+                Assert.That(DescribeOthers(), Is.EqualTo(others));
+            }
+        }
+        finally
+        {
+            changedSpot.Quantity = ClassicFarmSpots.MonstersPerSpot;
+        }
+
+        string DescribeSpawn(MonsterSpawnArea s) => $"{s.GetId()} {s.MonsterDefinition?.Number} {s.Quantity} {s.X1} {s.Y1} {s.X2} {s.Y2}";
+
+        List<string> DescribeOthers() => this._gameConfiguration.Maps
+            .SelectMany(m => m.MonsterSpawns.Where(s => !ClassicFarmSpots.IsAida2Spot(s)).Select(s => $"{m.Number}/{m.Discriminator} {m.IsActive} {DescribeSpawn(s)}")
+                .Append($"{m.Number}/{m.Discriminator} {m.IsActive} {string.Join(",", m.DropItemGroups.Select(g => g.GetId()))}"))
+            .Concat(this._gameConfiguration.Monsters.Except(monsters).Select(m => $"{m.Number} {m.IsActive} {m.RespawnDelay} {m.MoveRange} {m.DropItemGroups.Count}"))
+            .Concat(this._gameConfiguration.WarpList.Where(w => w.Index != 27).Select(w => $"{w.Index} {w.IsWarpable}"))
+            .Concat(this._gameConfiguration.PlugInConfigurations.Where(c => c.TypeId != dropLevelsTypeId).Select(c => $"{c.TypeId} {c.IsActive} {c.CustomConfiguration}"))
+            .ToList();
+    }
+
+    private void AssertAida2IsOpen()
+    {
+        var aida = this._gameConfiguration.Maps.Single(m => m.Number == 33);
+        var arrival = this._gameConfiguration.WarpList.Single(w => w.Index == 27 && w.IsWarpable).Gate!;
+        Assert.That(arrival.Map, Is.EqualTo(aida));
+        var terrain = new GameMapTerrain(aida);
+        var reached = GetReachableTiles(terrain, (arrival.X1, arrival.Y1));
+
+        var monsters = this._gameConfiguration.Monsters.Where(m => m.Number is >= 549 and <= 552).ToList();
+        Assert.That(monsters, Has.Count.EqualTo(4));
+        Assert.That(monsters, Has.All.Matches<MonsterDefinition>(m => m.IsActive && m.RespawnDelay == TimeSpan.FromSeconds(10) && m.MoveRange == 0));
+        Assert.That(aida.MonsterSpawns.Count(s => monsters.Contains(s.MonsterDefinition!) && !ClassicFarmSpots.IsFarmSpot(s)), Is.EqualTo(98), "the original single monsters");
+
+        var spots = aida.MonsterSpawns.Where(ClassicFarmSpots.IsAida2Spot).ToList();
+        foreach (var spot in spots)
+        {
+            TestContext.Out.WriteLine($"{spot.MonsterDefinition!.Designation.ValueInNeutralLanguage} at {(spot.X1 + spot.X2) / 2}/{(spot.Y1 + spot.Y2) / 2}");
+        }
+
+        Assert.That(spots, Has.Count.EqualTo(ClassicFarmSpots.SpotsPerMap));
+        Assert.That(spots.Select(s => (int)s.MonsterDefinition!.Number).Distinct(), Is.EquivalentTo(new[] { 549, 550, 551, 552 }));
+        Assert.That(spots.Select(s => ((s.X1 + s.X2) / 2, (s.Y1 + s.Y2) / 2)), Has.All.Matches<(int X, int Y)>(reached.Contains));
+        Assert.That(
+            spots.Min(s => Math.Max(Math.Abs(((s.X1 + s.X2) / 2) - 188), Math.Abs(((s.Y1 + s.Y2) / 2) - 175))),
+            Is.GreaterThan(monsters.Max(m => m.ViewRange)),
+            "nobody is attacked by a farm spot on arrival");
+
+        // The same drops as the counterparts in the first part, and additionally the high sets.
+        var highSets = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == ClassicAida.GetHighSetDropGroupId());
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.MonsterDropLevelsPlugIn).GUID);
+        Assert.That(plugIn.IsActive, Is.True);
+        var dropLevels = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.MonsterDropLevelsConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+        Assert.That(dropLevels.Monsters.Select(m => ((int)m.MonsterNumber, m.DropLevel)), Is.EquivalentTo(new[] { (549, 74), (550, 78), (551, 84), (552, 94) }));
+        foreach (var (number, counterpartNumber) in new[] { (549, 307), (550, 306), (551, 305), (552, 304) })
+        {
+            var monster = monsters.Single(m => m.Number == number);
+            var counterpart = this._gameConfiguration.Monsters.Single(m => m.Number == counterpartNumber);
+            Assert.That(monster.DropItemGroups, Is.EquivalentTo(counterpart.DropItemGroups.Append(highSets)));
+            Assert.That(monster.NumberOfMaximumItemDrops, Is.EqualTo(counterpart.NumberOfMaximumItemDrops));
+            Assert.That(dropLevels.Monsters.Single(m => m.MonsterNumber == number).DropLevel, Is.EqualTo((int)counterpart[Stats.Level]), counterpart.Designation.ValueInNeutralLanguage);
+        }
+
+        Assert.That(this._gameConfiguration.Maps.SelectMany(m => m.DropItemGroups).Select(g => g.Monster?.Number), Has.None.AnyOf((short)549, (short)550, (short)551, (short)552));
+    }
+
+    /// <summary>
+    /// Tests that the update leaves the high sets to the red monsters of Aida 2, that it puts the removed Hell Maine back with its
+    /// original identifier, that the monsters of Aida stand still, that it changes nothing else, even if other spawns were removed by hand,
+    /// and that applying it again changes nothing.
+    /// </summary>
+    /// <param name="hellMaineRemoved">If set to <c>true</c>, Hell Maine was removed from Aida.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task AidaRedMonstersUpdateKeepsOtherSpawnsAsync(bool hellMaineRemoved)
+    {
+        var aida = this._gameConfiguration.Maps.Single(m => m.Number == 33);
+        var highSets = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == ClassicAida.GetHighSetDropGroupId());
+        var firstPart = this._gameConfiguration.Monsters.Where(m => m.Number is >= 304 and <= 308).ToList();
+        var hellMaine = aida.MonsterSpawns.Single(s => s.MonsterDefinition!.Number == 309);
+        var hellMaineId = hellMaine.GetId();
+        var removedSpawns = aida.MonsterSpawns.Where(s => s.MonsterDefinition!.ObjectKind == NpcObjectKind.Monster && s != hellMaine && !ClassicFarmSpots.IsFarmSpot(s)).ToList();
+        var description = highSets.Description;
+
+        // The state of the live server before the update.
+        foreach (var monster in firstPart)
+        {
+            monster.DropItemGroups.Add(highSets);
+            monster.MoveRange = 3;
+        }
+
+        foreach (var spawn in removedSpawns)
+        {
+            aida.MonsterSpawns.Remove(spawn);
+        }
+
+        if (hellMaineRemoved)
+        {
+            aida.MonsterSpawns.Remove(hellMaine);
+        }
+
+        try
+        {
+            highSets.Description = "old";
+            var others = DescribeOthers();
+            Assert.That(removedSpawns, Is.Not.Empty);
+            var update = new ClassicAidaRedMonstersUpdatePlugIn();
+            for (var run = 0; run < 2; run++)
+            {
+                await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+                Assert.That(this._gameConfiguration.Monsters.Where(m => m.DropItemGroups.Contains(highSets)).Select(m => (int)m.Number), Is.EquivalentTo(new[] { 549, 550, 551, 552 }));
+                Assert.That(highSets.Description, Is.EqualTo(description));
+                var restored = aida.MonsterSpawns.Single(s => s.MonsterDefinition!.Number == 309);
+                Assert.That(restored.GetId(), Is.EqualTo(hellMaineId), "the saved respawn time belongs to this identifier");
+                Assert.That((restored.X1, restored.Y1, restored.X2, restored.Y2, restored.Quantity), Is.EqualTo(((byte)108, (byte)147, (byte)108, (byte)147, (short)1)));
+                Assert.That((restored.SpawnTrigger, restored.Direction), Is.EqualTo((hellMaine.SpawnTrigger, hellMaine.Direction)));
+                Assert.That(restored.GameMap, Is.SameAs(aida));
+                Assert.That(aida.MonsterSpawns.Select(s => s.MonsterDefinition!).Where(m => m.ObjectKind == NpcObjectKind.Monster).Select(m => (int)m.MoveRange), Has.All.EqualTo(0));
+                Assert.That(DescribeOthers(), Is.EqualTo(others));
+            }
+        }
+        finally
+        {
+            foreach (var spawn in removedSpawns)
+            {
+                aida.MonsterSpawns.Add(spawn);
+            }
+        }
+
+        List<string> DescribeOthers() => this._gameConfiguration.Maps
+            .SelectMany(m => m.MonsterSpawns.Where(s => m != aida || s.MonsterDefinition!.Number != 309).Select(s => $"{m.Number}/{m.Discriminator} {m.IsActive} {s.GetId()} {s.MonsterDefinition?.Number} {s.Quantity} {s.X1} {s.Y1} {s.X2} {s.Y2}")
+                .Append($"{m.Number}/{m.Discriminator} {m.IsActive} {string.Join(",", m.DropItemGroups.Select(g => g.GetId()))}"))
+            .Concat(this._gameConfiguration.Monsters.Except(firstPart).Select(m => $"{m.Number} {m.IsActive} {m.RespawnDelay} {m.MoveRange} {string.Join(",", m.DropItemGroups.Select(g => g.GetId()))}"))
+            .Concat(this._gameConfiguration.PlugInConfigurations.Select(c => $"{c.TypeId} {c.IsActive} {c.CustomConfiguration}"))
+            .ToList();
     }
 
     private void AssertHellMaineOfAida(GameMapDefinition aida, HashSet<(int X, int Y)> reached, List<MonsterSpawnArea> farmSpots)
@@ -4048,7 +4389,8 @@ internal class ClassicDataInitializationTest
             var terrain = new GameMapTerrain(map);
             var spots = map.MonsterSpawns.Where(s => ClassicFarmSpots.IsFarmSpot(s) && !ClassicFarmSpots.IsFixedSpot(s)).ToList();
 
-            Assert.That(spots, Has.Count.EqualTo(ClassicFarmSpots.SpotsPerMap), map.Name.ValueInNeutralLanguage);
+            // Aida has two parts with their own spots.
+            Assert.That(spots, Has.Count.EqualTo(ClassicFarmSpots.SpotsPerMap * (mapNumber == ClassicAida.MapNumber ? 2 : 1)), map.Name.ValueInNeutralLanguage);
             Assert.That(spots.Select(s => s.MonsterDefinition).Distinct().Count(), Is.GreaterThan(1), map.Name.ValueInNeutralLanguage);
             foreach (var (a, b) in spots.SelectMany((a, i) => spots.Skip(i + 1).Select(b => (a, b))))
             {

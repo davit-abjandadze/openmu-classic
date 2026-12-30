@@ -565,6 +565,12 @@
   <data name="Character_StoreName_Description" xml:space="preserve">
     <value></value>
   </data>
+  <data name="Character_AutoStatPercentages_Caption" xml:space="preserve">
+    <value>Auto Stat Percentages</value>
+  </data>
+  <data name="Character_AutoStatPercentages_Description" xml:space="preserve">
+    <value>The percentages by which new level up points are spent on the stats automatically: strength, agility, vitality, energy and leadership, e.g. "50 30 20 0 0". If it is empty, the player spends the points.</value>
+  </data>
   <data name="Character_IsStoreOpened_Caption" xml:space="preserve">
     <value>Is Store Opened</value>
   </data>
