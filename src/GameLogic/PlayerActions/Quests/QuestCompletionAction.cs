@@ -109,6 +109,10 @@ public class QuestCompletionAction
                 {
                     attribute = player.PersistenceContext.CreateNew<StatAttribute>(reward.AttributeReward, 0);
                     player.SelectedCharacter.Attributes.Add(attribute);
+
+                    // The attribute system was created without it when the character entered the game,
+                    // so e.g. the combo skill would only work after the next login.
+                    player.Attributes?.TryAddStatAttribute(attribute);
                 }
 
                 attribute.Value += reward.Value;

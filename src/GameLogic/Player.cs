@@ -1667,6 +1667,9 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
             attributes.AddElement(newValue, newValue.Definition);
         }
 
+        // The new class may bring a combo, e.g. the Blade Knight.
+        this.InitializeComboState();
+
         // The cached appearance still has the previous class; players who meet this one later would see it.
         this.OnAppearanceChanged();
 
@@ -2174,6 +2177,22 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         }
     }
 
+    /// <summary>
+    /// Initializes the state of the combo, if there is one for the class of the selected character or its previous classes.
+    /// Whether the character can already perform it, depends on <see cref="Stats.IsSkillComboAvailable"/>.
+    /// </summary>
+    private void InitializeComboState()
+    {
+        this._comboStateLazy = this.DetermineComboDefinition() is { } comboDefinition
+            ? new Lazy<ComboStateMachine>(() =>
+            {
+                var comboState = ComboStateMachine.Create(comboDefinition);
+                comboState.AttemptEnded += (result, skillCount) => PvP.PvpWatcher.Current?.Combo(this, result, skillCount);
+                return comboState;
+            })
+            : null;
+    }
+
     private SkillComboDefinition? DetermineComboDefinition()
     {
         var characterClass = this.SelectedCharacter!.CharacterClass;
@@ -2416,15 +2435,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         this.ReleaseSkillList();
         this.SkillList = new SkillList(this);
         this.SetReclaimableAttributesBeforeEnterGame();
-        if (this.DetermineComboDefinition() is { } comboDefinition)
-        {
-            this._comboStateLazy = new Lazy<ComboStateMachine>(() =>
-            {
-                var comboState = ComboStateMachine.Create(comboDefinition);
-                comboState.AttemptEnded += (result, skillCount) => PvP.PvpWatcher.Current?.Combo(this, result, skillCount);
-                return comboState;
-            });
-        }
+        this.InitializeComboState();
 
         await this.InvokeViewPlugInAsync<IUpdateCharacterStatsPlugIn>(p => p.UpdateCharacterStatsAsync()).ConfigureAwait(false);
         await this.InvokeViewPlugInAsync<IUpdateInventoryListPlugIn>(p => p.UpdateInventoryListAsync()).ConfigureAwait(false);
