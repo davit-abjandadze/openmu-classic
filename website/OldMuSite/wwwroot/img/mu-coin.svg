@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 174" width="192" height="174">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#f3b94a"/><stop offset=".6" stop-color="#8f5312"/><stop offset="1" stop-color="#ffd877"/>
+    </linearGradient>
+    <radialGradient id="face" cx=".38" cy=".3" r=".85">
+      <stop offset="0" stop-color="#ffe9a6"/><stop offset=".5" stop-color="#e09a2c"/><stop offset="1" stop-color="#7a430c"/>
+    </radialGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#a9efff"/><stop offset="1" stop-color="#3f9fdc"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset=".6" stop-color="#5fd4ff" stop-opacity=".5"/><stop offset="1" stop-color="#5fd4ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="96" cy="87" r="87" fill="url(#glow)"/>
+  <circle cx="96" cy="87" r="71" fill="url(#rim)" stroke="#4d2a06" stroke-width="2"/>
+  <circle cx="96" cy="87" r="58" fill="url(#face)" stroke="#5e340a" stroke-width="3"/>
+  <circle cx="96" cy="87" r="64.500" fill="none" stroke="#6b3d0c" stroke-width="3" stroke-dasharray="3 7.130" opacity=".7"/>
+  <path d="M60 121V55l17-5 19 31 19-31 17 5v66l-17 5V88L96 116 77 88v38z" fill="url(#ice)" stroke="#123a5c" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M65 116V59l9-3v14z" fill="#fff" opacity=".55"/>
+  <path d="M45 62a57 57 0 0 1 37-30" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+</svg>

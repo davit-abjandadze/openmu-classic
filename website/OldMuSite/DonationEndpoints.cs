@@ -14,10 +14,10 @@ using Microsoft.Extensions.Options;
 /// The endpoints of the donation page (<c>/api/donate/...</c>) and of its admin page (<c>/api/admin/...</c>).
 /// </summary>
 /// <remarks>
-/// A donor chooses a package, a payment method and the character which gets the reward. A bank transfer
+/// Money only buys Mu Coins: a signed in player chooses how many and a payment method. A bank transfer
 /// gets a short code for its purpose, which an admin finds in the bank statement and confirms on the admin page.
-/// A CryptoBot or NOWPayments invoice is confirmed by the provider itself. The <see cref="DonationWorker"/>
-/// then gives the reward.
+/// A CryptoBot or NOWPayments invoice is confirmed by the provider itself. With the confirmation, the Mu Coins are on the
+/// balance of the account. What they are spent on is in <see cref="CoinEndpoints"/>.
 /// </remarks>
 public static partial class DonationEndpoints
 {
@@ -31,36 +31,35 @@ public static partial class DonationEndpoints
     /// <param name="app">The application.</param>
     public static void MapDonationEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/donate/options", (DonationStore store, CryptoBotClient cryptoBot, NowPaymentsClient nowPayments) =>
+        app.MapGet("/api/donate/options", async (HttpContext context, DonationStore store, CryptoBotClient cryptoBot, NowPaymentsClient nowPayments) =>
         {
+            context.Response.Headers.CacheControl = "no-store";
             var settings = store.GetSettings();
             var methods = GetAvailableMethods(settings, cryptoBot, nowPayments);
+            var login = await GetSignedInAsync(context).ConfigureAwait(false);
             return Results.Ok(new
             {
+                account = login is null ? null : new { login, coins = store.GetCoinBalance(login) },
                 methods = methods.Select(ToName),
-                packages = settings.Packages.Where(p => p.Active).Select(p => new
+                packages = settings.Packages.Where(p => p.Active && p.Coins > 0).Select(p => new
                 {
                     p.Id,
-                    p.Name,
-                    p.VipDays,
-                    p.LegendDays,
-                    p.Backpacks,
-                    p.NameChange,
+                    p.Coins,
                     prices = methods.Where(m => IsOffered(settings, p, m)).ToDictionary(ToName, m => GetPrice(p, m).Amount),
                 }),
+                services = CoinEndpoints.GetServices(settings),
             });
         });
 
-        app.MapPost("/api/donate/orders", async (OrderRequest request, HttpContext context, DonationStore store, CryptoBotClient cryptoBot, NowPaymentsClient nowPayments, GameServerApi api, TelegramNotifier telegram, IOptionsMonitor<SiteOptions> options, ILogger<DonationStore> logger) =>
+        app.MapPost("/api/donate/orders", async (OrderRequest request, HttpContext context, DonationStore store, CryptoBotClient cryptoBot, NowPaymentsClient nowPayments, TelegramNotifier telegram, IOptionsMonitor<SiteOptions> options, ILogger<DonationStore> logger) =>
         {
-            var settings = store.GetSettings();
-            var character = request.Character?.Trim() ?? string.Empty;
-            if (!CharacterName().IsMatch(character))
+            if (await GetSignedInAsync(context).ConfigureAwait(false) is not { } login)
             {
-                return Results.BadRequest(new { error = "Enter the name of your character.", field = "character" });
+                return Results.Json(new { error = "Sign in first: Mu Coins go to the balance of your account.", field = "signin" }, statusCode: StatusCodes.Status401Unauthorized);
             }
 
-            if (settings.Packages.FirstOrDefault(p => p.Active && p.Id == request.Package) is not { } package)
+            var settings = store.GetSettings();
+            if (settings.Packages.FirstOrDefault(p => p.Active && p.Coins > 0 && p.Id == request.Package) is not { } package)
             {
                 return Results.BadRequest(new { error = "Choose a package.", field = "package" });
             }
@@ -75,57 +74,13 @@ public static partial class DonationEndpoints
                 return Results.BadRequest(new { error = "This package can't be paid this way. Choose another payment method.", field = "package" });
             }
 
-            var (answered, found) = await api.FindCharacterAsync(character, context.RequestAborted).ConfigureAwait(false);
-            if (!answered)
-            {
-                return Results.Json(new { error = "The game server is not reachable right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable);
-            }
-
-            if (found is null)
-            {
-                return Results.BadRequest(new { error = "There is no character with this name. Check the spelling, upper and lower case included.", field = "character" });
-            }
-
-            if (package.Backpacks > found.FreeInventoryExtensions)
-            {
-                return Results.BadRequest(new
-                {
-                    error = found.FreeInventoryExtensions == 0
-                        ? "This character already has the largest inventory."
-                        : "This character can't take that many Magic Backpacks anymore.",
-                    field = "package",
-                });
-            }
-
-            var exactName = found.Name;
-            string? newName = null;
-            string? loginName = null;
-            if (package.NameChange)
-            {
-                (var refusal, loginName) = await FindOwnerAsync(context, api, exactName).ConfigureAwait(false);
-                if (refusal is not null)
-                {
-                    return refusal;
-                }
-
-                newName = request.NewName?.Trim() ?? string.Empty;
-                if (await CheckNewNameAsync(api, newName, exactName, context.RequestAborted).ConfigureAwait(false) is { } problem)
-                {
-                    return problem;
-                }
-            }
-
             var (amount, currency) = GetPrice(package, method);
             var order = store.Add(new DonationOrder
             {
-                Character = exactName,
                 PackageId = package.Id,
                 PackageName = package.Name,
-                VipDays = package.VipDays,
-                LegendDays = package.LegendDays,
-                Backpacks = package.Backpacks,
-                NewName = newName,
-                LoginName = loginName,
+                Coins = package.Coins,
+                LoginName = login,
                 Method = method,
                 Amount = amount,
                 Currency = currency,
@@ -138,7 +93,7 @@ public static partial class DonationEndpoints
             {
                 var publicUrl = options.CurrentValue.PublicUrl.TrimEnd('/');
                 var returnUrl = publicUrl.Length > 0 ? $"{publicUrl}/donate?order={order.Id}" : null;
-                var invoice = await cryptoBot.CreateInvoiceAsync(amount, settings.CryptoBot.Assets, $"Old MU – {package.Name} for {exactName} ({order.Code})", order.Id, returnUrl, context.RequestAborted).ConfigureAwait(false);
+                var invoice = await cryptoBot.CreateInvoiceAsync(amount, settings.CryptoBot.Assets, $"Old MU – {package.Coins} Mu Coin for {login} ({order.Code})", order.Id, returnUrl, context.RequestAborted).ConfigureAwait(false);
                 if (invoice is null)
                 {
                     store.Update(order.Id, [OrderStatus.Pending], o =>
@@ -158,7 +113,7 @@ public static partial class DonationEndpoints
             else if (method == PaymentMethod.NowPayments)
             {
                 var returnUrl = $"{options.CurrentValue.PublicUrl.TrimEnd('/')}/donate?order={order.Id}";
-                var invoice = await nowPayments.CreateInvoiceAsync(amount, order.Code, AsciiOnly($"Old MU - {package.Name} for {exactName}"), returnUrl, context.RequestAborted).ConfigureAwait(false);
+                var invoice = await nowPayments.CreateInvoiceAsync(amount, order.Code, AsciiOnly($"Old MU - {package.Coins} Mu Coin for {login}"), returnUrl, context.RequestAborted).ConfigureAwait(false);
                 if (invoice is null)
                 {
                     store.Update(order.Id, [OrderStatus.Pending], o =>
@@ -176,7 +131,7 @@ public static partial class DonationEndpoints
                 }) ?? order;
             }
 
-            logger.LogInformation("Donation order {Code}: {Package} for {Character} by {Method}.", order.Code, package.Id, exactName, method);
+            logger.LogInformation("Donation order {Code}: {Coins} Mu Coins for account {Login} by {Method}.", order.Code, package.Coins, login, method);
             telegram.OrderCreated(order);
             return Results.Ok(ToView(order, settings));
         }).RequireRateLimiting("donate");
@@ -184,7 +139,8 @@ public static partial class DonationEndpoints
         app.MapGet("/api/donate/orders/{id}", (string id, DonationStore store) =>
             store.Get(id) is { } order ? Results.Ok(ToView(order, store.GetSettings())) : Results.NotFound(new { error = "The order doesn't exist." }));
 
-        // Somebody else may have taken the name between the order and the payment; then the donor chooses another one.
+        // Only for orders from before the Mu Coins, which were paid with money: somebody else may have taken the name between
+        // the order and the payment; then the donor chooses another one. With Mu Coins, they go back instead.
         app.MapPost("/api/donate/orders/{id}/name", async (string id, NewNameRequest request, HttpContext context, DonationStore store, GameServerApi api, DonationWorker worker, ILogger<DonationStore> logger) =>
         {
             if (store.Get(id) is not { } order || !NeedsAnotherName(order))
@@ -278,35 +234,20 @@ public static partial class DonationEndpoints
     }
 
     /// <summary>
-    /// Finds the signed in player to whom a character belongs. Anybody can pay for the VIP days of another player, but
-    /// only the owner may give a character another name.
+    /// Gets the login name of the signed in player. The game server isn't asked, so Mu Coins can also be bought while it's
+    /// down; spending them asks it whether the session is still valid.
     /// </summary>
-    /// <returns>The answer which refuses the order, or the login name.</returns>
-    private static async Task<(IResult? Refusal, string? LoginName)> FindOwnerAsync(HttpContext context, GameServerApi api, string character)
-    {
-        var signIn = await context.AuthenticateAsync(PlayerEndpoints.Scheme).ConfigureAwait(false);
-        if (signIn.Principal is not { Identity.Name: { Length: > 0 } login } player)
-        {
-            return (SignInNeeded(), null);
-        }
-
-        var (result, account) = await api.GetOwnAccountAsync(login, player.FindFirstValue(PlayerEndpoints.StampClaim) ?? string.Empty, context.RequestAborted).ConfigureAwait(false);
-        return result switch
-        {
-            // The password was changed after the sign-in.
-            OwnAccountResult.WrongPassword => (SignInNeeded(), null),
-            OwnAccountResult.Ok when account?["characters"] is JsonArray characters => characters.Any(c => (string?)c?["name"] == character)
-                ? (null, login)
-                : (Results.BadRequest(new { error = "This character isn't on your account.", field = "character" }), null),
-            _ => (Results.Json(new { error = "The game server is not reachable right now. Please try again later." }, statusCode: StatusCodes.Status503ServiceUnavailable), null),
-        };
-
-        static IResult SignInNeeded() => Results.Json(new { error = "Sign in first: only the owner can change the name of a character.", field = "signin" }, statusCode: StatusCodes.Status401Unauthorized);
-    }
+    /// <returns>The login name; <c>null</c> if nobody is signed in.</returns>
+    private static async Task<string?> GetSignedInAsync(HttpContext context)
+        => (await context.AuthenticateAsync(PlayerEndpoints.Scheme).ConfigureAwait(false)).Principal?.Identity?.Name is { Length: > 0 } login ? login : null;
 
     /// <summary>Checks a new name for a character.</summary>
+    /// <param name="api">The game server.</param>
+    /// <param name="newName">The new name.</param>
+    /// <param name="character">The current name.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The answer which refuses the name; <c>null</c> if the character can get it.</returns>
-    private static async Task<IResult?> CheckNewNameAsync(GameServerApi api, string newName, string character, CancellationToken cancellationToken)
+    internal static async Task<IResult?> CheckNewNameAsync(GameServerApi api, string newName, string character, CancellationToken cancellationToken)
     {
         if (!CharacterName().IsMatch(newName))
         {
@@ -463,16 +404,25 @@ public static partial class DonationEndpoints
                 return $"Package {package.Id}: the name must have 1-60 characters.";
             }
 
-            bool[] kinds = [package.VipDays + package.LegendDays > 0, package.Backpacks > 0, package.NameChange];
+            bool[] kinds = [package.Coins > 0, package.VipDays + package.LegendDays > 0, package.Backpacks > 0, package.NameChange];
             if (package.VipDays is < 0 or > 3650 || package.LegendDays is < 0 or > 3650 || package.Backpacks is < 0 or > MaximumBackpacks
+                || package.Coins is < 0 or > CoinEndpoints.MaximumCoins || package.PriceCoins is < 0 or > CoinEndpoints.MaximumCoins
                 || kinds.Count(isGiven => isGiven) != 1)
             {
-                return $"Package {package.Id}: give either VIP and Legend days (1-3650), or Magic Backpacks (1-{MaximumBackpacks}), or a name change, not more than one of them.";
+                return $"Package {package.Id}: give either Mu Coins (1-{CoinEndpoints.MaximumCoins}), or VIP and Legend days (1-3650), or Magic Backpacks (1-{MaximumBackpacks}), or a name change, not more than one of them.";
             }
 
             if (package.PriceGel < 0 || package.PriceUsd < 0)
             {
                 return $"Package {package.Id}: a price must not be negative.";
+            }
+
+            // Without a price, somebody would get it for nothing.
+            if (package.Active && (package.Coins > 0 ? package.PriceGel == 0 || package.PriceUsd == 0 : package.PriceCoins == 0))
+            {
+                return package.Coins > 0
+                    ? $"Package {package.Id}: enter the prices in GEL and USD, or switch it off."
+                    : $"Package {package.Id}: enter the price in Mu Coins, or switch it off.";
             }
         }
 
@@ -530,7 +480,7 @@ public static partial class DonationEndpoints
         }
 
         if (settings.NowPayments.Enabled && nowPayments.IsConfigured
-            && settings.Packages.Any(p => p.Active && IsOffered(settings, p, PaymentMethod.NowPayments)))
+            && settings.Packages.Any(p => p.Active && p.Coins > 0 && IsOffered(settings, p, PaymentMethod.NowPayments)))
         {
             methods.Add(PaymentMethod.NowPayments);
         }
@@ -561,11 +511,16 @@ public static partial class DonationEndpoints
         _ => (package.PriceUsd, "USD"),
     };
 
-    private static string ToName(PaymentMethod method) => method switch
+    /// <summary>Gets the name of a payment method for the pages.</summary>
+    /// <param name="method">The method.</param>
+    /// <returns>The name.</returns>
+    internal static string ToName(PaymentMethod method) => method switch
     {
         PaymentMethod.Bog => "bog",
         PaymentMethod.NowPayments => "nowPayments",
         PaymentMethod.PayPal => "payPal",
+        PaymentMethod.MuCoin => "muCoin",
+        PaymentMethod.Correction => "correction",
         _ => "cryptoBot",
     };
 
@@ -573,7 +528,10 @@ public static partial class DonationEndpoints
     private static string AsciiOnly(string text) => new(text.Where(c => c is >= ' ' and <= '~').ToArray());
 
     /// <summary>Creates what the donor sees of an order: the payment details, but nothing of the admin side.</summary>
-    private static object ToView(DonationOrder order, DonationSettings settings)
+    /// <param name="order">The order.</param>
+    /// <param name="settings">The settings with the accounts to pay to.</param>
+    /// <returns>The view.</returns>
+    internal static object ToView(DonationOrder order, DonationSettings settings)
     {
         var account = order.Method == PaymentMethod.Bog ? settings.Bog : null;
         var payPal = order.Method == PaymentMethod.PayPal && order.Status == OrderStatus.Pending ? settings.PayPal : null;
@@ -583,12 +541,15 @@ public static partial class DonationEndpoints
             order.Id,
             order.Code,
             order.Character,
+            account = order.Coins != 0 ? order.LoginName : null,
             package = order.PackageName,
+            order.Coins,
             order.VipDays,
             order.LegendDays,
             order.Backpacks,
             order.NewName,
             needsAnotherName = NeedsAnotherName(order),
+            nameTaken = order is { Method: PaymentMethod.MuCoin, Status: OrderStatus.Cancelled, LastError: { } error } && error.Contains("new name", StringComparison.OrdinalIgnoreCase),
             method = ToName(order.Method),
             order.Amount,
             order.Currency,
@@ -630,12 +591,10 @@ public static partial class DonationEndpoints
     private static partial Regex PayPalMeName();
 }
 
-/// <summary>A donation order of the donation page.</summary>
-/// <param name="Character">The character name.</param>
+/// <summary>An order for Mu Coins.</summary>
 /// <param name="Package">The package id.</param>
-/// <param name="Method">The payment method: <c>bog</c>, <c>cryptoBot</c> or <c>nowPayments</c>.</param>
-/// <param name="NewName">The new name of the character, for a name change.</param>
-internal sealed record OrderRequest(string? Character, string? Package, string? Method, string? NewName);
+/// <param name="Method">The payment method: <c>bog</c>, <c>cryptoBot</c>, <c>nowPayments</c> or <c>payPal</c>.</param>
+internal sealed record OrderRequest(string? Package, string? Method);
 
 /// <summary>Another name for a paid name change.</summary>
 /// <param name="NewName">The new name of the character.</param>

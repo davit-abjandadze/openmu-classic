@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Мой аккаунт – Old MU</title>
-  <meta name="description" content="Ваши персонажи, статусы VIP и Legend и донаты на Old MU.">
+  <meta name="description" content="Ваши персонажи, Mu Coin, статусы VIP и Legend на Old MU.">
   <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="https://oldmu.evote.ge/ru/account">
   <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/account">
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="Мой аккаунт – Old MU">
-  <meta property="og:description" content="Ваши персонажи, статусы VIP и Legend и донаты на Old MU.">
+  <meta property="og:description" content="Ваши персонажи, Mu Coin, статусы VIP и Legend на Old MU.">
   <meta property="og:url" content="https://oldmu.evote.ge/ru/account">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -31,13 +31,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=news">
-  <script src="/js/localization.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=coin1">
+  <script src="/js/localization.js?v=coin1" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost2">
   <script src="/js/stream.js?v=es" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=es">
-  <script src="/js/account.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/account.css?v=coin1">
+  <script src="/js/packages.js?v=coin1" defer></script>
+  <script src="/js/account.js?v=coin1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -129,16 +130,50 @@
       </div>
       <p class="account-notice" role="status" data-notice hidden></p>
 
+      <section class="ranking-card account-section account-shop" id="shop">
+        <div class="coin-head">
+          <img src="/img/mu-coin.svg" width="60" height="54" alt="">
+          <div>
+            <h2>Mu Coin</h2>
+            <p>На вашем балансе: <b data-coins></b></p>
+          </div>
+          <a class="btn btn-red btn-small" href="/ru/donate">Купить Mu Coin</a>
+        </div>
+        <div class="coin-purchases" role="status" data-purchases hidden></div>
+        <button class="mini-btn" type="button" data-purchases-kick hidden>Отключить от игры</button>
+        <p class="account-notice" role="alert" data-shop-notice hidden></p>
+        <form id="shop-form" novalidate autocomplete="off">
+          <p class="ranking-note" data-shop-lead>Выберите, что хотите купить. Вы получите это, когда аккаунт не в игре; если вы сейчас играете, сначала купите, а потом выйдите из игры.</p>
+          <div class="choice-grid" role="radiogroup" aria-label="Что вы хотите купить?" data-services></div>
+          <div class="coin-checkout" data-checkout hidden>
+            <div class="field" data-field="character">
+              <label for="shop-character">Персонаж</label>
+              <select id="shop-character" name="character"></select>
+              <div class="hint" role="alert" data-hint=""></div>
+            </div>
+            <div class="field" data-field="newName">
+              <label for="shop-name">Новое имя</label>
+              <input id="shop-name" name="newName" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="10">
+              <div class="hint" role="alert" data-hint="От 3 до 10 латинских букв (a-z) или цифр.">От 3 до 10 латинских букв (a-z) или цифр.</div>
+            </div>
+            <p class="coin-summary"><b data-summary></b> <span data-summary-coins></span></p>
+            <button class="btn btn-red" type="submit" data-submit></button>
+            <a class="btn btn-red" href="/ru/donate" data-more hidden>Купить Mu Coin</a>
+          </div>
+        </form>
+        <p class="ranking-note" data-shop-empty hidden>Сейчас ничего не продаётся. Ваши Mu Coin остаются на балансе.</p>
+      </section>
+
       <div class="account-cards">
         <section class="account-card" data-status-card="vip">
           <h2>VIP</h2>
           <p class="account-value" data-status-value></p>
-          <a href="/ru/donate">Донат</a>
+          <a href="#shop">Купить за Mu Coin</a>
         </section>
         <section class="account-card" data-status-card="legend">
           <h2>Legend</h2>
           <p class="account-value" data-status-value></p>
-          <a href="/ru/donate">Донат</a>
+          <a href="#shop">Купить за Mu Coin</a>
         </section>
         <section class="account-card account-wide">
           <h2>Почта</h2>
@@ -247,10 +282,10 @@
       </section>
 
       <section class="ranking-card account-section">
-        <h2>Донаты</h2>
+        <h2>Mu Coin и покупки</h2>
         <div class="table-scroll">
           <table class="account-table">
-            <thead><tr><th>Дата</th><th>Заказ</th><th>Персонаж</th><th>Пакет</th><th class="num">Сумма</th><th>Статус</th></tr></thead>
+            <thead><tr><th>Дата</th><th>Заказ</th><th>За что</th><th>Для кого</th><th class="num">Сумма</th><th>Статус</th></tr></thead>
             <tbody data-orders></tbody>
           </table>
         </div>

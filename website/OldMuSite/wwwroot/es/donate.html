@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Donar – Old MU</title>
-  <meta name="description" content="Apoya a Old MU y consigue el estado VIP o Legend o una Magic Backpack, con PayPal, criptomonedas desde cualquier monedero o por Telegram, o una transferencia bancaria en Georgia.">
+  <meta name="description" content="Apoya a Old MU con Mu Coin y elige tú mismo la recompensa: estado VIP o Legend, una Magic Backpack o un nombre nuevo. Paga con PayPal, criptomonedas o una transferencia bancaria en Georgia.">
   <link rel="canonical" href="https://oldmu.evote.ge/es/donate">
   <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate">
   <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="Donar – Old MU">
-  <meta property="og:description" content="Apoya a Old MU y consigue el estado VIP o Legend o una Magic Backpack, con PayPal, criptomonedas desde cualquier monedero o por Telegram, o una transferencia bancaria en Georgia.">
+  <meta property="og:description" content="Apoya a Old MU con Mu Coin y elige tú mismo la recompensa: estado VIP o Legend, una Magic Backpack o un nombre nuevo. Paga con PayPal, criptomonedas o una transferencia bancaria en Georgia.">
   <meta property="og:url" content="https://oldmu.evote.ge/es/donate">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -30,12 +30,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=news">
-  <script src="/js/localization.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=coin1">
+  <script src="/js/localization.js?v=coin1" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=es" defer></script>
-  <script src="/js/donate.js?v=es" defer></script>
+  <script src="/js/packages.js?v=coin1" defer></script>
+  <script src="/js/donate.js?v=coin1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -70,55 +71,29 @@
     <section class="page-hero donate-hero">
       <div class="wrap">
         <h1>Donar</h1>
-        <p class="page-lead">Elige un paquete, escribe el nombre de tu personaje y paga.</p>
+        <p class="page-lead">Compra Mu Coin y gástalos en lo que quieras: VIP, Legend, una Magic Backpack o un nombre nuevo.</p>
       </div>
     </section>
 
     <section class="wrap donate-section">
       <form id="donate-form" class="shop" novalidate autocomplete="off" hidden>
         <div class="shop-packages" data-packages>
-          <h2 class="shop-step"><span>1</span>Elige un paquete</h2>
-          <section class="shop-group shop-vip" data-group="vip">
-            <h3>VIP</h3>
-            <p><b>150x EXP</b> en lugar de 100x y offline leveling de hasta 24 horas.</p>
-            <div class="choice-grid" role="radiogroup" aria-label="VIP"></div>
+          <h2 class="shop-step"><span>1</span>Elige cuántos Mu Coin</h2>
+          <section class="shop-group shop-coins">
+            <h3>Mu Coin</h3>
+            <p>Se añaden al saldo de tu cuenta y no caducan. Los gastas tú mismo en la página de tu cuenta.</p>
+            <div class="choice-grid" role="radiogroup" aria-label="Elige cuántos Mu Coin"></div>
           </section>
-          <section class="shop-group shop-legend" data-group="legend">
-            <h3>Legend</h3>
-            <p>El aura dorada de un Héroe y tu propio chat para todos los servidores. Sin fuerza adicional.</p>
-            <div class="choice-grid" role="radiogroup" aria-label="Legend"></div>
-          </section>
-          <section class="shop-group shop-both" data-group="both">
-            <h3>VIP + Legend</h3>
-            <p>Los dos estados en un solo paquete.</p>
-            <div class="choice-grid" role="radiogroup" aria-label="VIP + Legend"></div>
-          </section>
-          <section class="shop-group shop-backpack" data-group="backpack">
-            <h3>Magic Backpack</h3>
-            <p>Más espacio en el inventario: 4 filas por mochila, hasta 4 mochilas por personaje.</p>
-            <div class="choice-grid" role="radiogroup" aria-label="Magic Backpack"></div>
-          </section>
-          <section class="shop-group shop-name" data-group="name">
-            <h3>Cambio de nombre</h3>
-            <p>Otro nombre para tu personaje. Conserva su nivel, ítems, guild y amigos.</p>
-            <div class="choice-grid" role="radiogroup" aria-label="Cambio de nombre"></div>
+          <section class="shop-group shop-prices" data-services>
+            <h3>Qué puedes comprar con Mu Coin</h3>
+            <ul data-prices></ul>
           </section>
         </div>
 
         <div class="donate-card shop-checkout" data-checkout>
-          <h2 class="shop-step"><span>2</span>Tu personaje</h2>
-          <div class="field" data-field="character">
-            <label for="character">Nombre del personaje</label>
-            <input id="character" name="character" type="text" autocapitalize="off" spellcheck="false" maxlength="10" list="own-characters" required>
-            <datalist id="own-characters"></datalist>
-            <div class="hint" data-hint="Escríbelo exactamente como en el juego: importan las mayúsculas y minúsculas.">Escríbelo exactamente como en el juego: importan las mayúsculas y minúsculas.</div>
-          </div>
-          <div class="field" data-field="newName" hidden>
-            <label for="newName">Nombre nuevo</label>
-            <input id="newName" name="newName" type="text" autocapitalize="off" spellcheck="false" maxlength="10">
-            <div class="hint" data-hint="De 3 a 10 letras (a-z) o números.">De 3 a 10 letras (a-z) o números.</div>
-          </div>
-          <p class="pay-warning shop-signin" data-signin-needed hidden>Solo el dueño puede cambiar el nombre de un personaje, así que primero <a href="/es/account?for=name">entra</a> en tu cuenta.</p>
+          <h2 class="shop-step"><span>2</span>Tu cuenta</h2>
+          <p class="shop-account" data-signed-in hidden>Los Mu Coin se añaden a la cuenta <b data-login></b><br>Saldo actual: <b data-balance></b></p>
+          <p class="pay-warning shop-signin" data-signin-needed hidden>Los Mu Coin se añaden a tu cuenta, así que primero <a href="/es/account?for=donate" data-signin-link>entra</a> con el login y la contraseña del juego.</p>
 
           <h2 class="shop-step"><span>3</span>Elige cómo pagar</h2>
           <div class="shop-methods" role="radiogroup" aria-label="Elige cómo pagar" data-methods></div>
@@ -130,7 +105,7 @@
           </div>
           <div class="form-message" role="alert" data-message></div>
           <button class="btn btn-red" type="submit" data-submit>Ir al pago</button>
-          <p class="shop-after">Sal del juego después de pagar: la recompensa solo se puede entregar con tu cuenta fuera del juego.</p>
+          <p class="shop-after">Puedes seguir en el juego. Los Mu Coin aparecen en tu saldo en cuanto se confirma el pago.</p>
         </div>
       </form>
 
@@ -138,8 +113,8 @@
       <p class="donate-empty" data-empty>Cargando…</p>
 
       <div class="donate-details" data-details>
-        <h2>Qué recibes</h2>
-        <div class="vip-perks">
+        <h2>Qué puedes comprar</h2>
+        <div class="vip-perks" data-service="vip">
           <h3>VIP</h3>
           <ul>
             <li><b>150x EXP</b> en lugar de 100x, para todos los personajes de la cuenta.</li>
@@ -148,7 +123,7 @@
             <li><b>Los días se suman:</b> otro paquete prolonga tu estado VIP.</li>
           </ul>
         </div>
-        <div class="vip-perks legend-perks">
+        <div class="vip-perks legend-perks" data-service="legend">
           <h3>Legend</h3>
           <ul>
             <li><b>El aura de un Héroe,</b> que todos ven. <span class="cmd">/legend aura</span> la oculta o la muestra.</li>
@@ -159,20 +134,20 @@
             <li><b>Sin fuerza adicional:</b> ni daño, ni ítems, ni experiencia. El título de Héroe solo se gana en la <a href="/es/guide#olympiad">Olimpiada</a>.</li>
           </ul>
         </div>
-        <div class="vip-perks backpack-perks">
+        <div class="vip-perks backpack-perks" data-service="backpack">
           <h3>Magic Backpack</h3>
           <ul>
             <li><b>4 filas más de inventario</b> por mochila, 16 con las cuatro.</li>
-            <li><b>Solo para un personaje,</b> aquel cuyo nombre escribas.</li>
+            <li><b>Solo para un personaje,</b> el que tú elijas.</li>
             <li><b>No es un ítem:</b> las filas se abren solas. Pulsa <span class="cmd">K</span> en el juego para verlas.</li>
           </ul>
         </div>
-        <div class="vip-perks name-perks" data-name-perks hidden>
+        <div class="vip-perks name-perks" data-service="name">
           <h3>Cambio de nombre</h3>
           <ul>
             <li><b>Un nombre nuevo para un personaje.</b> El nivel, los ítems, la guild, los amigos y los estados se quedan como están.</li>
-            <li><b>Solo para tu propio personaje:</b> primero tienes que entrar en tu cuenta en el sitio.</li>
-            <li><b>Comprobamos el nombre antes de que pagues.</b> Si alguien lo toma antes de que llegue tu pago, eliges otro y no pagas de nuevo.</li>
+            <li><b>Solo para tu propio personaje:</b> lo eliges en la página de tu cuenta.</li>
+            <li><b>Comprobamos el nombre antes de la compra.</b> Si alguien lo toma mientras tanto, tus Mu Coin vuelven al saldo.</li>
             <li><b>El nombre antiguo queda libre,</b> así que otro jugador puede usarlo.</li>
           </ul>
         </div>
@@ -181,9 +156,9 @@
       <div class="donate-notes">
         <h2>Conviene saberlo</h2>
         <dl>
-          <div><dt>¿Cuándo lo recibo?</dt><dd>Con criptomonedas, automáticamente después del pago. Los pagos de PayPal y las transferencias bancarias los comprobamos a mano, normalmente en menos de 24 horas.</dd></div>
-          <div><dt>¿Estás en el juego?</dt><dd>Cierra el juego y espera unos segundos. No basta con volver a la selección de personaje.</dd></div>
-          <div><dt>Reembolsos</dt><dd>Una donación es voluntaria y no se puede reembolsar una vez entregada la recompensa. Mira las <a href="/es/terms#refunds">reglas de reembolso</a>.</dd></div>
+          <div><dt>¿Cuándo recibo los Mu Coin?</dt><dd>Con criptomonedas, automáticamente después del pago. Los pagos de PayPal y las transferencias bancarias los comprobamos a mano, normalmente en menos de 24 horas. En cuanto se confirma el pago, los Mu Coin están en tu saldo.</dd></div>
+          <div><dt>¿Cómo los gasto?</dt><dd>En la página de <a href="/es/account#shop">tu cuenta</a>, en la sección «Mu Coin». Elige lo que quieras y sal del juego: lo recibes en unos segundos.</dd></div>
+          <div><dt>Reembolsos</dt><dd>Una donación es voluntaria y no se puede reembolsar una vez que los Mu Coin están en tu saldo. Si algo no se puede entregar, sus Mu Coin vuelven al saldo. Mira las <a href="/es/terms#refunds">reglas de reembolso</a>.</dd></div>
           <div><dt>¿Algo salió mal?</dt><dd>Escríbenos en <a href="#" data-discord>Discord</a> con el código de tu pedido.</dd></div>
         </dl>
       </div>

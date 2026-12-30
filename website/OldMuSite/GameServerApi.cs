@@ -480,6 +480,31 @@ public sealed partial class GameServerApi
         }
     }
 
+    /// <summary>Asks whether there is an account.</summary>
+    /// <param name="loginName">The exact login name.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether it exists; <c>null</c> if the server couldn't be asked.</returns>
+    public async Task<bool?> AccountExistsAsync(string loginName, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = this.CreateRequest(HttpMethod.Get, "api/accounts/" + Uri.EscapeDataString(loginName));
+            using var response = await this._client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return response.IsSuccessStatusCode;
+            }
+
+            this._logger.LogError("Account lookup failed with {Status}.", (int)response.StatusCode);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            this._logger.LogError(ex, "Account lookup failed.");
+        }
+
+        return null;
+    }
+
     /// <summary>Looks a character up by its name.</summary>
     /// <param name="name">The name, as the donor typed it.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

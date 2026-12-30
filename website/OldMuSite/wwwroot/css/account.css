@@ -50,6 +50,37 @@
 .account-card .account-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .account-code b { color: var(--bright); font: 700 24px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.06em; }
 
+/* The Mu Coins and the services which they buy. */
+.account-shop { margin: 0 0 18px; scroll-margin-top: 84px; }
+.account-shop [hidden] { display: none; }
+.coin-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.coin-head img { flex: none; filter: drop-shadow(0 3px 6px #000a); }
+.coin-head p { margin: 2px 0 0; color: var(--muted); }
+.coin-head p b { color: #ffe0a0; font-size: 21px; white-space: nowrap; }
+.coin-head .btn { margin-left: auto; }
+.account-shop form { margin-top: 14px; container-type: inline-size; }
+.account-shop .choice-grid { --glow: 62 196 255; grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr)); margin-top: 12px; }
+.account-shop .choice-text { overflow-wrap: anywhere; }
+.account-shop :is(.choice-legend, .choice-both) { --glow: 255 194 96; }
+.account-shop .choice-backpack { --glow: 103 156 255; }
+.account-shop .choice-name { --glow: 87 233 218; }
+.account-shop .choice .price { font-size: 18px; }
+.coin-checkout { max-width: 460px; margin-top: 18px; }
+.coin-checkout .field label { letter-spacing: normal; text-transform: none; }
+.coin-checkout .field select {
+  width: 100%; padding: 13px 14px; border-radius: var(--radius); border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #04050c; color: var(--text); font: 16px var(--sans);
+}
+.coin-checkout .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(92, 198, 255, 0.18); }
+.coin-checkout .field.invalid select { border-color: var(--bad); }
+.coin-checkout .field .hint:empty { display: none; }
+.coin-checkout .btn { width: 100%; }
+.coin-summary { margin: 0 0 14px; color: var(--muted); }
+.coin-summary b { display: block; color: var(--bright); }
+.coin-purchases { display: grid; gap: 14px; margin-top: 16px; }
+.coin-purchases .order-status { margin-top: 6px; }
+.account-shop [data-purchases-kick] { margin-top: 10px; padding: 9px 14px; font-size: 13.5px; }
+
 /* The heading of a service, with its logo. */
 .service-title { display: flex; align-items: center; gap: 10px; }
 .service-title .icon-discord, .service-title img { flex: none; width: 24px; height: 24px; }
@@ -81,6 +112,7 @@
   .account { padding-top: 88px; }
   .account-online { display: flex; margin: 10px 0 0; }
   .account-card, .account-section { padding: 16px; }
+  .coin-head .btn { width: 100%; }
   .account-table { font-size: 14px; }
   .account-table th, .account-table td { padding: 10px 5px; }
   /* The button of a character is below it, because there is no place for another column. */

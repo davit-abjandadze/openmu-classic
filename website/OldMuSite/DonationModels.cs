@@ -16,6 +16,12 @@ public enum PaymentMethod
 
     /// <summary>A PayPal payment in USD with the order code as its note; an admin confirms it by hand.</summary>
     PayPal,
+
+    /// <summary>Mu Coins of the balance of the account; they are taken with the order, so it needs no confirmation.</summary>
+    MuCoin,
+
+    /// <summary>No payment: an admin changed the balance of an account.</summary>
+    Correction,
 }
 
 /// <summary>The state of a donation order.</summary>
@@ -49,7 +55,10 @@ public enum OrderStatus
     Uncertain,
 }
 
-/// <summary>Something which can be bought with a donation.</summary>
+/// <summary>
+/// Something which can be bought: either Mu Coins, which are paid with money and go to the balance of the account,
+/// or a service (all the others), which the player pays with these Mu Coins.
+/// </summary>
 public sealed class DonationPackage
 {
     /// <summary>Gets or sets the identifier, which orders refer to, e.g. <c>vip7</c>.</summary>
@@ -60,6 +69,9 @@ public sealed class DonationPackage
 
     /// <summary>Gets or sets the days of VIP status which the package gives; <c>0</c> for none.</summary>
     public int VipDays { get; set; }
+
+    /// <summary>Gets or sets the Mu Coins which the package adds to the balance; <c>0</c> for a service.</summary>
+    public int Coins { get; set; }
 
     /// <summary>
     /// Gets or sets the days of Legend status (aura and chat, no strength) which the package gives; <c>0</c> for none.
@@ -79,10 +91,13 @@ public sealed class DonationPackage
     /// </summary>
     public bool NameChange { get; set; }
 
-    /// <summary>Gets or sets the price for a transfer to the Georgian bank account.</summary>
+    /// <summary>Gets or sets the price of a service in Mu Coins; without one, the service isn't for sale.</summary>
+    public int PriceCoins { get; set; }
+
+    /// <summary>Gets or sets the price of Mu Coins for a transfer to the Georgian bank account.</summary>
     public decimal PriceGel { get; set; }
 
-    /// <summary>Gets or sets the price of a crypto invoice (paid in crypto at the rate of its provider) and of a PayPal payment.</summary>
+    /// <summary>Gets or sets the price of Mu Coins for a crypto invoice (paid in crypto at the rate of its provider) and for a PayPal payment.</summary>
     public decimal PriceUsd { get; set; }
 
     /// <summary>Gets or sets a value indicating whether donors can choose the package.</summary>
@@ -174,26 +189,35 @@ public sealed class DonationSettings
     {
         Packages =
         [
-            new() { Id = "vip7", Name = "VIP 7 days", VipDays = 7, PriceGel = 5, PriceUsd = 2 },
-            new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceGel = 15, PriceUsd = 5 },
-            new() { Id = "vip90", Name = "VIP 90 days", VipDays = 90, PriceGel = 35, PriceUsd = 12 },
-            new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceGel = 10, PriceUsd = 3 },
-            new() { Id = "legend30", Name = "Legend 30 days", LegendDays = 30, PriceGel = 15, PriceUsd = 10 },
-            new() { Id = "name", Name = "Name change", NameChange = true, PriceGel = 15, PriceUsd = 10 },
+            new() { Id = "coins50", Name = "50 Mu Coin", Coins = 50, PriceGel = 8, PriceUsd = 5 },
+            new() { Id = "coins100", Name = "100 Mu Coin", Coins = 100, PriceGel = 15, PriceUsd = 10 },
+            new() { Id = "coins200", Name = "200 Mu Coin", Coins = 200, PriceGel = 30, PriceUsd = 20 },
+            new() { Id = "vip7", Name = "VIP 7 days", VipDays = 7, PriceCoins = 100 },
+            new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceCoins = 350 },
+            new() { Id = "legend30", Name = "Legend 30 days", LegendDays = 30, PriceCoins = 100 },
+            new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceCoins = 50 },
+            new() { Id = "name", Name = "Name change", NameChange = true, PriceCoins = 100 },
         ],
     };
 }
 
-/// <summary>A donation order.</summary>
+/// <summary>
+/// An order: Mu Coins for money, a service for Mu Coins, or a correction of the balance by an admin. The balances of the
+/// accounts aren't kept anywhere, they are the sum of these orders (see <see cref="DonationStore.GetCoinBalance"/>).
+/// Older orders are services which were paid with money.
+/// </summary>
 public sealed class DonationOrder
 {
+    /// <summary>The <see cref="Currency"/> of the orders which are paid with Mu Coins.</summary>
+    public const string CoinCurrency = "MUC";
+
     /// <summary>Gets or sets the secret identifier, with which the donor sees the order.</summary>
     public string Id { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the short code which the donor writes into the purpose of the transfer.</summary>
     public string Code { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the name of the character whose account gets the reward.</summary>
+    /// <summary>Gets or sets the name of the character whose account gets the reward; empty for Mu Coins.</summary>
     public string Character { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the package identifier.</summary>
@@ -201,6 +225,9 @@ public sealed class DonationOrder
 
     /// <summary>Gets or sets the package name at the time of the order.</summary>
     public string PackageName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Mu Coins which the order adds to the balance; only a correction can have less than 0.</summary>
+    public int Coins { get; set; }
 
     /// <summary>Gets or sets the VIP days at the time of the order.</summary>
     public int VipDays { get; set; }
@@ -220,7 +247,7 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the amount to pay.</summary>
     public decimal Amount { get; set; }
 
-    /// <summary>Gets or sets the currency of the amount: GEL or USD.</summary>
+    /// <summary>Gets or sets the currency of the amount: GEL, USD or <see cref="CoinCurrency"/>.</summary>
     public string Currency { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the state.</summary>
@@ -245,8 +272,8 @@ public sealed class DonationOrder
     public int? InventoryExtensions { get; set; }
 
     /// <summary>
-    /// Gets or sets the login name which got the reward; for a name change it's known from the start, because only
-    /// the owner of the character can order it.
+    /// Gets or sets the login name of the account. Orders for Mu Coins and orders paid with them have it from the start,
+    /// because only signed in players can make them; the older ones got it with the reward.
     /// </summary>
     public string? LoginName { get; set; }
 
@@ -270,6 +297,12 @@ public sealed class DonationOrder
 
     /// <summary>Gets or sets who changed the order last and how, for the admin.</summary>
     public string? Note { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the page made up for this purchase, so that sending it twice (a double click, a lost answer)
+    /// doesn't take the Mu Coins twice.
+    /// </summary>
+    public string? RequestId { get; set; }
 
     /// <summary>Gets or sets the address of the donor (the counted key, see <see cref="RegistrationLimiter.GetKey"/>).</summary>
     public string Ip { get; set; } = string.Empty;

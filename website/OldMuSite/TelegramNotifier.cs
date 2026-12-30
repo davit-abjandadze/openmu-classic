@@ -52,7 +52,7 @@ public sealed class TelegramNotifier : BackgroundService
     /// <summary>Reports a payment which the CryptoBot or NOWPayments confirmed.</summary>
     /// <param name="order">The order.</param>
     public void OrderPaid(DonationOrder order)
-        => this.Send($"💰 გადახდილია ({MethodName(order.Method)})\n{Describe(order)}");
+        => this.Send($"💰 გადახდილია ({MethodName(order.Method)}){(order.Coins > 0 ? ", Mu Coin ბალანსზეა" : null)}\n{Describe(order)}");
 
     /// <summary>Reports a crypto payment which needs a look: paid only in part, failed or refunded.</summary>
     /// <param name="order">The order, with the problem as its last error.</param>
@@ -80,7 +80,9 @@ public sealed class TelegramNotifier : BackgroundService
     /// <param name="order">The order.</param>
     /// <param name="result">The result of the reward.</param>
     public void OrderProblem(DonationOrder order, RewardResult result)
-        => this.Send($"⚠️ {(result.Status == RewardStatus.Uncertain ? "შესამოწმებელია" : "ვერ ჩაირიცხა")}\n{Describe(order)}\n{result.Error}\n{this.AdminLink()}");
+        => this.Send(result.Status == RewardStatus.Refused && order.Method == PaymentMethod.MuCoin
+            ? $"↩️ ვერ ჩაირიცხა, Mu Coin მოთამაშეს დაუბრუნდა\n{Describe(order)}\n{result.Error}"
+            : $"⚠️ {(result.Status == RewardStatus.Uncertain ? "შესამოწმებელია" : "ვერ ჩაირიცხა")}\n{Describe(order)}\n{result.Error}\n{this.AdminLink()}");
 
     /// <summary>Queues a message, if a bot and a chat are set.</summary>
     /// <param name="text">The text.</param>
@@ -113,6 +115,11 @@ public sealed class TelegramNotifier : BackgroundService
 
     private static string Describe(DonationOrder order)
     {
+        if (order.Coins != 0)
+        {
+            return $"{order.Code} · ანგარიში {order.LoginName} · {order.Coins} Mu Coin\n{order.Amount.ToString("0.##", CultureInfo.InvariantCulture)} {order.Currency} ({MethodName(order.Method)})";
+        }
+
         var reward = order.NewName is not null
             ? $"სახელის შეცვლა → {order.NewName}"
             : order.Backpacks > 0
@@ -122,7 +129,9 @@ public sealed class TelegramNotifier : BackgroundService
                 order.VipDays > 0 ? $"VIP {order.VipDays} დღე" : null,
                 order.LegendDays > 0 ? $"Legend {order.LegendDays} დღე" : null,
             }.OfType<string>());
-        return $"{order.Code} · {order.Character} · {reward}\n{order.Amount.ToString("0.##", CultureInfo.InvariantCulture)} {order.Currency} ({MethodName(order.Method)})";
+        return $"{order.Code} · {order.Character} · {reward}\n" + (order.Method == PaymentMethod.MuCoin
+            ? $"{order.Amount.ToString("0", CultureInfo.InvariantCulture)} Mu Coin"
+            : $"{order.Amount.ToString("0.##", CultureInfo.InvariantCulture)} {order.Currency} ({MethodName(order.Method)})");
     }
 
     private static string MethodName(PaymentMethod method) => method switch

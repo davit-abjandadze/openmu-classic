@@ -1,6 +1,7 @@
 'use strict';
 
-// The admin page of the donations: confirm bank transfers, look after problems, edit the packages, accounts and methods.
+// The admin page of the donations: confirm bank transfers, look after problems and the Mu Coins of the players,
+// edit the packages, services, accounts and methods.
 (() => {
   const loginForm = document.querySelector('[data-login]');
   const adminBox = document.querySelector('[data-admin]');
@@ -10,6 +11,7 @@
   const statusFilter = document.querySelector('[data-status-filter]');
   const search = document.querySelector('[data-search]');
   const settingsForm = document.querySelector('[data-settings]');
+  const coinPackagesBody = document.querySelector('[data-coin-packages]');
   const packagesBody = document.querySelector('[data-packages]');
   const logout = document.querySelector('[data-logout]');
   let refreshTimer = null;
@@ -24,7 +26,7 @@
     Expired: 'ვადაგასული',
     Cancelled: 'გაუქმებული',
   };
-  const methodNames = { Bog: 'BOG', CryptoBot: 'CryptoBot', NowPayments: 'NOWPayments', PayPal: 'PayPal' };
+  const methodNames = { Bog: 'BOG', CryptoBot: 'CryptoBot', NowPayments: 'NOWPayments', PayPal: 'PayPal', MuCoin: 'ბალანსიდან', Correction: 'გასწორება' };
   const isCrypto = (method) => method === 'CryptoBot' || method === 'NowPayments';
   const actions = {
     Pending: [['confirm', 'თანხა ჩამოვიდა', 'ok'], ['cancel', 'გაუქმება', 'bad']],
@@ -35,7 +37,8 @@
   };
 
   const date = (value) => value ? new Intl.DateTimeFormat('ka-GE', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '';
-  const money = (amount, currency) => `${Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${currency}`;
+  // MUC: the Mu Coins which a service costs.
+  const money = (amount, currency) => `${Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${currency === 'MUC' ? 'Mu Coin' : currency}`;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -86,8 +89,10 @@
     refreshTimer = setInterval(() => { if (!document.hidden && !document.querySelector('[data-panel="orders"]').hidden) loadOrders(); }, 30000);
   }
 
-  // What an order gives: another name, Magic Backpacks, or VIP and Legend days.
-  const contents = (order) => order.newName
+  // What an order gives: Mu Coins, another name, Magic Backpacks, or VIP and Legend days.
+  const contents = (order) => order.coins
+    ? money(order.coins, 'MUC')
+    : order.newName
     ? `სახელის შეცვლა → ${order.newName}`
     : order.backpacks
     ? `${order.backpacks} Magic Backpack`
@@ -95,14 +100,15 @@
 
   async function runAction(order, action) {
     const reward = order.backpacks ? `${order.character}-ს ${contents(order)}` : `${order.character}-ის ანგარიშს ${contents(order)}`;
-    const effect = order.newName ? `${order.character}-ს ახალი სახელი დაერქმევა: ${order.newName}.` : `${reward} ჩაერიცხება.`;
+    const effect = order.coins ? `ანგარიშს ${order.loginName} მაშინვე დაერიცხება ${contents(order)}.` : order.newName ? `${order.character}-ს ახალი სახელი დაერქმევა: ${order.newName}.` : `${reward} ჩაერიცხება.`;
     const seen = isCrypto(order.method)
       ? `${methodNames[order.method]}-ის კაბინეტში ნამდვილად ჩანს ${money(order.amount, order.currency)}-ის გადახდა შეკვეთაზე ${order.code}?`
       : order.method === 'PayPal'
         ? `PayPal-ში ნამდვილად ჩანს ${money(order.amount, order.currency)} შენიშვნით ${order.code}? წერილს ნუ ენდობი, თვითონ PayPal-ში შედი და ნახე.`
         : `ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?`;
     if (action === 'confirm' && !confirm(`${seen}\n\nამის შემდეგ ${effect}`)) return;
-    if (action === 'cancel' && !confirm(`გავაუქმო შეკვეთა ${order.code}? არაფერი ჩაირიცხება.`)) return;
+    const refund = order.method === 'MuCoin' ? ` ${money(order.amount, order.currency)} ანგარიშს ${order.loginName} დაუბრუნდება.` : '';
+    if (action === 'cancel' && !confirm(`გავაუქმო შეკვეთა ${order.code}? არაფერი ჩაირიცხება.${refund}`)) return;
     if (action === 'delivered' && !confirm(`${contents(order)} ნამდვილად ჩაირიცხა (შეამოწმე ადმინ პანელში)? შეკვეთა ${order.code} მოინიშნება ჩარიცხულად ხელახლა გაგზავნის გარეშე.`)) return;
     try {
       await api(`/api/admin/orders/${order.id}/${action}`, { method: 'POST' });
@@ -147,9 +153,9 @@
       tr.append(
         code,
         cell(date(order.createdUtc), order.paidUtc && `გადახდა: ${date(order.paidUtc)}`),
-        cell(order.character, order.loginName && `ანგარიში: ${order.loginName}`),
+        order.character ? cell(order.character, order.loginName && `ანგარიში: ${order.loginName}`) : cell(order.loginName, 'ანგარიში'),
         cell(order.packageName, contents(order)),
-        cell(money(order.amount, order.currency), methodNames[order.method] || order.method, order.paymentStatus && `გადახდის სტატუსი: ${order.paymentStatus}`),
+        cell(order.method === 'Correction' ? '–' : money(order.amount, order.currency), methodNames[order.method] || order.method, order.paymentStatus && `გადახდის სტატუსი: ${order.paymentStatus}`),
         status,
         buttons,
       );
@@ -172,6 +178,7 @@
 
   // ---------- settings ----------
 
+  // One row of the Mu Coin packages, or else of the services.
   function packageRow(p) {
     const tr = element('tr');
     const input = (name, value, type = 'text') => {
@@ -181,14 +188,14 @@
       field.type = type;
       if (type === 'checkbox') field.checked = value;
       else field.value = value ?? '';
-      if (type === 'number') { field.min = '0'; field.step = name.startsWith('price') ? '0.01' : '1'; }
+      if (type === 'number') { field.min = '0'; field.step = ['priceGel', 'priceUsd'].includes(name) ? '0.01' : '1'; }
       td.append(field);
       return td;
     };
     const remove = element('button', 'mini-btn bad', 'წაშლა');
     remove.type = 'button';
     remove.addEventListener('click', () => tr.remove());
-    // The donation page shows the packages in the order of the rows.
+    // The pages show the packages and services in the order of the rows.
     const move = (arrow, label, action) => {
       const button = element('button', 'mini-btn', arrow);
       button.type = 'button';
@@ -209,12 +216,17 @@
     tr.append(
       input('id', p.id),
       input('name', p.name),
-      input('vipDays', p.vipDays, 'number'),
-      input('legendDays', p.legendDays, 'number'),
-      input('backpacks', p.backpacks, 'number'),
-      input('nameChange', p.nameChange, 'checkbox'),
-      input('priceGel', p.priceGel, 'number'),
-      input('priceUsd', p.priceUsd, 'number'),
+      ...(p.coins > 0 ? [
+        input('coins', p.coins, 'number'),
+        input('priceGel', p.priceGel, 'number'),
+        input('priceUsd', p.priceUsd, 'number'),
+      ] : [
+        input('vipDays', p.vipDays, 'number'),
+        input('legendDays', p.legendDays, 'number'),
+        input('backpacks', p.backpacks, 'number'),
+        input('nameChange', p.nameChange, 'checkbox'),
+        input('priceCoins', p.priceCoins, 'number'),
+      ]),
       input('active', p.active, 'checkbox'),
       last,
     );
@@ -228,7 +240,8 @@
       if (field.type === 'checkbox') field.checked = !!value;
       else field.value = value ?? '';
     }
-    packagesBody.replaceChildren(...settings.packages.map(packageRow));
+    coinPackagesBody.replaceChildren(...settings.packages.filter((p) => p.coins > 0).map(packageRow));
+    packagesBody.replaceChildren(...settings.packages.filter((p) => !p.coins).map(packageRow));
     document.querySelector('[data-cryptobot-state]').textContent = cryptoBotConfigured
       ? `API ტოკენი დაყენებულია${testnet ? ' (სატესტო ქსელი, ნამდვილი ფული არ მოდის)' : ''}.`
       : 'API ტოკენი არ არის დაყენებული (Site__CryptoBotToken სერვერზე), ამიტომ კრიპტო საიტზე არ გამოჩნდება.';
@@ -254,19 +267,12 @@
       settings[group][key] = field.type === 'checkbox' ? field.checked
         : field.type === 'number' ? Number(field.value) : field.value.trim();
     }
-    for (const tr of packagesBody.querySelectorAll('tr')) {
-      const get = (name) => tr.querySelector(`[name="${name}"]`);
-      settings.packages.push({
-        id: get('id').value.trim(),
-        name: get('name').value.trim(),
-        vipDays: Number(get('vipDays').value),
-        legendDays: Number(get('legendDays').value),
-        backpacks: Number(get('backpacks').value),
-        nameChange: get('nameChange').checked,
-        priceGel: Number(get('priceGel').value),
-        priceUsd: Number(get('priceUsd').value),
-        active: get('active').checked,
-      });
+    for (const tr of [...coinPackagesBody.children, ...packagesBody.children]) {
+      const values = {};
+      for (const field of tr.querySelectorAll('input')) {
+        values[field.name] = field.type === 'checkbox' ? field.checked : field.type === 'number' ? Number(field.value) : field.value.trim();
+      }
+      settings.packages.push(values);
     }
     return settings;
   }
@@ -284,14 +290,84 @@
 
   // A new package starts as the kind of the button, so that a backpack package doesn't keep the name of a VIP one.
   const newPackages = {
+    coins: { id: '', name: '100 Mu Coin', coins: 100, priceGel: 0, priceUsd: 0 },
     vip: { id: '', name: 'VIP 30 days', vipDays: 30, legendDays: 0, backpacks: 0 },
     legend: { id: '', name: 'Legend 30 days', vipDays: 0, legendDays: 30, backpacks: 0 },
     backpack: { id: '', name: 'Magic Backpack', vipDays: 0, legendDays: 0, backpacks: 1 },
     name: { id: 'name', name: 'Name change', vipDays: 0, legendDays: 0, backpacks: 0, nameChange: true },
   };
   document.querySelectorAll('[data-add-package]').forEach((button) => button.addEventListener('click', () => {
-    packagesBody.append(packageRow({ ...newPackages[button.dataset.addPackage], priceGel: 0, priceUsd: 0, active: true }));
+    const added = newPackages[button.dataset.addPackage];
+    (added.coins ? coinPackagesBody : packagesBody).append(packageRow({ priceCoins: 0, ...added, active: true }));
   }));
+
+  // ---------- Mu Coins ----------
+
+  const correction = document.querySelector('[data-correction]');
+  const coinSearch = document.querySelector('[data-coin-search]');
+  const coinCounts = document.querySelector('[data-coin-counts]');
+  const coinAccounts = document.querySelector('[data-coin-accounts]');
+
+  async function loadCoins() {
+    try {
+      const result = await api(`/api/admin/coins?${new URLSearchParams({ search: coinSearch.value.trim() })}`);
+      showAdmin();
+      coinCounts.replaceChildren('დაუხარჯავი, ყველა ანგარიშზე ერთად: ', element('b', '', money(result.total, 'MUC')));
+      if (!result.accounts.length) {
+        const td = element('td', 'empty', 'Mu Coin ჯერ არავის აქვს.');
+        td.colSpan = 7;
+        const tr = element('tr');
+        tr.append(td);
+        coinAccounts.replaceChildren(tr);
+        return;
+      }
+
+      coinAccounts.replaceChildren(...result.accounts.map((a) => {
+        const tr = element('tr');
+        const change = element('button', 'mini-btn', 'გასწორება');
+        change.type = 'button';
+        change.addEventListener('click', () => {
+          correction.login.value = a.loginName;
+          correction.coins.focus();
+          correction.scrollIntoView({ block: 'nearest' });
+        });
+        const buttons = element('td');
+        buttons.append(change);
+        tr.append(cell(a.loginName), cell(money(a.balance, 'MUC')), cell(money(a.bought, 'MUC')), cell(money(a.spent, 'MUC')), cell(money(a.corrected, 'MUC')), cell(date(a.lastUtc)), buttons);
+        return tr;
+      }));
+    } catch (error) {
+      if (!loginForm.hidden) return;
+      showMessage(error.message);
+    }
+  }
+
+  correction.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const login = correction.login.value.trim();
+    const coins = Number(correction.coins.value);
+    const reason = correction.reason.value.trim();
+    const effect = coins < 0 ? `ჩამოეჭრება ${money(-coins, 'MUC')}` : `დაერიცხება ${money(coins, 'MUC')}`;
+    if (!confirm(`ანგარიშს ${login} ${effect}. გავაგრძელო?`)) return;
+    const button = correction.querySelector('button');
+    button.disabled = true;
+    try {
+      const result = await api('/api/admin/coins', { method: 'POST', body: JSON.stringify({ login, coins, reason }) });
+      showMessage(`შესრულდა. ${result.login}: ბალანსზეა ${money(result.balance, 'MUC')}.`, true);
+      correction.reset();
+      loadCoins();
+    } catch (error) {
+      showMessage(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  coinSearch.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadCoins, 300);
+  });
+  document.querySelector('[data-coin-reload]').addEventListener('click', loadCoins);
 
   // ---------- news ----------
 
@@ -444,6 +520,7 @@
     document.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== tab.dataset.tab; });
     showMessage('');
     if (tab.dataset.tab === 'settings') loadSettings();
+    else if (tab.dataset.tab === 'coins') loadCoins();
     else if (tab.dataset.tab === 'news') loadNews();
     else if (tab.dataset.tab === 'crashes') loadCrashes();
     else loadOrders();

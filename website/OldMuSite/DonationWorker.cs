@@ -6,6 +6,7 @@ using System.Globalization;
 /// Notices paid CryptoBot and NOWPayments invoices and gives the rewards of paid orders through the game server API.
 /// </summary>
 /// <remarks>
+/// Bought Mu Coins don't need the game server: they are on the balance in the moment in which the payment is confirmed.
 /// Only this worker gives rewards, one order after the other, so an order is never rewarded twice
 /// by two requests at the same time. It runs every half minute, and right away when it's woken up
 /// after a payment was confirmed. A reward for an online account waits until the player has logged out,
@@ -51,19 +52,13 @@ public sealed class DonationWorker : BackgroundService
         this._logger = logger;
     }
 
-    /// <summary>Marks an order as paid, if it waits for the payment.</summary>
+    /// <summary>Marks an order as paid, if it waits for the payment. Mu Coins are on the balance with this.</summary>
     /// <param name="store">The order store.</param>
     /// <param name="id">The id of the order.</param>
     /// <param name="note">Who confirmed the payment.</param>
     /// <returns>The paid order; <c>null</c> if it didn't wait for a payment.</returns>
     public static DonationOrder? MarkPaid(DonationStore store, string id, string note)
-        => store.Update(id, [OrderStatus.Pending, OrderStatus.Expired], order =>
-        {
-            order.Status = OrderStatus.Paid;
-            order.PaidUtc = DateTime.UtcNow;
-            order.Note = note;
-            order.LastError = null;
-        });
+        => store.Update(id, [OrderStatus.Pending, OrderStatus.Expired], order => SetPaid(order, note));
 
     /// <summary>Lets the worker run now instead of at its next interval.</summary>
     public void WakeUp()
@@ -101,10 +96,7 @@ public sealed class DonationWorker : BackgroundService
             switch (payment.Status)
             {
                 case "finished":
-                    o.Status = OrderStatus.Paid;
-                    o.PaidUtc = DateTime.UtcNow;
-                    o.Note = $"{source}: payment {payment.PaymentId} finished ({payment.ActuallyPaid?.ToString(CultureInfo.InvariantCulture)} {payment.PayCurrency})";
-                    o.LastError = null;
+                    SetPaid(o, $"{source}: payment {payment.PaymentId} finished ({payment.ActuallyPaid?.ToString(CultureInfo.InvariantCulture)} {payment.PayCurrency})");
                     break;
                 case "partially_paid":
                     o.LastError = $"Partially paid: {payment.ActuallyPaid?.ToString(CultureInfo.InvariantCulture)} of {payment.PayAmount?.ToString(CultureInfo.InvariantCulture)} {payment.PayCurrency} (payment {payment.PaymentId}). Check NOWPayments; confirm or cancel by hand.";
@@ -124,7 +116,7 @@ public sealed class DonationWorker : BackgroundService
         }
 
         this._logger.LogInformation("Order {Code}: NOWPayments payment {Payment} is {Status} ({Source}).", order.Code, payment.PaymentId, payment.Status, source);
-        if (changed.Status == OrderStatus.Paid)
+        if (changed.Status is OrderStatus.Paid or OrderStatus.Delivered)
         {
             this._telegram.OrderPaid(changed);
             this.WakeUp();
@@ -161,6 +153,15 @@ public sealed class DonationWorker : BackgroundService
                 return;
             }
         }
+    }
+
+    private static void SetPaid(DonationOrder order, string note)
+    {
+        order.Status = order.Coins > 0 ? OrderStatus.Delivered : OrderStatus.Paid;
+        order.PaidUtc = DateTime.UtcNow;
+        order.DeliveredUtc = order.Coins > 0 ? order.PaidUtc : null;
+        order.Note = note;
+        order.LastError = null;
     }
 
     private async Task CheckInvoicesAsync(CancellationToken cancellationToken)
@@ -248,7 +249,8 @@ public sealed class DonationWorker : BackgroundService
             }
 
             var result = await api.GrantDonationRewardAsync(order, cancellationToken).ConfigureAwait(false);
-            this._store.Update(order.Id, [OrderStatus.Paid], o =>
+            // An admin may have cancelled the order in this moment; what was given counts.
+            this._store.Update(order.Id, result.Status == RewardStatus.Granted ? [OrderStatus.Paid, OrderStatus.Cancelled] : [OrderStatus.Paid], o =>
             {
                 o.LastError = result.Error;
                 switch (result.Status)
@@ -256,13 +258,18 @@ public sealed class DonationWorker : BackgroundService
                     case RewardStatus.Granted:
                         o.Status = OrderStatus.Delivered;
                         o.DeliveredUtc = DateTime.UtcNow;
-                        o.LoginName = result.LoginName;
+                        // Mu Coins belong to the account which spent them, whoever has the character now.
+                        o.LoginName ??= result.LoginName;
                         o.VipUntilUtc = result.VipUntil;
                         o.LegendUntilUtc = result.LegendUntil;
                         o.InventoryExtensions = result.InventoryExtensions;
                         break;
                     case RewardStatus.Uncertain:
                         o.Status = OrderStatus.Uncertain;
+                        break;
+                    case RewardStatus.Refused when o.Method == PaymentMethod.MuCoin:
+                        // Nothing was given, so the Mu Coins go back and the player can choose again, without an admin.
+                        o.Status = OrderStatus.Cancelled;
                         break;
                     case RewardStatus.Refused:
                         o.Status = OrderStatus.Failed;

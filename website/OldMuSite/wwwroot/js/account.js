@@ -1,19 +1,31 @@
 'use strict';
 
 // The account page: sign in with the login and password of the game, then see the characters, the statuses,
-// the Discord link and the donations. The session is a cookie which scripts can't read; nothing is kept here.
+// the Discord link and the orders, and spend Mu Coins on services. The session is a cookie which scripts can't read;
+// nothing is kept here.
 (() => {
-  const { language, georgian, georgianDate, page, pick, number, t } = window.OldMuLocale;
+  const { language, georgian, georgianDate, page, number, t } = window.OldMuLocale;
+  const { choice, coins, element, kind, money, name: packageName, pictures, progress } = window.OldMuPackages;
   const locale = { en: 'en-US', ru: 'ru-RU', ka: 'ka-GE', es: 'es-ES' }[language];
   const views = ['loading', 'unavailable', 'signin', 'account'].map((name) => [name, document.querySelector(`[data-${name}]`)]);
   const account = document.querySelector('[data-account]');
   const signIn = document.getElementById('signin-form');
   const discord = document.getElementById('discord-form');
   const email = document.getElementById('email-form');
+  const shop = document.getElementById('shop-form');
   const find = (name) => account.querySelector(`[data-${name}]`);
   // Which services are linked, as the page shows it.
   let linked = '';
   let telegramTimer = 0;
+  // The shop: what is for sale, the Mu Coins of the account, and by their ids the orders which aren't done yet
+  // or got done while the page is open.
+  let services = [];
+  let balance = 0;
+  const openOrders = new Map();
+  let openOrdersTimer = 0;
+  let checkingOrders = false;
+  // Stays the same when a purchase is sent again because there was no answer, so it can't cost twice.
+  let requestId = null;
 
   const statusTexts = {
     pending: 'Waiting for the payment',
@@ -44,27 +56,16 @@
     ? georgianDate(value)
     : new Date(value).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
 
-  function money(amount, currency) {
-    const digits = { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 };
-    return currency === 'GEL'
-      ? `${new Intl.NumberFormat(locale, digits).format(amount)}\u00a0₾`
-      : new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', ...digits }).format(amount);
+  // The price in the list of orders: what was paid, or what came to the balance and went from it.
+  function amountOf(order) {
+    if (order.method === 'muCoin') return `−${coins(order.amount)}`;
+    if (order.method === 'correction') return `${order.coins < 0 ? '−' : '+'}${coins(Math.abs(order.coins))}`;
+    return money(order.amount, order.currency);
   }
 
-  function packageName(order) {
-    const days = (count) => pick({
-      en: `${count} ${count === 1 ? 'day' : 'days'}`,
-      ru: `${count} ${{ one: 'день', few: 'дня', many: 'дней', other: 'дня' }[new Intl.PluralRules('ru-RU').select(count)]}`,
-      ka: `${count} დღე`,
-      es: `${count} ${count === 1 ? 'día' : 'días'}`,
-    });
-    if (order.newName) return `${t('Name change')}: ${order.newName}`;
-    const parts = [];
-    if (order.vipDays) parts.push(`VIP ${days(order.vipDays)}`);
-    if (order.legendDays) parts.push(`Legend ${days(order.legendDays)}`);
-    if (order.backpacks) parts.push(t('Magic Backpack') + (order.backpacks > 1 ? ` ×${order.backpacks}` : ''));
-    return parts.join(' + ');
-  }
+  // VIP and Legend are for the whole account, but orders which were paid with money name the character of the donor.
+  const isForAccount = (order) => !!order.coins || (order.method === 'muCoin' && !order.backpacks && !order.newName);
+  const orderTitle = (order) => order.newName ? `${packageName(order)}: ${order.newName}` : packageName(order);
 
   function cell(content, className = '') {
     const td = document.createElement('td');
@@ -185,13 +186,149 @@
     find('notice').hidden = !text;
   }
 
-  function render({ account: data, orders }) {
-    // The donation page sent the player here to sign in for a name change.
-    if (new URLSearchParams(location.search).get('for') === 'name') {
+  function showShopNotice(text) {
+    find('shop-notice').textContent = text;
+    find('shop-notice').hidden = !text;
+  }
+
+  const selectedService = () => services.find((service) => service.id === shop.querySelector('input[name="service"]:checked')?.value);
+
+  // What the chosen service costs, and what it needs: a character, or also a new name for it.
+  function updateCheckout() {
+    const service = selectedService();
+    find('checkout').hidden = !service;
+    if (!service) return;
+
+    const forCharacter = service.backpacks > 0 || service.nameChange;
+    const enough = service.price <= balance;
+    shop.querySelector('[data-field="character"]').hidden = !forCharacter;
+    shop.querySelector('[data-field="newName"]').hidden = !service.nameChange;
+    find('summary').textContent = forCharacter ? packageName(service) : `${packageName(service)} · ${t('for the whole account')}`;
+    find('summary-coins').textContent = t(enough
+      ? 'After this purchase you still have {rest}.'
+      : 'You need {missing} more for this.')
+      .replace('{rest}', () => coins(balance - service.price))
+      .replace('{missing}', () => coins(service.price - balance));
+    const button = shop.querySelector('[data-submit]');
+    button.textContent = t('Buy for {price}').replace('{price}', () => coins(service.price));
+    button.hidden = !enough;
+    find('more').hidden = enough;
+  }
+
+  function serviceChoice(service) {
+    const text = element('span', 'choice-text');
+    text.append(element('b', '', packageName(service)), element('span', 'price', coins(service.price)));
+    const label = choice('service', service.id, false, [pictures(service), text]);
+    label.classList.add(`choice-${kind(service)}`);
+    return label;
+  }
+
+  function showBalance(value) {
+    balance = value;
+    find('coins').textContent = coins(balance);
+    updateCheckout();
+  }
+
+  // Keeps what the player is choosing when the page loads the account again.
+  function showShop(data) {
+    const chosen = selectedService()?.id;
+    const character = shop.character.value;
+    services = data.services;
+    find('services').replaceChildren(...services.map(serviceChoice));
+    const input = [...shop.querySelectorAll('input[name="service"]')].find((i) => i.value === chosen);
+    if (input) input.checked = true;
+    shop.character.replaceChildren(...data.account.characters.map(({ name }) => new Option(name)));
+    if (data.account.characters.some(({ name }) => name === character)) shop.character.value = character;
+    shop.hidden = !services.length;
+    find('shop-empty').hidden = !!services.length;
+    showBalance(data.coins);
+  }
+
+  // The purchases which wait for the logout, and what became of them. An order which waits for its payment is in the
+  // list below only; when its Mu Coins arrive, it's here, too.
+  function showOpenOrders() {
+    const shown = [...openOrders.values()].filter((order) => order.status !== 'pending');
+    find('purchases').replaceChildren(...shown.map((order) => {
+      const line = element('div', 'coin-purchase');
+      line.append(element('b', '', isForAccount(order) || order.newName ? orderTitle(order) : `${orderTitle(order)} · ${order.character}`), progress(order));
+      return line;
+    }));
+    find('purchases').hidden = !shown.length;
+    find('purchases-kick').hidden = !shown.some((order) => order.waitingForLogout);
+  }
+
+  function planCheck(delay) {
+    const isOpen = (status) => [...openOrders.values()].some((order) => order.status === status);
+    clearTimeout(openOrdersTimer);
+    if (isOpen('paid')) openOrdersTimer = setTimeout(checkOpenOrders, delay ?? 4000);
+    else if (isOpen('pending')) openOrdersTimer = setTimeout(checkOpenOrders, 5000);
+  }
+
+  async function checkOpenOrders() {
+    if (checkingOrders) return;
+    checkingOrders = true;
+    let done = false;
+    let changed = false;
+    for (const [id, before] of [...openOrders]) {
+      if (before.status !== 'pending' && before.status !== 'paid') continue;
+      try {
+        const response = await fetch(`/api/donate/orders/${encodeURIComponent(id)}`, { cache: 'no-store' });
+        const order = response.ok ? await response.json() : before;
+        // The player may have signed out in the meantime.
+        if (!openOrders.has(id)) continue;
+        done ||= order.status !== before.status;
+        changed ||= done || order.waitingForLogout !== before.waitingForLogout;
+        if (order.coins && ['cancelled', 'expired'].includes(order.status)) openOrders.delete(id);
+        else openOrders.set(id, order);
+      } catch {
+        // The next try comes by itself.
+      }
+    }
+
+    checkingOrders = false;
+    if (done && !account.hidden) await load();
+    if (changed) showOpenOrders();
+    planCheck();
+  }
+
+  function render(data) {
+    // The donation page sent the player here to sign in, because Mu Coins go to an account.
+    if (new URLSearchParams(location.search).get('for') === 'donate') {
       markSignedIn(true);
-      location.replace(`${page('/donate')}#name`);
+      location.replace(page('/donate'));
       return;
     }
+
+    const { orders } = data;
+    showAccount(data.account);
+    showShop(data);
+    const recently = Date.now() - 3 * 24 * 3600000;
+    const added = orders.filter((order) => !openOrders.has(order.id)
+      && (order.method === 'muCoin' ? order.status === 'paid' : order.coins && order.status === 'pending' && new Date(order.createdUtc) > recently));
+    added.forEach((order) => openOrders.set(order.id, order));
+    if (added.length) checkOpenOrders();
+
+    fill(find('orders'), orders.map((order) => {
+      const link = document.createElement('a');
+      link.href = `${page('/donate')}?order=${encodeURIComponent(order.id)}`;
+      link.textContent = order.code;
+      const returned = order.method === 'muCoin' && order.status === 'cancelled';
+      return [
+        cell(date(order.createdUtc)),
+        cell(link),
+        cell(orderTitle(order)),
+        cell(isForAccount(order) ? t('Account') : order.character),
+        cell(amountOf(order), 'num'),
+        cell(t(returned ? 'Cancelled, Mu Coins returned' : statusTexts[order.status] || 'Being checked'), order.status === 'delivered' ? 'delivered' : ''),
+      ];
+    }), 'There are no orders of this account yet.');
+    markSignedIn(true);
+    const first = account.hidden;
+    show('account');
+    if (first && location.hash === '#shop') document.getElementById('shop').scrollIntoView();
+  }
+
+  function showAccount(data) {
 
     find('login').textContent = data.loginName;
     find('registered').textContent = date(data.registeredUtc);
@@ -221,22 +358,6 @@
       cell(number(character.resets), 'num'),
       cell(townButton(character.name), 'num'),
     ]), 'There are no characters on this account yet.');
-
-    fill(find('orders'), orders.map((order) => {
-      const link = document.createElement('a');
-      link.href = `${page('/donate')}?order=${encodeURIComponent(order.id)}`;
-      link.textContent = order.code;
-      return [
-        cell(date(order.createdUtc)),
-        cell(link),
-        cell(order.character),
-        cell(packageName(order)),
-        cell(money(order.amount, order.currency), 'num'),
-        cell(t(statusTexts[order.status] || 'Being checked'), order.status === 'delivered' ? 'delivered' : ''),
-      ];
-    }), 'There are no donations of this account.');
-    markSignedIn(true);
-    show('account');
   }
 
   // Takes the data of the last player off the page, so the next one at the same computer doesn't find it.
@@ -249,6 +370,11 @@
     showEmail({ address: '', confirmed: false, canConfirm: false });
     hideCode();
     showMessages({});
+    openOrders.clear();
+    showOpenOrders();
+    shop.reset();
+    showShopNotice('');
+    showShop({ account: { characters: [] }, services: [], coins: 0 });
     discord.reset();
     markSignedIn(false);
     signIn.password.value = '';
@@ -392,12 +518,65 @@
     email.hidden = true;
   });
 
+  shop.addEventListener('change', () => {
+    requestId = null;
+    updateCheckout();
+    // On a phone the button is far below the first services.
+    find('checkout').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  shop.addEventListener('input', () => ['character', 'newName'].forEach((name) => markField(shop, name, null)));
+  shop.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const service = selectedService();
+    if (!service || service.price > balance) return;
+    showShopNotice('');
+    const newName = shop.newName.value.trim();
+    if (service.nameChange && !/^[A-Za-z0-9]{3,10}$/.test(newName)) {
+      markField(shop, 'newName', 'The name must have 3 to 10 letters (a-z) or digits.');
+      shop.newName.focus();
+      return;
+    }
+
+    requestId ??= crypto.randomUUID();
+    const purchase = { package: service.id, price: service.price, character: shop.character.value, newName: service.nameChange ? newName : null, requestId };
+    const controls = [...shop.elements];
+    controls.forEach((control) => { control.disabled = true; });
+    shop.querySelector('[data-submit]').textContent = t('Please wait…');
+    const answer = await send('purchases', purchase);
+    controls.forEach((control) => { control.disabled = false; });
+    updateCheckout();
+    if (!answer) return;
+    if (answer.status > 0 && answer.status < 500) requestId = null;
+    if (!answer.ok) {
+      const { field } = answer.result;
+      if (field === 'character' || field === 'newName') {
+        markField(shop, field, answer.result.error);
+        shop[field].focus();
+        return;
+      }
+
+      showShopNotice(errorOf(answer));
+      return;
+    }
+
+    const { order } = answer.result;
+    openOrders.set(order.id, order);
+    shop.reset();
+    showBalance(answer.result.coins);
+    showOpenOrders();
+    // Without anybody in the game the service is there at once.
+    planCheck(1500);
+    find('purchases').scrollIntoView({ block: 'nearest' });
+  });
+
   // Logs the account out of the game, e.g. when it's still in the game on another computer.
-  find('kick').addEventListener('click', () => {
+  function askForKick() {
     showNotice('');
     find('kick-confirm').hidden = false;
     find('kick-yes').focus();
-  });
+  }
+  find('kick').addEventListener('click', askForKick);
+  find('purchases-kick').addEventListener('click', askForKick);
   find('kick-no').addEventListener('click', () => {
     find('kick-confirm').hidden = true;
     find('kick').focus();
@@ -480,7 +659,7 @@
 
   // The answer of a button which needs no form. Returns null when the session is over; the page shows it then.
   async function send(path, body) {
-    let answer = { ok: false, result: { error: 'The server could not be reached. Please try again.' } };
+    let answer = { status: 0, ok: false, result: { error: 'The server could not be reached. Please try again.' } };
     try {
       const response = await post(path, body);
       if (response.status === 401) {
@@ -488,7 +667,7 @@
         return null;
       }
 
-      answer = { ok: response.ok, result: await response.json().catch(() => ({})) };
+      answer = { status: response.status, ok: response.ok, result: await response.json().catch(() => ({})) };
     } catch {
       // The answer above says it.
     }
@@ -565,6 +744,7 @@
   setInterval(checkLinks, 20000);
   window.addEventListener('focus', checkLinks);
   document.addEventListener('visibilitychange', checkLinks);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && openOrders.size) checkOpenOrders(); });
 
   function addCopy(button, source) {
     button.textContent = t('Copy');

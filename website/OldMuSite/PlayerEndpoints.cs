@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Authentication;
 
 /// <summary>
 /// The account page (<c>/account</c>): players sign in with the login and password of the game and see their
-/// characters, statuses and donation orders. They can log their account out of the game and move a character to the
-/// town; else it changes nothing of the game, only the messages about their characters, the e-mail address and, with the link of a letter to it, a forgotten
+/// characters, statuses, Mu Coins and orders. They can log their account out of the game, move a character to the
+/// town and spend Mu Coins (<see cref="CoinEndpoints"/>); else it changes nothing of the game, only the messages about their characters, the e-mail address and, with the link of a letter to it, a forgotten
 /// password (<c>/recover</c>).
 /// </summary>
 /// <remarks>
@@ -106,7 +106,13 @@ public static class PlayerEndpoints
             var characters = (account["characters"] as JsonArray ?? [])
                 .Where(c => c?["name"] is not null)
                 .ToDictionary(c => (string)c!["name"]!, c => (DateTime?)c!["createdUtc"] ?? DateTime.MinValue, StringComparer.Ordinal);
-            return Results.Ok(new { account, orders = donations.Find(order => IsOwn(order, login, characters)).Take(MaximumOrders).Select(ToView) });
+            return Results.Ok(new
+            {
+                account,
+                coins = donations.GetCoinBalance(login),
+                services = CoinEndpoints.GetServices(donations.GetSettings()),
+                orders = donations.Find(order => IsOwn(order, login, characters)).Take(MaximumOrders).Select(ToView),
+            });
         }).RequireRateLimiting("player");
 
         player.MapPost("/game-logout", async (HttpContext context, GameServerApi api, ILogger<LoginGuard> logger) =>
@@ -334,10 +340,12 @@ public static class PlayerEndpoints
         order.Id,
         order.Code,
         order.Character,
+        order.Coins,
         order.VipDays,
         order.LegendDays,
         order.Backpacks,
         order.NewName,
+        method = DonationEndpoints.ToName(order.Method),
         order.Amount,
         order.Currency,
         status = order.Status.ToString().ToLowerInvariant(),
@@ -352,7 +360,10 @@ public static class PlayerEndpoints
     };
 
     /// <summary>The answer when a request with the stamp of the session failed. A wrong stamp means that the password was changed after the sign-in.</summary>
-    private static async Task<IResult> SessionOverOrProblemAsync(HttpContext context, OwnAccountResult result)
+    /// <param name="context">The request.</param>
+    /// <param name="result">The result, which isn't <see cref="OwnAccountResult.Ok"/>.</param>
+    /// <returns>The answer.</returns>
+    internal static async Task<IResult> SessionOverOrProblemAsync(HttpContext context, OwnAccountResult result)
     {
         if (result != OwnAccountResult.WrongPassword)
         {

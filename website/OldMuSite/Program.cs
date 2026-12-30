@@ -247,6 +247,7 @@ app.MapDonationEndpoints();
 app.MapNewsEndpoints();
 app.MapCrashReportEndpoints();
 app.MapPlayerEndpoints();
+app.MapCoinEndpoints();
 app.MapMarketEndpoints();
 
 app.MapGet("/api/bosses", async (BossBoard board, HttpResponse response, CancellationToken token) =>

@@ -1044,7 +1044,7 @@ body:has(#start:target) .nav [href="#start"] {
 .donate-card, .donate-details { scroll-margin-top: 84px; }
 .donate-card h2 { font-size: 20px; color: var(--bright); margin: 0 0 12px; }
 
-/* The packages on the left; the character, the payment and the button on the right. */
+/* The Mu Coins and what they buy on the left; the account, the payment and the button on the right. */
 .shop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 470px); gap: 22px; align-items: start; }
 .shop-packages { display: grid; gap: 14px; }
 .shop .shop-step { display: flex; align-items: center; gap: 12px; font-size: 21px; color: var(--bright); margin: 0; }
@@ -1060,9 +1060,9 @@ body:has(#start:target) .nav [href="#start"] {
   background: linear-gradient(120deg, rgb(var(--glow) / .14), transparent 50%), var(--panel);
   box-shadow: inset 0 1px rgb(var(--glow) / .16), inset 0 -12px 28px #02091355;
 }
-.shop-legend, .shop-both, .legend-perks { --glow: 255 194 96; }
-.shop-backpack, .backpack-perks { --glow: 103 156 255; }
-.shop-name, .name-perks { --glow: 87 233 218; }
+.shop-coins, .legend-perks { --glow: 255 194 96; }
+.backpack-perks { --glow: 103 156 255; }
+.name-perks { --glow: 87 233 218; }
 .shop-group { padding: 16px 20px 20px; container-type: inline-size; }
 .shop-group h3, .donate-details h3 {
   display: flex; align-items: center; gap: 10px; font-size: 21px; color: var(--bright);
@@ -1071,7 +1071,13 @@ body:has(#start:target) .nav [href="#start"] {
   content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgb(var(--glow) / .6), transparent);
 }
 .shop-group p { margin: 4px 0 14px; color: #c4d5e5; font-size: 15px; line-height: 1.5; }
-.shop-signin { margin: 0 0 18px; }
+.shop-coins .choice-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); }
+.shop-prices ul { margin: 10px 0 0; padding: 0; list-style: none; columns: 2 230px; column-gap: 34px; }
+.shop-prices li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); break-inside: avoid; color: #c4d5e5; font-size: 15px; }
+.shop-prices b { color: var(--bright); white-space: nowrap; }
+.shop-account { margin: 10px 0 18px; color: #c4d5e5; line-height: 1.6; }
+.shop-account b { color: var(--bright); overflow-wrap: anywhere; }
+.shop-signin { margin: 10px 0 18px; }
 .shop-signin a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .shop-signin[hidden], .field[hidden] { display: none; }
 .shop-checkout { width: 100%; padding: 18px 22px; border-color: var(--line-strong); }
@@ -1099,7 +1105,7 @@ body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
 .donate-notes dl > div { padding: 16px 18px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius); background: var(--panel); }
 .donate-notes dt { font-weight: 700; }
 .donate-notes dd { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
-.shop[hidden], .donate-details[hidden], .name-perks[hidden] { display: none; }
+.shop[hidden], .donate-details[hidden], .shop-prices[hidden], .vip-perks[hidden] { display: none; }
 @media (max-width: 1080px) {
   .shop, .shop-packages, .donate-details, .donate-details:has(.name-perks:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
   .shop .shop-step { overflow-wrap: anywhere; }
@@ -1221,6 +1227,10 @@ body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
 .admin-box label.check { display: flex; gap: 8px; align-items: center; margin-top: 0; }
 .admin-box .admin-input { width: 100%; }
 .admin-box p { color: var(--muted); font-size: 13.5px; margin: 8px 0 0; }
+[data-settings] > .admin-box + .admin-box { margin-top: 16px; }
+.coin-correction { margin-bottom: 16px; }
+.coin-correction .admin-tools { align-items: end; margin: 0; }
+.coin-correction label { flex: 1 1 200px; margin: 0; }
 .admin-login { width: min(380px, 100%); margin: 40px auto; }
 .form-message.ok { display: block; background: rgba(74, 222, 128, 0.1); border: 1px solid rgba(74, 222, 128, 0.4); color: #c9f5d6; }
 

@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>დონაციები – Old MU</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/site.css?v=news">
-  <script src="/js/admin.js?v=es" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=coin1">
+  <script src="/js/admin.js?v=coin1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -35,6 +35,7 @@
         <h1>დონაციები</h1>
         <div class="tabs" role="tablist">
           <button type="button" role="tab" aria-selected="true" data-tab="orders">შეკვეთები</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="coins">Mu Coin</button>
           <button type="button" role="tab" aria-selected="false" data-tab="settings">პარამეტრები</button>
           <button type="button" role="tab" aria-selected="false" data-tab="news">სიახლეები</button>
           <button type="button" role="tab" aria-selected="false" data-tab="crashes">Android ავარიები</button>
@@ -64,6 +65,32 @@
               <tr><th>კოდი</th><th>თარიღი</th><th>პერსონაჟი</th><th>პაკეტი</th><th>გადახდა</th><th>სტატუსი</th><th></th></tr>
             </thead>
             <tbody data-orders></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section data-panel="coins" hidden>
+        <form class="admin-box coin-correction" data-correction>
+          <h2>ბალანსის გასწორება</h2>
+          <div class="admin-tools">
+            <label>ანგარიში (ლოგინი)<input class="admin-input" name="login" autocomplete="off" spellcheck="false" maxlength="10" required></label>
+            <label>Mu Coin (ჩამოსაჭრელად მინუსით)<input class="admin-input" name="coins" type="number" step="1" required></label>
+            <label>მიზეზი<input class="admin-input" name="reason" autocomplete="off" maxlength="200" required></label>
+            <button class="mini-btn ok" type="submit">შესრულება</button>
+          </div>
+          <p>მოთამაშე ცვლილებას კაბინეტში მაშინვე ხედავს. გადახდილ შეკვეთას აქედან ნუ დარიცხავ: „შეკვეთებში“ დააჭირე „თანხა ჩამოვიდა“-ს.</p>
+        </form>
+        <div class="admin-tools">
+          <input class="admin-input" type="search" placeholder="ანგარიში" aria-label="ანგარიში" data-coin-search>
+          <button class="mini-btn" type="button" data-coin-reload>განახლება</button>
+          <span class="admin-counts" data-coin-counts></span>
+        </div>
+        <div class="ranking-card table-scroll">
+          <table class="admin-table">
+            <thead>
+              <tr><th>ანგარიში</th><th>ბალანსი</th><th>იყიდა</th><th>დახარჯა</th><th>გასწორებები</th><th>ბოლო ცვლილება</th><th></th></tr>
+            </thead>
+            <tbody data-coin-accounts></tbody>
           </table>
         </div>
       </section>
@@ -104,20 +131,34 @@
           </div>
 
           <div class="admin-box">
-            <h2>პაკეტები</h2>
+            <h2>Mu Coin პაკეტები (იყიდება ფულით)</h2>
             <div class="table-scroll">
               <table class="admin-table">
                 <thead>
-                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>სახელის შეცვლა</th><th>ფასი GEL</th><th>ფასი USD (კრიპტო, PayPal)</th><th>აქტიური</th><th></th></tr>
+                  <tr><th>ID</th><th>სახელი</th><th>Mu Coin</th><th>ფასი GEL</th><th>ფასი USD (კრიპტო, PayPal)</th><th>აქტიური</th><th></th></tr>
+                </thead>
+                <tbody data-coin-packages></tbody>
+              </table>
+            </div>
+            <p class="hint">ეს ჩანს დონაციის გვერდზე. გადახდის დადასტურებისთანავე Mu Coin მოთამაშის ბალანსზეა. ↑ ↓ ცვლის რიგს, რომლითაც პაკეტები გვერდზე ჩანს.</p>
+            <p><button class="mini-btn" type="button" data-add-package="coins">+ Mu Coin პაკეტი</button></p>
+          </div>
+
+          <div class="admin-box">
+            <h2>სერვისები (იყიდება Mu Coin-ით)</h2>
+            <div class="table-scroll">
+              <table class="admin-table">
+                <thead>
+                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>სახელის შეცვლა</th><th>ფასი Mu Coin</th><th>აქტიური</th><th></th></tr>
                 </thead>
                 <tbody data-packages></tbody>
               </table>
             </div>
-            <p class="hint">პაკეტი იძლევა ან VIP და Legend დღეებს (ცალკე ან ერთად), ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4), ან სახელის შეცვლას (მხოლოდ მონიშვნა; ყიდვა შეუძლია მხოლოდ საიტზე შესულ მოთამაშეს, თავის პერსონაჟზე). რასაც პაკეტი არ იძლევა, იმ ველში 0 უნდა ეწეროს. ↑ ↓ ცვლის რიგს, რომლითაც პაკეტები დონაციის გვერდზე ჩანს.</p>
+            <p class="hint">ამას მოთამაშე თავის კაბინეტში თვითონ ყიდულობს. სერვისი იძლევა ან VIP და Legend დღეებს (ცალკე ან ერთად), ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4), ან სახელის შეცვლას (მხოლოდ მონიშვნა). რასაც სერვისი არ იძლევა, იმ ველში 0 უნდა ეწეროს. ახალი ფასი მხოლოდ ახალ შენაძენებზე მოქმედებს.</p>
             <p>
-              <button class="mini-btn" type="button" data-add-package="vip">+ VIP პაკეტი</button>
-              <button class="mini-btn" type="button" data-add-package="legend">+ Legend პაკეტი</button>
-              <button class="mini-btn" type="button" data-add-package="backpack">+ Magic Backpack პაკეტი</button>
+              <button class="mini-btn" type="button" data-add-package="vip">+ VIP</button>
+              <button class="mini-btn" type="button" data-add-package="legend">+ Legend</button>
+              <button class="mini-btn" type="button" data-add-package="backpack">+ Magic Backpack</button>
               <button class="mini-btn" type="button" data-add-package="name">+ სახელის შეცვლა</button>
             </p>
           </div>
