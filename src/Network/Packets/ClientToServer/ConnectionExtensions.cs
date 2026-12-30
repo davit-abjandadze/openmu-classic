@@ -6070,4 +6070,34 @@ public static class ConnectionExtensions
         }
 
         await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="SilverExchangeRequest" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="snapshot">The snapshot.</param>
+    /// <param name="offerIndex">The zero-based index of the offer in the last SilverExchangeList.</param>
+    /// <remarks>
+    /// Is sent by the client when: Opening the silver medal page of the Exchange window (empty snapshot) or buying one of its offers.
+    /// Causes reaction on server side: The offer is paid with silver medals, if the snapshot is still valid, and the current offers are returned.
+    /// </remarks>
+    public static async ValueTask SendSilverExchangeRequestAsync(this IConnection? connection, Memory<byte> @snapshot, byte @offerIndex)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = SilverExchangeRequestRef.Length;
+            var packet = new SilverExchangeRequestRef(connection.Output.GetSpan(length)[..length]);
+            @snapshot.Span.CopyTo(packet.Snapshot);
+            packet.OfferIndex = @offerIndex;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
     }}

@@ -398,4 +398,5 @@
   * [C2 FD 02 - MarketSellableItems (by server)](C2-FD-02-MarketSellableItems_by-server.md)
   * [C1 FD 03 - MarketActionResponse (by server)](C1-FD-03-MarketActionResponse_by-server.md)
   * [C2 FD 20 - ItemExchangeList (by server)](C2-FD-20-ItemExchangeList_by-server.md)
+  * [C2 FD 21 - SilverExchangeList (by server)](C2-FD-21-SilverExchangeList_by-server.md)
   * [C2 FE - PartyMemberPositionsExtended (by server)](C2-FE-PartyMemberPositionsExtended_by-server.md)

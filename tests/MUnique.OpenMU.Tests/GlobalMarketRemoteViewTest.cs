@@ -11,6 +11,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.GlobalMarket;
 using MUnique.OpenMU.GameLogic.ItemExchange;
+using MUnique.OpenMU.GameLogic.MiniGames.Medals;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.GameServer.MessageHandler.GlobalMarket;
 using MUnique.OpenMU.GameServer.RemoteView;
@@ -124,6 +125,30 @@ public class GlobalMarketRemoteViewTest
         Assert.That(new Guid(bytes.AsSpan(5, 16)), Is.EqualTo(snapshot.Token));
         Assert.That(bytes.Skip(21).Take(14), Is.EqualTo(new byte[] { 1, 25, 5, 50, 12, 16, 0, 23, 0, 0, 0, 0, 5, 0 }));
         Assert.That(bytes[35], Is.InRange(5, 15));
+    }
+
+    /// <summary>The silver medal page of the Exchange window gets the prices as numbers of four bytes.</summary>
+    /// <param name="isAvailable">Whether the medal merchant is active.</param>
+    [Test]
+    public async Task SilverExchangeListAsync([Values] bool isAvailable)
+    {
+        var (player, output) = CreatePlayer();
+        var definition = new Persistence.BasicModel.ItemDefinition { Group = 14, Number = 11, Durability = 1 };
+        var offers = new MedalOffers(Guid.NewGuid(), [new MedalOffer(new TemporaryItem { Definition = definition, Level = 12, Durability = 1 }, 15), new MedalOffer(new TemporaryItem { Definition = definition, Level = 11, Durability = 1 }, 300)]);
+
+        await SilverExchangeRequestHandlerPlugIn.SendAsync(player, isAvailable ? offers : null, 1).ConfigureAwait(false);
+
+        var bytes = output.ToArray();
+        Assert.That(bytes, Has.Length.EqualTo(isAvailable ? 67 : 27));
+        Assert.That(bytes.Take(5), Is.EqualTo(new byte[] { 0xC2, 0, (byte)bytes.Length, 0xFD, 0x21 }));
+        Assert.That(new Guid(bytes.AsSpan(5, 16)), Is.EqualTo(isAvailable ? offers.Id : Guid.Empty));
+        Assert.That(bytes.Skip(21).Take(6), Is.EqualTo(new byte[] { (byte)(isAvailable ? 1 : 3), 0, 0, 0, 0, (byte)(isAvailable ? 2 : 0) }));
+        if (isAvailable)
+        {
+            Assert.That(bytes.Skip(27).Take(4), Is.EqualTo(new byte[] { 15, 0, 0, 0 }));
+            Assert.That(bytes.Skip(47).Take(4), Is.EqualTo(new byte[] { 44, 1, 0, 0 }));
+            Assert.That(bytes[31], Is.InRange(5, 15));
+        }
     }
 
     private static (RemotePlayer Player, MemoryStream Output) CreatePlayer()

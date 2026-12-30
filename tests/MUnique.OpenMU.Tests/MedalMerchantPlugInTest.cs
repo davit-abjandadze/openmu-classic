@@ -285,6 +285,70 @@ public class MedalMerchantPlugInTest
         Mock.Get(player.ViewPlugIns.GetPlugIn<IItemDropResultPlugIn>()!).Verify(p => p.ItemDropResultAsync(silver.ItemSlot, false), Times.Once);
     }
 
+    /// <summary>
+    /// Tests that the Exchange window offers the items of the merchant for the same prices, and that they're paid
+    /// with the deposited medals and the medal items, without a merchant.
+    /// </summary>
+    [Test]
+    public async ValueTask OfferIsBoughtWithoutMerchantAsync()
+    {
+        var player = await CreatePlayerAsync(silverMedals: 5).ConfigureAwait(false);
+        await AddMedalItemsAsync(player, MedalItems.SilverMedalLevel, 1).ConfigureAwait(false);
+        var stack = player.Inventory!.Items.Single();
+        stack.Durability = 25;
+        player.OpenedNpc = null;
+
+        var offers = this._plugIn.GetOffers(player)!;
+        var isBought = await this._plugIn.BuyOfferAsync(player, offers.Id, StoreSlot).ConfigureAwait(false);
+
+        Assert.That(offers.Offers.Select(o => ((int)o.Item.Level, o.SilverMedals)), Is.EqualTo(new[] { (12, 15), (11, 10), (10, 5) }));
+        Assert.That(isBought, Is.True);
+        Assert.That(player.Inventory.Items.Count(i => i.Level == BoxOfKundun4Level), Is.EqualTo(1));
+        Assert.That((player.Attributes![MedalStats.SilverMedals], stack.Durability), Is.EqualTo((0f, 20d)));
+        Assert.That(MedalMerchantPlugIn.CountSilverMedals(player), Is.EqualTo(20));
+        Assert.That(player.Money, Is.EqualTo(Money));
+        Assert.That(this._plugIn.GetOffers(player)!.Id, Is.EqualTo(offers.Id));
+    }
+
+    /// <summary>
+    /// Tests that nothing changes when an offer can't be bought: without enough medals, for an offer which doesn't exist,
+    /// for offers which the player didn't see, during a trade and without space in the inventory.
+    /// </summary>
+    /// <param name="reason">The reason.</param>
+    [TestCase("medals")]
+    [TestCase("index")]
+    [TestCase("offers")]
+    [TestCase("trade")]
+    [TestCase("space")]
+    public async ValueTask RefusedOfferChangesNothingAsync(string reason)
+    {
+        var player = await CreatePlayerAsync(silverMedals: reason == "medals" ? BoxOfKundun4Price - 1 : 100).ConfigureAwait(false);
+        var medals = player.Attributes![MedalStats.SilverMedals];
+        var offers = this._plugIn.GetOffers(player)!;
+        if (reason == "offers")
+        {
+            this._plugIn.Configuration = MedalMerchantConfiguration.CreateDefault();
+        }
+        else if (reason == "trade")
+        {
+            player.BackupInventory = new BackupItemStorage(player.Inventory!.ItemStorage);
+        }
+        else if (reason == "space")
+        {
+            while (player.Inventory!.FreeSlots.Any())
+            {
+                await AddMedalItemsAsync(player, GoldMedalItemLevel, 1).ConfigureAwait(false);
+            }
+        }
+
+        var items = player.Inventory!.Items.ToList();
+        var isBought = await this._plugIn.BuyOfferAsync(player, offers.Id, reason == "index" ? offers.Offers.Count : StoreSlot).ConfigureAwait(false);
+
+        Assert.That(isBought, Is.False);
+        Assert.That(player.Inventory.Items, Is.EqualTo(items));
+        Assert.That(player.Attributes[MedalStats.SilverMedals], Is.EqualTo(medals));
+    }
+
     private static async ValueTask AddMedalItemsAsync(Player player, byte level, int count)
     {
         var boxOfLuck = player.OpenedNpc!.Definition.MerchantStore!.Items.Single().Definition!;

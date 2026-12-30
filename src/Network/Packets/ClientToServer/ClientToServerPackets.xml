@@ -4712,6 +4712,30 @@
         </Field>
       </Fields>
     </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>21</SubCode>
+      <Name>SilverExchangeRequest</Name>
+      <Length>21</Length>
+      <Direction>ClientToServer</Direction>
+      <SentWhen>Opening the silver medal page of the Exchange window (empty snapshot) or buying one of its offers.</SentWhen>
+      <CausedReaction>The offer is paid with silver medals, if the snapshot is still valid, and the current offers are returned.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>Binary</Type>
+          <Name>Snapshot</Name>
+          <Length>16</Length>
+        </Field>
+        <Field>
+          <Index>20</Index>
+          <Type>Byte</Type>
+          <Name>OfferIndex</Name>
+          <Description>The zero-based index of the offer in the last SilverExchangeList.</Description>
+        </Field>
+      </Fields>
+    </Packet>
   </Packets>
   <Enums>
     <Enum>

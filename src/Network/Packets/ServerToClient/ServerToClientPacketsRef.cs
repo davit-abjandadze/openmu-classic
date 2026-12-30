@@ -717,6 +717,55 @@ public readonly ref struct ExchangeEntryRef
 
 
 /// <summary>
+/// An item which is sold for silver medals..
+/// </summary>
+public readonly ref struct SilverExchangeOfferRef
+{
+    private readonly Span<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SilverExchangeOfferRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public SilverExchangeOfferRef(Span<byte> data)
+    {
+        this._data = data;
+    }
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 20;
+
+    /// <summary>
+    /// Gets or sets the price in silver medals.
+    /// </summary>
+    public uint SilverMedals
+    {
+        get => ReadUInt32LittleEndian(this._data);
+        set => WriteUInt32LittleEndian(this._data, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the item data length.
+    /// </summary>
+    public byte ItemDataLength
+    {
+        get => this._data[4];
+        set => this._data[4] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the item data.
+    /// </summary>
+    public Span<byte> ItemData
+    {
+        get => this._data.Slice(5, 15);
+    }
+}
+
+
+/// <summary>
 /// Is sent by the server when: After a game client has connected to the game.
 /// Causes reaction on client side: It shows the login dialog.
 /// </summary>
@@ -46148,4 +46197,123 @@ public readonly ref struct ItemExchangeListRef
     /// <param name="entriesCount">The count of <see cref="ExchangeEntryRef"/> from which the size will be calculated.</param>
         
     public static int GetRequiredSize(int entriesCount) => entriesCount * ExchangeEntryRef.Length + 29;
+}
+
+
+/// <summary>
+/// Is sent by the server when: The player requested the offers for silver medals or bought one of them.
+/// Causes reaction on client side: Show the offers and the silver medals of the player. Result 0 ready, 1 completed, 2 rejected, 3 unavailable.
+/// </summary>
+public readonly ref struct SilverExchangeListRef
+{
+    private readonly Span<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SilverExchangeListRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public SilverExchangeListRef(Span<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SilverExchangeListRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private SilverExchangeListRef(Span<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (ushort)data.Length;
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC2;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xFD;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x21;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C2HeaderWithSubCodeRef Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the snapshot.
+    /// </summary>
+    public Span<byte> Snapshot
+    {
+        get => this._data.Slice(5, 16);
+    }
+
+    /// <summary>
+    /// Gets or sets the result.
+    /// </summary>
+    public byte Result
+    {
+        get => this._data[21];
+        set => this._data[21] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the silver medals of the player: the ones in the inventory and the credited ones.
+    /// </summary>
+    public uint SilverMedals
+    {
+        get => ReadUInt32LittleEndian(this._data[22..]);
+        set => WriteUInt32LittleEndian(this._data[22..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the offer count.
+    /// </summary>
+    public byte OfferCount
+    {
+        get => this._data[26];
+        set => this._data[26] = value;
+    }
+
+    /// <summary>
+    /// Gets the <see cref="SilverExchangeOfferRef"/> of the specified index.
+    /// </summary>
+        public SilverExchangeOfferRef this[int index] => new (this._data[(27 + index * SilverExchangeOfferRef.Length)..]);
+
+    /// <summary>
+    /// Performs an implicit conversion from a Span of bytes to a <see cref="SilverExchangeList"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator SilverExchangeListRef(Span<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="SilverExchangeList"/> to a Span of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Span<byte>(SilverExchangeListRef packet) => packet._data; 
+
+    /// <summary>
+    /// Calculates the size of the packet for the specified count of <see cref="SilverExchangeOfferRef"/>.
+    /// </summary>
+    /// <param name="offersCount">The count of <see cref="SilverExchangeOfferRef"/> from which the size will be calculated.</param>
+        
+    public static int GetRequiredSize(int offersCount) => offersCount * SilverExchangeOfferRef.Length + 27;
 }

@@ -353,6 +353,32 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the structure size calculation for SilverExchangeOffer.
+    /// </summary>
+    [Test]
+    public void SilverExchangeOffer_SizeValidation()
+    {
+        // Fixed-length structure validation
+        const int expectedLength = 20;
+        var actualLength = SilverExchangeOffer.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Structure length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'SilverMedals' boundary
+        Assert.That(0 + 4, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'SilverMedals' exceeds structure boundary");
+        
+        // Validate field 'ItemDataLength' boundary
+        Assert.That(4 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ItemDataLength' exceeds structure boundary");
+        
+        // Validate field 'ItemData' boundary
+        Assert.That(5 + 15, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ItemData' exceeds structure boundary");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for GameServerEntered.
     /// </summary>
     [Test]
@@ -10252,5 +10278,31 @@ public class PacketStructureTests
         // Field 'ReceivedSlot' starts at index 28 with size 1
         Assert.That(28, Is.GreaterThanOrEqualTo(0), 
             "Field 'ReceivedSlot' has invalid negative index");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for SilverExchangeList.
+    /// </summary>
+    [Test]
+    public void SilverExchangeList_PacketSizeValidation()
+    {
+        // Basic packet validation
+        // Validate header type and field boundaries
+        
+        // Field 'Snapshot' starts at index 5 with size 16
+        Assert.That(5, Is.GreaterThanOrEqualTo(0), 
+            "Field 'Snapshot' has invalid negative index");
+        
+        // Field 'Result' starts at index 21 with size 1
+        Assert.That(21, Is.GreaterThanOrEqualTo(0), 
+            "Field 'Result' has invalid negative index");
+        
+        // Field 'SilverMedals' starts at index 22 with size 4
+        Assert.That(22, Is.GreaterThanOrEqualTo(0), 
+            "Field 'SilverMedals' has invalid negative index");
+        
+        // Field 'OfferCount' starts at index 26 with size 1
+        Assert.That(26, Is.GreaterThanOrEqualTo(0), 
+            "Field 'OfferCount' has invalid negative index");
     }
 }

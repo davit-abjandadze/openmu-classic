@@ -375,6 +375,30 @@
         </Field>
       </Fields>
     </Structure>
+    <Structure>
+      <Name>SilverExchangeOffer</Name>
+      <Description>An item which is sold for silver medals.</Description>
+      <Length>20</Length>
+      <Fields>
+        <Field>
+          <Index>0</Index>
+          <Type>IntegerLittleEndian</Type>
+          <Name>SilverMedals</Name>
+          <Description>The price in silver medals.</Description>
+        </Field>
+        <Field>
+          <Index>4</Index>
+          <Type>Byte</Type>
+          <Name>ItemDataLength</Name>
+        </Field>
+        <Field>
+          <Index>5</Index>
+          <Type>Binary</Type>
+          <Name>ItemData</Name>
+          <Length>15</Length>
+        </Field>
+      </Fields>
+    </Structure>
   </Structures>
   <Packets>
     <Packet>
@@ -17381,6 +17405,46 @@
           <TypeName>ExchangeEntry</TypeName>
           <Name>Entries</Name>
           <ItemCountField>EntryCount</ItemCountField>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C2HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>21</SubCode>
+      <Name>SilverExchangeList</Name>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The player requested the offers for silver medals or bought one of them.</SentWhen>
+      <CausedReaction>Show the offers and the silver medals of the player. Result 0 ready, 1 completed, 2 rejected, 3 unavailable.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>5</Index>
+          <Type>Binary</Type>
+          <Name>Snapshot</Name>
+          <Length>16</Length>
+        </Field>
+        <Field>
+          <Index>21</Index>
+          <Type>Byte</Type>
+          <Name>Result</Name>
+        </Field>
+        <Field>
+          <Index>22</Index>
+          <Type>IntegerLittleEndian</Type>
+          <Name>SilverMedals</Name>
+          <Description>The silver medals of the player: the ones in the inventory and the credited ones.</Description>
+        </Field>
+        <Field>
+          <Index>26</Index>
+          <Type>Byte</Type>
+          <Name>OfferCount</Name>
+        </Field>
+        <Field>
+          <Index>27</Index>
+          <Type>Structure[]</Type>
+          <TypeName>SilverExchangeOffer</TypeName>
+          <Name>Offers</Name>
+          <ItemCountField>OfferCount</ItemCountField>
         </Field>
       </Fields>
     </Packet>

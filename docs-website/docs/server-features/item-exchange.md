@@ -1,11 +1,16 @@
 ---
 title: Item exchange
 sidebar_label: Item exchange
-description: Choose three excellent inventory items and exchange them for a selected reward.
+description: Exchange three excellent inventory items for a selected reward, or silver medals for boxes.
 ---
 
 Press **Alt + B** or open **Exchange** from the window menu. The window works
-independently of Global Market. Select a reward, then open **Inventory** and choose three
+independently of Global Market. Its two tabs, **Item Exchange** and
+**Silver Exchange**, switch between the two kinds of exchange.
+
+## Item Exchange
+
+Select a reward, then open **Inventory** and choose three
 excellent items. The number after # identifies the inventory slot, so two
 copies of the same item can be distinguished. Click a selected item to
 remove it from the selection.
@@ -32,6 +37,22 @@ Their drop levels overlap, so these groups go by lists of items instead:
   count as an item of a box group when it's given in; the Dragon Shield can't
   be obtained and doesn't count, either.
 
+## Silver Exchange
+
+This tab sells the items of the medal merchant, by default the Boxes of Kundun
++3, +4 and +5 and the Magic Backpack, for the same number of silver medals and
+without going to the merchant. Select an item and click **Exchange**. The item
+stays selected, so the next one takes one click. An item which costs more than
+the player has shows its price in red.
+
+The medals which the server credited to the character pay first, then the
+silver medals in the inventory. Nothing is taken when the item doesn't fit into
+the inventory.
+
+The items and prices come from the **Medal merchant** plugin, and a change
+there applies to the merchant and to this tab at once. When the settings change
+while the window is open, the next click is refused and the new offers are shown.
+
 ## Chat command
 
 `/exchange dragon armor` shows which items would be given in, and
@@ -49,4 +70,5 @@ A tier with a **Box of Kundun level** is one of the box groups: its target
 items are also the list of the items which it takes, except the ones under
 **Items not taken**. Its drop levels don't matter.
 
-Use matching client and server builds with the FD 20 request and response.
+Use matching client and server builds with the FD 20 (items) and FD 21 (silver
+medals) requests and responses.

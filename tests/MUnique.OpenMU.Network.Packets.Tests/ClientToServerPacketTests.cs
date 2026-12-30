@@ -4321,4 +4321,26 @@ public class PacketStructureTests
         Assert.That(22 + 3, Is.LessThanOrEqualTo(expectedLength), 
             "Field 'Slots' exceeds packet boundary");
     }
+
+    /// <summary>
+    /// Tests the packet size calculation for SilverExchangeRequest.
+    /// </summary>
+    [Test]
+    public void SilverExchangeRequest_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 21;
+        var actualLength = SilverExchangeRequestRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'Snapshot' boundary
+        Assert.That(4 + 16, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Snapshot' exceeds packet boundary");
+        
+        // Validate field 'OfferIndex' boundary
+        Assert.That(20 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'OfferIndex' exceeds packet boundary");
+    }
 }

@@ -211,3 +211,4 @@
   * [C1 FD 03 - MarketBuyRequest (by client)](C1-FD-03-MarketBuyRequest_by-client.md)
   * [C1 FD 04 - MarketTakeRequest (by client)](C1-FD-04-MarketTakeRequest_by-client.md)
   * [C1 FD 20 - ItemExchangeRequest (by client)](C1-FD-20-ItemExchangeRequest_by-client.md)
+  * [C1 FD 21 - SilverExchangeRequest (by client)](C1-FD-21-SilverExchangeRequest_by-client.md)
