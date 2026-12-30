@@ -1,6 +1,6 @@
 'use strict';
 
-// The home page: the countdown to the opening and the latest news, both edited on the admin page.
+// The home page: the time since the opening (before it: the countdown) and the latest news, both edited on the admin page.
 (() => {
   const { language, georgian, georgianDate, pick } = window.OldMuLocale;
   const countdown = document.querySelector('[data-countdown]');
@@ -17,27 +17,30 @@
 
   function startCountdown(openingUtc) {
     const opening = new Date(openingUtc).getTime();
-    if (!countdown || !(opening > Date.now())) return;
-
-    const openingText = georgian
-      ? georgianDate(opening, { timeZone: 'Asia/Tbilisi', year: false, time: true })
-      : new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Tbilisi', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(opening);
-    countdown.querySelector('[data-countdown-date]').textContent = openingText
-      + pick({ en: ' (Tbilisi time)', ru: ' (по Тбилиси)', ka: ' (თბილისის დროით)', es: ' (hora de Tiflis)' });
+    const title = countdown.querySelector('[data-countdown-title]');
+    const date = countdown.querySelector('[data-countdown-date]');
     const parts = ['days', 'hours', 'minutes', 'seconds'].map((name) => countdown.querySelector(`[data-countdown-${name}]`));
-    countdown.hidden = false;
+    const openingText = (time) => georgian
+      ? georgianDate(opening, { timeZone: 'Asia/Tbilisi', year: false, time })
+      : new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Tbilisi', day: 'numeric', month: 'long', ...(time && { hour: '2-digit', minute: '2-digit' }) }).format(opening);
 
+    date.textContent = openingText(true) + pick({ en: ' (Tbilisi time)', ru: ' (по Тбилиси)', ka: ' (თბილისის დროით)', es: ' (hora de Tiflis)' });
     const tick = () => {
-      const left = Math.max(0, Math.floor((opening - Date.now()) / 1000));
-      [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60]
-        .forEach((value, i) => { parts[i].textContent = String(value).padStart(2, '0'); });
-      if (left === 0) {
-        clearInterval(timer);
-        countdown.querySelector('[data-countdown-title]').textContent = pick({ en: 'The server is open!', ru: 'Сервер открыт!', ka: 'სერვერი გაიხსნა!', es: '¡El servidor está abierto!' });
+      const seconds = Math.floor((Date.now() - opening) / 1000);
+      if (seconds >= 0 && !countdown.classList.contains('open')) {
+        countdown.classList.add('open');
+        title.textContent = title.dataset.open;
+        date.textContent = pick({ en: 'since ', ru: 'с ', ka: 'გახსნა: ', es: 'desde el ' }) + openingText(false);
       }
+
+      const time = Math.abs(seconds);
+      [Math.floor(time / 86400), Math.floor(time / 3600) % 24, Math.floor(time / 60) % 60, time % 60]
+        .forEach((value, i) => { parts[i].textContent = String(value).padStart(2, '0'); });
+      // At the next full second, so no second is skipped.
+      setTimeout(tick, 1000 - Date.now() % 1000);
     };
-    const timer = setInterval(tick, 1000);
     tick();
+    countdown.classList.remove('pending');
   }
 
   // Keep user-supplied text out of HTML, including the optional emphasis.
@@ -108,7 +111,8 @@
     .then((response) => response.ok ? response.json() : null)
     .then((news) => {
       if (!news) return;
-      if (news.openingUtc) startCountdown(news.openingUtc);
+      if (countdown && news.openingUtc) startCountdown(news.openingUtc);
+      else if (countdown) countdown.hidden = true;
       showNews(news.posts || []);
     })
     .catch(() => {});

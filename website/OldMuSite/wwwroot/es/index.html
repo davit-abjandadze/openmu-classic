@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=news">
+  <link rel="stylesheet" href="/css/site.css?v=open">
   <script src="/js/localization.js?v=es" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
@@ -48,7 +48,7 @@
   <script src="/js/hall.js?v=es" defer></script>
   <script src="/js/guild-emblem.js?v=1" defer></script>
   <script src="/js/home-ranking.js?v=es" defer></script>
-  <script src="/js/news.js?v=2" defer></script>
+  <script src="/js/news.js?v=open" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -86,6 +86,16 @@
       <div class="wrap">
       <div class="hero-inner">
         <p class="hero-sub">MU Online clásico Season 1. Los mapas de siempre, las clases de siempre, la sensación de siempre, con MU Helper.</p>
+        <div class="countdown pending" data-countdown>
+          <span><b class="countdown-title" data-countdown-title data-open="Servidor abierto">Gran apertura</b>
+          <small data-countdown-date></small></span>
+          <div class="countdown-boxes">
+            <span><b data-countdown-days>00</b>días</span>
+            <span><b data-countdown-hours>00</b>horas</span>
+            <span><b data-countdown-minutes>00</b>min</span>
+            <span><b data-countdown-seconds>00</b>s</span>
+          </div>
+        </div>
         <section class="hero-platforms" aria-labelledby="platform-title">
           <h2 id="platform-title">Juega en Windows y Android</h2>
           <div class="platform-grid">
@@ -108,16 +118,6 @@
           <span><small>Próximo evento</small><strong data-event-name></strong></span>
           <span><small data-event-start></small><b data-event-left></b></span>
         </a>
-        <div class="countdown" data-countdown hidden>
-          <b class="countdown-title" data-countdown-title>Gran apertura</b>
-          <span class="countdown-date" data-countdown-date></span>
-          <div class="countdown-boxes">
-            <span><b data-countdown-days>00</b>días</span>
-            <span><b data-countdown-hours>00</b>horas</span>
-            <span><b data-countdown-minutes>00</b>min</span>
-            <span><b data-countdown-seconds>00</b>s</span>
-          </div>
-        </div>
         <div class="hero-badges">
           <a class="online-badge" href="/es/ranking" data-online-badge hidden>
             <span class="dot"></span><b data-online-count>0</b> <span data-online-label>jugadores en línea</span>
