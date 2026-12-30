@@ -94,8 +94,9 @@ public class LeaderboardsPageTests
         cut.WaitForState(() => cut.Markup.Contains("Initial", StringComparison.Ordinal));
 
         cut.Find("select").Change(nameof(Leaderboards.LeaderboardPeriod.Last30Days));
+        this.WaitForPendingLoads(1);
         cut.Find("select").Change(nameof(Leaderboards.LeaderboardPeriod.Last7Days));
-        Assert.That(this._pendingLoads, Has.Count.EqualTo(2));
+        this.WaitForPendingLoads(2);
         var previousLoad = this._pendingLoads.Dequeue();
         this.CompleteNextLoad("Current");
         cut.WaitForState(() => cut.Markup.Contains("Current", StringComparison.Ordinal));
@@ -121,6 +122,16 @@ public class LeaderboardsPageTests
         cut.WaitForState(() => cut.Markup.Contains("Player", StringComparison.Ordinal));
 
         Assert.That(cut.Find(".nav-pills .nav-link").TextContent.Trim(), Is.EqualTo("血色城堡"));
+    }
+
+    /// <summary>
+    /// Waits for the expected number of started loads. When the page is still busy with rendering on
+    /// another thread, a change event is only queued, so the load starts a bit later.
+    /// </summary>
+    /// <param name="expectedCount">The expected number of started loads.</param>
+    private void WaitForPendingLoads(int expectedCount)
+    {
+        Assert.That(() => this._pendingLoads.Count, Is.EqualTo(expectedCount).After(5000, 10));
     }
 
     private void CompleteNextLoad(string characterName)

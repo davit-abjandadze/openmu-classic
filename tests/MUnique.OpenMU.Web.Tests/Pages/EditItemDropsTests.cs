@@ -81,7 +81,7 @@ public class EditItemDropsTests
     /// A new map drop group is assigned to all maps, so that it drops without further configuration.
     /// </summary>
     [Test]
-    public void AddedMapGroupIsAssignedToAllMaps()
+    public async Task AddedMapGroupIsAssignedToAllMapsAsync()
     {
         var cut = this._context.Render<EditItemDrops>();
 
@@ -90,7 +90,10 @@ public class EditItemDropsTests
             TimeSpan.FromSeconds(10));
 
         var addButton = cut.FindAll("button").First(button => button.TextContent.Contains("Add drop item group"));
-        addButton.Click();
+
+        // The page may still be busy with the rendering of the loaded data on another thread.
+        // Click() would only queue the event then, so wait until it was handled.
+        await addButton.ClickAsync(new()).ConfigureAwait(false);
 
         Assert.That(this._map.DropItemGroups, Has.Count.EqualTo(1));
     }
