@@ -9512,6 +9512,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Party invitation chat command.
+        /// </summary>
+        public static string PartyInviteChatCommandPlugIn_Name {
+            get {
+                return ResourceManager.GetString("PartyInviteChatCommandPlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Handles the chat command '/party charname'. Invites a player to the own party, wherever this player is..
+        /// </summary>
+        public static string PartyInviteChatCommandPlugIn_Description {
+            get {
+                return ResourceManager.GetString("PartyInviteChatCommandPlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Party follow chat command.
+        /// </summary>
+        public static string PartyFollowChatCommandPlugIn_Name {
+            get {
+                return ResourceManager.GetString("PartyFollowChatCommandPlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Handles the chat command '/follow charname'. Warps the player to the map of a member of its party, by the rules of the warp list..
+        /// </summary>
+        public static string PartyFollowChatCommandPlugIn_Description {
+            get {
+                return ResourceManager.GetString("PartyFollowChatCommandPlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Party persistence.
         /// </summary>
         public static string PartyPersistencePlugIn_Name {

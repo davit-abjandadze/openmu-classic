@@ -97,6 +97,12 @@ public class TradeButtonAction : BaseTradeAction
             return TradeResult.Cancelled;
         }
 
+        if (!await this.CheckMoneyFitsAsync(trader, tradingPartner).ConfigureAwait(false)
+            || !await this.CheckMoneyFitsAsync(tradingPartner, trader).ConfigureAwait(false))
+        {
+            return TradeResult.Cancelled;
+        }
+
         this.AttachItemsToPersistenceContext(traderItems, itemContext);
         this.AttachItemsToPersistenceContext(tradePartnerItems, itemContext);
 
@@ -180,6 +186,26 @@ public class TradeButtonAction : BaseTradeAction
             trader.Name,
             notTradable);
         await this.SendMessageAsync(trader, nameof(PlayerMessage.ItemCannotBeTraded)).ConfigureAwait(false);
+        return false;
+    }
+
+    /// <summary>
+    /// Checks if the receiver can carry the money which the giver put into the trade.
+    /// Without the check, the sum could exceed the range of an integer and become negative.
+    /// </summary>
+    /// <param name="receiver">The trader who would get the money.</param>
+    /// <param name="giver">The trader who put the money into the trade.</param>
+    /// <returns><c>True</c>, if the money fits; Otherwise, <c>false</c>.</returns>
+    private async ValueTask<bool> CheckMoneyFitsAsync(ITrader receiver, ITrader giver)
+    {
+        var maximumMoney = receiver.GameContext.Configuration?.MaximumInventoryMoney ?? int.MaxValue;
+        if (giver.TradingMoney == 0 || (long)receiver.Money + giver.TradingMoney <= maximumMoney)
+        {
+            return true;
+        }
+
+        await this.SendMessageAsync(receiver, nameof(PlayerMessage.PickupMoneyLimitReached)).ConfigureAwait(false);
+        await this.SendMessageAsync(giver, nameof(PlayerMessage.TradePartnerMoneyLimitReached)).ConfigureAwait(false);
         return false;
     }
 

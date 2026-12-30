@@ -2357,6 +2357,18 @@
   <data name="PartyLeaderChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/partyleader charname'. The party master hands the role over to another connected member of the party.</value>
   </data>
+  <data name="PartyInviteChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Party invitation chat command</value>
+  </data>
+  <data name="PartyInviteChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/party charname'. Invites a player to the own party, wherever this player is.</value>
+  </data>
+  <data name="PartyFollowChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Party follow chat command</value>
+  </data>
+  <data name="PartyFollowChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/follow charname'. Warps the player to the map of a member of its party, by the rules of the warp list.</value>
+  </data>
   <data name="PartyPersistencePlugIn_Name" xml:space="preserve">
     <value>Party persistence</value>
   </data>

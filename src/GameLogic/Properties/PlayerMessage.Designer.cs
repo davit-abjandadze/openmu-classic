@@ -2615,6 +2615,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The other player can&apos;t carry that much zen..
+        /// </summary>
+        public static string TradePartnerMoneyLimitReached {
+            get {
+                return ResourceManager.GetString("TradePartnerMoneyLimitReached", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Limit reached for &apos;{0}&apos;..
         /// </summary>
         public static string PickupLimitReached {
@@ -2755,6 +2764,33 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string RequestedPlayerForParty {
             get {
                 return ResourceManager.GetString("RequestedPlayerForParty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can&apos;t invite yourself..
+        /// </summary>
+        public static string CantInviteYourself {
+            get {
+                return ResourceManager.GetString("CantInviteYourself", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please wait a moment before you invite {0}..
+        /// </summary>
+        public static string PartyInvitationTooEarly {
+            get {
+                return ResourceManager.GetString("PartyInvitationTooEarly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can&apos;t follow {0} to this place..
+        /// </summary>
+        public static string FollowNotPossible {
+            get {
+                return ResourceManager.GetString("FollowNotPossible", resourceCulture);
             }
         }
         

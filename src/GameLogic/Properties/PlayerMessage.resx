@@ -480,6 +480,9 @@
   <data name="PickupMoneyLimitReached" xml:space="preserve">
     <value>You can't carry more zen. Put some of it into the vault.</value>
   </data>
+  <data name="TradePartnerMoneyLimitReached" xml:space="preserve">
+    <value>The other player can't carry that much zen.</value>
+  </data>
   <data name="PickupLimitReached" xml:space="preserve">
     <value>Limit reached for '{0}'.</value>
   </data>
@@ -677,6 +680,15 @@
   </data>
   <data name="RequestedPlayerForParty" xml:space="preserve">
     <value>Requested {0} for Party.</value>
+  </data>
+  <data name="CantInviteYourself" xml:space="preserve">
+    <value>You can't invite yourself.</value>
+  </data>
+  <data name="PartyInvitationTooEarly" xml:space="preserve">
+    <value>Please wait a moment before you invite {0}.</value>
+  </data>
+  <data name="FollowNotPossible" xml:space="preserve">
+    <value>You can't follow {0} to this place.</value>
   </data>
   <data name="SellerInventoryFull" xml:space="preserve">
     <value>The inventory of the seller is full.</value>

@@ -79,6 +79,16 @@ configuration. Parties are only restored after a restart of the whole server
 process, not when a game server is stopped and started again in the admin
 panel.
 
+## Inviting and following from a distance
+
+`/party <character name>` invites a player to the party, no matter where they are.
+The same player can be asked again after 30 seconds.
+
+A click on a member in the party list makes the character follow this member. When
+the member is on another map, the character warps there first. `/follow <character name>`
+does only the warp. It is a warp of the warp list (M), with the same zen and level,
+to the entry with the shortest way to the member. Members in events can't be followed.
+
 ## Changing the party master
 
 The party master can hand the role over to another member with

@@ -480,6 +480,9 @@
   <data name="PickupMoneyLimitReached" xml:space="preserve">
     <value>Você não pode carregar mais zen. Guarde uma parte no baú.</value>
   </data>
+  <data name="TradePartnerMoneyLimitReached" xml:space="preserve">
+    <value>O outro jogador não consegue carregar tanto zen.</value>
+  </data>
   <data name="PickupLimitReached" xml:space="preserve">
     <value>Limite atingido para '{0}'.</value>
   </data>
@@ -629,6 +632,15 @@
   </data>
   <data name="RequestedPlayerForParty" xml:space="preserve">
     <value>Convite de party enviado para {0}.</value>
+  </data>
+  <data name="CantInviteYourself" xml:space="preserve">
+    <value>Você não pode convidar a si mesmo.</value>
+  </data>
+  <data name="PartyInvitationTooEarly" xml:space="preserve">
+    <value>Aguarde um momento antes de convidar {0}.</value>
+  </data>
+  <data name="FollowNotPossible" xml:space="preserve">
+    <value>Você não pode seguir {0} até esse lugar.</value>
   </data>
   <data name="SellerInventoryFull" xml:space="preserve">
     <value>O inventário do vendedor está cheio.</value>

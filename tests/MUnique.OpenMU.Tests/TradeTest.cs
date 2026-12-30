@@ -326,6 +326,92 @@ public class TradeTest
         Assert.That(trader2.TradingPartner, Is.Null);
     }
 
+    /// <summary>
+    /// Tests that a billion zen can be traded, and that the amount can be changed while it is already in the trade,
+    /// even when the changed amount is more than the money which is left in the inventory.
+    /// </summary>
+    [Test]
+    public async ValueTask TradeOfBillionMoneyAsync()
+    {
+        const int billion = 1_000_000_000;
+        var (giver, receiver) = await this.OpenMoneyTradeAsync(1_200_000_000, billion).ConfigureAwait(false);
+        var moneyAction = new TradeMoneyAction();
+
+        await moneyAction.TradeMoneyAsync(giver, 900_000_000).ConfigureAwait(false);
+        await moneyAction.TradeMoneyAsync(giver, billion).ConfigureAwait(false);
+        Assert.That(giver.TradingMoney, Is.EqualTo(billion));
+        Assert.That(giver.Money, Is.EqualTo(200_000_000));
+
+        await this.ConfirmTradeAsync(giver, receiver).ConfigureAwait(false);
+
+        Assert.That(giver.Money, Is.EqualTo(200_000_000));
+        Assert.That(receiver.Money, Is.EqualTo(2 * billion));
+    }
+
+    /// <summary>
+    /// Tests that more money than the player has, with and without money in the trade, doesn't change the offer.
+    /// </summary>
+    /// <param name="amount">The amount which the player doesn't have.</param>
+    [TestCase(1_200_000_001u)]
+    [TestCase(uint.MaxValue)]
+    public async ValueTask TradeMoneyWhichPlayerDoesNotHaveIsRefusedAsync(uint amount)
+    {
+        var (giver, _) = await this.OpenMoneyTradeAsync(1_200_000_000, 0).ConfigureAwait(false);
+        var moneyAction = new TradeMoneyAction();
+
+        await moneyAction.TradeMoneyAsync(giver, amount).ConfigureAwait(false);
+        Assert.That(giver.TradingMoney, Is.Zero);
+        Assert.That(giver.Money, Is.EqualTo(1_200_000_000));
+
+        await moneyAction.TradeMoneyAsync(giver, 500).ConfigureAwait(false);
+        await moneyAction.TradeMoneyAsync(giver, amount).ConfigureAwait(false);
+        Assert.That(giver.TradingMoney, Is.EqualTo(500));
+        Assert.That(giver.Money, Is.EqualTo(1_199_999_500));
+    }
+
+    /// <summary>
+    /// Tests that a trade is cancelled when the receiver can't carry the money, whoever confirms last,
+    /// and that both keep their money. Its sum would exceed the range of an integer and become negative.
+    /// </summary>
+    /// <param name="giverConfirmsLast">If set to <c>true</c>, the player who gives the money confirms last.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask TradeOfMoneyWhichReceiverCanNotCarryIsCancelledAsync(bool giverConfirmsLast)
+    {
+        const int billion = 1_000_000_000;
+        const int receiverMoney = int.MaxValue - billion + 1;
+        var (giver, receiver) = await this.OpenMoneyTradeAsync(billion, receiverMoney).ConfigureAwait(false);
+        await new TradeMoneyAction().TradeMoneyAsync(giver, billion).ConfigureAwait(false);
+
+        await (giverConfirmsLast ? this.ConfirmTradeAsync(receiver, giver) : this.ConfirmTradeAsync(giver, receiver)).ConfigureAwait(false);
+
+        Assert.That(giver.Money, Is.EqualTo(billion));
+        Assert.That(receiver.Money, Is.EqualTo(receiverMoney));
+        Assert.That(giver.TradingMoney, Is.Zero);
+        Assert.That(giver.PlayerState.CurrentState, Is.EqualTo(PlayerState.EnteredWorld));
+        Assert.That(receiver.PlayerState.CurrentState, Is.EqualTo(PlayerState.EnteredWorld));
+    }
+
+    private async ValueTask<(Player Giver, Player Receiver)> OpenMoneyTradeAsync(int giverMoney, int receiverMoney)
+    {
+        var giver = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var receiver = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        giver.GameContext.Configuration.MaximumInventoryMoney = int.MaxValue;
+        receiver.GameContext.Configuration.MaximumInventoryMoney = int.MaxValue;
+        giver.Money = giverMoney;
+        receiver.Money = receiverMoney;
+        await new TradeRequestAction().RequestTradeAsync(giver, receiver).ConfigureAwait(false);
+        await new TradeAcceptAction().HandleTradeAcceptAsync(receiver, true).ConfigureAwait(false);
+        return (giver, receiver);
+    }
+
+    private async ValueTask ConfirmTradeAsync(Player first, Player second)
+    {
+        var buttonAction = new TradeButtonAction();
+        await buttonAction.TradeButtonChangedAsync(first, TradeButtonState.Checked).ConfigureAwait(false);
+        await buttonAction.TradeButtonChangedAsync(second, TradeButtonState.Checked).ConfigureAwait(false);
+    }
+
     private Item GetItem()
     {
         var item = new Mock<Item>();
