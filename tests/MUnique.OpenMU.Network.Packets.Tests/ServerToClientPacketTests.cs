@@ -307,6 +307,52 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the structure size calculation for ExchangeEntry.
+    /// </summary>
+    [Test]
+    public void ExchangeEntry_SizeValidation()
+    {
+        // Fixed-length structure validation
+        const int expectedLength = 22;
+        var actualLength = ExchangeEntry.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Structure length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'Slot' boundary
+        Assert.That(0 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Slot' exceeds structure boundary");
+        
+        // Validate field 'MinimumDropLevel' boundary
+        Assert.That(1 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'MinimumDropLevel' exceeds structure boundary");
+        
+        // Validate field 'MaximumDropLevel' boundary
+        Assert.That(2 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'MaximumDropLevel' exceeds structure boundary");
+        
+        // Validate field 'DropLevel' boundary
+        Assert.That(3 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'DropLevel' exceeds structure boundary");
+        
+        // Validate field 'BoxOfKundunLevel' boundary
+        Assert.That(4 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'BoxOfKundunLevel' exceeds structure boundary");
+        
+        // Validate field 'IsWeapon' boundary
+        Assert.That(5 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'IsWeapon' exceeds structure boundary");
+        
+        // Validate field 'ItemDataLength' boundary
+        Assert.That(6 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ItemDataLength' exceeds structure boundary");
+        
+        // Validate field 'ItemData' boundary
+        Assert.That(7 + 15, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ItemData' exceeds structure boundary");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for GameServerEntered.
     /// </summary>
     [Test]
@@ -10164,5 +10210,47 @@ public class PacketStructureTests
         // Validate field 'Result' boundary
         Assert.That(5 + 1, Is.LessThanOrEqualTo(expectedLength), 
             "Field 'Result' exceeds packet boundary");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for ItemExchangeList.
+    /// </summary>
+    [Test]
+    public void ItemExchangeList_PacketSizeValidation()
+    {
+        // Basic packet validation
+        // Validate header type and field boundaries
+        
+        // Field 'Snapshot' starts at index 5 with size 16
+        Assert.That(5, Is.GreaterThanOrEqualTo(0), 
+            "Field 'Snapshot' has invalid negative index");
+        
+        // Field 'Result' starts at index 21 with size 1
+        Assert.That(21, Is.GreaterThanOrEqualTo(0), 
+            "Field 'Result' has invalid negative index");
+        
+        // Field 'TwoOptions' starts at index 22 with size 1
+        Assert.That(22, Is.GreaterThanOrEqualTo(0), 
+            "Field 'TwoOptions' has invalid negative index");
+        
+        // Field 'ThreeOptions' starts at index 23 with size 1
+        Assert.That(23, Is.GreaterThanOrEqualTo(0), 
+            "Field 'ThreeOptions' has invalid negative index");
+        
+        // Field 'Luck' starts at index 24 with size 1
+        Assert.That(24, Is.GreaterThanOrEqualTo(0), 
+            "Field 'Luck' has invalid negative index");
+        
+        // Field 'MaxOption' starts at index 25 with size 1
+        Assert.That(25, Is.GreaterThanOrEqualTo(0), 
+            "Field 'MaxOption' has invalid negative index");
+        
+        // Field 'EntryCount' starts at index 26 with size 2
+        Assert.That(26, Is.GreaterThanOrEqualTo(0), 
+            "Field 'EntryCount' has invalid negative index");
+        
+        // Field 'ReceivedSlot' starts at index 28 with size 1
+        Assert.That(28, Is.GreaterThanOrEqualTo(0), 
+            "Field 'ReceivedSlot' has invalid negative index");
     }
 }

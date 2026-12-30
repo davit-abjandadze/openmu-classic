@@ -1327,6 +1327,15 @@ Extensões de inventário: {18}</value>
   <data name="ItemExchangeNotEnoughItems" xml:space="preserve">
     <value>Você precisa de {0} itens excelentes com nível de drop {1} no inventário (não equipados), você tem {2}.</value>
   </data>
+  <data name="ItemExchangeKundunTierItems" xml:space="preserve">
+    <value>Box of Kundun +{0}: {1}</value>
+  </data>
+  <data name="ItemExchangeNotEnoughKundunItems" xml:space="preserve">
+    <value>Você precisa de {0} itens excelentes da Box of Kundun +{1} ou superior no inventário (não equipados), você tem {2}.</value>
+  </data>
+  <data name="ItemExchangeNotEnoughKundunWeapons" xml:space="preserve">
+    <value>Você precisa de {0} armas excelentes da Box of Kundun +{1} ou superior no inventário (não equipadas), você tem {2}. Uma arma só é dada em troca de armas.</value>
+  </data>
   <data name="ItemExchangePreview" xml:space="preserve">
     <value>{0} custa {1} itens: {2}</value>
   </data>

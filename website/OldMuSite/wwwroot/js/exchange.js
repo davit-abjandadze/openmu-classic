@@ -2,7 +2,8 @@
 
 // The item exchange page: the settings, the items you can get (filtered by tier, class and kind) and the
 // items you can give in per tier, all from the current configuration of the server.
-// An item of a tier is exchanged only for excellent items of the drop levels of that tier.
+// An item of a tier is exchanged only for excellent items of the drop levels of that tier; a tier of a Box of Kundun
+// takes the items of this and of higher boxes instead, and for a weapon only weapons.
 (() => {
   const Classes = window.OldMuClasses;
   const { pick, t, number } = window.OldMuLocale;
@@ -44,9 +45,11 @@
     return node;
   }
 
-  // Low, middle and high when there are three tiers, otherwise numbered.
+  // The level of the Box of Kundun; the others are low, middle and high when there are three of them, otherwise numbered.
   function tierName(index) {
-    const names = tiers.length === 3 ? ['Low items', 'Middle items', 'High items'] : null;
+    const box = tiers[index].boxOfKundunLevel;
+    if (box) return `Kundun +${box}`;
+    const names = tiers.filter((entry) => !entry.boxOfKundunLevel).length === 3 ? ['Low items', 'Middle items', 'High items'] : null;
     return names ? t(names[index]) : `${t('Tier')} ${index + 1}`;
   }
 
@@ -63,7 +66,15 @@
     return frame;
   }
 
-  const dropLevelText =(item) => `${t('drop level')} ${item.dropLevels.replace('-', '–')}`;
+  // What a tier takes: "drop level 44+" or "Kundun +4 or higher".
+  function inputText(entry) {
+    const box = entry.boxOfKundunLevel;
+    if (!box) return `${t('drop level')} ${entry.dropLevels.replace('-', '–')}`;
+    const higher = tiers.some((other) => other.boxOfKundunLevel > box);
+    return higher ? pick({ en: `Kundun +${box} or higher`, ru: `Kundun +${box} или выше`, ka: `Kundun +${box} ან მეტი`, es: `Kundun +${box} o superior` }) : `Kundun +${box}`;
+  }
+
+  const boxWeapon = (item) => tiers[item.tier].boxOfKundunLevel && item.group <= 5;
 
   function renderTargets() {
     const filter = categories.find(([key]) => key === category)[2];
@@ -79,7 +90,7 @@
       head.append(el('span', 'item-kind', t(groups[item.group] || 'Item')), el('span', 'item-size', `${item.width}×${item.height}`));
       card.append(head, itemPicture(item), el('h3', '', item.name));
       const cost = el('div', 'item-cost');
-      cost.append(el('span', '', `${t('Give in')}: ${requiredItems} × Excellent`), el('b', '', dropLevelText(tiers[item.tier])));
+      cost.append(el('span', '', `${t('Give in')}: ${requiredItems} × Excellent${boxWeapon(item) ? ` ${pick({ en: 'weapon', ru: '(оружие)', ka: 'იარაღი', es: '(arma)' })}` : ''}`), el('b', '', inputText(tiers[item.tier])));
       card.append(cost);
 
       const badges = el('div', 'item-classes');
@@ -120,10 +131,14 @@
     const shown = tiers.map((entry, index) => ({ entry, index })).filter(({ index }) => tier === 'all' || index === tier);
     inputs.replaceChildren(...shown.map(({ entry, index }) => {
       const section = el('section', 'input-tier');
-      const heading = el('h3', '', `${tierName(index)} – ${dropLevelText(entry)}`);
+      const heading = el('h3', '', entry.boxOfKundunLevel ? inputText(entry) : `${tierName(index)} – ${inputText(entry)}`);
       const groupsOfTier = el('div', 'inputs-grid');
       groupsOfTier.append(...renderInputGroups(entry.inputs));
-      section.append(heading, groupsOfTier);
+      section.append(heading);
+      if (entry.boxOfKundunLevel) {
+        section.append(el('p', 'inputs-lead', pick({ en: 'For a weapon only weapons count.', ru: 'За оружие принимается только оружие.', ka: 'იარაღზე მხოლოდ იარაღი ითვლება.', es: 'Para un arma solo cuentan armas.' })));
+      }
+      section.append(groupsOfTier);
       return section;
     }));
   }
@@ -155,7 +170,7 @@
 
   function renderTierTabs() {
     const container = document.querySelector('[data-tier-tabs]');
-    const entries = [['all', t('All'), ''], ...tiers.map((entry, index) => [index, tierName(index), dropLevelText(entry)])];
+    const entries = [['all', t('All'), ''], ...tiers.map((entry, index) => [index, tierName(index), entry.boxOfKundunLevel ? pick({ en: 'box items', ru: 'из бокса', ka: 'ბოქსის ნივთები', es: 'ítems de la caja' }) : inputText(entry)])];
     container.replaceChildren(...entries.map(([key, label, levels]) => {
       const button = el('button', '', label);
       if (levels) button.append(el('small', '', levels));

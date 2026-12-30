@@ -54,14 +54,13 @@ public class ClassicFeaturesTest
     }
 
     /// <summary>
-    /// Tests that the item exchange selects only not equipped excellent items of the drop levels of the tier, the cheapest first.
+    /// Tests that the item exchange consumes only the confirmed items and rejects stale or repeated selections.
     /// </summary>
     [Test]
     public async Task ItemExchangeSelectsItemsAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var configuration = new ItemExchangeConfiguration();
-        var high = configuration.FindTier("Dragon Armor")!;
         var cheap = await AddItemAsync(player, dropLevel: 45, excellent: true, slot: 20).ConfigureAwait(false);
         var middle = await AddItemAsync(player, dropLevel: 50, excellent: true, slot: 22).ConfigureAwait(false);
         await AddItemAsync(player, dropLevel: 60, excellent: true, slot: 24).ConfigureAwait(false);
@@ -70,32 +69,162 @@ public class ClassicFeaturesTest
         await AddItemAsync(player, dropLevel: 50, excellent: false, slot: 30).ConfigureAwait(false);
         await AddItemAsync(player, dropLevel: 45, excellent: true, slot: InventoryConstants.ArmorSlot).ConfigureAwait(false);
 
-        var selected = ItemExchangeChatCommandPlugIn.SelectItems(player, configuration, high);
-
-        Assert.That(selected, Has.Count.EqualTo(3));
-        Assert.That(selected, Does.Contain(cheap).And.Contain(middle).And.Not.Contain(expensive).And.Not.Contain(low));
-        Assert.That(selected.All(i => i.ItemSlot > InventoryConstants.LastEquippableItemSlotIndex), Is.True);
+        var target = new DataModelItemDefinition { Name = "Dragon Armor", Width = 1, Height = 1, Durability = 50, IsActive = true };
+        player.GameContext.Configuration.Items.Add(target);
+        var exchange = new ItemExchangeChatCommandPlugIn { Configuration = configuration };
+        var window = exchange.Open(player);
+        Assert.That(window.Resolve(player.Inventory!, [20, 20, 22], target, configuration), Is.Null);
+        Assert.That(window.Resolve(player.Inventory!, [20, 22], target, configuration), Is.Null);
+        Assert.That(window.Resolve(player.Inventory!, [20, 22, 28], target, configuration), Is.Null);
+        Assert.That(window.Resolve(player.Inventory!, [20, 22, 30], target, configuration), Is.Null);
+        Assert.That(window.Resolve(player.Inventory!, [20, 22, InventoryConstants.ArmorSlot], target, configuration), Is.Null);
+        expensive.Level++;
+        Assert.That(await exchange.ConfirmAsync(player, window.Token, 0, [22, 24, 26]).ConfigureAwait(false), Is.Null);
+        window = exchange.Open(player);
+        await player.Inventory!.RemoveItemAsync(expensive).ConfigureAwait(false);
+        var replacement = await AddItemAsync(player, dropLevel: 70, excellent: true, slot: 26).ConfigureAwait(false);
+        Assert.That(await exchange.ConfirmAsync(player, window.Token, 0, [22, 24, 26]).ConfigureAwait(false), Is.Null);
+        Assert.That(player.Inventory.GetItem(26), Is.SameAs(replacement));
+        window = exchange.Open(player);
+        var received = await exchange.ConfirmAsync(player, window.Token, 0, [22, 24, 26]).ConfigureAwait(false);
+        Assert.That(received?.Definition, Is.SameAs(target));
+        Assert.That(player.Inventory.GetItem(received!.ItemSlot), Is.SameAs(received));
+        Assert.That(await exchange.ConfirmAsync(player, window.Token, 0, [22, 24, 26]).ConfigureAwait(false), Is.Null);
+        Assert.That(player.Inventory.Items, Does.Contain(cheap).And.Contain(low).And.Not.Contain(middle).And.Not.Contain(replacement));
+        Assert.That(player.Inventory.Items.Count(i => i.Definition == target), Is.EqualTo(1));
     }
 
     /// <summary>
-    /// Tests that an item of a tier is exchanged for excellent items of its own or higher drop levels, the cheapest first, but never for lower ones.
+    /// Tests that an item of a tier is exchanged for excellent items of its own or higher drop levels, but never for lower ones.
     /// </summary>
     [Test]
     public async Task ItemExchangeTierTakesItemsOfItsOrHigherDropLevelsAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var configuration = new ItemExchangeConfiguration();
-        var middleTier = configuration.FindTier("Plate Armor")!;
+        var target = new DataModelItemDefinition { Name = "Plate Armor", Group = 8 };
         var first = await AddItemAsync(player, dropLevel: 28, excellent: true, slot: 20).ConfigureAwait(false);
         var second = await AddItemAsync(player, dropLevel: 43, excellent: true, slot: 22).ConfigureAwait(false);
         await AddItemAsync(player, dropLevel: 20, excellent: true, slot: 24).ConfigureAwait(false);
         var higher = await AddItemAsync(player, dropLevel: 44, excellent: true, slot: 26).ConfigureAwait(false);
         await AddItemAsync(player, dropLevel: 70, excellent: true, slot: 28).ConfigureAwait(false);
 
-        var selected = ItemExchangeChatCommandPlugIn.SelectItems(player, configuration, middleTier);
+        var chosen = new ExchangeSnapshot(player, configuration).Resolve(player.Inventory!, [20, 22, 26], target, configuration);
+        var selected = ItemExchangeChatCommandPlugIn.SelectItems(player, configuration, target);
 
-        Assert.That(selected, Is.EquivalentTo(new[] { first, second, higher }), "the three cheapest items of drop level 26 and more");
+        Assert.That(chosen, Is.EquivalentTo(new[] { first, second, higher }), "the three chosen items of drop level 26 and more");
+        Assert.That(selected, Is.EqualTo(new[] { first, second, higher }), "the three cheapest items of drop level 26 and more");
         Assert.That(configuration.FindTier("Dragon Armor")!.Accepts(43), Is.False, "a lower item never gives a higher one");
+    }
+
+    /// <summary>
+    /// Tests that the chat command shows the cheapest items first and exchanges them only after the confirmation.
+    /// </summary>
+    [Test]
+    public async Task ItemExchangeByChatNeedsConfirmationAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var target = new DataModelItemDefinition { Name = "Dragon Armor", Width = 1, Height = 1, Durability = 50, IsActive = true };
+        player.GameContext.Configuration.Items.Add(target);
+        var expensive = await AddItemAsync(player, dropLevel: 70, excellent: true, slot: 20).ConfigureAwait(false);
+        await AddItemAsync(player, dropLevel: 45, excellent: true, slot: 22).ConfigureAwait(false);
+        await AddItemAsync(player, dropLevel: 60, excellent: true, slot: 24).ConfigureAwait(false);
+        await AddItemAsync(player, dropLevel: 50, excellent: true, slot: 26).ConfigureAwait(false);
+        var low = await AddItemAsync(player, dropLevel: 43, excellent: true, slot: 28).ConfigureAwait(false);
+        var equipped = await AddItemAsync(player, dropLevel: 45, excellent: true, slot: InventoryConstants.ArmorSlot).ConfigureAwait(false);
+        var before = player.Inventory!.Items.ToList();
+        var exchange = new ItemExchangeChatCommandPlugIn { Configuration = new ItemExchangeConfiguration() };
+
+        await exchange.HandleCommandAsync(player, "/exchange").ConfigureAwait(false);
+        await exchange.HandleCommandAsync(player, "/exchange dragon armor").ConfigureAwait(false);
+        await exchange.HandleCommandAsync(player, "/exchange unknown armor yes").ConfigureAwait(false);
+        Assert.That(player.Inventory.Items, Is.EquivalentTo(before), "nothing was confirmed");
+
+        await exchange.HandleCommandAsync(player, "/exchange dragon armor yes").ConfigureAwait(false);
+        var remaining = player.Inventory.Items.ToList();
+        Assert.That(remaining, Has.Count.EqualTo(4));
+        Assert.That(remaining, Does.Contain(expensive).And.Contain(low).And.Contain(equipped));
+        Assert.That(remaining.Count(i => i.Definition == target), Is.EqualTo(1));
+
+        await exchange.HandleCommandAsync(player, "/exchange dragon armor yes").ConfigureAwait(false);
+        Assert.That(player.Inventory.Items, Is.EquivalentTo(remaining), "not enough items for another one");
+    }
+
+    /// <summary>
+    /// Tests which items are taken for the items of the Boxes of Kundun: never the ones of a lower box, although the drop levels of the
+    /// boxes overlap, and only weapons for a weapon.
+    /// </summary>
+    /// <param name="targetName">The name of the item which the player wants.</param>
+    /// <param name="targetGroup">The group of the item which the player wants.</param>
+    /// <param name="inputName">The name of the item which is given in.</param>
+    /// <param name="inputGroup">The group of the item which is given in.</param>
+    /// <param name="inputDropLevel">The drop level of the item which is given in.</param>
+    /// <returns>Whether the item is taken.</returns>
+    [TestCase("Great Dragon Gloves", 10, "Dark Phoenix Armor", 8, 100, ExpectedResult = false, TestName = "Dark Phoenix never gives Great Dragon")]
+    [TestCase("Great Dragon Gloves", 10, "Thunder Hawk Armor", 8, 107, ExpectedResult = false, TestName = "Thunder Hawk never gives Great Dragon")]
+    [TestCase("Great Dragon Gloves", 10, "Hurricane Boots", 11, 98, ExpectedResult = true, TestName = "Any +5 armor gives a +5 armor")]
+    [TestCase("Great Dragon Gloves", 10, "Staff of Kundun", 5, 110, ExpectedResult = true, TestName = "A +5 weapon gives a +5 armor")]
+    [TestCase("Knight Blade", 0, "Great Dragon Armor", 8, 126, ExpectedResult = false, TestName = "Armor never gives a +5 weapon")]
+    [TestCase("Knight Blade", 0, "Staff of Kundun", 5, 110, ExpectedResult = true, TestName = "A +5 weapon gives a +5 weapon")]
+    [TestCase("Knight Blade", 0, "Thunder Blade", 0, 105, ExpectedResult = false, TestName = "A +4 weapon never gives a +5 weapon")]
+    [TestCase("Dark Phoenix Armor", 8, "Great Dragon Gloves", 10, 94, ExpectedResult = true, TestName = "Great Dragon gives Dark Phoenix")]
+    [TestCase("Dark Phoenix Armor", 8, "Grand Soul Shield", 6, 74, ExpectedResult = true, TestName = "A shield counts as armor")]
+    [TestCase("Dark Phoenix Armor", 8, "Elemental Shield", 6, 66, ExpectedResult = false, TestName = "The Elemental Shield isn't taken")]
+    [TestCase("Dark Phoenix Armor", 8, "Dragon Shield", 6, 60, ExpectedResult = false, TestName = "The Dragon Shield isn't taken")]
+    [TestCase("Dark Phoenix Armor", 8, "Storm Crow Armor", 8, 80, ExpectedResult = false, TestName = "A +3 armor never gives a +4 armor")]
+    [TestCase("Elemental Shield", 6, "Divine Helm", 7, 85, ExpectedResult = true, TestName = "Armor gives the Elemental Shield")]
+    [TestCase("Thunder Blade", 0, "Grand Soul Shield", 6, 74, ExpectedResult = false, TestName = "A shield never gives a weapon")]
+    [TestCase("Crystal Sword", 0, "Storm Crow Armor", 8, 80, ExpectedResult = false, TestName = "Armor never gives a +3 weapon")]
+    [TestCase("Crystal Sword", 0, "Bill of Balrog", 3, 63, ExpectedResult = true, TestName = "A +3 weapon gives a +3 weapon")]
+    [TestCase("Storm Crow Armor", 8, "Dragon Armor", 8, 59, ExpectedResult = false, TestName = "Dragon never gives Storm Crow")]
+    [TestCase("Dragon Armor", 8, "Dark Phoenix Armor", 8, 100, ExpectedResult = true, TestName = "Dark Phoenix still gives Dragon")]
+    [TestCase("Legendary Staff", 5, "Dark Phoenix Armor", 8, 100, ExpectedResult = true, TestName = "Armor still gives a low weapon")]
+    public bool ItemExchangeOfBoxOfKundunItems(string targetName, byte targetGroup, string inputName, byte inputGroup, byte inputDropLevel)
+        => new ItemExchangeConfiguration().Accepts(
+            new DataModelItemDefinition { Name = targetName, Group = targetGroup },
+            new DataModelItemDefinition { Name = inputName, Group = inputGroup, DropLevel = inputDropLevel });
+
+    /// <summary>
+    /// Tests that window and chat command follow the rules of the Boxes of Kundun, and that the chat command keeps the higher items
+    /// and the weapons as long as it can.
+    /// </summary>
+    [Test]
+    public async Task ItemExchangeKeepsRulesOfBoxesOfKundunAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var inventory = player.Inventory!;
+        var armor = new DataModelItemDefinition { Name = "Dark Phoenix Helm", Group = 7, Width = 1, Height = 1, Durability = 50, IsActive = true };
+        var weapon = new DataModelItemDefinition { Name = "Thunder Blade", Group = 0, Width = 1, Height = 1, Durability = 50, IsActive = true };
+        player.GameContext.Configuration.Items.Add(armor);
+        player.GameContext.Configuration.Items.Add(weapon);
+        var highArmor = await AddItemAsync(player, 94, true, 20, "Great Dragon Gloves", 10).ConfigureAwait(false);
+        var sword = await AddItemAsync(player, 82, true, 22, "Sword of Destruction", 0).ConfigureAwait(false);
+        var staff = await AddItemAsync(player, 90, true, 24, "Staff of Destruction", 5).ConfigureAwait(false);
+        await AddItemAsync(player, 86, true, 26, "Dark Phoenix Gloves", 10).ConfigureAwait(false);
+        await AddItemAsync(player, 85, true, 28, "Divine Boots", 11).ConfigureAwait(false);
+        var lowArmor = await AddItemAsync(player, 80, true, 30, "Storm Crow Armor", 8).ConfigureAwait(false);
+        var exchange = new ItemExchangeChatCommandPlugIn { Configuration = new ItemExchangeConfiguration() };
+        var before = inventory.Items.ToList();
+
+        await exchange.HandleCommandAsync(player, "/exchange thunder blade yes").ConfigureAwait(false);
+        var window = exchange.Open(player);
+        ushort IndexOf(ItemDefinition target) => (ushort)window.Targets.ToList().FindIndex(t => ReferenceEquals(t, target));
+        Assert.That(await exchange.ConfirmAsync(player, window.Token, IndexOf(weapon), [22, 24, 20]).ConfigureAwait(false), Is.Null);
+        window = exchange.Open(player);
+        Assert.That(await exchange.ConfirmAsync(player, window.Token, IndexOf(armor), [26, 28, 30]).ConfigureAwait(false), Is.Null);
+        Assert.That(inventory.Items, Is.EquivalentTo(before), "neither armor for a weapon, nor a lower item");
+
+        await exchange.HandleCommandAsync(player, "/exchange dark phoenix helm yes").ConfigureAwait(false);
+        Assert.That(inventory.Items.Count(i => i.Definition == armor), Is.EqualTo(1));
+        Assert.That(inventory.Items.Count(), Is.EqualTo(4));
+        Assert.That(inventory.Items, Does.Contain(highArmor).And.Contain(staff).And.Contain(lowArmor).And.Not.Contain(sword));
+
+        var spear = await AddItemAsync(player, 92, true, 22, "Dragon Spear", 3).ConfigureAwait(false);
+        var bow = await AddItemAsync(player, 104, true, 26, "Arrow Viper Bow", 4).ConfigureAwait(false);
+        window = exchange.Open(player);
+        Assert.That(await exchange.ConfirmAsync(player, window.Token, IndexOf(weapon), [22, 24, 26]).ConfigureAwait(false), Is.Not.Null);
+        Assert.That(inventory.Items.Count(i => i.Definition == weapon), Is.EqualTo(1));
+        Assert.That(inventory.Items, Does.Not.Contain(spear).And.Not.Contain(staff).And.Not.Contain(bow));
     }
 
     /// <summary>
@@ -103,9 +232,9 @@ public class ClassicFeaturesTest
     /// and that the exchange works as soon as there is a place, also when only the exchanged items themselves free it.
     /// </summary>
     /// <param name="itemsOfferPlace">If set to <c>true</c>, the exchanged items lie next to each other, so that they free a place of 2x2 slots.</param>
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task ItemExchangeKeepsItemsWithoutPlaceForNewOneAsync(bool itemsOfferPlace)
+    /// <param name="byChat">If set to <c>true</c>, the chat command exchanges the items, otherwise the window.</param>
+    [Test]
+    public async Task ItemExchangeKeepsItemsWithoutPlaceForNewOneAsync([Values] bool itemsOfferPlace, [Values] bool byChat)
     {
         var first = InventoryConstants.LastEquippableItemSlotIndex + 1;
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
@@ -127,7 +256,7 @@ public class ClassicFeaturesTest
         var itemsBefore = inventory.Items.ToDictionary(i => i.ItemSlot);
         var plugIn = new ItemExchangeChatCommandPlugIn { Configuration = new ItemExchangeConfiguration { RequiredItems = 4 } };
 
-        await plugIn.HandleCommandAsync(player, "/exchange Dragon Armor yes").ConfigureAwait(false);
+        await ExchangeForFirstTargetAsync(plugIn, player, items, byChat).ConfigureAwait(false);
 
         if (itemsOfferPlace)
         {
@@ -147,8 +276,9 @@ public class ClassicFeaturesTest
     /// Tests that nothing is exchanged during a trade or crafting. Cancelling it restores the inventory of before, with
     /// the items which the exchange already deleted.
     /// </summary>
+    /// <param name="byChat">If set to <c>true</c>, the chat command exchanges the items, otherwise the window.</param>
     [Test]
-    public async Task ItemExchangeIsRefusedDuringTradeAsync()
+    public async Task ItemExchangeIsRefusedDuringTradeAsync([Values] bool byChat)
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var inventory = player.Inventory!;
@@ -163,11 +293,11 @@ public class ClassicFeaturesTest
         var plugIn = new ItemExchangeChatCommandPlugIn { Configuration = new ItemExchangeConfiguration { RequiredItems = 4 } };
         player.BackupInventory = new BackupItemStorage(inventory.ItemStorage);
 
-        await plugIn.HandleCommandAsync(player, "/exchange Dragon Armor yes").ConfigureAwait(false);
+        await ExchangeForFirstTargetAsync(plugIn, player, items, byChat).ConfigureAwait(false);
         Assert.That(inventory.Items, Is.EquivalentTo(items));
 
         player.BackupInventory = null;
-        await plugIn.HandleCommandAsync(player, "/exchange Dragon Armor yes").ConfigureAwait(false);
+        await ExchangeForFirstTargetAsync(plugIn, player, items, byChat).ConfigureAwait(false);
         Assert.That(inventory.Items.Select(i => i.Definition), Is.EqualTo(new[] { target }));
     }
 
@@ -389,12 +519,29 @@ public class ClassicFeaturesTest
         return player;
     }
 
-    private static async ValueTask<Item> AddItemAsync(Player player, byte dropLevel, bool excellent, byte slot)
+    private static async ValueTask ExchangeForFirstTargetAsync(ItemExchangeChatCommandPlugIn plugIn, Player player, List<Item> items, bool byChat)
+    {
+        if (byChat)
+        {
+            await plugIn.HandleCommandAsync(player, "/exchange Dragon Armor yes").ConfigureAwait(false);
+            return;
+        }
+
+        await plugIn.ConfirmAsync(player, plugIn.Open(player).Token, 0, items.Select(i => i.ItemSlot).ToArray()).ConfigureAwait(false);
+    }
+
+    private static async ValueTask<Item> AddItemAsync(Player player, byte dropLevel, bool excellent, byte slot, string? name = null, byte group = 0)
     {
         var definition = new Mock<ItemDefinition>();
         definition.SetupAllProperties();
         definition.Setup(d => d.PossibleItemOptions).Returns(new List<ItemOptionDefinition>());
         definition.Object.DropLevel = dropLevel;
+        definition.Object.Group = group;
+        if (name is not null)
+        {
+            definition.Object.Name = name;
+        }
+
         definition.Object.Width = 1;
         definition.Object.Height = 1;
         var item = CreateItem(definition.Object);

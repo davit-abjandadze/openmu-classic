@@ -820,7 +820,7 @@ internal class ClassicDataInitializationTest
         var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
         Assert.That(configuration.RequiredItems, Is.EqualTo(3));
         Assert.That(configuration.TwoOptionsChance, Is.EqualTo(30));
-        Assert.That(configuration.Tiers, Has.Count.EqualTo(3));
+        Assert.That(configuration.Tiers.Select(tier => tier.BoxOfKundunLevel), Is.EqualTo(new[] { 0, 0, 0, 3, 4, 5 }));
         Assert.That(configuration.FindTier("Bronze Armor")?.Accepts(20), Is.True);
         Assert.That(configuration.FindTier("Bronze Armor")?.Accepts(44), Is.True);
         Assert.That(configuration.FindTier("Plate Armor")?.GetDropLevelText(), Is.EqualTo("26+"));
@@ -904,6 +904,65 @@ internal class ClassicDataInitializationTest
         Assert.That(configuration.Tiers.Select(t => t.TargetItems), Is.EqualTo(expected));
         Assert.That(configuration.FindTier("Dragon Slayer Shield"), Is.Not.Null);
         Assert.That(configuration.FindTier("Dragon Armor"), Is.Not.Null);
+    }
+
+    /// <summary>
+    /// Tests that the update of an existing classic database, which has only the tiers of drop levels, adds the items of the
+    /// Boxes of Kundun once, and keeps the other tiers and the chances of the options.
+    /// </summary>
+    [Test]
+    public async Task UpdateAddsBoxOfKundunItemsToItemExchangeAsync()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn).GUID);
+        plugIn.CustomConfiguration = """
+            { "RequiredItems": 3, "TwoOptionsChance": 30, "ThreeOptionsChance": 5, "LuckChance": 50, "MaximumOptionLevel": 3, "Tiers": { "$id": "", "$values": [
+              { "$id": "", "MinimumDropLevel": 0, "MaximumDropLevel": 0, "TargetItems": { "$id": "", "$values": [ "Pad Armor" ] } },
+              { "$id": "", "MinimumDropLevel": 44, "MaximumDropLevel": 0, "TargetItems": { "$id": "", "$values": [ "Dragon Armor", "Crystal Sword" ] } } ] } }
+            """;
+
+        var update = new ClassicItemExchangeKundunUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+        Assert.That(configuration.TwoOptionsChance, Is.EqualTo(30));
+        Assert.That(configuration.Tiers.Select(tier => tier.BoxOfKundunLevel), Is.EqualTo(new[] { 0, 0, 3, 4, 5 }));
+        Assert.That(configuration.Tiers.Take(2).Select(tier => tier.TargetItems.Single()), Is.EqualTo(new[] { "Pad Armor", "Dragon Armor" }));
+        Assert.That(configuration.FindTier("Crystal Sword")?.BoxOfKundunLevel, Is.EqualTo(3));
+        Assert.That(configuration.FindTier("Elemental Shield")?.RefusedItems, Is.EqualTo(new[] { "Elemental Shield" }));
+        Assert.That(configuration.Tiers.SelectMany(t => t.TargetItems), Is.Unique);
+    }
+
+    /// <summary>
+    /// Tests that the item exchange gives every excellent weapon, shield and armor of the Boxes of Kundun +3, +4 and +5, except the Dragon Shield,
+    /// and that every item of its box levels is excellent and really comes from a box of this level.
+    /// </summary>
+    [Test]
+    public void ItemExchangeGivesAllItemsOfHighBoxesOfKundun()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeChatCommandPlugIn).GUID);
+        var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.ItemExchange.ItemExchangeConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+        var boxOfLuck = this._gameConfiguration.Items.Single(i => i.Group == 14 && i.Number == 11);
+        var boxItems = new[] { 3, 4, 5 }.ToDictionary(
+            level => level,
+            level => boxOfLuck.DropItems.Single(g => g.SourceItemLevel == level + 7 && g.ItemType == SpecialItemType.Excellent).PossibleItems.Where(i => i.IsActive && i.Group <= 11).ToList());
+
+        var missing = boxItems.Values.SelectMany(items => items).Select(i => i.Name.ValueInNeutralLanguage!).Distinct().Where(name => configuration.FindTier(name) is null);
+        Assert.That(missing, Is.EquivalentTo(new[] { "Dragon Shield" }));
+        foreach (var tier in configuration.Tiers.Where(t => t.BoxOfKundunLevel > 0))
+        {
+            var names = boxItems[tier.BoxOfKundunLevel].Select(i => i.Name.ValueInNeutralLanguage).ToList();
+
+            // The Box of Kundun +3 has the Thunder Staff in the place of the Staff of Resurrection, which is given nevertheless.
+            var others = tier.TargetItems.Except(names).Where(name => name != "Staff of Resurrection");
+            Assert.That(others, Is.Empty, $"not in the Box of Kundun +{tier.BoxOfKundunLevel}");
+            var definitions = this._gameConfiguration.Items.Where(i => tier.TargetItems.Contains(i.Name.ValueInNeutralLanguage!)).ToList();
+            Assert.That(definitions, Has.Count.EqualTo(tier.TargetItems.Count));
+            Assert.That(definitions.Where(d => !d.PossibleItemOptions.SelectMany(o => o.PossibleOptions).Any(o => object.Equals(o.OptionType, ItemOptionTypes.Excellent))), Is.Empty);
+        }
+
+        var lower = boxItems[3].Concat(boxItems[4]).ToHashSet();
+        Assert.That(boxItems[5].Where(i => !lower.Contains(i)).Select(i => configuration.GetBoxOfKundunLevel(i)), Is.All.EqualTo(5));
     }
 
     /// <summary>

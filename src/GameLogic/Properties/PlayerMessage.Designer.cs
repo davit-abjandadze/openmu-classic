@@ -3821,6 +3821,33 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Box of Kundun +{0}: {1}.
+        /// </summary>
+        public static string ItemExchangeKundunTierItems {
+            get {
+                return ResourceManager.GetString("ItemExchangeKundunTierItems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You need {0} excellent items of the Box of Kundun +{1} or higher in your inventory (not equipped), you have {2}..
+        /// </summary>
+        public static string ItemExchangeNotEnoughKundunItems {
+            get {
+                return ResourceManager.GetString("ItemExchangeNotEnoughKundunItems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You need {0} excellent weapons of the Box of Kundun +{1} or higher in your inventory (not equipped), you have {2}. A weapon is given only for weapons..
+        /// </summary>
+        public static string ItemExchangeNotEnoughKundunWeapons {
+            get {
+                return ResourceManager.GetString("ItemExchangeNotEnoughKundunWeapons", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} costs {1} items: {2}.
         /// </summary>
         public static string ItemExchangePreview {

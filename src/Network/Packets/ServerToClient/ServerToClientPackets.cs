@@ -623,6 +623,100 @@ public readonly struct MarketListing
 
 
 /// <summary>
+/// A target (slot zero) or an excellent inventory item. A target with a box level takes only items of this box level or higher, and a weapon of it takes only weapons; the drop levels count for the other targets..
+/// </summary>
+public readonly struct ExchangeEntry
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ExchangeEntry"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public ExchangeEntry(Memory<byte> data)
+    {
+        this._data = data;
+    }
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 22;
+
+    /// <summary>
+    /// Gets or sets the slot.
+    /// </summary>
+    public byte Slot
+    {
+        get => this._data.Span[0];
+        set => this._data.Span[0] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the minimum drop level.
+    /// </summary>
+    public byte MinimumDropLevel
+    {
+        get => this._data.Span[1];
+        set => this._data.Span[1] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the maximum drop level.
+    /// </summary>
+    public byte MaximumDropLevel
+    {
+        get => this._data.Span[2];
+        set => this._data.Span[2] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the drop level.
+    /// </summary>
+    public byte DropLevel
+    {
+        get => this._data.Span[3];
+        set => this._data.Span[3] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the box of kundun level.
+    /// </summary>
+    public byte BoxOfKundunLevel
+    {
+        get => this._data.Span[4];
+        set => this._data.Span[4] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the is weapon.
+    /// </summary>
+    public bool IsWeapon
+    {
+        get => this._data.Span[5..].GetBoolean();
+        set => this._data.Span[5..].SetBoolean(value);
+    }
+
+    /// <summary>
+    /// Gets or sets the item data length.
+    /// </summary>
+    public byte ItemDataLength
+    {
+        get => this._data.Span[6];
+        set => this._data.Span[6] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the item data.
+    /// </summary>
+    public Span<byte> ItemData
+    {
+        get => this._data.Slice(7, 15).Span;
+    }
+}
+
+
+/// <summary>
 /// Is sent by the server when: After a game client has connected to the game.
 /// Causes reaction on client side: It shows the login dialog.
 /// </summary>
@@ -48767,6 +48861,161 @@ public readonly struct MarketActionResponse
     /// <param name="packet">The packet as struct.</param>
     /// <returns>The packet as byte span.</returns>
     public static implicit operator Memory<byte>(MarketActionResponse packet) => packet._data; 
+}
+
+
+/// <summary>
+/// Is sent by the server when: The player requested an exchange list or confirmed an exchange.
+/// Causes reaction on client side: Show available targets and inventory. Result 0 ready, 1 completed, 2 rejected, 3 unavailable.
+/// </summary>
+public readonly struct ItemExchangeList
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ItemExchangeList"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public ItemExchangeList(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ItemExchangeList"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private ItemExchangeList(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (ushort)data.Length;
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC2;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xFD;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x20;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C2HeaderWithSubCode Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the snapshot.
+    /// </summary>
+    public Span<byte> Snapshot
+    {
+        get => this._data.Slice(5, 16).Span;
+    }
+
+    /// <summary>
+    /// Gets or sets the result.
+    /// </summary>
+    public byte Result
+    {
+        get => this._data.Span[21];
+        set => this._data.Span[21] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the two options.
+    /// </summary>
+    public byte TwoOptions
+    {
+        get => this._data.Span[22];
+        set => this._data.Span[22] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the three options.
+    /// </summary>
+    public byte ThreeOptions
+    {
+        get => this._data.Span[23];
+        set => this._data.Span[23] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the luck.
+    /// </summary>
+    public byte Luck
+    {
+        get => this._data.Span[24];
+        set => this._data.Span[24] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the max option.
+    /// </summary>
+    public byte MaxOption
+    {
+        get => this._data.Span[25];
+        set => this._data.Span[25] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the entry count.
+    /// </summary>
+    public ushort EntryCount
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[26..]);
+        set => WriteUInt16LittleEndian(this._data.Span[26..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the inventory slot of the received item after a completed exchange, otherwise 0.
+    /// </summary>
+    public byte ReceivedSlot
+    {
+        get => this._data.Span[28];
+        set => this._data.Span[28] = value;
+    }
+
+    /// <summary>
+    /// Gets the <see cref="ExchangeEntry"/> of the specified index.
+    /// </summary>
+        public ExchangeEntry this[int index] => new (this._data.Slice(29 + index * ExchangeEntry.Length));
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="ItemExchangeList"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator ItemExchangeList(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="ItemExchangeList"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(ItemExchangeList packet) => packet._data; 
+
+    /// <summary>
+    /// Calculates the size of the packet for the specified count of <see cref="ExchangeEntry"/>.
+    /// </summary>
+    /// <param name="entriesCount">The count of <see cref="ExchangeEntry"/> from which the size will be calculated.</param>
+        
+    public static int GetRequiredSize(int entriesCount) => entriesCount * ExchangeEntry.Length + 29;
 }
     /// <summary>
     /// Describes the gens type.

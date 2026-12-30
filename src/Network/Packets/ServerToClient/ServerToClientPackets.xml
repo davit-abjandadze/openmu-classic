@@ -327,6 +327,54 @@
         </Field>
       </Fields>
     </Structure>
+    <Structure>
+      <Name>ExchangeEntry</Name>
+      <Description>A target (slot zero) or an excellent inventory item. A target with a box level takes only items of this box level or higher, and a weapon of it takes only weapons; the drop levels count for the other targets.</Description>
+      <Length>22</Length>
+      <Fields>
+        <Field>
+          <Index>0</Index>
+          <Type>Byte</Type>
+          <Name>Slot</Name>
+        </Field>
+        <Field>
+          <Index>1</Index>
+          <Type>Byte</Type>
+          <Name>MinimumDropLevel</Name>
+        </Field>
+        <Field>
+          <Index>2</Index>
+          <Type>Byte</Type>
+          <Name>MaximumDropLevel</Name>
+        </Field>
+        <Field>
+          <Index>3</Index>
+          <Type>Byte</Type>
+          <Name>DropLevel</Name>
+        </Field>
+        <Field>
+          <Index>4</Index>
+          <Type>Byte</Type>
+          <Name>BoxOfKundunLevel</Name>
+        </Field>
+        <Field>
+          <Index>5</Index>
+          <Type>Boolean</Type>
+          <Name>IsWeapon</Name>
+        </Field>
+        <Field>
+          <Index>6</Index>
+          <Type>Byte</Type>
+          <Name>ItemDataLength</Name>
+        </Field>
+        <Field>
+          <Index>7</Index>
+          <Type>Binary</Type>
+          <Name>ItemData</Name>
+          <Length>15</Length>
+        </Field>
+      </Fields>
+    </Structure>
   </Structures>
   <Packets>
     <Packet>
@@ -17275,6 +17323,66 @@
           </Values>
         </Enum>
       </Enums>
+    </Packet>
+    <Packet>
+      <HeaderType>C2HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>20</SubCode>
+      <Name>ItemExchangeList</Name>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The player requested an exchange list or confirmed an exchange.</SentWhen>
+      <CausedReaction>Show available targets and inventory. Result 0 ready, 1 completed, 2 rejected, 3 unavailable.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>5</Index>
+          <Type>Binary</Type>
+          <Name>Snapshot</Name>
+          <Length>16</Length>
+        </Field>
+        <Field>
+          <Index>21</Index>
+          <Type>Byte</Type>
+          <Name>Result</Name>
+        </Field>
+        <Field>
+          <Index>22</Index>
+          <Type>Byte</Type>
+          <Name>TwoOptions</Name>
+        </Field>
+        <Field>
+          <Index>23</Index>
+          <Type>Byte</Type>
+          <Name>ThreeOptions</Name>
+        </Field>
+        <Field>
+          <Index>24</Index>
+          <Type>Byte</Type>
+          <Name>Luck</Name>
+        </Field>
+        <Field>
+          <Index>25</Index>
+          <Type>Byte</Type>
+          <Name>MaxOption</Name>
+        </Field>
+        <Field>
+          <Index>26</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>EntryCount</Name>
+        </Field>
+        <Field>
+          <Index>28</Index>
+          <Type>Byte</Type>
+          <Name>ReceivedSlot</Name>
+          <Description>The inventory slot of the received item after a completed exchange, otherwise 0.</Description>
+        </Field>
+        <Field>
+          <Index>29</Index>
+          <Type>Structure[]</Type>
+          <TypeName>ExchangeEntry</TypeName>
+          <Name>Entries</Name>
+          <ItemCountField>EntryCount</ItemCountField>
+        </Field>
+      </Fields>
     </Packet>
   </Packets>
   <Enums>

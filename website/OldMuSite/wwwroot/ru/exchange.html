@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=es" defer></script>
   <script src="/js/classes.js?v=olymp" defer></script>
-  <script src="/js/exchange.js?v=es" defer></script>
+  <script src="/js/exchange.js?v=box" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -84,11 +84,12 @@
           <p class="xp-kicker"><span class="xp-dot"></span>Обмен предметов · <span class="cmd">/exchange</span></p>
           <h2 id="xp-title"><em>3</em> ненужных Excellent <span class="xp-arrow-text">→</span> <em>1</em> Excellent на выбор</h2>
           <ol class="xp-steps">
-            <li>Положите <b>3 предмета Excellent</b> в инвентарь (не надетыми).</li>
-            <li>Введите нужный предмет: <span class="cmd">/exchange Dragon Armor</span></li>
-            <li>Подтвердите: <span class="cmd">/exchange Dragon Armor yes</span></li>
+            <li>Нажмите в игре <span class="cmd">Alt + B</span> и выберите нужный предмет.</li>
+            <li>Выберите <b>3 предмета Excellent</b> из инвентаря (не надетых).</li>
+            <li>Нажмите <b>Exchange</b> – новый предмет сразу ваш.</li>
           </ol>
           <p class="xp-rule"><b>Высокие Excellent подходят и для простых предметов</b> – простой предмет берёт любой Excellent, высокий – только Excellent с уровнем выпадения от 44.</p>
+          <p class="xp-rule"><b>Новое:</b> предметы из Box of Kundun +3, +4 и +5. На Android: <span class="cmd">/exchange Dragon Armor</span>, затем <span class="cmd">/exchange Dragon Armor yes</span>.</p>
           <a class="btn btn-red" href="#items">Все предметы ↓</a>
         </div>
         <div class="xp-visual" aria-hidden="true">
@@ -108,9 +109,10 @@
           <h2>Как работает обмен</h2>
           <ol class="guide-steps">
             <li>Положите в инвентарь <b data-x="requiredItems">3</b> предмета Excellent. Предметы должны быть сняты с персонажа, а их уровень выпадения должен быть не ниже указанного на карточке: простые предметы меняются на Excellent любого уровня выпадения, средние и высокие – только на Excellent с более высоким. Высокий Excellent можно сдать за простой предмет, простой за высокий – нельзя. <a href="#inputs">Какие предметы подходят?</a></li>
-            <li>Выберите предмет ниже и введите команду, например <span class="cmd">/exchange Dragon Armor</span>. Игра покажет, какие предметы будут сданы, начиная с самых дешёвых.</li>
-            <li>Для подтверждения добавьте <b>yes</b> в конце команды: <span class="cmd">/exchange Dragon Armor yes</span>.</li>
+            <li><b>Windows:</b> нажмите <span class="cmd">Alt + B</span>, выберите предмет, откройте инвентарь, отметьте предметы, которые отдаёте, и нажмите <b>Exchange</b>. Второго вопроса не будет. Окно покажет полученный предмет.</li>
+            <li><b>Android или чат:</b> введите команду предмета, например <span class="cmd">/exchange Dragon Armor</span>. Игра покажет, какие предметы будут сданы, начиная с самых дешёвых. Для подтверждения добавьте <b>yes</b> в конце: <span class="cmd">/exchange Dragon Armor yes</span>.</li>
           </ol>
+          <p><b>Box of Kundun +3, +4 и +5:</b> за их предметы принимаются только Excellent из такого же бокса или выше. Оружие стоит трёх единиц оружия; за броню и щиты оружие тоже подходит.</p>
           <p class="note">Перед обменом уберите на склад предметы Excellent, которые хотите оставить.</p>
         </div>
         <div class="info-card">

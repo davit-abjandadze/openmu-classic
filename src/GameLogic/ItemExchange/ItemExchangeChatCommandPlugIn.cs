@@ -6,24 +6,28 @@ namespace MUnique.OpenMU.GameLogic.ItemExchange;
 
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.DataModel.Configuration.Items;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// The chat command which exchanges a number of excellent items for a chosen item:
+/// Exchanges excellent items of the inventory for a chosen excellent item, in two ways which follow the same rules
+/// (see <see cref="ItemExchangeConfiguration.Accepts"/>):
+/// the Exchange window of the client, where the player chooses the items, and this chat command for the clients without the window.
 /// "/exchange dragon armor" shows which items would be exchanged, "/exchange dragon armor yes" exchanges them.
-/// The items are grouped in tiers by drop level: an item of a tier is exchanged for excellent items of the drop levels of that tier or higher, never lower.
 /// The new item is +0 with one excellent option (with a chance of two or three), a chance of luck and a random additional option.
 /// Equipped items are never exchanged.
 /// </summary>
 [Guid("9A2D6E15-3C4B-4F7A-8D61-5B0E2C9F7A01")]
 [PlugIn]
-[Display(Name = "Chat command: /exchange", Description = "Exchanges excellent items of the drop level tier of a chosen set piece or weapon, or higher, for it: '/exchange dragon armor' shows the items, '/exchange dragon armor yes' exchanges them.")]
+[Display(Name = "Chat command: /exchange", Description = "Exchanges excellent items for a chosen set piece or weapon, in the Exchange window or by the chat: '/exchange dragon armor' shows the items, '/exchange dragon armor yes' exchanges them.")]
 [ChatCommandHelp(Command)]
 public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomConfiguration<ItemExchangeConfiguration>, ISupportDefaultCustomConfiguration, IDisabledByDefault
 {
     private const string Command = "/exchange";
     private const string ConfirmWord = "yes";
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Player, ExchangeSnapshot> _windows = new();
 
     /// <inheritdoc />
     public string Key => Command;
@@ -37,24 +41,144 @@ public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomC
     /// <inheritdoc />
     public object CreateDefaultConfig() => new ItemExchangeConfiguration();
 
+    /// <inheritdoc />
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        var configuration = this.Configuration ??= new ItemExchangeConfiguration();
+        var argument = command.Length > Command.Length ? command[Command.Length..].Trim() : string.Empty;
+        var confirmed = argument.EndsWith(" " + ConfirmWord, StringComparison.OrdinalIgnoreCase);
+        if (confirmed)
+        {
+            argument = argument[..^(ConfirmWord.Length + 1)].Trim();
+        }
+
+        if (argument.Length == 0)
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeUsage), configuration.RequiredItems).ConfigureAwait(false);
+            foreach (var tierOfList in configuration.Tiers)
+            {
+                var targets = string.Join(", ", tierOfList.TargetItems);
+                await (tierOfList.BoxOfKundunLevel > 0
+                    ? player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeKundunTierItems), tierOfList.BoxOfKundunLevel, targets)
+                    : player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeTierItems), tierOfList.GetDropLevelText(), targets)).ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        var tier = configuration.FindTier(argument);
+        var target = tier is null
+            ? null
+            : player.GameContext.Configuration.Items.FirstOrDefault(i => i.IsActive && string.Equals(i.Name.ValueInNeutralLanguage, argument, StringComparison.OrdinalIgnoreCase));
+        if (tier is null || target is null)
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeUnknownTarget), argument).ConfigureAwait(false);
+            return;
+        }
+
+        var items = SelectItems(player, configuration, target);
+        if (items.Count < configuration.RequiredItems)
+        {
+            await (tier.BoxOfKundunLevel == 0
+                ? player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeNotEnoughItems), configuration.RequiredItems, tier.GetDropLevelText(), items.Count)
+                : player.ShowLocalizedBlueMessageAsync(
+                    ItemExchangeConfiguration.IsWeapon(target) ? nameof(PlayerMessage.ItemExchangeNotEnoughKundunWeapons) : nameof(PlayerMessage.ItemExchangeNotEnoughKundunItems),
+                    configuration.RequiredItems,
+                    tier.BoxOfKundunLevel,
+                    items.Count)).ConfigureAwait(false);
+            return;
+        }
+
+        var itemNames = string.Join(", ", items.Select(i => i.Definition!.Name.GetTranslation(player.Culture)));
+        var targetDisplayName = target.Name.GetTranslation(player.Culture);
+        if (!confirmed)
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangePreview), targetDisplayName, items.Count, itemNames).ConfigureAwait(false);
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeConfirmHint), argument).ConfigureAwait(false);
+            return;
+        }
+
+        await player.RunPersistenceExclusiveAsync(async () =>
+        {
+            if (player.BackupInventory is not null)
+            {
+                // Cancelling the trade or crafting would bring back the items which are taken here.
+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeDuringTrade)).ConfigureAwait(false);
+                return;
+            }
+
+            if (items.Any(item => !ReferenceEquals(player.Inventory?.GetItem(item.ItemSlot), item)))
+            {
+                // An item left the inventory while this exchange waited for its turn, e.g. by an exchange in the window.
+                return;
+            }
+
+            await ExchangeAsync(player, configuration, items, target, targetDisplayName).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>Issues a new single-use inventory view, invalidating any previous selection.</summary>
+    /// <param name="player">The owner of this inventory.</param>
+    /// <returns>The single-use view.</returns>
+    public ExchangeSnapshot Open(Player player)
+    {
+        var snapshot = new ExchangeSnapshot(player, this.Configuration ??= new ItemExchangeConfiguration());
+        this._windows.AddOrUpdate(player, snapshot);
+        return snapshot;
+    }
+
+    /// <summary>Consumes exactly the requested instances from the player's last inventory view.</summary>
+    /// <param name="player">The player making the request.</param>
+    /// <param name="token">Their current snapshot identifier.</param>
+    /// <param name="targetIndex">Index into the ordered targets.</param>
+    /// <param name="slots">Original inventory slots selected by the player.</param>
+    /// <returns>The received item, or null if the exchange was not completed.</returns>
+    public ValueTask<Item?> ConfirmAsync(Player player, Guid token, ushort targetIndex, byte[] slots)
+        => player.RunPersistenceExclusiveAsync<Item?>(async () =>
+        {
+            if (!this._windows.TryGetValue(player, out var snapshot) || snapshot.Token != token)
+            {
+                return null;
+            }
+
+            this._windows.Remove(player);
+            if (this.Configuration is not { } configuration || targetIndex >= snapshot.Targets.Count
+                || player.Inventory is null || player.BackupInventory is not null || player.DuelRoom is { RestrictAssistance: true })
+            {
+                return null;
+            }
+
+            var target = snapshot.Targets[targetIndex];
+            if (!target.IsActive || !player.GameContext.Configuration.Items.Contains(target)
+                || snapshot.Resolve(player.Inventory, slots, target, configuration) is not { } items)
+            {
+                return null;
+            }
+
+            return await ExchangeAsync(player, configuration, items, target, target.Name.GetTranslation(player.Culture)).ConfigureAwait(false);
+        });
+
     /// <summary>
-    /// Selects the items of the inventory which would be exchanged: not equipped excellent items of the drop levels of the tier or higher, the cheapest first.
+    /// Selects the items of the inventory which the chat command would exchange: not equipped excellent items which can be given in for the target, the cheapest first.
     /// </summary>
     /// <param name="player">The player.</param>
     /// <param name="configuration">The configuration.</param>
-    /// <param name="tier">The tier of the item which the player wants.</param>
+    /// <param name="target">The item which the player wants.</param>
     /// <returns>The selected items. If there are not enough, less than <see cref="ItemExchangeConfiguration.RequiredItems"/>.</returns>
-    internal static IReadOnlyList<Item> SelectItems(Player player, ItemExchangeConfiguration configuration, ItemExchangeConfiguration.ItemExchangeTier tier)
+    /// <remarks>
+    /// The items of the Boxes of Kundun come last. Among them, the weapons come after the armor, because only they can be given in for another weapon.
+    /// </remarks>
+    internal static IReadOnlyList<Item> SelectItems(Player player, ItemExchangeConfiguration configuration, ItemDefinition target)
     {
         return (player.Inventory?.Items ?? [])
-            .Where(item => item.ItemSlot > InventoryConstants.LastEquippableItemSlotIndex
-                           && item.ItemSlot < InventoryConstants.FirstStoreItemSlotIndex
-                           && item.Definition is { } definition
-                           && tier.Accepts(definition.DropLevel)
-                           && item.IsExcellent())
-            .OrderBy(item => item.Definition!.DropLevel)
-            .ThenBy(item => item.ItemOptions.Count)
+            .Where(item => ExchangeSnapshot.IsInput(item) && configuration.Accepts(target, item.Definition!))
+            .Select(item => (Item: item, BoxLevel: configuration.GetBoxOfKundunLevel(item.Definition!)))
+            .OrderBy(input => input.BoxLevel)
+            .ThenBy(input => input.BoxLevel > 0 && ItemExchangeConfiguration.IsWeapon(input.Item.Definition!))
+            .ThenBy(input => input.Item.Definition!.DropLevel)
+            .ThenBy(input => input.Item.ItemOptions.Count)
             .Take(configuration.RequiredItems)
+            .Select(input => input.Item)
             .ToList();
     }
 
@@ -71,9 +195,9 @@ public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomC
             .SelectMany(o => o.PossibleOptions)
             .Where(o => object.Equals(o.OptionType, ItemOptionTypes.Excellent))
             .ToList();
-        var optionCount = Rand.NextRandomBool(configuration.ThreeOptionsChance) ? 3
-            : Rand.NextRandomBool(configuration.TwoOptionsChance) ? 2
-            : 1;
+        var optionCount = Rand.NextRandomBool(configuration.ThreeOptionsChance)
+            ? 3
+            : Rand.NextRandomBool(configuration.TwoOptionsChance) ? 2 : 1;
         foreach (var excellentOption in excellentOptions.OrderBy(_ => Rand.NextInt(0, 1000)).Take(optionCount))
         {
             var link = createOptionLink();
@@ -100,116 +224,66 @@ public class ItemExchangeChatCommandPlugIn : IChatCommandPlugIn, ISupportCustomC
         }
     }
 
-    /// <inheritdoc />
-    public async ValueTask HandleCommandAsync(Player player, string command)
+    private static async ValueTask<Item?> ExchangeAsync(Player player, ItemExchangeConfiguration configuration, IReadOnlyList<Item> items, ItemDefinition target, string? targetDisplayName)
     {
-        var configuration = this.Configuration ??= new ItemExchangeConfiguration();
-        var argument = command.Length > Command.Length ? command[Command.Length..].Trim() : string.Empty;
-        var confirmed = argument.EndsWith(" " + ConfirmWord, StringComparison.OrdinalIgnoreCase);
-        if (confirmed)
-        {
-            argument = argument[..^(ConfirmWord.Length + 1)].Trim();
-        }
-
-        if (argument.Length == 0)
-        {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeUsage), configuration.RequiredItems).ConfigureAwait(false);
-            foreach (var tierOfList in configuration.Tiers)
-            {
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeTierItems), tierOfList.GetDropLevelText(), string.Join(", ", tierOfList.TargetItems)).ConfigureAwait(false);
-            }
-
-            return;
-        }
-
-        var tier = configuration.FindTier(argument);
-        var target = tier is null
-            ? null
-            : player.GameContext.Configuration.Items.FirstOrDefault(i => i.IsActive && string.Equals(i.Name.ValueInNeutralLanguage, argument, StringComparison.OrdinalIgnoreCase));
-        if (tier is null || target is null)
-        {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeUnknownTarget), argument).ConfigureAwait(false);
-            return;
-        }
-
-        var items = SelectItems(player, configuration, tier);
-        if (items.Count < configuration.RequiredItems)
-        {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeNotEnoughItems), configuration.RequiredItems, tier.GetDropLevelText(), items.Count).ConfigureAwait(false);
-            return;
-        }
-
-        var itemNames = string.Join(", ", items.Select(i => i.Definition!.Name.GetTranslation(player.Culture)));
-        var targetDisplayName = target.Name.GetTranslation(player.Culture);
-        if (!confirmed)
-        {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangePreview), targetDisplayName, items.Count, itemNames).ConfigureAwait(false);
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeConfirmHint), argument).ConfigureAwait(false);
-            return;
-        }
-
-        await player.RunPersistenceExclusiveAsync(() => ExchangeAsync(player, configuration, items, target, targetDisplayName)).ConfigureAwait(false);
-    }
-
-    private static async ValueTask ExchangeAsync(Player player, ItemExchangeConfiguration configuration, IReadOnlyList<Item> items, ItemDefinition target, string? targetDisplayName)
-    {
-        if (player.BackupInventory is not null)
-        {
-            // Cancelling the trade or crafting would bring back the items which are taken here.
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeDuringTrade)).ConfigureAwait(false);
-            return;
-        }
-
-        // Several small gaps don't make a place for a big item, so this is checked before anything is taken.
-        if (!await HasPlaceWithoutItemsAsync(player.Inventory!, items, target).ConfigureAwait(false))
-        {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeNoPlace), targetDisplayName).ConfigureAwait(false);
-            return;
-        }
-
-        foreach (var item in items)
-        {
-            await player.DestroyInventoryItemAsync(item).ConfigureAwait(false);
-        }
-
-        var newItem = await RewardItems.TryGiveAsync(
-                player,
-                target,
-                0,
-                configure: item => AddRandomOptions(item, configuration, () => player.PersistenceContext.CreateNew<ItemOptionLink>()))
-            .ConfigureAwait(false);
-        if (newItem is null)
-        {
-            // Can't happen, because the place was checked before, but just in case.
-            player.Logger.LogError("The exchanged item {0} couldn't be added to the inventory of {1}.", target, player);
-            return;
-        }
-
-        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeDone), targetDisplayName).ConfigureAwait(false);
-        await player.SaveProgressAsync().ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Determines whether the wanted item would find a place in the inventory, if the given items weren't there.
-    /// </summary>
-    private static async ValueTask<bool> HasPlaceWithoutItemsAsync(IStorage inventory, IReadOnlyList<Item> items, ItemDefinition target)
-    {
-        var slots = items.Select(item => (Item: item, item.ItemSlot)).ToList();
+        var inventory = player.Inventory!;
+        var reward = player.PersistenceContext.CreateNew<Item>();
+        reward.Definition = target;
+        reward.Level = 0;
+        reward.Durability = target.Durability;
+        AddRandomOptions(reward, configuration, () => player.PersistenceContext.CreateNew<ItemOptionLink>());
+        var removed = new List<(Item Item, byte Slot)>();
+        var placed = false;
         try
         {
-            foreach (var (item, _) in slots)
+            foreach (var item in items)
             {
+                var slot = item.ItemSlot;
                 await inventory.RemoveItemAsync(item).ConfigureAwait(false);
+                removed.Add((item, slot));
             }
 
-            return inventory.CheckInvSpace(new TemporaryItem { Definition = target }) is not null;
+            placed = await inventory.AddItemAsync(reward).ConfigureAwait(false);
         }
         finally
         {
-            foreach (var (item, slot) in slots)
+            if (!placed)
             {
-                await inventory.AddItemAsync(slot, item).ConfigureAwait(false);
+                foreach (var (item, slot) in removed)
+                {
+                    await inventory.AddItemAsync(slot, item).ConfigureAwait(false);
+                }
+
+                await player.PersistenceContext.DeleteAsync(reward).ConfigureAwait(false);
             }
         }
+
+        if (!placed)
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeNoPlace), targetDisplayName).ConfigureAwait(false);
+            return null;
+        }
+
+        foreach (var (item, slot) in removed)
+        {
+            await player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
+            player.GameContext.PlugInManager.GetPlugInPoint<IItemDestroyedPlugIn>()?.ItemDestroyed(item);
+        }
+
+        if (!await player.SaveProgressAsync().ConfigureAwait(false))
+        {
+            player.Logger.LogError("Failed to persist exchange for {Player}.", player);
+            await player.DisconnectAsync().ConfigureAwait(false);
+            return null;
+        }
+
+        foreach (var (_, slot) in removed)
+        {
+            await player.InvokeViewPlugInAsync<IItemRemovedPlugIn>(p => p.RemoveItemAsync(slot)).ConfigureAwait(false);
+        }
+
+        await player.InvokeViewPlugInAsync<IItemAppearPlugIn>(p => p.ItemAppearAsync(reward)).ConfigureAwait(false);
+        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemExchangeDone), targetDisplayName).ConfigureAwait(false);
+        return reward;
     }
 }

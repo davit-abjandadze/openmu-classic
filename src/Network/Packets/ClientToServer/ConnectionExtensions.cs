@@ -6038,4 +6038,36 @@ public static class ConnectionExtensions
         }
 
         await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="ItemExchangeRequest" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="snapshot">The snapshot.</param>
+    /// <param name="targetIndex">The target index.</param>
+    /// <param name="slots">The slots.</param>
+    /// <remarks>
+    /// Is sent by the client when: Opening Exchange (empty snapshot) or confirming three inventory slots and a zero-based target index.
+    /// Causes reaction on server side: Validate the single-use snapshot and return the current list.
+    /// </remarks>
+    public static async ValueTask SendItemExchangeRequestAsync(this IConnection? connection, Memory<byte> @snapshot, ushort @targetIndex, Memory<byte> @slots)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = ItemExchangeRequestRef.Length;
+            var packet = new ItemExchangeRequestRef(connection.Output.GetSpan(length)[..length]);
+            @snapshot.Span.CopyTo(packet.Snapshot);
+            packet.TargetIndex = @targetIndex;
+            @slots.Span.CopyTo(packet.Slots);
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
     }}

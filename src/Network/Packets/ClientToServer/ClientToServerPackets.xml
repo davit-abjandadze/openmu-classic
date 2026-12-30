@@ -4683,6 +4683,35 @@
         </Field>
       </Fields>
     </Packet>
+    <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>FD</Code>
+      <SubCode>20</SubCode>
+      <Name>ItemExchangeRequest</Name>
+      <Length>25</Length>
+      <Direction>ClientToServer</Direction>
+      <SentWhen>Opening Exchange (empty snapshot) or confirming three inventory slots and a zero-based target index.</SentWhen>
+      <CausedReaction>Validate the single-use snapshot and return the current list.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>Binary</Type>
+          <Name>Snapshot</Name>
+          <Length>16</Length>
+        </Field>
+        <Field>
+          <Index>20</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>TargetIndex</Name>
+        </Field>
+        <Field>
+          <Index>22</Index>
+          <Type>Binary</Type>
+          <Name>Slots</Name>
+          <Length>3</Length>
+        </Field>
+      </Fields>
+    </Packet>
   </Packets>
   <Enums>
     <Enum>

@@ -1403,6 +1403,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicItemExchangeDragonShieldUpdatePlugIn_Description text.</summary>
         public static string ClassicItemExchangeDragonShieldUpdatePlugIn_Description => ResourceManager.GetString("ClassicItemExchangeDragonShieldUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicItemExchangeKundunUpdatePlugIn_Name text.</summary>
+        public static string ClassicItemExchangeKundunUpdatePlugIn_Name => ResourceManager.GetString("ClassicItemExchangeKundunUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicItemExchangeKundunUpdatePlugIn_Description text.</summary>
+        public static string ClassicItemExchangeKundunUpdatePlugIn_Description => ResourceManager.GetString("ClassicItemExchangeKundunUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicClassBalanceUpdatePlugIn_Name text.</summary>
         public static string ClassicClassBalanceUpdatePlugIn_Name => ResourceManager.GetString("ClassicClassBalanceUpdatePlugIn_Name", resourceCulture)!;
 

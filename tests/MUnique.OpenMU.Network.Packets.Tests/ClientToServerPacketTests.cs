@@ -4295,4 +4295,30 @@ public class PacketStructureTests
         Assert.That(4 + 16, Is.LessThanOrEqualTo(expectedLength), 
             "Field 'ListingId' exceeds packet boundary");
     }
+
+    /// <summary>
+    /// Tests the packet size calculation for ItemExchangeRequest.
+    /// </summary>
+    [Test]
+    public void ItemExchangeRequest_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 25;
+        var actualLength = ItemExchangeRequestRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'Snapshot' boundary
+        Assert.That(4 + 16, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Snapshot' exceeds packet boundary");
+        
+        // Validate field 'TargetIndex' boundary
+        Assert.That(20 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'TargetIndex' exceeds packet boundary");
+        
+        // Validate field 'Slots' boundary
+        Assert.That(22 + 3, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Slots' exceeds packet boundary");
+    }
 }

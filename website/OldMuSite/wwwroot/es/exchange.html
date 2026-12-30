@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=es" defer></script>
   <script src="/js/classes.js?v=olymp" defer></script>
-  <script src="/js/exchange.js?v=es" defer></script>
+  <script src="/js/exchange.js?v=box" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -84,11 +84,12 @@
           <p class="xp-kicker"><span class="xp-dot"></span>Intercambio de ítems · <span class="cmd">/exchange</span></p>
           <h2 id="xp-title"><em>3</em> ítems Excellent que no necesitas <span class="xp-arrow-text">→</span> <em>1</em> ítem Excellent que quieres</h2>
           <ol class="xp-steps">
-            <li>Pon <b>3 ítems Excellent</b> en tu inventario (sin equipar).</li>
-            <li>Escribe el ítem que quieres: <span class="cmd">/exchange Dragon Armor</span></li>
-            <li>Confirma con <span class="cmd">/exchange Dragon Armor yes</span></li>
+            <li>Pulsa <span class="cmd">Alt + B</span> en el juego y elige el ítem que quieres.</li>
+            <li>Elige <b>3 ítems Excellent</b> de tu inventario (sin equipar).</li>
+            <li>Haz clic en <b>Exchange</b>: el ítem nuevo es tuyo al instante.</li>
           </ol>
           <p class="xp-rule"><b>Los ítems Excellent superiores valen por los inferiores</b>: un ítem bajo acepta cualquier Excellent; uno alto, solo ítems Excellent con nivel de drop 44+.</p>
+          <p class="xp-rule"><b>Nuevo:</b> los ítems de las Box of Kundun +3, +4 y +5. En Android: <span class="cmd">/exchange Dragon Armor</span> y después <span class="cmd">/exchange Dragon Armor yes</span>.</p>
           <a class="btn btn-red" href="#items">Ver todos los ítems ↓</a>
         </div>
         <div class="xp-visual" aria-hidden="true">
@@ -108,9 +109,10 @@
           <h2>Cómo funciona</h2>
           <ol class="guide-steps">
             <li>Pon <b data-x="requiredItems">3</b> ítems Excellent en tu inventario (sin equipar). Deben tener al menos el nivel de drop del ítem que quieres: los ítems bajos aceptan ítems Excellent de cualquier nivel de drop; los medios y altos piden uno mayor (míralo en la tarjeta del ítem). Un ítem Excellent alto se puede entregar por uno bajo, pero nunca uno bajo por uno alto. <a href="#inputs">¿Qué ítems cuentan?</a></li>
-            <li>Elige un ítem de abajo y escribe su comando; por ejemplo, <span class="cmd">/exchange Dragon Armor</span>. El juego muestra qué ítems se entregarían, empezando por los más baratos.</li>
-            <li>Confirma con <b>yes</b> al final: <span class="cmd">/exchange Dragon Armor yes</span>.</li>
+            <li><b>Windows:</b> pulsa <span class="cmd">Alt + B</span>, elige un ítem, abre el inventario, marca los ítems que entregas y haz clic en <b>Exchange</b>. No hay una segunda pregunta. La ventana muestra el ítem que has recibido.</li>
+            <li><b>Android o chat:</b> escribe el comando del ítem; por ejemplo, <span class="cmd">/exchange Dragon Armor</span>. El juego muestra qué ítems se entregarían, empezando por los más baratos. Confirma con <b>yes</b> al final: <span class="cmd">/exchange Dragon Armor yes</span>.</li>
           </ol>
+          <p><b>Box of Kundun +3, +4 y +5:</b> sus ítems solo aceptan ítems Excellent de la misma caja o de una superior. Un arma cuesta tres armas; para armaduras y escudos también valen las armas.</p>
           <p class="note">Mientras haces el intercambio, guarda en el almacén los ítems Excellent que quieras conservar.</p>
         </div>
         <div class="info-card">

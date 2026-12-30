@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=es" defer></script>
   <script src="/js/classes.js?v=olymp" defer></script>
-  <script src="/js/exchange.js?v=es" defer></script>
+  <script src="/js/exchange.js?v=box" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -84,11 +84,12 @@
           <p class="xp-kicker"><span class="xp-dot"></span>ნივთების გაცვლა · <span class="cmd">/exchange</span></p>
           <h2 id="xp-title"><em>3</em> არასაჭირო Excellent <span class="xp-arrow-text">→</span> <em>1</em> სასურველი Excellent</h2>
           <ol class="xp-steps">
-            <li>ჩადეთ ინვენტარში <b>3 Excellent ნივთი</b> (არა ჩაცმული).</li>
-            <li>ჩაწერეთ სასურველი ნივთი: <span class="cmd">/exchange Dragon Armor</span></li>
-            <li>დაადასტურეთ: <span class="cmd">/exchange Dragon Armor yes</span></li>
+            <li>თამაშში დააჭირეთ <span class="cmd">Alt + B</span>-ს და აირჩიეთ სასურველი ნივთი.</li>
+            <li>აირჩიეთ ინვენტარიდან <b>3 Excellent ნივთი</b> (არა ჩაცმული).</li>
+            <li>დააჭირეთ <b>Exchange</b>-ს – ახალი ნივთი მაშინვე თქვენია.</li>
           </ol>
           <p class="xp-rule"><b>მაღალი Excellent ნივთები დაბალისთვისაც გამოდგება</b> – დაბალი ნივთი ნებისმიერ Excellent-ს იღებს, მაღალი კი მხოლოდ 44+ დროპის დონის Excellent ნივთებს.</p>
+          <p class="xp-rule"><b>ახალი:</b> Box of Kundun +3, +4 და +5-ის ნივთები. Android-ზე: <span class="cmd">/exchange Dragon Armor</span>, შემდეგ <span class="cmd">/exchange Dragon Armor yes</span>.</p>
           <a class="btn btn-red" href="#items">ყველა ნივთი ↓</a>
         </div>
         <div class="xp-visual" aria-hidden="true">
@@ -108,9 +109,10 @@
           <h2>როგორ მუშაობს</h2>
           <ol class="guide-steps">
             <li>ჩადეთ ინვენტარში (არა ჩაცმული) <b data-x="requiredItems">3</b> Excellent ნივთი. მათი დროპის დონე მინიმუმ სასურველი ნივთის დონის უნდა იყოს: დაბალი ნივთები ნებისმიერი დროპის დონის Excellent ნივთებს იღებს, საშუალოსა და მაღალს კი უფრო მაღალი სჭირდება – იხილეთ ნივთის ბარათი. მაღალი Excellent ნივთის ჩაბარება დაბალი ნივთისთვის შეიძლება, დაბალისა მაღალისთვის – არასდროს. <a href="#inputs">რომელი ნივთები ითვლება?</a></li>
-            <li>აირჩიეთ ნივთი ქვემოთ და ჩაწერეთ მისი ბრძანება, მაგ. <span class="cmd">/exchange Dragon Armor</span>. თამაში გაჩვენებთ, რომელი ნივთები ჩაბარდება – ჯერ ყველაზე იაფი.</li>
-            <li>დაადასტურეთ ბოლოში <b>yes</b>-ით: <span class="cmd">/exchange Dragon Armor yes</span>.</li>
+            <li><b>Windows:</b> დააჭირეთ <span class="cmd">Alt + B</span>-ს, აირჩიეთ ნივთი, გახსენით ინვენტარი, მონიშნეთ ჩასაბარებელი ნივთები და დააჭირეთ <b>Exchange</b>-ს. მეორედ აღარ გკითხავთ. ფანჯარა მიღებულ ნივთს გაჩვენებთ.</li>
+            <li><b>Android ან ჩატი:</b> ჩაწერეთ ნივთის ბრძანება, მაგ. <span class="cmd">/exchange Dragon Armor</span>. თამაში გაჩვენებთ, რომელი ნივთები ჩაბარდება – ჯერ ყველაზე იაფი. დაადასტურეთ ბოლოში <b>yes</b>-ით: <span class="cmd">/exchange Dragon Armor yes</span>.</li>
           </ol>
+          <p><b>Box of Kundun +3, +4 და +5:</b> მათი ნივთები მხოლოდ იმავე ან უფრო მაღალი ბოქსის Excellent ნივთებზე იცვლება. იარაღი სამი იარაღი ღირს; ჯავშანსა და ფარზე იარაღიც ითვლება.</p>
           <p class="note">გაცვლის დროს Excellent ნივთები, რომელთა შენახვაც გინდათ, საწყობში დატოვეთ.</p>
         </div>
         <div class="info-card">

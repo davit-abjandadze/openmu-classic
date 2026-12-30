@@ -10,7 +10,9 @@ using Moq;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.GlobalMarket;
+using MUnique.OpenMU.GameLogic.ItemExchange;
 using MUnique.OpenMU.GameServer;
+using MUnique.OpenMU.GameServer.MessageHandler.GlobalMarket;
 using MUnique.OpenMU.GameServer.RemoteView;
 using MUnique.OpenMU.GameServer.RemoteView.GlobalMarket;
 using MUnique.OpenMU.Interfaces;
@@ -100,6 +102,28 @@ public class GlobalMarketRemoteViewTest
     {
         Assert.That(Enum.GetValues<MarketActionResponse.MarketResult>().Select(value => value.ToString()), Is.EqualTo(Enum.GetNames<MarketActionResult>()));
         Assert.That(Enum.GetValues<MarketActionResponse.MarketAction>().Select(value => value.ToString()), Is.EqualTo(Enum.GetNames<MarketAction>()));
+    }
+
+    /// <summary>Exchange uses a long packet, including when the target list exceeds 255 bytes.</summary>
+    [Test]
+    public async Task ItemExchangeListAsync()
+    {
+        var (player, output) = CreatePlayer();
+        var owner = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var settings = new ItemExchangeConfiguration();
+        foreach (var name in settings.Tiers.Last().TargetItems.Take(16))
+        {
+            owner.GameContext.Configuration.Items.Add(new Persistence.BasicModel.ItemDefinition { Name = name, IsActive = true, Group = 8, Number = 1 });
+        }
+
+        var snapshot = new ItemExchangeChatCommandPlugIn { Configuration = settings }.Open(owner);
+        await ItemExchangeRequestHandlerPlugIn.SendAsync(player, snapshot, 1, 23).ConfigureAwait(false);
+        var bytes = output.ToArray();
+        Assert.That(bytes.Take(5), Is.EqualTo(new byte[] { 0xC2, 1, 125, 0xFD, 0x20 }));
+        Assert.That(bytes, Has.Length.EqualTo(381));
+        Assert.That(new Guid(bytes.AsSpan(5, 16)), Is.EqualTo(snapshot.Token));
+        Assert.That(bytes.Skip(21).Take(14), Is.EqualTo(new byte[] { 1, 25, 5, 50, 12, 16, 0, 23, 0, 0, 0, 0, 5, 0 }));
+        Assert.That(bytes[35], Is.InRange(5, 15));
     }
 
     private static (RemotePlayer Player, MemoryStream Output) CreatePlayer()

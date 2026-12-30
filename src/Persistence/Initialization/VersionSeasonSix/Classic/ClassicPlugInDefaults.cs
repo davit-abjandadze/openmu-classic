@@ -1010,6 +1010,38 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
+    /// Adds the tiers of the Boxes of Kundun +3, +4 and +5 to the <see cref="ItemExchangeChatCommandPlugIn"/>, unless it already has them.
+    /// Their items are removed from the other tiers, which would take cheaper items for them. The other items and chances are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void AddItemExchangeBoxOfKundunTiers(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler)
+    {
+        if (Find<ItemExchangeChatCommandPlugIn>(gameConfiguration) is not { } plugInConfiguration
+            || plugInConfiguration.GetConfiguration<ItemExchangeConfiguration>(referenceHandler) is not { } configuration)
+        {
+            return;
+        }
+
+        var newTiers = ItemExchangeConfiguration.CreateBoxOfKundunTiers()
+            .Where(tier => configuration.Tiers.All(existing => existing.BoxOfKundunLevel != tier.BoxOfKundunLevel))
+            .ToList();
+        if (newTiers.Count == 0)
+        {
+            return;
+        }
+
+        var newItems = newTiers.SelectMany(tier => tier.TargetItems).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var tier in configuration.Tiers)
+        {
+            tier.TargetItems = tier.TargetItems.Where(name => !newItems.Contains(name)).ToList();
+        }
+
+        configuration.Tiers = [.. configuration.Tiers, .. newTiers];
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
     /// Deactivates the <see cref="RaklionPlugIn"/>, because the maps of the event (La Cleon and its hatchery) are removed.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
