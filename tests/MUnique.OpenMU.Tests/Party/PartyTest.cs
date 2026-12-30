@@ -8,8 +8,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.PlayerActions.Party;
+using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Party;
 using MUnique.OpenMU.GameServer;
@@ -373,6 +375,56 @@ public class PartyTest
     }
 
     /// <summary>
+    /// Tests that players can form a party inside of an event room which is shared by all players of the tier
+    /// (Devil Square, Blood Castle), but not inside of the instance of a single party.
+    /// </summary>
+    /// <param name="type">The type of the event.</param>
+    /// <param name="isShared">If set to <c>true</c>, all players of the tier share the room.</param>
+    [TestCase(MiniGameType.DevilSquare, true)]
+    [TestCase(MiniGameType.DevilSquare, false)]
+    [TestCase(MiniGameType.BloodCastle, true)]
+    [TestCase(MiniGameType.BloodCastle, false)]
+    public async Task PartyInsideOfEventRoomAsync(MiniGameType type, bool isShared)
+    {
+        var requester = await this.CreatePartyMemberAsync().ConfigureAwait(false);
+        var target = await this.CreatePartyMemberAsync().ConfigureAwait(false);
+        var gameContext = requester.GameContext;
+        var definitionMock = new Mock<MiniGameDefinition>();
+        definitionMock.SetupGet(d => d.Rewards).Returns(new List<MiniGameReward>());
+        definitionMock.SetupGet(d => d.SpawnWaves).Returns(new List<MiniGameSpawnWave>());
+        definitionMock.SetupGet(d => d.ChangeEvents).Returns(new List<MiniGameChangeEvent>());
+        definitionMock.SetupGet(d => d.Entrance).Returns(new ExitGate { Map = gameContext.Configuration.Maps.First(m => m.Number == 0) });
+        var definition = definitionMock.Object;
+        definition.Type = type;
+        definition.AllowParty = true;
+        definition.MaximumPlayerCount = 10;
+        var mapInitializer = new Mock<IMapInitializer>();
+        mapInitializer.Setup(m => m.CreateGameMap(It.IsAny<GameMapDefinition>()))
+            .Returns<GameMapDefinition>(map => new GameMap(map, TimeSpan.FromMinutes(1), 16));
+        await using var game = new MiniGameContext(new MiniGameMapKey(0, 0, string.Empty), definition, gameContext, mapInitializer.Object);
+        var startConfiguration = new DevilSquareStartConfiguration { IsSharedPerTier = isShared };
+        var slot = new InstancedMiniGameSlot(type, startConfiguration, DateTime.UtcNow);
+        game.SetInstanceSettings(new InstancedMiniGameSettings(slot, [], PartySizeScaling.Neutral, isShared));
+        requester.CurrentMiniGame = game;
+        target.CurrentMiniGame = game;
+
+        await new PartyRequestAction().HandlePartyRequestAsync(requester, target).ConfigureAwait(false);
+
+        Assert.That(target.LastPartyRequester, isShared ? Is.SameAs(requester) : Is.Null);
+        Mock.Get(target.ViewPlugIns.GetPlugIn<IShowPartyRequestPlugIn>()!).Verify(v => v!.ShowPartyRequestAsync(requester), isShared ? Times.Once : Times.Never);
+
+        // The answer is checked as well, because the request could have been sent before they entered.
+        target.LastPartyRequester = requester;
+        await target.PlayerState.TryAdvanceToAsync(PlayerState.PartyRequest).ConfigureAwait(false);
+        await new PartyResponseAction().HandleResponseAsync(target, true).ConfigureAwait(false);
+
+        Assert.That(target.LastPartyRequester, Is.Null);
+        Assert.That(target.PlayerState.CurrentState, Is.EqualTo(PlayerState.EnteredWorld));
+        Assert.That(target.Party?.PartyMaster, isShared ? Is.SameAs(requester) : Is.Null);
+        Assert.That(requester.Party, Is.SameAs(target.Party));
+    }
+
+    /// <summary>
     /// Tests if a request to a player which is already in a party (however this happened...)
     /// does not cause the player to be added to the other party.
     /// </summary>
@@ -611,6 +663,57 @@ public class PartyTest
         mapInitializer.PlugInManager = gameServer.PlugInManager;
         mapInitializer.PathFinderPool = gameServer.PathFinderPool;
         return gameServer;
+    }
+
+    /// <summary>
+    /// The members get the positions of each other, again after somebody moved, but not while nobody does.
+    /// </summary>
+    [Test]
+    public async ValueTask PositionsAreSentWhenSomebodyMovesAsync()
+    {
+        var party = await this.CreatePartyWithMembersAsync(2).ConfigureAwait(false);
+        var (first, second) = ((Player)party.PartyList[0], (Player)party.PartyList[1]);
+        var sent = new System.Collections.Concurrent.ConcurrentQueue<IReadOnlyList<PartyMemberPosition>>();
+        Mock.Get(first.ViewPlugIns.GetPlugIn<IPartyPositionsViewPlugIn>()!)
+            .Setup(v => v.UpdatePartyPositionsAsync(It.IsAny<IReadOnlyList<PartyMemberPosition>>()))
+            .Callback((IReadOnlyList<PartyMemberPosition> positions) => sent.Enqueue(positions));
+
+        second.Position = new Point(120, 130);
+        Assert.That(() => sent.LastOrDefault()?.Count, Is.EqualTo(2).After(5000, 20));
+        Assert.That(sent.Last().Select(position => position.Member), Is.EqualTo(new[] { first, second }));
+        Assert.That(sent.Last()[1], Is.EqualTo(new PartyMemberPosition(second, second.CurrentMap!.MapId, new Point(120, 130))));
+
+        var count = sent.Count;
+        await Task.Delay(1200).ConfigureAwait(false);
+        Assert.That(sent, Has.Count.EqualTo(count));
+
+        second.Position = new Point(121, 130);
+        Assert.That(() => sent.Last()[1].Position, Is.EqualTo(new Point(121, 130)).After(5000, 20));
+        await party.DisposeAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Nobody knows where the members are who left the game or who play the Chaos Castle, where everybody looks the same.
+    /// </summary>
+    [Test]
+    public async ValueTask PositionsOfSomeMembersAreUnknownAsync()
+    {
+        var party = await this.CreatePartyWithMembersAsync(3).ConfigureAwait(false);
+        var (first, second, third) = ((Player)party.PartyList[0], (Player)party.PartyList[1], (Player)party.PartyList[2]);
+        IReadOnlyList<PartyMemberPosition> last = [];
+        Mock.Get(first.ViewPlugIns.GetPlugIn<IPartyPositionsViewPlugIn>()!)
+            .Setup(v => v.UpdatePartyPositionsAsync(It.IsAny<IReadOnlyList<PartyMemberPosition>>()))
+            .Callback((IReadOnlyList<PartyMemberPosition> positions) => last = positions);
+        second.CurrentMiniGame = (ChaosCastleContext)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ChaosCastleContext));
+
+        Assert.That(() => last.Select(position => position.Member), Is.EqualTo(new[] { first, third }).After(5000, 20));
+
+        await party.LeaveTemporarilyAsync(third).ConfigureAwait(false);
+        Assert.That(() => last.Select(position => position.Member), Is.EqualTo(new[] { first }).After(5000, 20));
+
+        second.CurrentMiniGame = null;
+        Assert.That(() => last.Select(position => position.Member), Is.EqualTo(new[] { first, second }).After(5000, 20));
+        await party.DisposeAsync().ConfigureAwait(false);
     }
 
     private async ValueTask<Player> CreatePartyMemberAsync()

@@ -133,6 +133,10 @@
 .market-amounts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
 .market-amounts label { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 10px 0; }
 .market-amounts input { width: 72px; }
+.market-pieces { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 6px; }
+.market-pieces[hidden] { display: none; }
+.market-pieces input { width: 72px; }
+.market-pieces small { color: var(--muted); }
 .market-dialog .market-foot { position: sticky; bottom: calc(-1 * var(--pad)); z-index: 1; margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: 8px var(--pad) var(--pad); background: #050e19; border-top: 1px solid var(--line); }
 .market-error:empty { display: none; }
 .market-error { margin: 0 0 12px; color: #ffb3a7; }

@@ -11,9 +11,10 @@ using MUnique.OpenMU.GameLogic.Views.Inventory;
 /// Pays prices in items, e.g. jewels, by moving them from the inventory of the buyer to the one of the seller.
 /// </summary>
 /// <remarks>
-/// Only whole items are moved: a single item counts one piece, bundles of the jewel mix count their pieces.
+/// Only whole items are moved: a stack counts its pieces, and so does a bundle of the jewel mix.
 /// Bundles are never split, and there is no change, so the buyer needs a combination of items which
-/// matches the price exactly. No items are created or deleted: they are moved within the persistence
+/// matches the price exactly. A stack is split before the purchase starts (<see cref="TrySplitForPriceAsync"/>).
+/// No items are created or deleted: they are moved within the persistence
 /// context of the <see cref="ShopPurchase.TradeContext"/>, which also moves the sold item, so that
 /// everything is saved together.
 /// </remarks>
@@ -141,10 +142,70 @@ public sealed class ItemShopCurrencyExchange : IShopCurrencyExchange
     /// </remarks>
     internal static IReadOnlyList<(Item Item, int Pieces)>? SelectRows(IReadOnlyList<(Item Item, int Pieces)> rows, int price)
     {
+        var ordered = rows.OrderByDescending(r => r.Pieces).ToList();
+        var reachedBy = GetReachableSums(ordered, price);
+        return reachedBy[price] < 0 ? null : GetRowsOfSum(ordered, reachedBy, price);
+    }
+
+    /// <summary>
+    /// Selects inventory rows whose pieces sum up exactly to the price, and a part of a stack if it's not possible without.
+    /// </summary>
+    /// <param name="rows">The available rows.</param>
+    /// <param name="price">The price.</param>
+    /// <returns>The selected rows and the part of a stack; <c>null</c>, if the price can't be paid exactly.</returns>
+    internal static (IReadOnlyList<(Item Item, int Pieces)> Rows, (Item Item, int Pieces)? Part)? SelectRowsAndPart(IReadOnlyList<(Item Item, int Pieces)> rows, int price)
+    {
+        if (SelectRows(rows, price) is { } selected)
+        {
+            return (selected, null);
+        }
+
+        // Big stacks first: one with 10 pieces fills the gap which bundles leave, so it's found at once.
+        var ordered = rows.OrderByDescending(r => r.Pieces).ToList();
+        foreach (var stack in ordered.Where(r => r.Pieces > 1 && r.Item.IsStackableJewel()))
+        {
+            var others = ordered.Where(r => r.Item != stack.Item).ToList();
+            var reachedBy = GetReachableSums(others, price);
+            for (var pieces = 1; pieces < stack.Pieces && pieces <= price; pieces++)
+            {
+                if (reachedBy[price - pieces] >= 0)
+                {
+                    return (GetRowsOfSum(others, reachedBy, price - pieces), (stack.Item, pieces));
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Splits a stack of the buyer when that's needed to pay the price exactly. The caller has to hold the
+    /// persistence lock of the buyer.
+    /// </summary>
+    /// <param name="buyer">The buyer.</param>
+    /// <param name="price">The price.</param>
+    /// <param name="boughtItem">The bought item, which still has to fit into the inventory afterwards.</param>
+    /// <returns><c>false</c>, if a stack has to be split, but there is no room for its part next to the bought item.</returns>
+    internal static async ValueTask<bool> TrySplitForPriceAsync(Player buyer, ShopPrice price, Item boughtItem)
+    {
+        var rows = GetPaymentRows(buyer, price.PriceItem);
+        if (rows.Sum(r => r.Pieces) >= price.Amount
+            && SelectRowsAndPart(rows, price.Amount) is { Part: { } part })
+        {
+            return await buyer.TrySplitJewelStackAsync(part.Item, part.Pieces, boughtItem).ConfigureAwait(false) is not null;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Gets which sums up to the price can be reached with the rows.
+    /// </summary>
+    private static int[] GetReachableSums(IReadOnlyList<(Item Item, int Pieces)> ordered, int price)
+    {
         // A subset sum, because bundles can't be split: reachedBy[sum] is the index of the row which
         // first reached the sum. The sums are iterated descending, so that each row is used at most once.
         // Bigger rows come first, so that bundles are preferred over many single jewels.
-        var ordered = rows.OrderByDescending(r => r.Pieces).ToList();
         var reachedBy = new int[price + 1];
         Array.Fill(reachedBy, -1);
         reachedBy[0] = int.MaxValue;
@@ -160,13 +221,13 @@ public sealed class ItemShopCurrencyExchange : IShopCurrencyExchange
             }
         }
 
-        if (reachedBy[price] < 0)
-        {
-            return null;
-        }
+        return reachedBy;
+    }
 
+    private static List<(Item Item, int Pieces)> GetRowsOfSum(IReadOnlyList<(Item Item, int Pieces)> ordered, int[] reachedBy, int sum)
+    {
         var result = new List<(Item Item, int Pieces)>();
-        var remaining = price;
+        var remaining = sum;
         while (remaining > 0)
         {
             var row = ordered[reachedBy[remaining]];
@@ -209,7 +270,7 @@ public sealed class ItemShopCurrencyExchange : IShopCurrencyExchange
 
             if (ShopPrice.IsSameItem(definition, priceItem) && item.Level == 0)
             {
-                rows.Add((item, 1));
+                rows.Add((item, item.IsStackableJewel() ? item.GetPieces() : 1));
             }
             else if (item.Level <= MaximumBundleLevel && bundleDefinitions.Any(bundle => ShopPrice.IsSameItem(bundle, definition)))
             {

@@ -71,7 +71,8 @@ public class SpeedLimitTest
     }
 
     /// <summary>
-    /// Tests that the previous limit applies up to the opening start, and that the speed of magic effects comes on top of it.
+    /// Tests that up to the opening start, the previous limit applies only to the speed by agility: the weapon, the gloves,
+    /// the options and the magic effects come on top of it.
     /// </summary>
     [Test]
     public void PreviousLimitAppliesBeforeTheOpening()
@@ -81,10 +82,28 @@ public class SpeedLimitTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(this._configuration.Calculate(Knight, withoutAle, 5), Is.EqualTo(200f));
-            Assert.That(this._configuration.Calculate(Knight, withAle, 5), Is.EqualTo(210f));
-            Assert.That(this._configuration.Calculate(Wizard, withAle, 5), Is.EqualTo(213f), "the effect factor applies to the magic speed");
+            Assert.That(this._configuration.Calculate(Knight, withoutAle, 5), Is.EqualTo(200f + 56));
+            Assert.That(this._configuration.Calculate(Knight, withAle, 5), Is.EqualTo(200f + 66));
+            Assert.That(this._configuration.Calculate(Wizard, withAle, 5), Is.EqualTo(200f + 56 + 13), "the effect factor applies to the magic speed");
         });
+    }
+
+    /// <summary>
+    /// Tests that every item adds its speed to a character whose agility alone reaches the limit, like a wizard with 2000 agility,
+    /// a Legendary Staff (25) and an excellent pendant (7).
+    /// </summary>
+    /// <param name="weapon">The speed of the weapon.</param>
+    /// <param name="options">The speed of the item options.</param>
+    /// <returns>The limited speed.</returns>
+    [TestCase(0, 0, ExpectedResult = 200f)]
+    [TestCase(25, 0, ExpectedResult = 225f)]
+    [TestCase(0, 7, ExpectedResult = 207f)]
+    [TestCase(25, 7, ExpectedResult = 232f)]
+    public float ItemsAddSpeedAboveTheAgilityLimit(int weapon, int options)
+    {
+        var any = weapon + options;
+
+        return this._configuration.Calculate(Wizard, new SpeedParts(Total: 200 + any, Any: any, Weapon: weapon, Gloves: 0, Effects: 0), 0);
     }
 
     /// <summary>
@@ -95,7 +114,7 @@ public class SpeedLimitTest
     {
         var speed = new SpeedParts(Total: 716, Any: 56, Weapon: 35, Gloves: 7, Effects: 0);
 
-        Assert.That(this._configuration.Calculate(Knight, speed, 12), Is.EqualTo(200 + (0.4f * 26)).Within(0.01f));
+        Assert.That(this._configuration.Calculate(Knight, speed, 12), Is.EqualTo(256 - (0.4f * 30)).Within(0.01f));
     }
 
     /// <summary>
@@ -193,12 +212,12 @@ public class SpeedLimitTest
         Assert.That(attributes[Stats.AttackSpeed], Is.EqualTo(170 + 56).Within(0.01f), "55 resets");
 
         attributes[Stats.Resets] = 5;
-        Assert.That(attributes[Stats.AttackSpeed], Is.EqualTo(200f), "5 resets");
+        Assert.That(attributes[Stats.AttackSpeed], Is.EqualTo(252f), "5 resets: 200 + 56, up to the maximum of the attribute definition");
 
         var ale = new SimpleElement(10, AggregateType.AddRaw);
         effectSpeed = 10;
         attributes.AddElement(ale, Stats.AttackSpeedAny);
-        Assert.That(attributes[Stats.AttackSpeed], Is.EqualTo(210f), "5 resets with the Ale");
+        Assert.That(attributes[Stats.AttackSpeed], Is.EqualTo(252f), "5 resets with the Ale");
 
         attributes.RemoveElement(ale, Stats.AttackSpeedAny);
         effectSpeed = 0;

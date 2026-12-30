@@ -60,14 +60,14 @@ public static class ClassicPlugInDefaults
     public const int ClassicPointsPerReset = 500;
 
     /// <summary>
-    /// The lowest drop level of the excellent items which the monsters of Tarkan and Icarus drop:
+    /// The lowest drop level of the excellent items which the monsters of Tarkan, Icarus and Aida drop:
     /// nothing below the Legendary, Dragon and Guardian sets, e.g. the Legendary Helm and the Guardian Gloves (both 50).
     /// The Legendary Gloves, Boots and Shield and the Legendary Sword (44 to 48) are below it, together with the Plate and Spirit sets.
     /// </summary>
     public const int HighMapsMinimumExcellentDropLevel = 50;
 
     /// <summary>
-    /// The highest drop level of the excellent items which the monsters of Tarkan and Icarus drop:
+    /// The highest drop level of the excellent items which the monsters of Tarkan, Icarus and Aida drop:
     /// just below the Grand Soul and Storm Crow Gloves and the Staff of Resurrection (70), so nothing of the
     /// Grand Soul, Dark Phoenix, Black Dragon, Divine and Storm Crow sets and no weapons of their level drops there.
     /// </summary>
@@ -82,14 +82,14 @@ public static class ClassicPlugInDefaults
     /// <summary>
     /// The maximum number of accounts of one IP address which take part in the same event, e.g. the Devil Square.
     /// </summary>
-    /// <remarks>It applies to the Team vs Team. The Devil Square, the Blood Castle and the Chaos Castle are limited by <see cref="EventEntriesPerIpAndDay"/>.</remarks>
+    /// <remarks>It applies to the Team vs Team. The Devil Square, the Blood Castle and the Chaos Castle can be entered without a limit, see <see cref="EventEntriesPerIpAndDay"/>.</remarks>
     public const int MaximumAccountsPerIpInEvents = 1;
 
     /// <summary>
     /// The number of entries per day which one IP address has into each of the Devil Square, the Blood Castle and the
-    /// Chaos Castle, no matter with which of its accounts.
+    /// Chaos Castle, no matter with which of its accounts: as many as it wants, because one of these events starts every hour.
     /// </summary>
-    public const int EventEntriesPerIpAndDay = 4;
+    public const int EventEntriesPerIpAndDay = EventAccountsPerIpConfiguration.UnlimitedEntries;
 
     /// <summary>
     /// The multiplier of the experience of the VIP accounts on every game server: 150x instead of 100x.
@@ -101,6 +101,12 @@ public static class ClassicPlugInDefaults
     /// The other servers (e.g. the VIP server) share the castle data, so they must not run their own siege.
     /// </summary>
     public const byte CastleSiegeGameServerId = 0;
+
+    /// <summary>
+    /// The number of the merchant whose store the command <c>/npc</c> opens: the Potion Girl Amy, who has potions, arrows and
+    /// bolts. Like in every store, all items can be sold there, too.
+    /// </summary>
+    private const short NpcCommandMerchantNumber = 253;
 
     /// <summary>
     /// The plugins which the classic server doesn't use: the White Wizard and Red Dragon invasions, the Happy Hour,
@@ -286,6 +292,7 @@ public static class ClassicPlugInDefaults
 
         SetActive(gameConfiguration, false, InactivePlugIns);
         SetActive(gameConfiguration, true, ActivePlugIns);
+        SetMerchantOfNpcCommand(gameConfiguration, referenceHandler);
         ActivateCastleSiegePlugIns(gameConfiguration);
         Find<CastleSiegePlugIn>(gameConfiguration)?.SetConfiguration(CreateCastleSiegeConfiguration(), referenceHandler);
     }
@@ -547,7 +554,7 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
-    /// Creates the excellent item drop levels of the classic server: in Tarkan and Icarus, the monsters drop
+    /// Creates the excellent item drop levels of the classic server: in Tarkan, Icarus and Aida, the monsters drop
     /// excellent items between <see cref="HighMapsMinimumExcellentDropLevel"/> and <see cref="HighMapsMaximumExcellentDropLevel"/>.
     /// Normal items still drop by the monster level.
     /// </summary>
@@ -555,7 +562,7 @@ public static class ClassicPlugInDefaults
     public static MapExcellentDropLevelsConfiguration CreateExcellentDropLevelsConfiguration()
     {
         var configuration = new MapExcellentDropLevelsConfiguration();
-        foreach (var mapNumber in new short[] { Version095d.Maps.Tarkan.Number, Version095d.Maps.Icarus.Number })
+        foreach (var mapNumber in new[] { Version095d.Maps.Tarkan.Number, Version095d.Maps.Icarus.Number, ClassicAida.MapNumber })
         {
             configuration.Maps.Add(new()
             {
@@ -569,7 +576,133 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
-    /// Activates the <see cref="MapExcellentDropLevelsPlugIn"/> with the excellent item drop levels of Tarkan and Icarus,
+    /// Adds the excellent item drop levels of a map to the configuration of the <see cref="MapExcellentDropLevelsPlugIn"/>,
+    /// if the map doesn't have any yet. The drop levels of the other maps are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="mapNumber">The number of the map.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void AddExcellentDropLevels(GameConfiguration gameConfiguration, short mapNumber, ReferenceHandler referenceHandler)
+    {
+        if (Find<MapExcellentDropLevelsPlugIn>(gameConfiguration) is not { } plugInConfiguration
+            || plugInConfiguration.GetConfiguration<MapExcellentDropLevelsConfiguration>(referenceHandler) is not { } configuration
+            || configuration.Maps.Any(m => m.MapNumber == mapNumber))
+        {
+            return;
+        }
+
+        configuration.Maps.Add(new()
+        {
+            MapNumber = mapNumber,
+            MinimumDropLevel = HighMapsMinimumExcellentDropLevel,
+            MaximumDropLevel = HighMapsMaximumExcellentDropLevel,
+        });
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
+    /// Adds the bosses and the PvP spots of a map to the configurations of the <see cref="BossResetDamagePlugIn"/> and the
+    /// <see cref="PvpSpotsPlugIn"/>, if they aren't there yet. The other settings, e.g. the maximum damage per hit, are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="mapNumber">The number of the map.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void AddBossRules(GameConfiguration gameConfiguration, short mapNumber, ReferenceHandler referenceHandler)
+    {
+        if (Find<BossResetDamagePlugIn>(gameConfiguration) is { } bossRules
+            && bossRules.GetConfiguration<BossResetDamageConfiguration>(referenceHandler) is { } bossConfiguration)
+        {
+            foreach (var boss in ClassicBosses.Bosses.Where(b => b.MapNumber == mapNumber && !bossConfiguration.Bosses.Any(e => e.MonsterNumber == b.MonsterNumber && e.MapNumber == mapNumber)))
+            {
+                bossConfiguration.Bosses.Add(new BossResetDamageBoss { MonsterNumber = boss.MonsterNumber, MapNumber = mapNumber });
+            }
+
+            bossRules.SetConfiguration(bossConfiguration, referenceHandler);
+        }
+
+        if (Find<PvpSpotsPlugIn>(gameConfiguration) is { } pvpSpots
+            && pvpSpots.GetConfiguration<PvpSpotsConfiguration>(referenceHandler) is { } pvpConfiguration
+            && pvpConfiguration.Spots.All(s => s.MapNumber != mapNumber))
+        {
+            foreach (var spot in ClassicPvpSpots.Create(gameConfiguration).Where(s => s.MapNumber == mapNumber))
+            {
+                pvpConfiguration.Spots.Add(spot);
+            }
+
+            pvpSpots.SetConfiguration(pvpConfiguration, referenceHandler);
+        }
+    }
+
+    /// <summary>
+    /// Sets the experience multipliers of the characters below the specified number of resets to the ones of the default configuration
+    /// (see <see cref="ResetExperienceRateConfiguration.CreateDefault"/>). The multipliers from this number of resets on are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="belowResets">The number of resets.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void SetExperienceOfFirstResets(GameConfiguration gameConfiguration, int belowResets, ReferenceHandler referenceHandler)
+    {
+        if (Find<ResetExperienceRatePlugIn>(gameConfiguration) is not { } plugInConfiguration
+            || plugInConfiguration.GetConfiguration<ResetExperienceRateConfiguration>(referenceHandler) is not { } configuration)
+        {
+            return;
+        }
+
+        // The multiplier at the limit is made explicit, in case that the kept tiers begin below it.
+        var multiplierAtLimit = configuration.GetMultiplier(belowResets);
+        var kept = configuration.Tiers.Where(t => t.MinimumResetCount > belowResets).OrderBy(t => t.MinimumResetCount).ToList();
+        configuration.Tiers = ResetExperienceRateConfiguration.CreateDefault().Tiers.Where(t => t.MinimumResetCount < belowResets)
+            .Append(new ResetExperienceRateConfiguration.ExperienceRateTier { MinimumResetCount = belowResets, Multiplier = multiplierAtLimit })
+            .Concat(kept)
+            .ToList();
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
+    /// Lets the command <c>/npc</c> open the store of the <see cref="NpcCommandMerchantNumber"/> on every map, if no merchant
+    /// is chosen yet. Without one, the command does nothing. The other settings of the command are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="referenceHandler">The reference handler, which writes the merchant as a reference to its id.</param>
+    public static void SetMerchantOfNpcCommand(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler)
+    {
+        if (Find<NpcChatCommandPlugIn>(gameConfiguration) is not { } plugInConfiguration
+            || gameConfiguration.Monsters.FirstOrDefault(m => m.Number == NpcCommandMerchantNumber) is not { MerchantStore: not null } merchant
+            || plugInConfiguration.CustomConfiguration?.Contains("\"$ref\"", StringComparison.Ordinal) is true)
+        {
+            return;
+        }
+
+        var configuration = plugInConfiguration.GetConfiguration<NpcChatCommandPlugIn.NpcChatCommandConfiguration>(referenceHandler)
+            ?? new NpcChatCommandPlugIn.NpcChatCommandConfiguration();
+        configuration.OpenMerchantNpc = merchant;
+        plugInConfiguration.IsActive = true;
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
+    /// Lets the players enter the Devil Square, the Blood Castle and the Chaos Castle as often as they want,
+    /// see <see cref="EventEntriesPerIpAndDay"/>. The other settings of the <see cref="EventAccountsPerIpPlugIn"/> are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void RemoveEventEntryLimit(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<EventAccountsPerIpPlugIn>(gameConfiguration) is not { IsActive: true } plugInConfiguration
+            || plugInConfiguration.GetConfiguration<EventAccountsPerIpConfiguration>(referenceHandler) is not { } configuration)
+        {
+            // Without the plugin, every account could enter each event only once per day.
+            ActivateEventAccountsPerIp(gameConfiguration, context, referenceHandler);
+            return;
+        }
+
+        configuration.MaximumEntriesPerIpAndDay = EventEntriesPerIpAndDay;
+        plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="MapExcellentDropLevelsPlugIn"/> with the excellent item drop levels of Tarkan, Icarus and Aida,
     /// see <see cref="CreateExcellentDropLevelsConfiguration"/>, and creates its plugin configuration if it doesn't exist yet.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>

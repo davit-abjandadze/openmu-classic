@@ -20,12 +20,12 @@ using MUnique.OpenMU.Persistence.Initialization.CharacterClasses;
 ///   <item>Balrog (Lost Tower 7): Box of Kundun +3, 2 silver medals, respawn after 70 minutes.</item>
 ///   <item>Zaikan and Death Beam Knight (Tarkan): Box of Kundun +4, 2 silver medals, respawn after 120 minutes.</item>
 ///   <item>Dark Phoenix (Icarus): Box of Kundun +5, 6 silver medals, respawn after 240 minutes.</item>
-///   <item>Hell Maine (Arena): Box of Kundun +5, 6 silver medals, respawn after 240 minutes.</item>
+///   <item>Hell Maine (Arena and Aida, one on each map): Box of Kundun +5, 6 silver medals, respawn after 240 minutes.</item>
 /// </list>
 /// These two strongest bosses are the only monsters which drop the Box of Kundun +5. Caren the Barmaid doesn't sell it,
 /// and other monsters drop the +4 instead (see <see cref="ClassicBoxes.HighestBoxOfKundunLevel"/>).
-/// Hell Maine originally lives in Aida, which the classic server doesn't offer. It's activated and spawned
-/// once in the north-western corner of the Arena, which is a PvP spot (see <see cref="ClassicPvpSpots"/>), see <see cref="Boss.Spawn"/>.
+/// Hell Maine originally lives in Aida, where one of its three original spawns is kept (see <see cref="ClassicAida"/>). It's activated and
+/// additionally spawned once in the north-western corner of the Arena, which is a PvP spot (see <see cref="ClassicPvpSpots"/>), see <see cref="Boss.Spawn"/>.
 /// The bosses are also much stronger than in the original data, so that they can't be killed as fast as
 /// normal monsters by characters with resets, see <see cref="BossStrength"/>. Hell Maine has 40% more health and defense than the Dark Phoenix.
 /// One hit of a player deals at most <see cref="MaxDamage"/> to the bosses, whatever the resets of the player.
@@ -68,6 +68,7 @@ public static class ClassicBosses
         new(63, "Death Beam Knight", 8, 4, 2, TimeSpan.FromMinutes(120), new(2_000_000, 1_900, 2_200, 850, 2_700, 700)),
         new(77, "Dark Phoenix", 10, 5, 6, TimeSpan.FromMinutes(240), new(5_000_000, 2_100, 2_450, 1_100, 3_500, 950)),
         new(309, "Hell Maine", 6, 5, 6, TimeSpan.FromMinutes(240), new(7_000_000, 2_352, 2_744, 1_540, 4_900, 1_330), new(10, 7)),
+        new(309, "Hell Maine", ClassicAida.MapNumber, 5, 6, TimeSpan.FromMinutes(240), new(7_000_000, 2_352, 2_744, 1_540, 4_900, 1_330)),
     ];
 
     /// <summary>
@@ -217,14 +218,18 @@ public static class ClassicBosses
     /// </summary>
     /// <param name="context">The context.</param>
     /// <param name="gameConfiguration">The game configuration.</param>
-    public static void ApplyDrops(IContext context, GameConfiguration gameConfiguration)
+    /// <param name="mapNumber">The number of the map whose bosses get their drops; or <c>null</c> for all maps.</param>
+    /// <remarks>
+    /// A boss which spawns on more than one map has the same drop groups on all of them.
+    /// </remarks>
+    public static void ApplyDrops(IContext context, GameConfiguration gameConfiguration, short? mapNumber = null)
     {
         if (ClassicBoxes.GetBoxOfLuck(gameConfiguration) is not { } boxOfLuck)
         {
             return;
         }
 
-        foreach (var boss in Bosses)
+        foreach (var boss in Bosses.Where(b => mapNumber is null || b.MapNumber == mapNumber))
         {
             if (gameConfiguration.Monsters.FirstOrDefault(m => m.Number == boss.MonsterNumber) is not { } monster
                 || gameConfiguration.Maps.FirstOrDefault(m => m.Number == boss.MapNumber) is not { } map)

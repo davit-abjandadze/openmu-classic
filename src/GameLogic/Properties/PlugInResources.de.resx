@@ -2170,4 +2170,10 @@
   <data name="GlobalMarketConfiguration_DeliveryInterval_Description" xml:space="preserve">
     <value>Wie oft die Bezahlungen verkaufter Gegenstände den Verkäufern zugestellt werden, die im Spiel sind.</value>
   </data>
+  <data name="GlobalMarketConfiguration_ListingDuration_Name" xml:space="preserve">
+    <value>Angebotsdauer</value>
+  </data>
+  <data name="GlobalMarketConfiguration_ListingDuration_Description" xml:space="preserve">
+    <value>Die maximale Zeit, die ein Gegenstand zum Verkauf steht. Danach geht er zurück in das Inventar seines Verkäufers, der dafür im Spiel sein muss. Bei null gibt es keine Grenze.</value>
+  </data>
 </root>

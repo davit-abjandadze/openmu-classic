@@ -2,7 +2,7 @@
 title: Devil Square and Blood Castle in instances
 sidebar_label: Instanced events
 sidebar_position: 2
-description: Devil Square and Blood Castle several times a day, in rooms per tier of level, entered four times per day and IP address.
+description: Devil Square and Blood Castle several times a day, in rooms per tier of level, entered as often as the players want.
 ---
 
 # Devil Square and Blood Castle in instances
@@ -11,7 +11,7 @@ The Devil Square and the Blood Castle can run in instances: copies of the event
 map per tier of level, with the monsters and rewards of the tier. Either all
 solo players and parties of a tier share one room per slot (a full room is
 followed by another one), or every solo player or party gets its own instance.
-The classic data uses shared rooms with three time slots a day.
+The classic data uses shared rooms with eight time slots a day.
 
 The mini game definitions decide it: the tiers of an event whose definitions use
 the map creation policy **One per party** run in instances. With **Shared**, the
@@ -22,22 +22,25 @@ event works as before.
 * `/joinds` enters the Devil Square, `/joinbc` the Blood Castle, from anywhere,
   while the entrance of a slot is open. At other times, the command tells when
   the next entrance opens.
-* One IP address enters each event **four times per day**, no matter with which of its
-  accounts, also with several at the same time. An account doesn't get more by changing
-  its IP address. The entry is used up when entering — leaving, dying, a disconnect
-  or a restart of the server don't give it back.
-  The day ends at midnight in the time zone of the server. Until its instance
-  ends, a player may enter it again, e.g. after dying. The number is
-  *Entries Per IP and Day* of the plugin *Accounts Per IP in Events*; the entries of the
-  day are kept in `Olympiad/event-entries.json`. With 0, each account enters each event
-  once per day, and only one account per IP address takes part in the same event.
+* The classic data doesn't limit the entries: everyone enters **as often as wanted**, also with
+  several accounts of one IP address. That's *Entries Per IP and Day* = -1 of the plugin
+  *Accounts Per IP in Events*. Other values limit them:
+  * With e.g. 4, one IP address enters each event four times per day, no matter with which
+    of its accounts, also with several at the same time. An account doesn't get more by
+    changing its IP address. The entry is used up when entering — leaving, dying, a
+    disconnect or a restart of the server don't give it back. The day ends at midnight in
+    the time zone of the server. Until its instance ends, a player may enter it again, e.g.
+    after dying. The entries of the day are kept in `Olympiad/event-entries.json`.
+  * With 0, each account enters each event once per day, and only one account per IP
+    address takes part in the same event.
 * **Solo:** only the player enters, into the tier of its level.
 * **Party:** only the party leader uses the command. Every member must be online,
   alive, on the map of the leader and near it, not in another event, a duel or a
-  guild war, and must not have entered the event today. If one member doesn't
+  guild war, and must have an entry left, if the entries are limited. If one member doesn't
   meet the requirements, nobody enters, and the leader learns who and why.
-  The party plays the tier of its lowest member. Nobody can join the party
-  inside the instance.
+  The party plays the tier of its lowest member. In a room which is shared
+  by all players of the tier, they can form a party inside, too. Nobody can join the party
+  inside an instance of its own.
 * **Level sync:** a member above the maximum level of the tier is weakened to it:
   its damage, defense, attack and defense rate, maximum health and mana are
   multiplied by *maximum level of the tier / own level*. It ends when the player
@@ -77,8 +80,9 @@ definition with **One per party** is a tier, with its minimum and maximum
 character level. Changing the times, windows or factors takes effect at the
 next slot.
 
-The classic data starts the Devil Square at 13:00, 19:00 and 22:00 and the
-Blood Castle at 13:30, 19:30 and 22:30 (Asia/Tbilisi), with an entrance of
+The classic data starts one of the events every hour, day and night (Asia/Tbilisi):
+the Devil Square at 0:00, 3:00, ..., 21:00, the Blood Castle at 1:00, 4:00, ..., 22:00
+and the Chaos Castle at 2:00, 5:00, ..., 23:00. The Devil Square and the Blood Castle have an entrance of
 5 minutes, a game of 15 minutes and shared rooms of up to 50 players. The Blood Castle has 7 tiers (10–60,
 61–120, 121–180, 181–240, 241–300, 301–360, 361–400); the Devil Square has 6,
 because the seventh Devil Square came after Season 1, so its sixth tier covers
@@ -94,10 +98,9 @@ them can't enter, because the limit couldn't be applied.
 
 The Chaos Castle isn't instanced: all players of a tier still share one map
 (up to 70, without parties). The classic data makes it free (no Armor of
-Guardsman, no entrance fee) and starts it at 14:00, 17:00 and 21:00, announced
+Guardsman, no entrance fee) and starts it every three hours from 2:00, announced
 5 and 2 minutes before, with an entrance of 5 minutes. It has 6 tiers with the same level windows as the Devil
 Square; the seventh Chaos Castle requires a master class and is deactivated.
-Players join with `/joincc` or at the entrance NPC, **four times per day** and IP address,
-counted like above.
+Players join with `/joincc` or at the entrance NPC, as often as they want, or limited like above.
 The winner gets 3 silver medals in addition to the usual jewel reward, of which
 the Jewel of Creation is removed. There is no ancient item reward.

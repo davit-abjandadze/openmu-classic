@@ -126,17 +126,24 @@ public class MaximumConnectionsPerIpPlugIn : IPlayerStateChangingPlugIn, ISuppor
         => loginName is { Length: > 0 } && exemptAccounts.Contains(loginName);
 
     /// <summary>
-    /// Determines whether the player is the offline session which the login of <paramref name="loggingInPlayer"/> takes over.
+    /// Determines whether the player is the offline session, or the session with a lost connection, which the login of <paramref name="loggingInPlayer"/> takes over.
     /// </summary>
     /// <remarks>
     /// The login only takes over the offline session of its account on its own game server (see the <see cref="PlayerActions.LoginAction"/>).
     /// A session on another game server keeps running, so it still counts.
     /// </remarks>
     private static bool IsTakenOverBy(Player player, Player loggingInPlayer)
-        => player is OfflinePlayer offlinePlayer
-           && offlinePlayer.GameContext == loggingInPlayer.GameContext
-           && loggingInPlayer.LoginNameInProgress is { } loginName
-           && string.Equals(offlinePlayer.AccountLoginName, loginName, StringComparison.OrdinalIgnoreCase);
+    {
+        if (player.GameContext != loggingInPlayer.GameContext || loggingInPlayer.LoginNameInProgress is not { } loginName)
+        {
+            return false;
+        }
+
+        var accountName = player is OfflinePlayer offlinePlayer
+            ? offlinePlayer.AccountLoginName
+            : player.IsClientUnreachable ? player.Account?.LoginName : null;
+        return string.Equals(accountName, loginName, StringComparison.OrdinalIgnoreCase);
+    }
 
     private List<IGameContext> GetGameContexts(IGameContext ownContext)
     {

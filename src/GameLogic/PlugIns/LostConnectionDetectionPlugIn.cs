@@ -58,7 +58,7 @@ public class LostConnectionDetectionPlugIn : IPeriodicTaskPlugIn, ISupportCustom
             }
 
             player.Logger.LogInformation("Disconnecting {Player}, because its client didn't report since {LastAliveReport} that it's alive.", player, lastAliveReport);
-            await player.DisconnectAsync().ConfigureAwait(false);
+            await player.DisconnectAsync("the client doesn't report anymore").ConfigureAwait(false);
         }
     }
 

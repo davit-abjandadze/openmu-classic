@@ -11,7 +11,7 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Replaces the attack and magic speed limit of 200 of the classic data by the limits per class of <see cref="ClassicSpeedLimit"/>,
-/// and lowers the speed of the Ale to 10.
+/// which limit only the speed by agility, and lowers the speed of the Ale to 10.
 /// </summary>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicSpeedLimitUpdatePlugIn_Name), Description = nameof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicSpeedLimitUpdatePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources))]
@@ -34,10 +34,10 @@ public class ClassicSpeedLimitUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 20, 22, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 2;
+    public override int Version => 3;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 21, 1, 0, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 29, 8, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     public override IEnumerable<UpdateDependency> DependsOn => [typeof(ClassicClassBalanceUpdatePlugIn).GUID, typeof(ClassicPvpClassBalanceGearUpdatePlugIn).GUID];

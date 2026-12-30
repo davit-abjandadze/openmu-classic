@@ -251,7 +251,7 @@ public abstract class ChatCommandPlugInBase<T> : IChatCommandPlugIn
             // disconnect to change account
             if (player != null)
             {
-                await player.DisconnectAsync().ConfigureAwait(false);
+                await player.DisconnectAsync("a game master changes the account").ConfigureAwait(false);
                 break;
             }
         }

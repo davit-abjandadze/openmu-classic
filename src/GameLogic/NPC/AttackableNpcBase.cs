@@ -321,6 +321,23 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
     }
 
     /// <summary>
+    /// Called when an attacker takes health of this instance.
+    /// </summary>
+    /// <param name="attacker">The attacker.</param>
+    /// <param name="damage">The taken health, at most the remaining one.</param>
+    protected virtual void OnHealthTaken(IAttacker attacker, uint damage)
+    {
+        // can be overwritten
+    }
+
+    /// <summary>
+    /// Gets the player who, together with the own party, owns the items which this killed instance drops.
+    /// </summary>
+    /// <param name="killer">The player who made the last hit.</param>
+    /// <returns>The owner of the drop.</returns>
+    protected virtual Player GetDropOwner(Player killer) => killer;
+
+    /// <summary>
     /// Atomically restores health without exceeding the specified maximum.
     /// </summary>
     /// <param name="amount">The maximum amount of health to restore.</param>
@@ -358,6 +375,10 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
     /// <param name="attacker">The attacker which killed this instance.</param>
     protected virtual async ValueTask OnDeathAsync(IAttacker attacker)
     {
+        var player = this.GetHitNotificationTarget(attacker);
+
+        // Before the respawn is started, because the next life begins without the damage of this one.
+        var dropOwner = player is null ? null : this.GetDropOwner(player);
         if (this.ShouldRespawn)
         {
             this.RespawnAfter(this.Definition.RespawnDelay);
@@ -369,7 +390,6 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
 
         await this.ForEachWorldObserverAsync<IObjectGotKilledPlugIn>(p => p.ObjectGotKilledAsync(this, attacker), true).ConfigureAwait(false);
 
-        var player = this.GetHitNotificationTarget(attacker);
         if (player is { })
         {
             var experienceShares = player.Party is { } party
@@ -394,7 +414,7 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
                     selectedCharacter.StateRemainingSeconds -= (int)this.Attributes[Stats.Level];
                 }
 
-                _ = this.DropItemDelayedAsync(player, experienceShares); // don't wait for completion.
+                _ = this.DropItemDelayedAsync(player, dropOwner ?? player, experienceShares); // don't wait for completion.
             }
         }
     }
@@ -440,6 +460,7 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         if (damage > 0)
         {
             this.RegisterHit(attacker);
+            this.OnHealthTaken(attacker, Math.Min(damage, (uint)this.Health));
         }
 
         if (damage >= this.Health)
@@ -489,7 +510,7 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
             killer.Logger).ConfigureAwait(false);
     }
 
-    private async ValueTask DropItemAsync(IReadOnlyList<ExperienceShare> experienceShares, Player killer)
+    private async ValueTask DropItemAsync(IReadOnlyList<ExperienceShare> experienceShares, Player killer, Player dropOwner)
     {
         // The money is based on the experience before any experience rate is applied. Otherwise a high
         // experience rate multiplies the money as well, up to drops which nobody can pick up because
@@ -528,7 +549,7 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
                 dropCoordinates = this.CurrentMap.Terrain.GetRandomCoordinate(this.Position, MaximumDropDistance);
             }
 
-            var owners = killer.Party?.PartyList.AsEnumerable() ?? killer.GetAsEnumerable();
+            var owners = dropOwner.Party?.PartyList.AsEnumerable() ?? dropOwner.GetAsEnumerable();
             var droppedItem = new DroppedItem(item, dropCoordinates, this.CurrentMap, null, owners);
             await this.CurrentMap.AddAsync(droppedItem).ConfigureAwait(false);
             await killer.GameContext.PlugInManager.NotifyPlugInsAsync<IMonsterItemDroppedPlugIn>(
@@ -537,12 +558,12 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         }
     }
 
-    private async ValueTask DropItemDelayedAsync(Player player, IReadOnlyList<ExperienceShare> experienceShares)
+    private async ValueTask DropItemDelayedAsync(Player player, Player dropOwner, IReadOnlyList<ExperienceShare> experienceShares)
     {
         try
         {
             await Task.Delay(1000).ConfigureAwait(false);
-            await this.DropItemAsync(experienceShares, player).ConfigureAwait(false);
+            await this.DropItemAsync(experienceShares, player, dropOwner).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

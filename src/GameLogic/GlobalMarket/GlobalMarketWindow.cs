@@ -79,9 +79,10 @@ public static class GlobalMarketWindow
     /// <param name="player">The seller.</param>
     /// <param name="itemId">The identifier of the item.</param>
     /// <param name="itemVersion">The version of the item which was shown to the player.</param>
-    /// <param name="price">The amounts by the keys of the currencies.</param>
-    public static async ValueTask SellAsync(Player player, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price)
-        => await ShowResultAsync(player, MarketAction.Sell, await GlobalMarketActions.SellAsync(player, itemId, itemVersion, price).ConfigureAwait(false)).ConfigureAwait(false);
+    /// <param name="price">The amounts by the keys of the currencies, for all pieces together.</param>
+    /// <param name="pieces">The number of pieces of a stack which are sold; or <c>null</c>, to sell the whole item.</param>
+    public static async ValueTask SellAsync(Player player, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price, int? pieces = null)
+        => await ShowResultAsync(player, MarketAction.Sell, await GlobalMarketActions.SellAsync(player, itemId, itemVersion, price, pieces).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>
     /// Buys an item and shows the result.
@@ -107,7 +108,10 @@ public static class GlobalMarketWindow
 
     private static async ValueTask<MarketWindowPage> CreatePageAsync(IGameContext gameContext, GlobalMarketPlugIn market, Guid accountId, MarketFilter filter, int pageNumber, int pageSize)
     {
-        var found = (await market.Offers.GetOffersAsync(gameContext).ConfigureAwait(false)).Where(filter.Matches).ToList();
+        var configuration = market.Configuration ??= new GlobalMarketConfiguration();
+        var found = (await market.Offers.GetOffersAsync(gameContext).ConfigureAwait(false))
+            .Where(offer => !configuration.IsExpired(offer.Listing) && filter.Matches(offer))
+            .ToList();
         var numbers = new int[Enum.GetValues<MarketItemCategory>().Length];
         numbers[(int)MarketItemCategory.All] = found.Count;
         foreach (var category in found.GroupBy(offer => MarketFilter.GetCategory(offer.Item)))
@@ -128,7 +132,7 @@ public static class GlobalMarketWindow
             }
         }
 
-        return new MarketWindowPage(market.Configuration ??= new GlobalMarketConfiguration(), shownPage, pageCount, numbers, listings);
+        return new MarketWindowPage(configuration, shownPage, pageCount, numbers, listings);
     }
 
     private static Item? CreateSoldItem(IGameContext gameContext, MarketItemDescription description)

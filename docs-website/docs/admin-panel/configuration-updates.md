@@ -40,6 +40,16 @@ spot spawns eight monsters. The paths around the pens start with Atlans monsters
 and progress through Tarkan and Icarus. The right path and bottom strip also have
 spots, with space left around Hell Maine.
 
+**Classic: open Aida** opens the map with farm spots, NPCs and one Hell Maine at
+108/147. It has the same prizes, respawn time and hit limit as the one in the
+Arena, and the area around it is a PvP spot. The limit per hit and the other PvP
+spots, which you may have changed, stay as they are.
+
+**Classic: more experience up to 15 resets** sets the multipliers of the plugin
+which reduces the experience by resets: 3 below 5 resets, 1.6 below 10 and 0.9
+below 15. Before, they were 1, 0.8 and 0.6. The multipliers from 15 resets on
+stay as they are.
+
 **Classic: leftovers of removed content** deactivates the Raklion event, whose
 maps are removed, and deletes the configurations of two classic updates which
 don't exist anymore. Before, each start logged two `Unknown plugin type`

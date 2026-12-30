@@ -45237,6 +45237,151 @@ public readonly ref struct FarmSpotMarkerRef
 
 
 /// <summary>
+/// Is sent by the server when: A member of the party moved, changed the map, came or left.
+/// Causes reaction on client side: The open source client shows where the party members are on its full-screen map (Tab) and in the party window. Replaces all previously sent positions. The original client ignores this packet.
+/// </summary>
+public readonly ref struct PartyMemberPositionsExtendedRef
+{
+    private readonly Span<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PartyMemberPositionsExtendedRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public PartyMemberPositionsExtendedRef(Span<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PartyMemberPositionsExtendedRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private PartyMemberPositionsExtendedRef(Span<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (ushort)data.Length;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC2;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xFE;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C2HeaderRef Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the count.
+    /// </summary>
+    public byte Count
+    {
+        get => this._data[4];
+        set => this._data[4] = value;
+    }
+
+    /// <summary>
+    /// Gets the <see cref="PartyMemberPositionRef"/> of the specified index.
+    /// </summary>
+        public PartyMemberPositionRef this[int index] => new (this._data[(5 + index * PartyMemberPositionRef.Length)..]);
+
+    /// <summary>
+    /// Performs an implicit conversion from a Span of bytes to a <see cref="PartyMemberPositionsExtended"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator PartyMemberPositionsExtendedRef(Span<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="PartyMemberPositionsExtended"/> to a Span of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Span<byte>(PartyMemberPositionsExtendedRef packet) => packet._data; 
+
+    /// <summary>
+    /// Calculates the size of the packet for the specified count of <see cref="PartyMemberPositionRef"/>.
+    /// </summary>
+    /// <param name="membersCount">The count of <see cref="PartyMemberPositionRef"/> from which the size will be calculated.</param>
+        
+    public static int GetRequiredSize(int membersCount) => membersCount * PartyMemberPositionRef.Length + 5;
+
+
+/// <summary>
+/// The position of a party member, including the player itself. Members who aren't in the game or whose position is a secret are missing..
+/// </summary>
+public readonly ref struct PartyMemberPositionRef
+{
+    private readonly Span<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PartyMemberPositionRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public PartyMemberPositionRef(Span<byte> data)
+    {
+        this._data = data;
+    }
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 13;
+
+    /// <summary>
+    /// Gets or sets the name.
+    /// </summary>
+    public string Name
+    {
+        get => this._data.ExtractString(0, 10, System.Text.Encoding.UTF8);
+        set => this._data.Slice(0, 10).WriteString(value, System.Text.Encoding.UTF8);
+    }
+
+    /// <summary>
+    /// Gets or sets the map number.
+    /// </summary>
+    public byte MapNumber
+    {
+        get => this._data[10];
+        set => this._data[10] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the position x.
+    /// </summary>
+    public byte PositionX
+    {
+        get => this._data[11];
+        set => this._data[11] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the position y.
+    /// </summary>
+    public byte PositionY
+    {
+        get => this._data[12];
+        set => this._data[12] = value;
+    }
+}
+}
+
+
+/// <summary>
 /// Is sent by the server when: The player of the open source client requested a page of the global market.
 /// Causes reaction on client side: The client shows the items on sale.
 /// </summary>

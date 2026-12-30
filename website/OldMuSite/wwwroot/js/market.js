@@ -21,6 +21,9 @@
       enter: 'Enter the game with your character, then try again here.', again: 'Try again',
       pick: 'Choose an item and set a price in one or more currencies. The item waits on the market, also when you are offline. The payment comes into your inventory while you are in the game.',
       character: (name) => `Items of ${name}`,
+      limit: (hours) => `What is not sold within ${hours} hours comes back into your inventory.`,
+      left: (hours, minutes) => `On sale for ${hours} h ${minutes} min more`, expired: 'Not sold in time. It comes back into your inventory when you are in the game.',
+      sellPieces: (count) => `How many of ${count}`, together: 'The price is for all of them together.',
       done_sell: 'Your item is on sale.', done_buy: 'Done! The item is in your inventory.', done_cancel: 'The item is back in your inventory.', done_collect: 'The payment is in your inventory.',
       problems: {
         busy: 'Close the trade, warehouse or shop window in the game first, or finish the Olympiad match.',
@@ -50,6 +53,9 @@
       enter: 'Зайдите в игру своим персонажем и попробуйте здесь ещё раз.', again: 'Попробовать ещё раз',
       pick: 'Выберите предмет и укажите цену в одной или нескольких валютах. Предмет ждёт на рынке, даже когда вы не в игре. Оплата приходит в инвентарь, пока вы в игре.',
       character: (name) => `Предметы персонажа ${name}`,
+      limit: (hours) => `Что не продано за ${hours} ч., возвращается в инвентарь.`,
+      left: (hours, minutes) => `Продаётся ещё ${hours} ч. ${minutes} мин.`, expired: 'Не продано вовремя. Предмет вернётся в инвентарь, когда вы будете в игре.',
+      sellPieces: (count) => `Сколько из ${count}`, together: 'Цена указана за всё вместе.',
       done_sell: 'Предмет выставлен на продажу.', done_buy: 'Готово! Предмет в вашем инвентаре.', done_cancel: 'Предмет снова в вашем инвентаре.', done_collect: 'Оплата в вашем инвентаре.',
       problems: {
         busy: 'Сначала закройте в игре окно обмена, склада или магазина или закончите матч Олимпиады.',
@@ -79,6 +85,9 @@
       enter: 'შედით თამაშში თქვენი პერსონაჟით და სცადეთ აქ ხელახლა.', again: 'ხელახლა ცდა',
       pick: 'აირჩიეთ ნივთი და მიუთითეთ ფასი ერთ ან რამდენიმე ვალუტაში. ნივთი მარკეტზე იყიდება მაშინაც, როცა თამაშში არ ხართ. საფასური ინვენტარში მოგივათ, როცა თამაშში იქნებით.',
       character: (name) => `${name}-ის ნივთები`,
+      limit: (hours) => `რაც ${hours} საათში არ გაიყიდება, ინვენტარში დაგიბრუნდებათ.`,
+      left: (hours, minutes) => `იყიდება კიდევ ${hours} სთ ${minutes} წთ`, expired: 'ვადაში არ გაიყიდა. ინვენტარში დაგიბრუნდებათ, როცა თამაშში იქნებით.',
+      sellPieces: (count) => `რამდენი ცალი (სულ ${count})`, together: 'ფასი ყველა ცალზეა ერთად.',
       done_sell: 'ნივთი გასაყიდად გამოტანილია.', done_buy: 'მზადაა! ნივთი თქვენს ინვენტარშია.', done_cancel: 'ნივთი ისევ თქვენს ინვენტარშია.', done_collect: 'საფასური თქვენს ინვენტარშია.',
       problems: {
         busy: 'ჯერ დახურეთ თამაშში გაცვლის, საწყობის ან მაღაზიის ფანჯარა, ან დაასრულეთ ოლიმპიადის მატჩი.',
@@ -108,6 +117,9 @@
       enter: 'Entra al juego con tu personaje e inténtalo aquí de nuevo.', again: 'Intentar de nuevo',
       pick: 'Elige un ítem y pon un precio en una o varias monedas. El ítem espera en el mercado, también cuando no estás conectado. El pago llega a tu inventario mientras estás en el juego.',
       character: (name) => `Ítems de ${name}`,
+      limit: (hours) => `Lo que no se vende en ${hours} horas vuelve a tu inventario.`,
+      left: (hours, minutes) => `En venta ${hours} h ${minutes} min más`, expired: 'No se vendió a tiempo. Volverá a tu inventario cuando estés en el juego.',
+      sellPieces: (count) => `Cuántas de ${count}`, together: 'El precio es por todas juntas.',
       done_sell: 'Tu ítem está en venta.', done_buy: '¡Listo! El ítem está en tu inventario.', done_cancel: 'El ítem está otra vez en tu inventario.', done_collect: 'El pago está en tu inventario.',
       problems: {
         busy: 'Cierra primero en el juego la ventana de comercio, almacén o tienda, o termina el combate de la Olimpiada.',
@@ -190,12 +202,14 @@
     return group === 12 && number < 7 ? 4 : 5;
   }
 
+  const titleOf = ({ name }, pieces) => name + (pieces > 1 ? ` × ${pieces}` : '');
+
   // What the page shows of an item, from the description of the game server.
   function toThing(item) {
     const wearable = item.durability != null;
     return {
       ...item,
-      title: item.name + (item.pieces > 1 ? ` × ${item.pieces}` : ''),
+      title: titleOf(item, item.pieces),
       level: wearable ? item.level : 0,
       picture: pictureName(item),
       classes: item.classes.map((number) => classes[number]).filter(Boolean),
@@ -276,6 +290,14 @@
     return element('span', 'market-name', thing.title, ...lines, ...more);
   }
 
+  // How long an own item is still on sale. Everybody's list doesn't have it.
+  function timeOf({ id, sold }) {
+    const end = !sold && own?.find((listing) => listing.id === id)?.expiresUtc;
+    if (!end) return null;
+    const minutes = Math.ceil((new Date(end) - Date.now()) / 60000);
+    return minutes > 0 ? text.left(Math.floor(minutes / 60), minutes % 60) : text.expired;
+  }
+
   const sellerOf = (listing) => (listing.sold ? text.sold(listing.buyer) : listing.mine ? text.you : listing.seller);
 
   // The chosen entry stays chosen when the list changes.
@@ -320,6 +342,7 @@
     const facts = [
       thing.durability != null && `${text.durability} · ${thing.durability}`,
       thing.pieces > 1 && `${text.pieces} · ${thing.pieces}`,
+      timeOf(listing),
     ];
     panel.append(
       element('div', 'market-art', picture(thing)),
@@ -487,16 +510,29 @@
     $('amounts').append(element('label', '', currencyNames[key], input));
     return { key, input };
   });
+  // Of a stack also only a part can be sold.
+  const pieces = Object.assign(document.createElement('input'), { type: 'number', min: 1, step: 1, required: true, inputMode: 'numeric' });
+  const piecesLabel = element('span', '');
+  const piecesField = element('label', 'market-pieces', piecesLabel, pieces, element('small', '', text.together));
+  $('amounts').before(piecesField);
   let submit = null;
 
   const chosenItem = () => trader?.items.find((entry) => entry.id === $('inventory').querySelector(':checked')?.value);
   const chosenPrice = () => Object.fromEntries(amounts.map(({ key, input }) => [key, Number(input.value)]).filter(([, amount]) => amount > 0));
 
+  function updatePieces() {
+    const count = chosenItem()?.item.pieces ?? 1;
+    piecesField.hidden = pieces.disabled = count < 2;
+    piecesLabel.textContent = text.sellPieces(count);
+    pieces.max = pieces.value = count;
+  }
+
   function updateTotal() {
     const entry = chosenItem();
     const total = chosenPrice();
-    $('total').replaceChildren(...(entry ? [element('b', '', entry.item.title)] : []), price(total));
-    $('submit').disabled = !entry || !Object.keys(total).length;
+    const count = pieces.disabled ? 1 : pieces.valueAsNumber;
+    $('total').replaceChildren(...(entry ? [element('b', '', titleOf(entry.item, count))] : []), price(total));
+    $('submit').disabled = !entry || !Object.keys(total).length || !pieces.checkValidity();
   }
 
   function fillDialog(title, submitText, content, onSubmit) {
@@ -506,6 +542,7 @@
     $('dialog-text').replaceChildren(...content);
     $('editor').hidden = true;
     amounts.forEach(({ input }) => { input.value = ''; input.disabled = true; });
+    pieces.disabled = true;
     $('inventory').replaceChildren();
     $('total').replaceChildren();
     $('error').textContent = '';
@@ -545,9 +582,12 @@
       fillDialog(text.sell, text.again, [text.nothing], again);
       return;
     }
-    fillDialog(text.sell, text.sell, [element('b', '', text.character(trader.character)), element('div', '', text.pick)], () => {
+    fillDialog(text.sell, text.sell, [
+      element('b', '', text.character(trader.character)),
+      element('div', '', text.pick, settings.listingHours ? ` ${text.limit(settings.listingHours)}` : ''),
+    ], () => {
       const { id, version } = chosenItem();
-      return send(action, 'sell', { itemId: id, version, price: chosenPrice() });
+      return send(action, 'sell', { itemId: id, version, price: chosenPrice(), pieces: pieces.disabled ? null : pieces.valueAsNumber });
     });
     $('editor').hidden = false;
     amounts.forEach(({ input }) => { input.disabled = false; });
@@ -562,6 +602,7 @@
         .filter(Boolean).map((fact) => element('small', '', fact));
       return element('label', 'market-slot', input, picture(item), describe(item, ...facts));
     }));
+    updatePieces();
     updateTotal();
   }
 
@@ -608,6 +649,7 @@
     $('error').textContent = '';
     if (!$('editor').hidden) updateTotal();
   });
+  $('inventory').addEventListener('change', () => { updatePieces(); updateTotal(); });
   $('form').addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!submit || $('submit').disabled) return;

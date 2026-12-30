@@ -76,14 +76,15 @@ public static class GlobalMarketActions
         => player.PlayerState.CurrentState != PlayerState.EnteredWorld || player.BackupInventory is not null || player.DuelRoom is { RestrictAssistance: true };
 
     /// <summary>
-    /// Puts an item of the inventory on the market.
+    /// Puts an item of the inventory, or some pieces of a stack, on the market.
     /// </summary>
     /// <param name="player">The seller.</param>
     /// <param name="itemId">The identifier of the item.</param>
     /// <param name="itemVersion">The version of the item which was shown to the player.</param>
-    /// <param name="price">The amounts by the keys of the currencies.</param>
+    /// <param name="price">The amounts by the keys of the currencies, for all pieces together.</param>
+    /// <param name="pieces">The number of pieces of a stack which are sold; or <c>null</c>, to sell the whole item.</param>
     /// <returns>The result.</returns>
-    public static ValueTask<MarketActionResult> SellAsync(Player player, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price)
+    public static ValueTask<MarketActionResult> SellAsync(Player player, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price, int? pieces = null)
         => RunAsync(player, "sell", async () =>
         {
             if (GlobalMarketPlugIn.GetActive(player.GameContext) is not { } market)
@@ -103,6 +104,18 @@ public static class GlobalMarketActions
                 || description.GetVersion() != itemVersion)
             {
                 return MarketActionResult.ItemNotAvailable;
+            }
+
+            // All pieces are the whole item, which isn't split then.
+            var part = pieces == description.Pieces ? null : pieces;
+            if (part is { } count)
+            {
+                if (count < 1 || !(count < description.Pieces))
+                {
+                    return MarketActionResult.ItemNotAvailable;
+                }
+
+                description = description with { Pieces = count };
             }
 
             var accountId = player.Account!.GetId();
@@ -128,15 +141,20 @@ public static class GlobalMarketActions
             listing.Storage = context.CreateNew<ItemStorage>();
             var result = await SaveAsync(
                 player,
-                () => context.TryAddMarketListingAsync(listing, itemId, inventoryId, configuration.MaximumListings),
-                async check => !await check.IsItemInStorageAsync(itemId, inventoryId).ConfigureAwait(false)).ConfigureAwait(false);
+                () => context.TryAddMarketListingAsync(listing, itemId, part, inventoryId, configuration.MaximumListings),
+                async check =>
+                {
+                    // The rest of a stack stays where it is, but asking for it waits until the transaction is over.
+                    var isInInventory = await check.IsItemInStorageAsync(itemId, inventoryId).ConfigureAwait(false);
+                    return part is null ? !isInInventory : await check.GetByIdAsync<MarketListing>(listing.GetId()).ConfigureAwait(false) is not null;
+                }).ConfigureAwait(false);
             if (result != SaveResult.Moved)
             {
                 return GetFailure(result, MarketActionResult.ItemNotAvailable);
             }
 
-            player.Logger.LogInformation("{Player} put {Item} [{ItemId}] on the global market for {Price}, listing {ListingId}.", player, item, itemId, listing.Price, listing.GetId());
-            return await CompleteAsync(player, () => RemoveAsync(player, item)).ConfigureAwait(false);
+            player.Logger.LogInformation("{Player} put {Item} [{ItemId}], pieces: {Pieces}, on the global market for {Price}, listing {ListingId}.", player, item, itemId, description.Pieces, listing.Price, listing.GetId());
+            return await CompleteAsync(player, () => RemoveAsync(player, item, part)).ConfigureAwait(false);
         });
 
     /// <summary>
@@ -150,7 +168,7 @@ public static class GlobalMarketActions
         MarketSale? sale = null;
         var result = await RunAsync(player, "buy", async () =>
         {
-            if (GlobalMarketPlugIn.GetActive(player.GameContext) is null)
+            if (GlobalMarketPlugIn.GetActive(player.GameContext) is not { } market)
             {
                 return MarketActionResult.Closed;
             }
@@ -158,6 +176,7 @@ public static class GlobalMarketActions
             using var context = CreateContext(player);
             var listing = await context.GetByIdAsync<MarketListing>(listingId).ConfigureAwait(false);
             if (listing is not { State: MarketListingState.OnSale }
+                || (market.Configuration ??= new GlobalMarketConfiguration()).IsExpired(listing)
                 || listing.Storage?.Items.ToList() is not [{ Definition: not null } item]
                 || MarketPrice.TryParse(listing.Price) is not { } price)
             {
@@ -208,15 +227,7 @@ public static class GlobalMarketActions
             {
                 foreach (var (paidItem, pieces) in payment.Items)
                 {
-                    if (pieces is { } count)
-                    {
-                        paidItem.Durability -= count;
-                        await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(paidItem, false)).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        await RemoveAsync(player, paidItem).ConfigureAwait(false);
-                    }
+                    await RemoveAsync(player, paidItem, pieces).ConfigureAwait(false);
                 }
 
                 await AddAsync(player, context, item, slot).ConfigureAwait(false);
@@ -318,7 +329,7 @@ public static class GlobalMarketActions
             if (outcome.IsMemoryWrong)
             {
                 // The inventory is loaded again with the next login. The database is right.
-                await player.DisconnectAsync().ConfigureAwait(false);
+                await player.DisconnectAsync("the inventory has to be loaded again after a failed market action").ConfigureAwait(false);
             }
 
             if (outcome.Result is MarketActionResult.Success or MarketActionResult.InventoryFull or MarketActionResult.ListingNotAvailable)
@@ -385,8 +396,18 @@ public static class GlobalMarketActions
     private static Outcome GetFailure(SaveResult result, MarketActionResult reason)
         => result == SaveResult.Unknown ? new Outcome(MarketActionResult.Failed, true) : reason;
 
-    private static async ValueTask RemoveAsync(Player player, Item item)
+    /// <summary>
+    /// Removes an item, or only some pieces of a stack, from the inventory.
+    /// </summary>
+    private static async ValueTask RemoveAsync(Player player, Item item, int? pieces)
     {
+        if (pieces is { } count)
+        {
+            item.Durability -= count;
+            await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(item, false)).ConfigureAwait(false);
+            return;
+        }
+
         var slot = item.ItemSlot;
         await player.Inventory!.RemoveItemAsync(item).ConfigureAwait(false);
         player.PersistenceContext.Detach(item);

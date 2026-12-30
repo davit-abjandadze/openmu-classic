@@ -12,6 +12,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 ///   <item>Lahap stands next to the Safety Guardian of Devias, at the exit of the town, and next to the one of Noria.</item>
 ///   <item>The first floor of the Lost Tower, Atlans and Tarkan get a Safety Guardian, Potion Girl Amy and Lahap,
 ///     where their warps arrive.</item>
+///   <item>Aida gets the same three NPCs next to the place where players arrive.</item>
 ///   <item>Marlon stands in Devias. He gives the quests of the second classes: Gain Hero Status, and for the Blade Knight
 ///     the Secret of the Dark Stone, which unlocks the combo.</item>
 ///   <item>Thompson the Merchant, the medal merchant of Lorencia, also stands next to Lahap in Devias and Noria,
@@ -69,6 +70,11 @@ public static class ClassicMapNpcs
         new(Version095d.Maps.Tarkan.Number, 1, SafetyGuardianNumber, 192, 72, Direction.South),
         new(Version095d.Maps.Tarkan.Number, 2, LahapNumber, 195, 72, Direction.South),
         new(Version095d.Maps.Tarkan.Number, 3, PotionGirlAmyNumber, 198, 72, Direction.South),
+
+        // In the bay of the safezone below the spawn gate (82-87, 8-14). The numbers 1 and 2 belong to Osbourne and Jerridon, see ClassicAida.
+        new(ClassicAida.MapNumber, 3, PotionGirlAmyNumber, 80, 15, Direction.South),
+        new(ClassicAida.MapNumber, 4, SafetyGuardianNumber, 82, 15, Direction.South),
+        new(ClassicAida.MapNumber, 5, LahapNumber, 84, 15, Direction.South),
     ];
 
     /// <summary>
@@ -84,6 +90,20 @@ public static class ClassicMapNpcs
         }
 
         RemoveOtherSpawns(gameConfiguration, MarlonNumber);
+    }
+
+    /// <summary>
+    /// Applies the NPC spawns of one map only. It can be applied multiple times with the same result.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="mapNumber">The number of the map.</param>
+    internal static void ApplyMap(IContext context, GameConfiguration gameConfiguration, short mapNumber)
+    {
+        foreach (var npcSpawn in Spawns.Where(s => s.MapNumber == mapNumber))
+        {
+            ApplySpawn(context, gameConfiguration, npcSpawn);
+        }
     }
 
     /// <summary>

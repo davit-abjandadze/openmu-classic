@@ -4,6 +4,9 @@
 
 namespace MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
 
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -15,10 +18,10 @@ using MUnique.OpenMU.GameLogic.TeamVsTeam;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// The events of the classic server: free Devil Square and Blood Castle three times a day, in which all solo players
-/// and parties of a tier share its room, entered by /joinds and /joinbc, four times per day, event and IP address;
-/// the free Chaos Castle three times a day, entered by /joincc, four times per day and IP address;
-/// the Golden Invasion and the Team vs Team in the night.
+/// The events of the classic server: every hour, day and night, one of the free Devil Square, Blood Castle and Chaos Castle starts.
+/// All solo players and parties of a tier share the room of the Devil Square and the Blood Castle.
+/// They are entered by /joinds, /joinbc and /joincc, as often as the players want.
+/// The Team vs Team starts four times a day, but neither in the night nor during the Olympiad; the Golden Invasion once in the evening.
 /// </summary>
 public static class ClassicEvents
 {
@@ -48,14 +51,9 @@ public static class ClassicEvents
     public static readonly IReadOnlyList<TimeSpan> AnnouncementLeadTimes = [TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(2)];
 
     /// <summary>
-    /// The hint about the limit of entries in the announcements of the Devil Square, the Blood Castle and the Chaos Castle.
+    /// The former hints about the limit of entries in the announcements of the Devil Square, the Blood Castle and the Chaos Castle.
     /// </summary>
-    public static readonly string EntryLimitText = $"({ClassicPlugInDefaults.EventEntriesPerIpAndDay} per day per IP)";
-
-    /// <summary>
-    /// The former hint of the announcements, when every account could enter each of these events once per day.
-    /// </summary>
-    private const string FormerEntryLimitText = "(once per day)";
+    private static readonly IReadOnlyList<string> FormerEntryLimitTexts = [" (once per day)", " (4 per day per IP)"];
 
     /// <summary>
     /// The level windows of the Blood Castle tiers 1 to 7, i.e. of the game levels of their definitions.
@@ -106,19 +104,19 @@ public static class ClassicEvents
     ];
 
     /// <summary>
-    /// The start times of the Chaos Castle, in the time zone of the server. They don't overlap with the other events.
+    /// The start times of the Chaos Castle, in the time zone of the server: 02:00, 05:00, ..., 23:00.
     /// </summary>
-    public static readonly IReadOnlyList<TimeOnly> ChaosCastleTimes = [new(14, 0), new(17, 0), new(21, 0)];
+    public static readonly IReadOnlyList<TimeOnly> ChaosCastleTimes = EveryThirdHour(2);
 
     /// <summary>
-    /// The start times of the Devil Square, in the time zone of the server.
+    /// The start times of the Devil Square, in the time zone of the server: 00:00, 03:00, ..., 21:00.
     /// </summary>
-    public static readonly IReadOnlyList<TimeOnly> DevilSquareTimes = [new(13, 0), new(19, 0), new(22, 0)];
+    public static readonly IReadOnlyList<TimeOnly> DevilSquareTimes = EveryThirdHour(0);
 
     /// <summary>
-    /// The start times of the Blood Castle, in the time zone of the server.
+    /// The start times of the Blood Castle, in the time zone of the server: 01:00, 04:00, ..., 22:00.
     /// </summary>
-    public static readonly IReadOnlyList<TimeOnly> BloodCastleTimes = [new(13, 30), new(19, 30), new(22, 30)];
+    public static readonly IReadOnlyList<TimeOnly> BloodCastleTimes = EveryThirdHour(1);
 
     /// <summary>
     /// The start time of the Golden Invasion, in the time zone of the server.
@@ -126,9 +124,10 @@ public static class ClassicEvents
     public static readonly TimeOnly GoldenInvasionTime = new(23, 0);
 
     /// <summary>
-    /// The start time of the registration of the Team vs Team, in the time zone of the server.
+    /// The start times of the registration of the Team vs Team, in the time zone of the server: between the hourly events,
+    /// neither in the night nor during the Olympiad (20:00 to 23:00).
     /// </summary>
-    public static readonly TimeOnly TeamVsTeamTime = new(23, 30);
+    public static readonly IReadOnlyList<TimeOnly> TeamVsTeamTimes = [new(14, 30), new(17, 30), new(19, 30), new(23, 30)];
 
     /// <summary>
     /// The parts of the event tickets (group, number) which don't drop from monsters, because the events are free:
@@ -284,7 +283,7 @@ public static class ClassicEvents
         if (Find<TeamVsTeamPlugIn>(gameConfiguration) is { } teamVsTeam)
         {
             var configuration = TeamVsTeamConfiguration.Default;
-            configuration.Timetable = [TeamVsTeamTime];
+            configuration.Timetable = TeamVsTeamTimes.ToList();
             teamVsTeam.IsActive = true;
             teamVsTeam.SetConfiguration(configuration, referenceHandler);
         }
@@ -342,18 +341,18 @@ public static class ClassicEvents
         configuration.TaskDuration = SlotDuration;
         configuration.PreStartMessageDelay = TimeSpan.Zero;
         configuration.AnnouncementLeadTimes = AnnouncementLeadTimes.ToList();
-        configuration.UpcomingMessage = $"Chaos Castle opens in {{0}} minute(s)! Join with {command} {EntryLimitText}.";
-        configuration.EntranceOpenedMessage = $"Chaos Castle is open for {{0}} minute(s)! Join with {command} {EntryLimitText}.";
+        configuration.UpcomingMessage = $"Chaos Castle opens in {{0}} minute(s)! Join with {command}.";
+        configuration.EntranceOpenedMessage = $"Chaos Castle is open for {{0}} minute(s)! Join with {command}.";
         configuration.EntranceClosedMessage = "Chaos Castle entrance closed.";
         chaosCastle.IsActive = true;
         chaosCastle.SetConfiguration(configuration, referenceHandler);
     }
 
     /// <summary>
-    /// Replaces the hint about the limit of entries in the announcements of an existing configuration. Everything else of it stays as it is.
+    /// Removes the hint about the former limit of entries from the announcements of an existing configuration. Everything else of it stays as it is.
     /// </summary>
     /// <param name="gameConfiguration">The game configuration.</param>
-    public static void ApplyEntryLimitToAnnouncements(GameConfiguration gameConfiguration)
+    public static void RemoveEntryLimitFromAnnouncements(GameConfiguration gameConfiguration)
     {
         PlugInConfiguration?[] startPlugIns =
         [
@@ -363,12 +362,57 @@ public static class ClassicEvents
         ];
         foreach (var plugIn in startPlugIns)
         {
-            if (plugIn?.CustomConfiguration?.Contains(FormerEntryLimitText, StringComparison.Ordinal) is true)
+            foreach (var formerText in FormerEntryLimitTexts)
             {
-                plugIn.CustomConfiguration = plugIn.CustomConfiguration.Replace(FormerEntryLimitText, EntryLimitText, StringComparison.Ordinal);
+                if (plugIn?.CustomConfiguration?.Contains(formerText, StringComparison.Ordinal) is true)
+                {
+                    plugIn.CustomConfiguration = plugIn.CustomConfiguration.Replace(formerText, string.Empty, StringComparison.Ordinal);
+                }
             }
         }
     }
+
+    /// <summary>
+    /// Sets the start times of the Devil Square, the Blood Castle, the Chaos Castle and the Team vs Team in an existing configuration.
+    /// Everything else of it stays as it is.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <remarks>
+    /// The times are replaced in the JSON text, because the messages of the configuration are localized strings,
+    /// which are only read with the converter which the server registers. Without it, they would get lost here.
+    /// </remarks>
+    public static void ApplyTimetables(GameConfiguration gameConfiguration)
+    {
+        SetTimetable<DevilSquareStartPlugIn>(gameConfiguration, DevilSquareTimes);
+        SetTimetable<BloodCastleStartPlugIn>(gameConfiguration, BloodCastleTimes);
+        SetTimetable<ChaosCastleStartPlugIn>(gameConfiguration, ChaosCastleTimes);
+        SetTimetable<TeamVsTeamPlugIn>(gameConfiguration, TeamVsTeamTimes);
+    }
+
+    private static void SetTimetable<TPlugIn>(GameConfiguration gameConfiguration, IReadOnlyList<TimeOnly> times)
+    {
+        if (Find<TPlugIn>(gameConfiguration) is not { CustomConfiguration: { Length: > 0 } json } plugIn
+            || JsonNode.Parse(json) is not JsonObject configuration)
+        {
+            return;
+        }
+
+        var values = new JsonArray(times.Select(t => (JsonNode?)JsonValue.Create(t.ToString("HH:mm:ss", CultureInfo.InvariantCulture))).ToArray());
+        if (configuration[nameof(PeriodicTaskConfiguration.Timetable)] is JsonObject list)
+        {
+            // With reference handling, a list is an object with an id and its values.
+            list["$values"] = values;
+        }
+        else
+        {
+            configuration[nameof(PeriodicTaskConfiguration.Timetable)] = values;
+        }
+
+        plugIn.CustomConfiguration = configuration.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    private static IReadOnlyList<TimeOnly> EveryThirdHour(int firstHour)
+        => PeriodicTaskConfiguration.GenerateTimeSequence(TimeSpan.FromHours(3), new TimeOnly(firstHour, 0)).ToList();
 
     private static void Configure(InstancedMiniGameStartConfiguration configuration, IEnumerable<TimeOnly> times, string name, string command)
     {
@@ -378,8 +422,8 @@ public static class ClassicEvents
         configuration.EntranceDuration = EntranceDuration;
         configuration.GameDuration = GameDuration;
         configuration.AnnouncementLeadTimes = AnnouncementLeadTimes.ToList();
-        configuration.UpcomingMessage = $"{name} opens in {{0}} minute(s)! Join with {command} {EntryLimitText}.";
-        configuration.EntranceOpenedMessage = $"{name} is open for {{0}} minute(s)! Join with {command} {EntryLimitText}.";
+        configuration.UpcomingMessage = $"{name} opens in {{0}} minute(s)! Join with {command}.";
+        configuration.EntranceOpenedMessage = $"{name} is open for {{0}} minute(s)! Join with {command}.";
         configuration.EntranceClosedMessage = $"{name} entrance closed.";
         configuration.IsSharedPerTier = true;
         configuration.IsLevelSyncEnabled = true;

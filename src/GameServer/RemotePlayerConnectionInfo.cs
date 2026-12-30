@@ -112,5 +112,5 @@ internal sealed class RemotePlayerConnectionInfo : ICapturedConnectionInfo
     }
 
     /// <inheritdoc />
-    public ValueTask DisconnectAsync() => this._player.DisconnectAsync();
+    public ValueTask DisconnectAsync() => this._player.DisconnectAsync("network page of the admin panel");
 }

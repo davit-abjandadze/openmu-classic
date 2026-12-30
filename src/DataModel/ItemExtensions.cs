@@ -33,6 +33,11 @@ public static class ItemExtensions
     private const byte SilverMedalStackSize = 255;
 
     /// <summary>
+    /// The maximum number of jewels in one stack.
+    /// </summary>
+    public const byte JewelStackSize = 30;
+
+    /// <summary>
     /// Determines whether this instance is a wing.
     /// </summary>
     /// <param name="item">The item.</param>
@@ -151,6 +156,8 @@ public static class ItemExtensions
     /// It's usually the <see cref="ItemDefinition.Durability"/>. The Silver Medal is an exception: it's only one level
     /// of the Box of Luck, and the other levels are boxes which are opened by dropping them. A dropped stack of boxes
     /// would be opened just once, so the definition itself must not become stackable.
+    /// The jewels are another exception: drops and rewards take their number of pieces from the definition, so they
+    /// would give whole stacks.
     /// </remarks>
     public static byte GetMaximumStackSize(this Item item)
     {
@@ -159,8 +166,35 @@ public static class ItemExtensions
             return 1;
         }
 
+        if (definition.IsStackableJewel())
+        {
+            return JewelStackSize;
+        }
+
         return item.IsSilverMedal() ? SilverMedalStackSize : definition.Durability;
     }
+
+    /// <summary>
+    /// Gets the number of pieces of this item.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns>The number of pieces of a stack; otherwise, 1.</returns>
+    public static int GetPieces(this Item item) => item.IsStackable() ? Math.Max(1, (int)item.Durability) : 1;
+
+    /// <summary>
+    /// Determines whether this item is a jewel which can be stacked, see <see cref="IsStackableJewel(ItemDefinition)"/>.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c>, if it's a stackable jewel; otherwise, <c>false</c>.</returns>
+    public static bool IsStackableJewel(this Item item) => item.Definition?.IsStackableJewel() ?? false;
+
+    /// <summary>
+    /// Determines whether this is the definition of a jewel which can be stacked: Bless, Soul, Life, Creation, Guardian and Chaos.
+    /// </summary>
+    /// <param name="definition">The item definition.</param>
+    /// <returns><c>true</c>, if it's a stackable jewel; otherwise, <c>false</c>.</returns>
+    public static bool IsStackableJewel(this ItemDefinition definition)
+        => definition is { Group: 14, Number: 13 or 14 or 16 or 22 or 31 } or { Group: 12, Number: 15 };
 
     /// <summary>
     /// Determines whether this item is a Silver Medal, which is the Box of Luck +5.

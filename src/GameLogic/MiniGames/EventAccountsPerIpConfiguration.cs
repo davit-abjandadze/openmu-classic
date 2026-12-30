@@ -10,11 +10,16 @@ namespace MUnique.OpenMU.GameLogic.MiniGames;
 public class EventAccountsPerIpConfiguration
 {
     /// <summary>
+    /// The value of <see cref="MaximumEntriesPerIpAndDay"/> which lets everyone enter as often as wanted.
+    /// </summary>
+    public const int UnlimitedEntries = -1;
+
+    /// <summary>
     /// Gets or sets the maximum number of accounts of one IP address which take part in the same event.
     /// Values below 1 count as 1.
     /// </summary>
     /// <remarks>
-    /// It doesn't apply to the mini games which are limited by <see cref="MaximumEntriesPerIpAndDay"/>.
+    /// It doesn't apply to the mini games which are limited by <see cref="MaximumEntriesPerIpAndDay"/>, or which are unlimited by it.
     /// </remarks>
     [Display(Name = nameof(Properties.PlugInResources.EventAccountsPerIpConfiguration_MaximumAccountsPerIp_Caption), ResourceType = typeof(Properties.PlugInResources))]
     public int MaximumAccountsPerIp { get; set; } = 1;
@@ -25,6 +30,8 @@ public class EventAccountsPerIpConfiguration
     /// </summary>
     /// <remarks>
     /// If it's 0, these events are limited like before: by <see cref="MaximumAccountsPerIp"/>, and to one entry per day and account.
+    /// If it's negative (see <see cref="UnlimitedEntries"/>), these events aren't limited at all: every account enters them
+    /// as often as it wants, also together with other accounts of the same IP address.
     /// </remarks>
     [Display(Name = nameof(Properties.PlugInResources.EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Caption), Description = nameof(Properties.PlugInResources.EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Description), ResourceType = typeof(Properties.PlugInResources))]
     public int MaximumEntriesPerIpAndDay { get; set; }

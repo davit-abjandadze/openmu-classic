@@ -45,7 +45,7 @@ internal partial class PlayerContext
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryAddMarketListingAsync(DataModel.Entities.MarketListing listing, Guid itemId, Guid inventoryId, int maximumListings, CancellationToken cancellationToken = default)
+    public async ValueTask<bool> TryAddMarketListingAsync(DataModel.Entities.MarketListing listing, Guid itemId, int? pieces, Guid inventoryId, int maximumListings, CancellationToken cancellationToken = default)
     {
         using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await this.Context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -58,7 +58,7 @@ internal partial class PlayerContext
         }
 
         await this.Context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        if (!await this.TryMoveItemAsync(itemId, inventoryId, storage.Id, 0, cancellationToken).ConfigureAwait(false))
+        if (!await this.TryMoveItemAsync(itemId, pieces, inventoryId, storage.Id, 0, cancellationToken).ConfigureAwait(false))
         {
             return false;
         }
@@ -97,10 +97,7 @@ internal partial class PlayerContext
         byte paymentSlot = 0;
         foreach (var (itemId, pieces) in purchase.Payment)
         {
-            var isPaid = pieces is { } count
-                ? await this.TrySplitItemAsync(itemId, purchase.InventoryId, storageId, paymentSlot, count, cancellationToken).ConfigureAwait(false)
-                : await this.TryMoveItemAsync(itemId, purchase.InventoryId, storageId, paymentSlot, cancellationToken).ConfigureAwait(false);
-            if (!isPaid)
+            if (!await this.TryMoveItemAsync(itemId, pieces, purchase.InventoryId, storageId, paymentSlot, cancellationToken).ConfigureAwait(false))
             {
                 return false;
             }
@@ -167,6 +164,14 @@ internal partial class PlayerContext
             .Select(listing => listing.StorageId)
             .SingleAsync(cancellationToken)
             .ConfigureAwait(false);
+
+    /// <summary>
+    /// Moves an item, or only some pieces of a stack, to another storage, if it's still in the expected one.
+    /// </summary>
+    private ValueTask<bool> TryMoveItemAsync(Guid itemId, int? pieces, Guid fromStorageId, Guid toStorageId, byte slot, CancellationToken cancellationToken)
+        => pieces is { } count
+            ? this.TrySplitItemAsync(itemId, fromStorageId, toStorageId, slot, count, cancellationToken)
+            : this.TryMoveItemAsync(itemId, fromStorageId, toStorageId, slot, cancellationToken);
 
     /// <summary>
     /// Moves an item to another storage, if it's still in the expected one.

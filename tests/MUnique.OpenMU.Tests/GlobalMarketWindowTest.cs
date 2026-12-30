@@ -65,6 +65,26 @@ public class GlobalMarketWindowTest
     }
 
     /// <summary>
+    /// An item which wasn't sold in time isn't shown to the buyers anymore. The seller sees it until it's back in the inventory.
+    /// </summary>
+    [Test]
+    public async Task ExpiredItemIsHiddenAsync()
+    {
+        await this.SellAsync(await this.AddAsync(this._seller, this._sword).ConfigureAwait(false)).ConfigureAwait(false);
+        using (var context = this._game.PersistenceContextProvider.CreateNewPlayerContext(this._game.Configuration))
+        {
+            (await context.GetMarketListingsOnSaleAsync(1).ConfigureAwait(false)).Single().CreatedAt = DateTime.UtcNow.AddDays(-1);
+        }
+
+        await GlobalMarketWindow.ShowPageAsync(this._buyer, new MarketFilter(), 0, PageSize).ConfigureAwait(false);
+        await GlobalMarketWindow.ShowOwnAsync(this._seller).ConfigureAwait(false);
+
+        Assert.That(this._page!.Listings, Is.Empty);
+        Assert.That(this._page.ItemsPerCategory, Is.All.Zero);
+        Assert.That(this._ownListings, Has.Count.EqualTo(1));
+    }
+
+    /// <summary>
     /// The pages have all found items, with the number of each category. After the last page, there's no other one.
     /// </summary>
     [Test]

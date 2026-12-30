@@ -225,7 +225,7 @@ public class BossMapMarkersPlugInTest
     public async Task BossOfInactiveMapIsNotListedAsync()
     {
         var (plugIn, monster, killer) = await this.CreateSetupAsync(HydraNumber).ConfigureAwait(false);
-        var inactiveMap = new BasicModel.GameMapDefinition { Number = 33, Name = "Aida", IsActive = false };
+        var inactiveMap = new BasicModel.GameMapDefinition { Number = 34, Name = "Crywolf Fortress", IsActive = false };
         inactiveMap.MonsterSpawns.Add(new BasicModel.MonsterSpawnArea
         {
             MonsterDefinition = monster.Definition,

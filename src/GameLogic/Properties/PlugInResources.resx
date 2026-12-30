@@ -1498,7 +1498,7 @@
   <data name="MaximumConnectionsPerIpPlugInConfiguration_ExemptAccounts_Description" xml:space="preserve"><value>The login names of the accounts which are exempt from the limit, separated by commas, e.g. "admin, admin2". Such an account can always log in, and it doesn't count toward the limit of its IP address.</value></data>
   <data name="EventAccountsPerIpConfiguration_MaximumAccountsPerIp_Caption" xml:space="preserve"><value>Maximum Accounts Per IP</value></data>
   <data name="EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Caption" xml:space="preserve"><value>Entries Per IP and Day</value></data>
-  <data name="EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Description" xml:space="preserve"><value>The number of entries per day which one IP address has into each of the Devil Square, the Blood Castle and the Chaos Castle, no matter with which of its accounts. One account may use all of them. If it is 0, these events are limited by the maximum of accounts per IP, and every account enters each of them once per day.</value></data>
+  <data name="EventAccountsPerIpConfiguration_MaximumEntriesPerIpAndDay_Description" xml:space="preserve"><value>The number of entries per day which one IP address has into each of the Devil Square, the Blood Castle and the Chaos Castle, no matter with which of its accounts. One account may use all of them. If it is 0, these events are limited by the maximum of accounts per IP, and every account enters each of them once per day. If it is negative, e.g. -1, everyone enters them as often as wanted.</value></data>
   <data name="EventAccountsPerIpConfiguration_EntriesDirectoryPath_Caption" xml:space="preserve"><value>Entries Directory</value></data>
   <data name="EventAccountsPerIpConfiguration_EntriesDirectoryPath_Description" xml:space="preserve"><value>The directory where the entries of the day are saved, so that a restart of the server does not give them back. If it is empty, they are only kept in memory.</value></data>
   <data name="LoginTimeoutPlugInConfiguration_Timeout_Caption" xml:space="preserve"><value>Timeout</value></data>
@@ -2475,5 +2475,11 @@
   </data>
   <data name="GlobalMarketConfiguration_DeliveryInterval_Description" xml:space="preserve">
     <value>How often the payments of sold items are delivered to the sellers who are in the game.</value>
+  </data>
+  <data name="GlobalMarketConfiguration_ListingDuration_Name" xml:space="preserve">
+    <value>Listing duration</value>
+  </data>
+  <data name="GlobalMarketConfiguration_ListingDuration_Description" xml:space="preserve">
+    <value>The maximum time for which an item is on sale. After that, it goes back into the inventory of its seller, who has to be in the game for it. There is no limit when it's zero.</value>
   </data>
 </root>

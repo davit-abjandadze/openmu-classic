@@ -38,6 +38,8 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
 
     private readonly IObjectPool<PathFinder> _pathFinderPool;
 
+    private readonly BossDamageRecord _bossDamage = new();
+
     private bool _isCalculatingPath;
 
     private bool _isReadyToWalk;
@@ -124,6 +126,13 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
 
             await this.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(p => p.ShowSkillAnimationAsync(this, target, attackSkill, true), true).ConfigureAwait(false);
         }
+    }
+
+    /// <inheritdoc />
+    public override void Initialize()
+    {
+        base.Initialize();
+        this._bossDamage.Clear();
     }
 
     /// <inheritdoc />
@@ -351,6 +360,42 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
     {
         base.RegisterHit(attacker);
         this._intelligence.RegisterHit(attacker);
+    }
+
+    /// <inheritdoc />
+    protected override void OnHealthTaken(IAttacker attacker, uint damage)
+    {
+        base.OnHealthTaken(attacker, damage);
+        if (this.GetHitNotificationTarget(attacker) is { } player && BossResetDamagePlugIn.IsActiveBoss(player, this))
+        {
+            this._bossDamage.Add(player, damage);
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The drop of a boss belongs to the player (or party) who dealt the most damage to it. Otherwise, somebody could
+    /// take it with a single hit at the end of a long fight of somebody else.
+    /// </remarks>
+    protected override Player GetDropOwner(Player killer)
+    {
+        if (!BossResetDamagePlugIn.IsActiveBoss(killer, this))
+        {
+            return killer;
+        }
+
+        try
+        {
+            var owner = this._bossDamage.GetOwner(killer, this.CurrentMap);
+            killer.Logger.LogInformation("Boss {Boss} was killed by {Killer}, the drop belongs to {Owner}. Damage: {Damage}", this.Definition.Designation, killer, owner, this._bossDamage);
+            return owner;
+        }
+        catch (Exception ex)
+        {
+            // E.g. when a party changes at the same moment. The boss still has to drop its items and to respawn.
+            killer.Logger.LogError(ex, "Couldn't determine the owner of the drop of {Boss}.", this.Definition.Designation);
+            return killer;
+        }
     }
 
     /// <inheritdoc />

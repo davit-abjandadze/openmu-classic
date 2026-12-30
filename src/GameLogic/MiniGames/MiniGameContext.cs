@@ -148,9 +148,10 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
 
     /// <summary>
     /// Gets a value indicating whether players may join the party of a player of this game.
-    /// The members of an instance are fixed when they enter it.
+    /// The members of an instance of a single party are fixed when they enter it. In an instance which is shared
+    /// by all players of the tier, they can form their parties inside as well.
     /// </summary>
-    public bool AllowsNewPartyMembers => this.InstanceSettings is null;
+    public bool AllowsNewPartyMembers => this.InstanceSettings is null or { IsShared: true };
 
     /// <summary>
     /// Gets the map on which the game takes place.

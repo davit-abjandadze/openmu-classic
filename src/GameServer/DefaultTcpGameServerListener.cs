@@ -23,6 +23,15 @@ using MUnique.OpenMU.PlugIns;
 /// </summary>
 public class DefaultTcpGameServerListener : IGameServerListener
 {
+    /// <summary>
+    /// The time after which the connection of a client which doesn't confirm anything anymore is given up. When the
+    /// player comes back earlier, the login ends the old session at once, see <see cref="Player.IsClientUnreachable"/>.
+    /// It's not shorter, because the system also counts the time in which a client which is paused, e.g. on a phone
+    /// whose screen is off, takes nothing more. Such a player is kept for 2 minutes, see
+    /// <see cref="GameLogic.PlugIns.LostConnectionDetectionPlugIn"/>.
+    /// </summary>
+    private static readonly TimeSpan DeadClientTimeout = TimeSpan.FromMinutes(2);
+
     private readonly ILogger<DefaultTcpGameServerListener> _logger;
 
     /// <summary>
@@ -120,7 +129,7 @@ public class DefaultTcpGameServerListener : IGameServerListener
 
         var port = this.ListenerPort;
         this._logger.LogInformation("Starting Server Listener, port {port}", port);
-        this._listener = new Listener(port, this.CreateDecryptor, this.CreateEncryptor, this._loggerFactory);
+        this._listener = new Listener(port, this.CreateDecryptor, this.CreateEncryptor, this._loggerFactory) { DeadClientTimeout = DeadClientTimeout };
         this._listener.ClientAccepted += this.OnClientAcceptedAsync;
         this._listener.ClientAccepting += this.OnClientAcceptingAsync;
         if (this.PublishedPort != port)

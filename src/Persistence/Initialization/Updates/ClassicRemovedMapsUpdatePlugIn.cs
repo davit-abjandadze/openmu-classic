@@ -24,12 +24,12 @@ public class ClassicRemovedMapsUpdatePlugIn : UpdatePlugInBase
     /// <summary>
     /// The plug in name.
     /// </summary>
-    internal const string PlugInName = "Classic: remove Aida and the Crywolf Fortress";
+    internal const string PlugInName = "Classic: remove the Crywolf Fortress";
 
     /// <summary>
     /// The plug in description.
     /// </summary>
-    internal const string PlugInDescription = "Deactivates the maps Aida and Crywolf Fortress, so that they are neither listed in the warp window nor reachable by a gate. The materials of the Fenrir only drop in the Crywolf Fortress. Only applies to the classic (Season 1 content) data.";
+    internal const string PlugInDescription = "Deactivates the map Crywolf Fortress, so that it is neither listed in the warp window nor reachable by a gate. The materials of the Fenrir only drop in the Crywolf Fortress. Only applies to the classic (Season 1 content) data.";
 
     /// <inheritdoc />
     public override string Name => PlugInName;
@@ -44,7 +44,10 @@ public class ClassicRemovedMapsUpdatePlugIn : UpdatePlugInBase
     public override bool IsMandatory => true;
 
     /// <inheritdoc />
-    /// <remarks>Version 2 also deactivates the Crywolf Fortress, which was reachable by the warp window and through the Valley of Loren.</remarks>
+    /// <remarks>
+    /// Version 2 also deactivates the Crywolf Fortress, which was reachable by the warp window and through the Valley of Loren.
+    /// Version 1 deactivated Aida, which <see cref="ClassicAidaUpdatePlugIn"/> opens again.
+    /// </remarks>
     public override int Version => 2;
 
     /// <inheritdoc />

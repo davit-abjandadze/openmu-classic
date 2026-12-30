@@ -304,11 +304,13 @@ public class EventEntriesPerIpAndDayTests
     /// <summary>
     /// Tests that the Team vs Team still admits only one account of an IP address, although the other events are limited per day.
     /// </summary>
-    [Test]
-    public async Task TeamVsTeamKeepsOneAccountPerIpAsync()
+    /// <param name="maximumEntries">The configured entries per IP address and day.</param>
+    [TestCase(4)]
+    [TestCase(EventAccountsPerIpConfiguration.UnlimitedEntries)]
+    public async Task TeamVsTeamKeepsOneAccountPerIpAsync(int maximumEntries)
     {
         var gameContext = GameContextTestHelper.CreateGameContext([new PlugInConfiguration { TypeId = typeof(EventAccountsPerIpPlugIn).GUID, IsActive = true }]);
-        EventAccountsPerIpPlugIn.GetActive(gameContext)!.Configuration = this.CreateConfiguration(4);
+        EventAccountsPerIpPlugIn.GetActive(gameContext)!.Configuration = this.CreateConfiguration(maximumEntries);
         var teamVsTeam = new TeamVsTeamPlugIn { Configuration = TeamVsTeamConfiguration.Default };
         var state = teamVsTeam.GetState(gameContext);
         state.State = PeriodicTaskState.Prepared;
@@ -319,6 +321,57 @@ public class EventEntriesPerIpAndDayTests
         await teamVsTeam.TryRegisterAsync(second).ConfigureAwait(false);
 
         Assert.That(state.Registered, Is.EquivalentTo(new[] { first }));
+    }
+
+    /// <summary>
+    /// Without a limit, an account enters again and again, and all accounts of an IP address enter the same run,
+    /// while the Team vs Team still takes only one of them.
+    /// </summary>
+    /// <param name="type">The type of the mini game.</param>
+    [TestCase(MiniGameType.DevilSquare)]
+    [TestCase(MiniGameType.BloodCastle)]
+    [TestCase(MiniGameType.ChaosCastle)]
+    public async Task UnlimitedEntriesAdmitEveryoneAsync(MiniGameType type)
+    {
+        var gameContext = GameContextTestHelper.CreateGameContext([new PlugInConfiguration { TypeId = typeof(EventAccountsPerIpPlugIn).GUID, IsActive = true }]);
+        var plugIn = EventAccountsPerIpPlugIn.GetActive(gameContext)!;
+        plugIn.Configuration = this.CreateConfiguration(EventAccountsPerIpConfiguration.UnlimitedEntries);
+        Assert.That(EventAccountsPerIpPlugIn.AreEntriesUnlimited(gameContext, type), Is.True);
+        Assert.That(EventAccountsPerIpPlugIn.GetDailyLimit(gameContext, type), Is.Null);
+
+        var first = await CreatePlayerAsync(gameContext, "first", IpAddress).ConfigureAwait(false);
+        for (var run = 0; run < 9; run++)
+        {
+            var game = this.CreateGame(gameContext, type);
+            Assert.That(await game.TryEnterAsync(first).ConfigureAwait(false), Is.EqualTo(EnterResult.Success), $"run {run}");
+            for (var i = 0; i < 9; i++)
+            {
+                var other = await CreatePlayerAsync(gameContext, "other" + i, IpAddress).ConfigureAwait(false);
+                Assert.That(await game.TryEnterAsync(other).ConfigureAwait(false), Is.EqualTo(EnterResult.Success), $"run {run}, account {i}");
+            }
+
+            await game.CancelEntryAsync(first).ConfigureAwait(false);
+        }
+
+        Assert.That(File.Exists(this.EntriesPath), Is.False, "nothing is counted");
+    }
+
+    /// <summary>
+    /// Zero keeps its former meaning: one entry per account and day, which isn't unlimited.
+    /// </summary>
+    [Test]
+    public void ZeroIsNotUnlimited()
+    {
+        var gameContext = GameContextTestHelper.CreateGameContext([new PlugInConfiguration { TypeId = typeof(EventAccountsPerIpPlugIn).GUID, IsActive = true }]);
+        var plugIn = EventAccountsPerIpPlugIn.GetActive(gameContext)!;
+        foreach (var maximum in new[] { 0, 4 })
+        {
+            plugIn.Configuration = this.CreateConfiguration(maximum);
+            Assert.That(EventAccountsPerIpPlugIn.AreEntriesUnlimited(gameContext, MiniGameType.DevilSquare), Is.False);
+        }
+
+        plugIn.Configuration = this.CreateConfiguration(-1);
+        Assert.That(EventAccountsPerIpPlugIn.AreEntriesUnlimited(gameContext, MiniGameType.IllusionTemple), Is.False, "an event without a daily limit");
     }
 
     private static async ValueTask<Player> CreatePlayerAsync(IGameContext gameContext, string loginName, string ipAddress)

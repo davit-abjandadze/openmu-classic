@@ -75,7 +75,7 @@ public class MarketControllerTests
         var gameServer = new Mock<IGameServer>();
         gameServer.Setup(s => s.Id).Returns(1);
         this._market = gameServer.As<IGlobalMarket>();
-        this._market.Setup(m => m.Settings).Returns(new MarketSettings(10, 255, ["14-13-0", "14-11-5"]));
+        this._market.Setup(m => m.Settings).Returns(new MarketSettings(10, 255, null, ["14-13-0", "14-11-5"]));
         var servers = new Mock<IServerProvider>();
         servers.Setup(s => s.Servers).Returns([gameServer.Object]);
         var configurations = new Mock<IDataSource<GameConfiguration>>();
@@ -105,6 +105,29 @@ public class MarketControllerTests
         Assert.That((int?)listings[0]!["price"]!["14-11-5"], Is.EqualTo(12));
         Assert.That((string?)listings[0]!["item"]!["name"], Is.EqualTo("Kris"));
         Assert.That(market.ToJsonString(), Does.Not.Contain("ccount").And.Not.Contain("loginName"));
+    }
+
+    /// <summary>What wasn't sold in time isn't shown to the buyers anymore, and the seller sees when the time is over.</summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task ExpiredItemsAreHiddenAsync()
+    {
+        this._market.Setup(m => m.Settings).Returns(new MarketSettings(10, 255, 24, ["14-13-0"]));
+        var now = DateTime.UtcNow;
+        using (var context = this._persistence.CreateNewPlayerContext(this._configuration))
+        {
+            foreach (var listing in await context.GetMarketListingsOnSaleAsync(10).ConfigureAwait(false))
+            {
+                listing.CreatedAt = listing.SellerName == "Hero of player" ? now.AddHours(-24) : now.AddHours(-23);
+            }
+        }
+
+        var market = await this._controller.ListAsync(CancellationToken.None).ConfigureAwait(false);
+        var own = await this._controller.GetOwnAsync("player", new OwnAccountSession { Stamp = this._stamp }, CancellationToken.None).ConfigureAwait(false);
+
+        Assert.That((double?)market["settings"]!["listingHours"], Is.EqualTo(24));
+        Assert.That(market["listings"]!.AsArray().Select(l => (string?)l!["seller"]), Is.EqualTo(new[] { "Hero of other" }));
+        Assert.That((DateTime?)own["listings"]!.AsArray().Single()!["expiresUtc"], Is.EqualTo(now));
     }
 
     /// <summary>A closed market has no settings.</summary>
@@ -147,12 +170,12 @@ public class MarketControllerTests
         this._online["player"] = 1;
         var id = Guid.NewGuid();
         var price = new Dictionary<string, int> { ["14-13-0"] = 3 };
-        this._market.Setup(m => m.SellAsync("player", id, "V1", price)).ReturnsAsync(MarketActionResult.TooManyListings);
+        this._market.Setup(m => m.SellAsync("player", id, "V1", price, 2)).ReturnsAsync(MarketActionResult.TooManyListings);
         this._market.Setup(m => m.BuyAsync("player", id)).ReturnsAsync(MarketActionResult.LackOfCurrency);
         this._market.Setup(m => m.TakeAsync("player", id)).ReturnsAsync(MarketActionResult.Success);
         var listing = new MarketListingRequest { Stamp = this._stamp, ListingId = id };
 
-        var sold = await this._controller.SellAsync("player", new MarketSellRequest { Stamp = this._stamp, ItemId = id, ItemVersion = "V1", Price = price }, CancellationToken.None).ConfigureAwait(false);
+        var sold = await this._controller.SellAsync("player", new MarketSellRequest { Stamp = this._stamp, ItemId = id, ItemVersion = "V1", Price = price, Pieces = 2 }, CancellationToken.None).ConfigureAwait(false);
         var bought = await this._controller.BuyAsync("player", listing, CancellationToken.None).ConfigureAwait(false);
         var taken = await this._controller.TakeAsync("player", listing, CancellationToken.None).ConfigureAwait(false);
 

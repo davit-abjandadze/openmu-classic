@@ -39,14 +39,14 @@ public sealed class MarketController(MarketOperations operations) : ControllerBa
     public ValueTask<JsonObject> GetOwnAsync(string loginName, [FromBody] OwnAccountSession session, CancellationToken cancellationToken)
         => operations.GetOwnAsync(loginName, session.Stamp, cancellationToken);
 
-    /// <summary>Puts an item on the market.</summary>
+    /// <summary>Puts an item, or some pieces of a stack, on the market.</summary>
     /// <param name="loginName">The exact account login name.</param>
     /// <param name="sale">The stamp of the sign-in, the item and the price.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><c>200</c> with the status.</returns>
     [HttpPost("api/accounts/{loginName}/own/market/sell")]
     public ValueTask<JsonObject> SellAsync(string loginName, [FromBody] MarketSellRequest sale, CancellationToken cancellationToken)
-        => operations.SellAsync(loginName, sale.Stamp, sale.ItemId, sale.ItemVersion, sale.Price, cancellationToken);
+        => operations.SellAsync(loginName, sale.Stamp, sale.ItemId, sale.ItemVersion, sale.Price, sale.Pieces, cancellationToken);
 
     /// <summary>Buys an item.</summary>
     /// <param name="loginName">The exact account login name.</param>

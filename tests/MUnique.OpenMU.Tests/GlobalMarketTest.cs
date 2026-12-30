@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Tests;
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using Moq;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -17,6 +18,8 @@ using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.GlobalMarket;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.TradeLog;
+using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
@@ -32,6 +35,7 @@ public class GlobalMarketTest
 
     private readonly ItemDefinition _bless = new Persistence.BasicModel.ItemDefinition { Name = "Jewel of Bless", Number = 13, Group = 14, Width = 1, Height = 1, Durability = 1, IsTradable = true, IsPersonalStoreSellable = true };
     private readonly ItemDefinition _blessBundle = new Persistence.BasicModel.ItemDefinition { Name = "Bless (bundle)", Number = 30, Group = 12, Width = 1, Height = 1, Durability = 1, IsTradable = true, IsPersonalStoreSellable = true };
+    private readonly ItemDefinition _medal = new Persistence.BasicModel.ItemDefinition { Name = "Silver Medal", Number = 11, Group = 14, Width = 1, Height = 1, Durability = 1, IsTradable = true, IsPersonalStoreSellable = true };
     private readonly ItemDefinition _sword = new Persistence.BasicModel.ItemDefinition { Name = "Kris", Number = 0, Group = 0, Width = 1, Height = 2, Durability = 20, IsTradable = true, IsPersonalStoreSellable = true };
 
     private IGameContext _game = null!;
@@ -133,6 +137,25 @@ public class GlobalMarketTest
 
         Assert.That(await GlobalMarketActions.BuyAsync(this._buyer, listingId).ConfigureAwait(false), Is.EqualTo(MarketActionResult.ExactAmountNeeded));
         Assert.That(this._buyer.Inventory!.Items, Is.EqualTo(new[] { bundle }));
+    }
+
+    /// <summary>
+    /// A price in jewels is paid with a bundle and a part of a stack. The rest of the stack stays.
+    /// </summary>
+    [Test]
+    public async Task PartOfJewelStackPaysAsync()
+    {
+        await SellAsync(this._seller, await this.AddAsync(this._seller, this._sword).ConfigureAwait(false), (Bless, 13)).ConfigureAwait(false);
+        await this.AddAsync(this._buyer, this._blessBundle).ConfigureAwait(false);
+        var stack = await this.AddAsync(this._buyer, this._bless).ConfigureAwait(false);
+        stack.Durability = 9;
+
+        Assert.That(await GlobalMarketActions.BuyAsync(this._buyer, await this.GetListingIdAsync().ConfigureAwait(false)).ConfigureAwait(false), Is.EqualTo(MarketActionResult.Success));
+        await this.DeliverAsync().ConfigureAwait(false);
+
+        Assert.That(stack.Durability, Is.EqualTo(6));
+        Assert.That(this._buyer.Inventory!.Items.Select(item => item.Definition), Is.EquivalentTo(new[] { this._bless, this._sword }));
+        Assert.That(this._seller.Inventory!.Items.Select(item => (item.Definition, item.Durability)), Is.EquivalentTo(new[] { (this._blessBundle, 1.0), (this._bless, 3.0) }));
     }
 
     /// <summary>
@@ -270,6 +293,131 @@ public class GlobalMarketTest
     }
 
     /// <summary>
+    /// One of five medals is sold, and the others stay in the inventory.
+    /// </summary>
+    [Test]
+    public async Task PartOfStackIsSoldAsync()
+    {
+        var medals = await this.AddMedalsAsync(5).ConfigureAwait(false);
+        await this.AddAsync(this._buyer, this._bless).ConfigureAwait(false);
+
+        Assert.That(await SellAsync(this._seller, medals, (Bless, 1), 1).ConfigureAwait(false), Is.EqualTo(MarketActionResult.Success));
+
+        Assert.That(this._seller.Inventory!.Items, Is.EqualTo(new[] { medals }));
+        Assert.That(medals.Durability, Is.EqualTo(4));
+        Mock.Get(this._seller.ViewPlugIns.GetPlugIn<IItemDurabilityChangedPlugIn>()!).Verify(v => v.ItemDurabilityChangedAsync(medals, false), Times.Once);
+        var listing = await this.GetListingAsync().ConfigureAwait(false);
+        Assert.That(MarketItemDescription.FromJson(listing.ItemDescription)!.Pieces, Is.EqualTo(1));
+
+        Assert.That(await GlobalMarketActions.BuyAsync(this._buyer, listing.GetId()).ConfigureAwait(false), Is.EqualTo(MarketActionResult.Success));
+        var bought = this._buyer.Inventory!.Items.Single();
+        Assert.That((bought.Definition, bought.Level, bought.Durability), Is.EqualTo((this._medal, (byte)5, 1.0)));
+    }
+
+    /// <summary>
+    /// Pieces which don't exist can't be sold. All pieces of a stack are the whole item.
+    /// </summary>
+    /// <param name="pieces">The number of pieces.</param>
+    /// <param name="expected">The expected result.</param>
+    [TestCase(-1, MarketActionResult.ItemNotAvailable)]
+    [TestCase(0, MarketActionResult.ItemNotAvailable)]
+    [TestCase(5, MarketActionResult.Success)]
+    [TestCase(6, MarketActionResult.ItemNotAvailable)]
+    public async Task NumberOfPiecesIsCheckedAsync(int pieces, MarketActionResult expected)
+    {
+        var medals = await this.AddMedalsAsync(5).ConfigureAwait(false);
+
+        Assert.That(await SellAsync(this._seller, medals, (Bless, 1), pieces).ConfigureAwait(false), Is.EqualTo(expected));
+
+        Assert.That(medals.Durability, Is.EqualTo(5));
+        Assert.That(this._seller.Inventory!.Items.Contains(medals), Is.EqualTo(expected != MarketActionResult.Success));
+    }
+
+    /// <summary>
+    /// The durability of a sword isn't a number of pieces.
+    /// </summary>
+    [Test]
+    public async Task SwordHasNoPiecesAsync()
+    {
+        var definition = new Persistence.BasicModel.ItemDefinition { Name = "Kris", Width = 1, Height = 2, Durability = 20, ItemSlot = new Persistence.BasicModel.ItemSlotType(), IsTradable = true, IsPersonalStoreSellable = true };
+        var sword = await this.AddAsync(this._seller, definition).ConfigureAwait(false);
+
+        Assert.That(await SellAsync(this._seller, sword, (Bless, 1), 1).ConfigureAwait(false), Is.EqualTo(MarketActionResult.ItemNotAvailable));
+        Assert.That(sword.Durability, Is.EqualTo(20));
+    }
+
+    /// <summary>
+    /// An item which wasn't sold within a day can't be bought anymore, and goes back to its seller by itself.
+    /// </summary>
+    /// <param name="hours">The number of hours since the item is on sale.</param>
+    /// <param name="isExpired">If set to <c>true</c>, the item goes back.</param>
+    [TestCase(23.9, false)]
+    [TestCase(24, true)]
+    public async Task ItemGoesBackAfterOneDayAsync(double hours, bool isExpired)
+    {
+        var item = await this.AddAsync(this._seller, this._sword).ConfigureAwait(false);
+        await SellAsync(this._seller, item, (Bless, 1)).ConfigureAwait(false);
+        await this.AddAsync(this._buyer, this._bless).ConfigureAwait(false);
+        var listing = await this.GetListingAsync().ConfigureAwait(false);
+        listing.CreatedAt = DateTime.UtcNow.AddHours(-hours);
+
+        await this.DeliverAsync().ConfigureAwait(false);
+
+        Assert.That(this._seller.Inventory!.Items.Contains(item), Is.EqualTo(isExpired));
+        this.VerifyMessages("not sold in time and is back", isExpired ? 1 : 0);
+        Assert.That(await GlobalMarketActions.BuyAsync(this._buyer, listing.GetId()).ConfigureAwait(false), Is.EqualTo(isExpired ? MarketActionResult.ListingNotAvailable : MarketActionResult.Success));
+    }
+
+    /// <summary>
+    /// Until the seller comes back to the game, nobody can buy the item. It waits as long as the inventory is full.
+    /// </summary>
+    [Test]
+    public async Task ExpiredItemWaitsForSpaceAsync()
+    {
+        var item = await this.AddAsync(this._seller, this._sword).ConfigureAwait(false);
+        await SellAsync(this._seller, item, (Bless, 1)).ConfigureAwait(false);
+        await this.AddAsync(this._buyer, this._bless).ConfigureAwait(false);
+        var listing = await this.GetListingAsync().ConfigureAwait(false);
+        listing.CreatedAt = DateTime.UtcNow.AddDays(-3);
+        var fill = new List<Item>();
+        while (this._seller.Inventory!.FreeSlots.Any())
+        {
+            fill.Add(await this.AddAsync(this._seller, this._bless).ConfigureAwait(false));
+        }
+
+        Assert.That(await GlobalMarketActions.BuyAsync(this._buyer, listing.GetId()).ConfigureAwait(false), Is.EqualTo(MarketActionResult.ListingNotAvailable));
+        await this.DeliverAsync().ConfigureAwait(false);
+        await this.DeliverAsync().ConfigureAwait(false);
+        this.VerifyMessages("It waits on the market until there is space", 1);
+        Assert.That((await this.GetListingAsync().ConfigureAwait(false)).GetId(), Is.EqualTo(listing.GetId()));
+
+        foreach (var jewel in fill)
+        {
+            await this._seller.Inventory.RemoveItemAsync(jewel).ConfigureAwait(false);
+        }
+
+        await this.DeliverAsync().ConfigureAwait(false);
+        Assert.That(this._seller.Inventory.Items, Is.EqualTo(new[] { item }));
+    }
+
+    /// <summary>
+    /// The configuration of a server which was saved before there was a limit gets the limit of one day, and zero switches it off.
+    /// </summary>
+    [Test]
+    public void DurationIsConfigured()
+    {
+        var listing = new Persistence.BasicModel.MarketListing { CreatedAt = DateTime.UtcNow.AddDays(-30) };
+        var saved = System.Text.Json.JsonSerializer.Deserialize<GlobalMarketConfiguration>("""{"MaximumListings":10,"MaximumAmount":255,"DeliveryInterval":"00:00:30"}""")!;
+
+        Assert.That(saved.ListingDuration, Is.EqualTo(TimeSpan.FromDays(1)));
+        Assert.That(saved.IsExpired(listing), Is.True);
+        Assert.That(new GlobalMarketConfiguration { ListingDuration = TimeSpan.Zero }.IsExpired(listing), Is.False);
+
+        listing.State = MarketListingState.Sold;
+        Assert.That(saved.IsExpired(listing), Is.False);
+    }
+
+    /// <summary>
     /// An item which is another one at each level has the name which the game client shows, and the level of a ticket isn't left out.
     /// </summary>
     /// <param name="group">The group of the item.</param>
@@ -397,13 +545,35 @@ public class GlobalMarketTest
         item.ItemOptions.Add(new Persistence.BasicModel.ItemOptionLink { ItemOption = option });
     }
 
-    private static Task<MarketActionResult> SellAsync(Player seller, Item item, (string Currency, int Amount) price)
-        => GlobalMarketActions.SellAsync(seller, item.GetId(), MarketItemDescription.Create(item).GetVersion(), new Dictionary<string, int> { [price.Currency] = price.Amount }).AsTask();
+    private static Task<MarketActionResult> SellAsync(Player seller, Item item, (string Currency, int Amount) price, int? pieces = null)
+        => GlobalMarketActions.SellAsync(seller, item.GetId(), MarketItemDescription.Create(item).GetVersion(), new Dictionary<string, int> { [price.Currency] = price.Amount }, pieces).AsTask();
 
-    private async Task<Guid> GetListingIdAsync()
+    private async Task<MarketListing> GetListingAsync()
     {
         using var context = this._game.PersistenceContextProvider.CreateNewPlayerContext(this._game.Configuration);
-        return (await context.GetMarketListingsOnSaleAsync(10).ConfigureAwait(false)).Single().GetId();
+        return (await context.GetMarketListingsOnSaleAsync(10).ConfigureAwait(false)).Single();
+    }
+
+    private async Task<Guid> GetListingIdAsync() => (await this.GetListingAsync().ConfigureAwait(false)).GetId();
+
+    /// <summary>
+    /// Delivers at once what the sellers get.
+    /// </summary>
+    private async Task DeliverAsync()
+    {
+        var market = GlobalMarketPlugIn.GetActive(this._game)!;
+        market.ForceStart();
+        await market.ExecuteTaskAsync((GameContext)this._game).ConfigureAwait(false);
+    }
+
+    private void VerifyMessages(string text, int count)
+        => Mock.Get(this._seller.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(v => v.ShowMessageAsync(It.Is<string>(message => message.Contains(text)), It.IsAny<Interfaces.MessageType>()), Times.Exactly(count));
+
+    private async Task<Item> AddMedalsAsync(int pieces)
+    {
+        var medals = await this.AddAsync(this._seller, this._medal, 5).ConfigureAwait(false);
+        medals.Durability = pieces;
+        return medals;
     }
 
     private async Task<Item> AddAsync(Player player, ItemDefinition definition, byte level = 0)
@@ -419,6 +589,7 @@ public class GlobalMarketTest
         this._game = GameContextTestHelper.CreateGameContext([new PlugInConfiguration { TypeId = typeof(GlobalMarketPlugIn).GUID, IsActive = true }]);
         this._game.Configuration.Items.Add(this._bless);
         this._game.Configuration.Items.Add(this._blessBundle);
+        this._game.Configuration.Items.Add(this._medal);
         this._game.Configuration.JewelMixes.Add(new Persistence.BasicModel.JewelMix { Number = 0, SingleJewel = this._bless, MixedJewel = this._blessBundle });
         this._seller = await this.CreatePlayerAsync("Merchant").ConfigureAwait(false);
         this._buyer = await this.CreatePlayerAsync("Customer").ConfigureAwait(false);

@@ -30,7 +30,7 @@ public class ClassicEventAccountsPerIpUpdatePlugIn : UpdatePlugInBase
     /// <summary>
     /// The plug in description.
     /// </summary>
-    internal const string PlugInDescription = "Limits the entries into events by IP address, over all game servers: one IP address has 4 entries per day into each of the Devil Square, the Blood Castle and the Chaos Castle, no matter with which of its accounts, and only one of its accounts takes part in the same Team vs Team. The limits can be changed in the plugin configuration. Only applies to the classic (Season 1 content) data.";
+    internal const string PlugInDescription = "Limits the entries into events by IP address, over all game servers: only one account of an IP address takes part in the same Team vs Team; the Devil Square, the Blood Castle and the Chaos Castle can be entered without a limit. The limits can be changed in the plugin configuration. Only applies to the classic (Season 1 content) data.";
 
     /// <inheritdoc />
     public override string Name => PlugInName;
@@ -48,6 +48,7 @@ public class ClassicEventAccountsPerIpUpdatePlugIn : UpdatePlugInBase
     /// <remarks>
     /// Version 2: the Devil Square, the Blood Castle and the Chaos Castle are limited to a number of entries per IP address and day,
     /// instead of one account per IP address and one entry per account and day.
+    /// There were 4 entries; since <see cref="ClassicHourlyEventsUpdatePlugIn"/>, there is no limit anymore.
     /// </remarks>
     public override int Version => 2;
 
@@ -63,7 +64,7 @@ public class ClassicEventAccountsPerIpUpdatePlugIn : UpdatePlugInBase
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
         {
             ClassicPlugInDefaults.ActivateEventAccountsPerIp(gameConfiguration, context, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
-            ClassicEvents.ApplyEntryLimitToAnnouncements(gameConfiguration);
+            ClassicEvents.RemoveEntryLimitFromAnnouncements(gameConfiguration);
         }
 
         return ValueTask.CompletedTask;

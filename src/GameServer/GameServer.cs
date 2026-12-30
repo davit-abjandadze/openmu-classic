@@ -272,7 +272,7 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
 
         // Because disconnecting might directly change the internal player list, we first collect all players.
         var playerList = await this._gameContext.GetPlayersAsync().ConfigureAwait(false);
-        await playerList.Select(player => player.DisconnectAsync().AsTask()).WhenAll().ConfigureAwait(false);
+        await playerList.Select(player => player.DisconnectAsync("the server shuts down").AsTask()).WhenAll().ConfigureAwait(false);
 
         await this.MoveGuestPlayersOffMapsAsync().ConfigureAwait(false);
 
@@ -360,7 +360,7 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
         if (player != null)
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.DisconnectedByGameMaster)).ConfigureAwait(false);
-            await player.DisconnectAsync().ConfigureAwait(false);
+            await player.DisconnectAsync("by a game master").ConfigureAwait(false);
             return true;
         }
 
@@ -369,11 +369,11 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
 
     /// <inheritdoc />
     public ValueTask<bool> DisconnectAccountAsync(string accountName)
-        => this.DisconnectAccountAsync(accountName, player => player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.DisconnectedByAdmin)));
+        => this.DisconnectAccountAsync(accountName, "by an admin", player => player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.DisconnectedByAdmin)));
 
     /// <inheritdoc />
     public ValueTask<bool> LogOutAccountAsync(string accountName)
-        => this.DisconnectAccountAsync(accountName, SendToLoginScreenAsync);
+        => this.DisconnectAccountAsync(accountName, "logged out on the website", SendToLoginScreenAsync);
 
     /// <inheritdoc />
     public async ValueTask<TownMoveResult> MoveCharacterToTownAsync(string accountName, string characterName)
@@ -407,7 +407,7 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
         {
             player.Account.State = AccountState.TemporarilyBanned;
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TemporaryBanByGameMaster)).ConfigureAwait(false);
-            await player.DisconnectAsync().ConfigureAwait(false);
+            await player.DisconnectAsync("banned by a game master").ConfigureAwait(false);
             return true;
         }
 
@@ -662,7 +662,7 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
         e.ConntectedPlayer.PlayerDisconnected += this.OnPlayerDisconnectedAsync;
     }
 
-    private async ValueTask<bool> DisconnectAccountAsync(string accountName, Func<Player, ValueTask> informClientAsync)
+    private async ValueTask<bool> DisconnectAccountAsync(string accountName, string cause, Func<Player, ValueTask> informClientAsync)
     {
         if (this._gameContext.OfflinePlayerManager.IsActive(accountName))
         {
@@ -677,6 +677,8 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
             return false;
         }
 
+        // Set before the client gets informed, because it closes the connection then.
+        player.DisconnectCause ??= cause;
         try
         {
             await this.PrepareDisconnectAsync(player, informClientAsync).ConfigureAwait(false);

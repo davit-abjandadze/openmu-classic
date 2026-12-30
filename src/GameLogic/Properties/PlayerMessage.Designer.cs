@@ -1652,11 +1652,29 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Your {0} was not sold in time and is back in your inventory..
+        /// </summary>
+        public static string MarketItemReturned {
+            get {
+                return ResourceManager.GetString("MarketItemReturned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your {0} was sold on the market to {1}..
         /// </summary>
         public static string MarketItemSold {
             get {
                 return ResourceManager.GetString("MarketItemSold", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your {0} was not sold in time. It waits on the market until there is space in your inventory..
+        /// </summary>
+        public static string MarketItemWaits {
+            get {
+                return ResourceManager.GetString("MarketItemWaits", resourceCulture);
             }
         }
         
@@ -2494,6 +2512,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string PartyNotPossibleDuringEvent {
             get {
                 return ResourceManager.GetString("PartyNotPossibleDuringEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can't carry more zen. Put some of it into the vault..
+        /// </summary>
+        public static string PickupMoneyLimitReached {
+            get {
+                return ResourceManager.GetString("PickupMoneyLimitReached", resourceCulture);
             }
         }
         
@@ -4330,6 +4357,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string OlyInEvent {
             get {
                 return ResourceManager.GetString("OlyInEvent", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This command can't be used during an Olympiad match..
+        /// </summary>
+        public static string CommandNotDuringOlympiadMatch {
+            get {
+                return ResourceManager.GetString("CommandNotDuringOlympiadMatch", resourceCulture);
             }
         }
 

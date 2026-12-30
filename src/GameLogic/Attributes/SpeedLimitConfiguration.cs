@@ -12,9 +12,9 @@ using MUnique.OpenMU.DataModel.Composition;
 public class SpeedLimitConfiguration
 {
     /// <summary>
-    /// Gets or sets the limit before the class limits open.
+    /// Gets or sets the limit of the speed by agility before the class limits open.
     /// </summary>
-    [Display(Name = "Previous limit", Description = "The speed limit up to the opening start resets. The speed of magic effects (times their effect factor) comes on top of it.")]
+    [Display(Name = "Previous limit", Description = "The limit of the speed by agility up to the opening start resets. The speed of the weapon, the gloves, the item options and the magic effects (times their effect factor) comes on top of it.")]
     public float PreviousLimit { get; set; } = 200;
 
     /// <summary>
@@ -61,7 +61,7 @@ public class SpeedLimitConfiguration
         var agilitySpeed = speed.Total - speed.Any;
         var optionSpeed = speed.Any - speed.Weapon - speed.Gloves - speed.Effects;
         var effectSpeed = speed.Effects * entry.EffectFactor;
-        var previous = Math.Min(this.PreviousLimit, speed.Total - speed.Effects) + effectSpeed;
+        var previous = Math.Min(this.PreviousLimit, agilitySpeed) + speed.Weapon + speed.Gloves + optionSpeed + effectSpeed;
         var opening = this.GetOpening(resets);
         if (opening <= 0)
         {

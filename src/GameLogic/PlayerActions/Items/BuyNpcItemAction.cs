@@ -68,7 +68,7 @@ public class BuyNpcItemAction
         var price = purchase.Price ?? this._priceCalculator.CalculateFinalBuyingPrice(storeItem);
 
         // Inventory Update:
-        if (purchase.ReplacementItem is null && storeItem.IsStackable() && player.Inventory!.Items.FirstOrDefault(item => storeItem.CanCompletelyStackOn(item)) is { } targetItem)
+        if (purchase.ReplacementItem is null && player.PutsOnStack(storeItem) && player.Inventory!.Items.FirstOrDefault(item => storeItem.CanCompletelyStackOn(item)) is { } targetItem)
         {
             if (!await this.TryPayAsync(player, price).ConfigureAwait(false))
             {

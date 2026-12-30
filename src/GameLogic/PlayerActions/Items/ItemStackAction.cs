@@ -39,9 +39,16 @@ public class ItemStackAction
             return;
         }
 
-        var jewels = player.Inventory.Items.Where(item => item.Definition == mix.SingleJewel).Take(stackSize).ToList();
-        if (jewels.Count == stackSize)
+        var jewels = player.Inventory.Items.Where(item => item.Definition == mix.SingleJewel).ToList();
+        if (jewels.Sum(item => item.GetPieces()) >= stackSize)
         {
+            // Usually the jewels leave a slot for the bundle, but not when they're only a part of a big stack.
+            if (jewels.All(item => item.GetPieces() > stackSize) && !player.Inventory.FreeSlots.Any())
+            {
+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.InventoryNotEnoughSpace)).ConfigureAwait(false);
+                return;
+            }
+
             var fee = GetCombineFee(stackSize);
             if (!player.TryRemoveMoney(fee))
             {
@@ -49,12 +56,7 @@ public class ItemStackAction
                 return;
             }
 
-            foreach (var jewel in jewels)
-            {
-                await player.Inventory.RemoveItemAsync(jewel).ConfigureAwait(false);
-                await player.PersistenceContext.DeleteAsync(jewel).ConfigureAwait(false);
-                await player.InvokeViewPlugInAsync<IItemRemovedPlugIn>(p => p.RemoveItemAsync(jewel.ItemSlot)).ConfigureAwait(false);
-            }
+            await player.DestroyInventoryPiecesAsync(jewels, stackSize).ConfigureAwait(false);
 
             var stacked = player.PersistenceContext.CreateNew<Item>();
             stacked.Definition = mix.MixedJewel;
@@ -80,7 +82,7 @@ public class ItemStackAction
     {
         if (!this.IsCorrectNpcOpened(player))
         {
-            await player.DisconnectAsync().ConfigureAwait(false);
+            await player.DisconnectAsync("item stack request without the NPC").ConfigureAwait(false);
             return;
         }
 
@@ -111,21 +113,23 @@ public class ItemStackAction
 
         byte pieces = (byte)((stacked.Level + 1) * 10);
 
-        var freeSlots = player.Inventory!.FreeSlots.Take(pieces).ToList();
-        if (freeSlots.Count < pieces)
+        // Stackable jewels come as one stack, which takes the slot of the bundle.
+        var isStackable = mix.SingleJewel?.IsStackableJewel() is true;
+        List<byte> freeSlots = isStackable ? [slot] : player.Inventory!.FreeSlots.Take(pieces).ToList();
+        if (!isStackable && freeSlots.Count < pieces)
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.InventoryNotEnoughSpace)).ConfigureAwait(false);
             return;
         }
 
-        await player.Inventory.RemoveItemAsync(stacked).ConfigureAwait(false);
+        await player.Inventory!.RemoveItemAsync(stacked).ConfigureAwait(false);
         await player.PersistenceContext.DeleteAsync(stacked).ConfigureAwait(false);
         await player.InvokeViewPlugInAsync<IItemRemovedPlugIn>(p => p.RemoveItemAsync(slot)).ConfigureAwait(false);
         foreach (var freeSlot in freeSlots)
         {
             var jewel = player.PersistenceContext.CreateNew<Item>();
             jewel.Definition = mix.SingleJewel;
-            jewel.Durability = 1;
+            jewel.Durability = isStackable ? pieces : 1;
             jewel.ItemSlot = freeSlot;
             await player.Inventory.AddItemAsync(freeSlot, jewel).ConfigureAwait(false);
             await player.InvokeViewPlugInAsync<IItemAppearPlugIn>(p => p.ItemAppearAsync(jewel)).ConfigureAwait(false);

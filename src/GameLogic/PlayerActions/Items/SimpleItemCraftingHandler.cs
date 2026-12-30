@@ -123,6 +123,12 @@ public class SimpleItemCraftingHandler : BaseItemCraftingHandler
             return CraftingResult.IncorrectMixItems;
         }
 
+        if (this.GetResultItemCount(items) > InventoryConstants.TemporaryStorageSize)
+        {
+            // The results are put into the window of the crafting, so more of them would be lost.
+            return CraftingResult.TooManyItems;
+        }
+
         if (this.ExceedsMaximumItemLevel(player, items))
         {
             return CraftingResult.InvalidItemLevel;
@@ -308,11 +314,17 @@ public class SimpleItemCraftingHandler : BaseItemCraftingHandler
         }
     }
 
+    /// <summary>
+    /// Gets the number of items which are created of each result item. Each jewel of a stack counts.
+    /// </summary>
+    private int GetResultItemCount(IEnumerable<CraftingRequiredItemLink> items)
+        => this._settings.MultipleAllowed
+            ? items.FirstOrDefault(r => r.ItemRequirement.Reference > 0)?.Items.Sum(item => item.IsStackableJewel() ? item.GetPieces() : 1) ?? 1
+            : 1;
+
     private async ValueTask<List<Item>> CreateResultItemsAsync(Player player, IList<CraftingRequiredItemLink> referencedItems, ItemCraftingResultItem craftingResultItem, byte successRate)
     {
-        int resultItemCount = this._settings.MultipleAllowed
-            ? referencedItems.FirstOrDefault(r => r.ItemRequirement.Reference > 0)?.Items.Count() ?? 1
-            : 1;
+        int resultItemCount = this.GetResultItemCount(referencedItems);
 
         var resultList = new List<Item>(resultItemCount);
         for (int i = 0; i < resultItemCount; i++)

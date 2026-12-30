@@ -75,6 +75,12 @@ public class ItemConsumeAction
         }
         else
         {
+            if (item.IsStackableJewel())
+            {
+                // The player dropped the stack on the target item, so the client still holds it. This puts it back into its slot.
+                await player.InvokeViewPlugInAsync<IItemMoveFailedPlugIn>(p => p.ItemMoveFailedAsync(item)).ConfigureAwait(false);
+            }
+
             await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(item, true)).ConfigureAwait(false);
         }
 

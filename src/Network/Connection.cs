@@ -22,7 +22,7 @@ using Pipelines.Sockets.Unofficial;
 /// A connection which works on <see cref="IDuplexPipe"/>.
 /// </summary>
 /// <seealso cref="MUnique.OpenMU.Network.PacketPipeReaderBase" />
-public sealed class Connection : PacketPipeReaderBase, IConnection
+public sealed class Connection : PacketPipeReaderBase, IConnection, IConnectionDiagnostics
 {
     private static readonly ActivitySource ActivitySource = new(typeof(Connection).FullName ?? nameof(Connection));
     private static readonly Meter ConnectionMeter = new(MeterName);
@@ -43,6 +43,7 @@ public sealed class Connection : PacketPipeReaderBase, IConnection
     private readonly IPipelinedEncryptor? _encryptionPipe;
     private readonly ILogger<Connection> _logger;
     private readonly EndPoint _remoteEndPoint;
+    private readonly long _openedAt = Stopwatch.GetTimestamp();
 
     /// <summary>
     /// Lock for the lifecycle of the <see cref="_outgoingCapture"/>. The sinks themselves are
@@ -53,6 +54,9 @@ public sealed class Connection : PacketPipeReaderBase, IConnection
 
     private IDuplexPipe? _duplexPipe;
     private bool _disconnected;
+    private ConnectionEnd? _end;
+    private long _lastPacketTicks;
+    private uint _lastPacketType;
     private ExtendedPipeWriter? _outputWriter;
 
     private ImmutableArray<IPacketCaptureSink> _captureSinks = ImmutableArray<IPacketCaptureSink>.Empty;
@@ -100,6 +104,20 @@ public sealed class Connection : PacketPipeReaderBase, IConnection
 
     /// <inheritdoc />
     public AsyncLock OutputLock { get; }
+
+    /// <inheritdoc />
+    public ConnectionEnd? End => Volatile.Read(ref this._end);
+
+    /// <inheritdoc />
+    public TimeSpan OpenFor => Stopwatch.GetElapsedTime(this._openedAt);
+
+    /// <inheritdoc />
+    public ReceivedPacketInfo? LastReceivedPacket => Interlocked.Read(ref this._lastPacketTicks) is var ticks and > 0
+        ? new ReceivedPacketInfo(new DateTime(ticks, DateTimeKind.Utc), ReceivedPacketInfo.UnpackType(Volatile.Read(ref this._lastPacketType)))
+        : null;
+
+    /// <inheritdoc />
+    public TimeSpan UnansweredFor => this.SocketConnection?.Socket is { } socket ? TcpLiveness.GetUnansweredTime(socket) : TimeSpan.Zero;
 
     /// <summary>
     /// Gets the name of the meter.
@@ -151,6 +169,8 @@ public sealed class Connection : PacketPipeReaderBase, IConnection
             return;
         }
 
+        // The reason why the reading ended comes first, if there is one.
+        Interlocked.CompareExchange(ref this._end, new ConnectionEnd(ConnectionEndReason.ServerClosed), null);
         ConnectionCounter.Add(-1);
         this._logger.LogDebug("Disconnecting...");
         if (this._duplexPipe is not null)
@@ -197,6 +217,7 @@ public sealed class Connection : PacketPipeReaderBase, IConnection
     protected override async ValueTask OnCompleteAsync(Exception? exception)
     {
         using var scope = this._logger.BeginScope(this._remoteEndPoint);
+        Interlocked.CompareExchange(ref this._end, ConnectionEnd.FromException(exception), null);
         if (exception is InvalidBlockChecksumException)
         {
             InvalidBlocksCounter.Add(1, new KeyValuePair<string, object?>("RemoteEndPoint", this._remoteEndPoint));
@@ -239,6 +260,8 @@ public sealed class Connection : PacketPipeReaderBase, IConnection
     protected override async ValueTask<bool> ReadPacketAsync(ReadOnlySequence<byte> packet)
     {
         IncomingBytesCounter.Add(packet.Length);
+        Volatile.Write(ref this._lastPacketType, ReceivedPacketInfo.PackType(packet));
+        Interlocked.Exchange(ref this._lastPacketTicks, DateTime.UtcNow.Ticks);
 
         using var activity = ActivitySource.CreateActivity("Read Packet", ActivityKind.Server);
         activity?.SetTag("remoteEndPoint", this._remoteEndPoint)

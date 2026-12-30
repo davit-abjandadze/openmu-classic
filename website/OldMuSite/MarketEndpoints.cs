@@ -54,7 +54,7 @@ public static class MarketEndpoints
         player.MapPost("/sell", async (MarketSaleRequest request, HttpContext context, GameServerApi api, MarketBoard board, ILogger<MarketBoard> logger) =>
             request is not { ItemId: { } itemId, Version: { Length: > 0 and <= MaximumVersionLength } version, Price: { Count: > 0 and <= MaximumCurrencies } price }
                 ? Results.BadRequest(new { error = "Something went wrong. Please try again." })
-                : await ActAsync(context, board, logger, "sell", itemId, (login, stamp) => api.SellOnMarketAsync(login, stamp, itemId, version, price)).ConfigureAwait(false));
+                : await ActAsync(context, board, logger, "sell", itemId, (login, stamp) => api.SellOnMarketAsync(login, stamp, itemId, version, price, request.Pieces)).ConfigureAwait(false));
 
         player.MapPost("/buy", async (MarketListingRequest request, HttpContext context, GameServerApi api, MarketBoard board, ILogger<MarketBoard> logger) =>
             await ActAsync(context, board, logger, "buy", request.Id, (login, stamp) => api.BuyOnMarketAsync(login, stamp, request.Id)).ConfigureAwait(false));
@@ -105,8 +105,9 @@ public static class MarketEndpoints
 /// <summary>The form for an item which goes on sale.</summary>
 /// <param name="ItemId">The identifier of the item.</param>
 /// <param name="Version">The version of the item which the page showed.</param>
-/// <param name="Price">The amounts by the keys of the currencies.</param>
-public sealed record MarketSaleRequest(Guid? ItemId, string? Version, Dictionary<string, int>? Price);
+/// <param name="Price">The amounts by the keys of the currencies, for all pieces together.</param>
+/// <param name="Pieces">The number of pieces of a stack; or <c>null</c>, to sell the whole item.</param>
+public sealed record MarketSaleRequest(Guid? ItemId, string? Version, Dictionary<string, int>? Price, int? Pieces);
 
 /// <summary>A listing with which something is done.</summary>
 /// <param name="Id">The identifier.</param>

@@ -99,7 +99,7 @@ internal sealed class SpeedHackViolationRecorder
 
         if (sanction.BanAccount || sanction.DisconnectPlayer)
         {
-            await player.DisconnectAsync().ConfigureAwait(false);
+            await player.DisconnectAsync("speed hack").ConfigureAwait(false);
         }
         else if (sanction.WarnPlayer)
         {

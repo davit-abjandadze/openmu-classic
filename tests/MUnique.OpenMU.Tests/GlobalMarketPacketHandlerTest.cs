@@ -84,6 +84,30 @@ public class GlobalMarketPacketHandlerTest
     }
 
     /// <summary>
+    /// Only the pieces of the message are sold. An older client doesn't send them, and sells the whole stack like before.
+    /// </summary>
+    /// <param name="length">The length of the message.</param>
+    /// <param name="pieces">The number of pieces in the message.</param>
+    /// <param name="expectedRest">The number of pieces which stay in the inventory.</param>
+    [TestCase(49, 1, 4)]
+    [TestCase(49, 0, 0)]
+    [TestCase(48, 0, 0)]
+    public async Task PiecesAreSoldAsync(int length, byte pieces, int expectedRest)
+    {
+        var medals = this._player.PersistenceContext.CreateNew<Item>();
+        medals.Definition = new Persistence.BasicModel.ItemDefinition { Name = "Silver Medal", Group = 14, Number = 11, Width = 1, Height = 1, Durability = 1, IsTradable = true, IsPersonalStoreSellable = true };
+        (medals.Level, medals.Durability) = (5, 5);
+        await this._player.Inventory!.AddItemAsync(medals).ConfigureAwait(false);
+        var data = CreateSellRequest(medals);
+        _ = new MarketSellRequest(data) { Pieces = pieces };
+
+        await this.HandleAsync<MarketSellRequestHandlerPlugIn>(data[..length]).ConfigureAwait(false);
+
+        this._view.Verify(v => v.ShowResultAsync(MarketAction.Sell, MarketActionResult.Success), Times.Once);
+        Assert.That(this._player.Inventory.Items.Sum(item => item.Durability), Is.EqualTo(expectedRest));
+    }
+
+    /// <summary>
     /// Messages with numbers which don't exist and too short ones do no harm.
     /// </summary>
     [Test]

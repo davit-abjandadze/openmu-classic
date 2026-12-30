@@ -34,7 +34,7 @@ public class DisconnectChatCommandPlugIn : ChatCommandPlugInBase<DisconnectChatC
             return;
         }
 
-        await targetPlayer.DisconnectAsync().ConfigureAwait(false);
+        await targetPlayer.DisconnectAsync("command of a game master").ConfigureAwait(false);
 
         if (!targetPlayer.Name.Equals(player.Name))
         {

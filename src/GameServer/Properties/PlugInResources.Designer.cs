@@ -3904,6 +3904,24 @@ namespace MUnique.OpenMU.GameServer.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Handler for packets which take one jewel off a stack..
+        /// </summary>
+        public static string JewelStackSplitHandlerPlugIn_Description {
+            get {
+                return ResourceManager.GetString("JewelStackSplitHandlerPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Jewel Stack Split Handler.
+        /// </summary>
+        public static string JewelStackSplitHandlerPlugIn_Name {
+            get {
+                return ResourceManager.GetString("JewelStackSplitHandlerPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Handles 0xD1/0x01 (KanturuEnterRequest) and teleports the player into the event..
         /// </summary>
         public static string KanturuEnterRequestHandlerPlugIn_Description {

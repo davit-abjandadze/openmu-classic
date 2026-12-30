@@ -120,6 +120,7 @@
   * [C1 BD 00 - CrywolfInfoRequest (by client)](C1-BD-00-CrywolfInfoRequest_by-client.md)
   * [C1 BD 03 - CrywolfContractRequest (by client)](C1-BD-03-CrywolfContractRequest_by-client.md)
   * [C1 BD 09 - CrywolfChaosRateBenefitRequest (by client)](C1-BD-09-CrywolfChaosRateBenefitRequest_by-client.md)
+  * [C1 BE - JewelStackSplitRequest (by client)](C1-BE-JewelStackSplitRequest_by-client.md)
   * [C1 BF 00 - IllusionTempleEnterRequest (by client)](C1-BF-00-IllusionTempleEnterRequest_by-client.md)
   * [C1 BF 02 - IllusionTempleSkillRequest (by client)](C1-BF-02-IllusionTempleSkillRequest_by-client.md)
   * [C1 BF 05 - IllusionTempleRewardRequest (by client)](C1-BF-05-IllusionTempleRewardRequest_by-client.md)

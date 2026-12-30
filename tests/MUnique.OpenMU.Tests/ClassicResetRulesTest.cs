@@ -98,10 +98,11 @@ public class ClassicResetRulesTest
     /// <summary>
     /// Tests the default experience multipliers by reset count.
     /// </summary>
-    [TestCase(0, 1f)]
-    [TestCase(4, 1f)]
-    [TestCase(5, 0.8f)]
-    [TestCase(14, 0.6f)]
+    [TestCase(0, 3f)]
+    [TestCase(4, 3f)]
+    [TestCase(5, 1.6f)]
+    [TestCase(14, 0.9f)]
+    [TestCase(15, 0.5f)]
     [TestCase(49, 0.23f)]
     [TestCase(50, 0.2f)]
     [TestCase(200, 0.2f)]

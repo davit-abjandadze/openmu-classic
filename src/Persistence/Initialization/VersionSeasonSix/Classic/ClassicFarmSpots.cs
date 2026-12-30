@@ -14,7 +14,7 @@ using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Maps;
 /// on one place, so that players can stand next to them and kill them without walking around.
 /// </summary>
 /// <remarks>
-/// Each map from Lorencia to Icarus gets up to <see cref="SpotsPerMap"/> spots of <see cref="MonstersPerSpot"/> monsters.
+/// Each map from Lorencia to Icarus, and Aida, gets up to <see cref="SpotsPerMap"/> spots of <see cref="MonstersPerSpot"/> monsters.
 /// The spots are shared round-robin by the normal monsters of the map, sorted by level. A spot is placed
 /// in or next to the area where its monster lives anyway, on a square of walkable tiles outside of the safezone,
 /// as far as possible from the other spots and not too near to the safezone.
@@ -59,9 +59,9 @@ public static class ClassicFarmSpots
     public const short FirstSpawnNumber = 0x0F00;
 
     /// <summary>
-    /// The numbers of the maps which get farm spots: Lorencia, Dungeon, Devias, Noria, Lost Tower, Atlans, Tarkan and Icarus.
+    /// The numbers of the maps which get farm spots: Lorencia, Dungeon, Devias, Noria, Lost Tower, Atlans, Tarkan, Icarus and Aida.
     /// </summary>
-    public static readonly IReadOnlyList<short> MapNumbers = [0, 1, 2, 3, 4, 7, 8, 10];
+    public static readonly IReadOnlyList<short> MapNumbers = [0, 1, 2, 3, 4, 7, 8, 10, ClassicAida.MapNumber];
 
     /// <summary>
     /// The first number of the monster spawn areas of the <see cref="FixedSpots"/>.
@@ -140,6 +140,14 @@ public static class ClassicFarmSpots
     /// <param name="gameConfiguration">The game configuration.</param>
     internal static void ApplyArena(IContext context, GameConfiguration gameConfiguration)
         => Apply(context, gameConfiguration, [Arena.Number]);
+
+    /// <summary>
+    /// Adds the spots of Aida only, so that the other maps of an existing database, whose spots may have been changed by hand, stay as they are.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    internal static void ApplyAida(IContext context, GameConfiguration gameConfiguration)
+        => Apply(context, gameConfiguration, [ClassicAida.MapNumber]);
 
     /// <summary>
     /// Gets the identifier of the monster spawn area of a spot.

@@ -130,7 +130,7 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
             return (false, stackTarget);
         }
 
-        if (this.Item.IsStackable())
+        if (player.PutsOnStack(this.Item))
         {
             stackTarget = player.Inventory?.Items.FirstOrDefault(i => i.CanCompletelyStackOn(this.Item));
         }
@@ -156,13 +156,16 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
             return (false, stackTarget);
         }
 
-        if (this.Item.IsStackable())
+        // The whole drop doesn't fit on any stack: fill the incomplete stack first, the rest is picked up as usual.
+        var isPartiallyStacked = player.PutsOnStack(this.Item) && await this.TryFillPartialStackAsync(player).ConfigureAwait(false);
+        var isPickedUp = await this.TryPickUpAsync(player).ConfigureAwait(false);
+        if (isPartiallyStacked && !isPickedUp && this._wasItemPersisted)
         {
-            // The whole drop doesn't fit on any stack: fill the incomplete stack first, the rest is picked up as usual.
-            await this.TryFillPartialStackAsync(player).ConfigureAwait(false);
+            // The rest stays on the ground. Otherwise, the pickup has saved the filled stack, too.
+            await this.TrySaveAsync(player).ConfigureAwait(false);
         }
 
-        return (await this.TryPickUpAsync(player).ConfigureAwait(false), stackTarget);
+        return (isPickedUp, stackTarget);
     }
 
     /// <summary>
@@ -310,38 +313,44 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
             // The row of this item has no storage since it was dropped. We save right away, so it
             // doesn't stay like that until the next periodic save (or forever, if that one fails).
             player.Logger.LogInformation("Item picked up: {Player} picked up '{DroppedItem}', dropped by {Dropper}.", player, this, dropper);
-            try
-            {
-                await player.SaveProgressAsync().ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                player.Logger.LogError(ex, "Couldn't save after {Player} picked up '{DroppedItem}'.", player, this);
-            }
+            await this.TrySaveAsync(player).ConfigureAwait(false);
         }
 
         return true;
     }
 
-    private async ValueTask TryFillPartialStackAsync(Player player)
+    private async ValueTask<bool> TrySaveAsync(Player player)
+    {
+        try
+        {
+            return await player.SaveProgressAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            player.Logger.LogError(ex, "Couldn't save after {Player} picked up '{DroppedItem}'.", player, this);
+            return false;
+        }
+    }
+
+    private async ValueTask<bool> TryFillPartialStackAsync(Player player)
     {
         var partialTarget = player.Inventory?.Items.FirstOrDefault(i => this.Item.CanPartiallyStackOn(i));
         if (partialTarget is null)
         {
-            return;
+            return false;
         }
 
         using (await this._pickupLock.LockAsync().ConfigureAwait(false))
         {
             if (!this._availableToPick)
             {
-                return;
+                return false;
             }
 
             var partialAmount = (byte)Math.Min(partialTarget.GetMaximumStackSize() - partialTarget.Durability, this.Item.Durability);
             if (partialAmount <= 0)
             {
-                return;
+                return false;
             }
 
             this._persistedDurability ??= this.Item.Durability;
@@ -351,6 +360,7 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
 
         player.Logger.LogInformation("Item '{0}' partially stacked on '{1}' of player '{2}', durability of the stack is now {3}.", this, partialTarget, player, partialTarget.Durability);
         await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(partialTarget, false)).ConfigureAwait(false);
+        return true;
     }
 
     private async ValueTask<bool> TryStackOnItemAsync(Player player, Item stackTarget)
@@ -369,7 +379,21 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
         }
 
         player.Logger.LogInformation("Item '{0}' got picked up by player '{1}'. Durability of available stack {2} increased to {3}", this, player, stackTarget, stackTarget.Durability);
-        this.DisposeAndDelete(null);
+        if (this._wasItemPersisted)
+        {
+            // The pieces only exist in the row of this item until the bigger stack is saved, so the row is deleted afterwards.
+            var dropper = this._dropper;
+            await this.DisposeAsync().ConfigureAwait(false);
+            if (await this.TrySaveAsync(player).ConfigureAwait(false))
+            {
+                await this.DeleteItemAsync(dropper ?? player).ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            this.DisposeAndDelete(null);
+        }
+
         if (player.GameContext.PlugInManager.GetPlugInPoint<PlugIns.IItemStackedPlugIn>() is { } itemStackedPlugIn)
         {
             await itemStackedPlugIn.ItemStackedAsync(player, this.Item, stackTarget).ConfigureAwait(false);

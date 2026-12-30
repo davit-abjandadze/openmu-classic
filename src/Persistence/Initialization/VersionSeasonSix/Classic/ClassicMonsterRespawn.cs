@@ -23,9 +23,9 @@ public static class ClassicMonsterRespawn
     public static readonly TimeSpan RespawnDelay = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// Gets the numbers of the hunting maps: Lorencia, Dungeon, Devias, Noria, Lost Tower, Arena, Atlans, Tarkan and Icarus.
+    /// Gets the numbers of the hunting maps: Lorencia, Dungeon, Devias, Noria, Lost Tower, Arena, Atlans, Tarkan, Icarus and Aida.
     /// </summary>
-    public static IReadOnlyList<short> MapNumbers { get; } = [0, 1, 2, 3, 4, 6, 7, 8, 10];
+    public static IReadOnlyList<short> MapNumbers { get; } = [0, 1, 2, 3, 4, 6, 7, 8, 10, ClassicAida.MapNumber];
 
     /// <summary>
     /// Gets the numbers of the mini bosses Gorgon (18) and Ice Queen (25), which keep their delays.

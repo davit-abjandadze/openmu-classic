@@ -20,7 +20,10 @@ public sealed class MarketSellRequest
     [Required]
     public string ItemVersion { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the amounts by the keys of the currencies.</summary>
+    /// <summary>Gets or sets the amounts by the keys of the currencies, for all pieces together.</summary>
     [Required]
     public Dictionary<string, int> Price { get; set; } = [];
+
+    /// <summary>Gets or sets the number of pieces of a stack which are sold; or <c>null</c>, to sell the whole item.</summary>
+    public int? Pieces { get; set; }
 }

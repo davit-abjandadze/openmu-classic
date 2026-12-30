@@ -13,7 +13,14 @@ using MUnique.OpenMU.Interfaces;
 /// </summary>
 public class LoginAction
 {
+    /// <summary>
+    /// The maximum time to wait until a dead session is saved and logged off. The client waits longer for its answer.
+    /// </summary>
+    private static readonly TimeSpan MaximumWaitForDeadSession = TimeSpan.FromSeconds(8);
+
     private static int _templateCounter;
+
+    private readonly LoginAttemptWarnings _loginAttemptWarnings = new();
 
     /// <summary>
     /// Logins the specified player.
@@ -140,13 +147,50 @@ public class LoginAction
         return true;
     }
 
-    /// <summary>
-    /// Notifies the game servers and external systems, that somebody tried to log into an account which is already logged in.
-    /// </summary>
-    private static async ValueTask NotifyAlreadyLoggedInAsync(IGameServerContext gameServerContext, string username)
+    private static async ValueTask<Player?> FindConnectedPlayerAsync(Player player, IGameServerContext gameServerContext, string username)
     {
-        await gameServerContext.EventPublisher.PlayerAlreadyLoggedInAsync(gameServerContext.Id, username).ConfigureAwait(false);
-        await gameServerContext.EventPublisher.GameEventAsync(new AccountLoginBlockedEvent(gameServerContext.Id, DateTime.UtcNow, username)).ConfigureAwait(false);
+        var players = await gameServerContext.GetPlayersAsync().ConfigureAwait(false);
+        return players.FirstOrDefault(p => p != player && string.Equals(p.Account?.LoginName, username, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Ends the session of the account when its client isn't reachable anymore.
+    /// </summary>
+    /// <remarks>
+    /// When the connection of a client freezes, the client notices it within seconds and logs in again, but the
+    /// operating system of the server waits much longer. The player had to wait for that at an empty screen, because
+    /// every login was refused with "already connected". A session whose client still answers is never ended here.
+    /// </remarks>
+    /// <param name="player">The player who logs in, whose password is already checked.</param>
+    /// <param name="gameServerContext">The game server context.</param>
+    /// <param name="username">The login name of the account.</param>
+    /// <returns><c>true</c>, if there was such a session, and it's saved and logged off.</returns>
+    private static async ValueTask<bool> TryEndDeadSessionAsync(Player player, IGameServerContext gameServerContext, string username)
+    {
+        var deadPlayer = await FindConnectedPlayerAsync(player, gameServerContext, username).ConfigureAwait(false);
+        if (deadPlayer is not { IsClientUnreachable: true })
+        {
+            return false;
+        }
+
+        player.Logger.LogInformation(
+            "The account [{Username}] logs in again, and its other session didn't answer for {UnansweredFor:F1} s, so that one is ended.",
+            username,
+            deadPlayer.UnansweredFor.TotalSeconds);
+        try
+        {
+            // It saves the progress before it logs off, see below.
+            await deadPlayer.DisconnectUnreachableAsync("its client was unreachable when the account logged in again")
+                .AsTask()
+                .WaitAsync(MaximumWaitForDeadSession)
+                .ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            player.Logger.LogWarning(ex, "The dead session of [{Username}] couldn't be ended in time.", username);
+            return false;
+        }
     }
 
     private async ValueTask<AccountState?> AuthenticateAsync(Player player, string username, string password)
@@ -233,7 +277,7 @@ public class LoginAction
                     && !await TryTakeOverLoginServerRegistrationAsync(player, offlinePlayer, gameServerContext, username).ConfigureAwait(false))
                 {
                     await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.AccountAlreadyConnected)).ConfigureAwait(false);
-                    await NotifyAlreadyLoggedInAsync(gameServerContext, username).ConfigureAwait(false);
+                    await this.NotifyAlreadyLoggedInAsync(player, gameServerContext, username, LoginResult.AccountAlreadyConnected).ConfigureAwait(false);
                     return (false, null);
                 }
 
@@ -256,6 +300,11 @@ public class LoginAction
             // session logged off: two diverging copies of the character, and the database ended up
             // with both of them - duplicated items, and items on top of each other.
             var reserved = await gameServerContext.LoginServer.TryLoginAsync(username, gameServerContext.Id).ConfigureAwait(false);
+            if (!reserved && await TryEndDeadSessionAsync(player, gameServerContext, username).ConfigureAwait(false))
+            {
+                reserved = await gameServerContext.LoginServer.TryLoginAsync(username, gameServerContext.Id).ConfigureAwait(false);
+            }
+
             if (reserved)
             {
                 // Remembered while the state change is in progress, which a disconnect waits for.
@@ -297,7 +346,7 @@ public class LoginAction
             if (!reserved && !loadedAccount.IsTemplate)
             {
                 await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.AccountAlreadyConnected)).ConfigureAwait(false);
-                await NotifyAlreadyLoggedInAsync(gameServerContext, username).ConfigureAwait(false);
+                await this.NotifyAlreadyLoggedInAsync(player, gameServerContext, username, LoginResult.AccountAlreadyConnected).ConfigureAwait(false);
                 return (false, null);
             }
 
@@ -396,8 +445,29 @@ public class LoginAction
         await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(result)).ConfigureAwait(false);
         if (player.GameContext is IGameServerContext gameServerContext)
         {
-            await NotifyAlreadyLoggedInAsync(gameServerContext, username).ConfigureAwait(false);
+            await this.NotifyAlreadyLoggedInAsync(player, gameServerContext, username, result).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Notifies the game servers and external systems, that somebody tried to log into an account which is already logged in, at most once a minute per account.
+    /// </summary>
+    private async ValueTask NotifyAlreadyLoggedInAsync(Player player, IGameServerContext gameServerContext, string username, LoginResult result)
+    {
+        var connectedPlayer = await FindConnectedPlayerAsync(player, gameServerContext, username).ConfigureAwait(false);
+        player.Logger.LogInformation(
+            "Login of [{Username}] refused with {Result}. The session of the account: state={State}, unansweredFor={UnansweredFor:F1} s",
+            username,
+            result,
+            connectedPlayer?.PlayerState.CurrentState.Name ?? "not on this game server",
+            connectedPlayer?.UnansweredFor.TotalSeconds ?? 0);
+        if (!this._loginAttemptWarnings.TryStart(username, DateTime.UtcNow))
+        {
+            return;
+        }
+
+        await gameServerContext.EventPublisher.PlayerAlreadyLoggedInAsync(gameServerContext.Id, username).ConfigureAwait(false);
+        await gameServerContext.EventPublisher.GameEventAsync(new AccountLoginBlockedEvent(gameServerContext.Id, DateTime.UtcNow, username)).ConfigureAwait(false);
     }
 
     private async ValueTask FinishLoginAsync(Player player, string username, Account account)

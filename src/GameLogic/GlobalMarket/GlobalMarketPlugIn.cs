@@ -12,7 +12,8 @@ using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Opens the global market, and delivers the payments of sold items to the sellers who are in the game.
+/// Opens the global market, and delivers the payments of sold items and the items which weren't sold in time to the
+/// sellers who are in the game.
 /// </summary>
 /// <remarks>
 /// When it's deactivated, nobody can sell or buy anything. The sellers can still take their items and payments back.
@@ -28,9 +29,9 @@ public class GlobalMarketPlugIn : IPeriodicTaskPlugIn, ISupportCustomConfigurati
     private readonly ConditionalWeakTable<GameContext, StrongBox<DateTime>> _nextRunsUtc = new();
 
     /// <summary>
-    /// The sales about which a player was told already, so that waiting payments don't repeat the messages.
+    /// The listings about which a player was told already, so that waiting items and payments don't repeat the messages.
     /// </summary>
-    private readonly ConditionalWeakTable<Player, HashSet<Guid>> _toldSales = new();
+    private readonly ConditionalWeakTable<Player, HashSet<Guid>> _toldListings = new();
 
     /// <inheritdoc />
     public GlobalMarketConfiguration? Configuration { get; set; }
@@ -70,20 +71,20 @@ public class GlobalMarketPlugIn : IPeriodicTaskPlugIn, ISupportCustomConfigurati
                 return;
             }
 
-            IReadOnlyList<MarketListing> sales;
+            IReadOnlyList<MarketListing> listings;
             using (var context = gameContext.PersistenceContextProvider.CreateNewPlayerContext(gameContext.Configuration))
             {
-                sales = await context.GetMarketListingsOfAccountsAsync(sellers.Keys, MarketListingState.Sold).ConfigureAwait(false);
+                listings = await context.GetMarketListingsOfAccountsAsync(sellers.Keys, null).ConfigureAwait(false);
             }
 
-            foreach (var sale in sales)
+            foreach (var listing in listings.Where(listing => listing.State == MarketListingState.Sold || configuration.IsExpired(listing)))
             {
-                await this.DeliverAsync(sellers[sale.AccountId], sale).ConfigureAwait(false);
+                await this.DeliverAsync(sellers[listing.AccountId], listing).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
         {
-            gameContext.LoggerFactory.CreateLogger<GlobalMarketPlugIn>().LogError(ex, "Error when delivering the payments of the global market.");
+            gameContext.LoggerFactory.CreateLogger<GlobalMarketPlugIn>().LogError(ex, "Error when delivering the payments and items of the global market.");
         }
     }
 
@@ -96,18 +97,25 @@ public class GlobalMarketPlugIn : IPeriodicTaskPlugIn, ISupportCustomConfigurati
     /// <inheritdoc />
     public object CreateDefaultConfig() => new GlobalMarketConfiguration();
 
-    private async ValueTask DeliverAsync(Player seller, MarketListing sale)
+    private async ValueTask DeliverAsync(Player seller, MarketListing listing)
     {
-        var result = await GlobalMarketActions.TakeAsync(seller, sale.GetId()).ConfigureAwait(false);
+        var result = await GlobalMarketActions.TakeAsync(seller, listing.GetId()).ConfigureAwait(false);
         if (result is not (MarketActionResult.Success or MarketActionResult.InventoryFull)
-            || !this._toldSales.GetOrCreateValue(seller).Add(sale.GetId()))
+            || !this._toldListings.GetOrCreateValue(seller).Add(listing.GetId()))
         {
             return;
         }
 
-        var itemName = MarketItemDescription.FromJson(sale.ItemDescription)?.Name ?? string.Empty;
-        await seller.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MarketItemSold), itemName, sale.BuyerName).ConfigureAwait(false);
-        if (result == MarketActionResult.InventoryFull)
+        var isInventoryFull = result == MarketActionResult.InventoryFull;
+        var itemName = MarketItemDescription.FromJson(listing.ItemDescription)?.Name ?? string.Empty;
+        if (listing.State != MarketListingState.Sold)
+        {
+            await seller.ShowLocalizedBlueMessageAsync(isInventoryFull ? nameof(PlayerMessage.MarketItemWaits) : nameof(PlayerMessage.MarketItemReturned), itemName).ConfigureAwait(false);
+            return;
+        }
+
+        await seller.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MarketItemSold), itemName, listing.BuyerName).ConfigureAwait(false);
+        if (isInventoryFull)
         {
             await seller.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MarketPaymentWaits)).ConfigureAwait(false);
         }

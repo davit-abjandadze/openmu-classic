@@ -16,7 +16,7 @@ public class ResetExperienceRateConfiguration
     /// </summary>
     private static readonly (int Resets, float Multiplier)[] DefaultTiers =
     [
-        (0, 1f), (5, 0.8f), (10, 0.6f), (15, 0.5f), (20, 0.4f), (25, 0.35f),
+        (0, 3f), (5, 1.6f), (10, 0.9f), (15, 0.5f), (20, 0.4f), (25, 0.35f),
         (30, 0.3f), (35, 0.28f), (40, 0.27f), (45, 0.23f), (50, 0.2f),
     ];
 
@@ -36,12 +36,12 @@ public class ResetExperienceRateConfiguration
     public float DefaultMultiplier { get; set; } = 1;
 
     /// <summary>
-    /// Creates the default configuration: the full experience rate for the first resets, decreasing with each further reset.
+    /// Creates the default configuration: a multiple of the experience rate for the first resets, decreasing with the further resets.
     /// </summary>
     /// <remarks>
     /// The multipliers are relative to the configured experience rate of the game and the game server,
-    /// because they are applied on top of it. The curve matches effective rates of 540, 432, 324, … 108
-    /// for an experience rate of 540.
+    /// because they are applied on top of it. Below 15 resets, they were raised (from 1, 0.8 and 0.6), so that new players
+    /// catch up with the others: most of the players who left did so before their third reset.
     /// </remarks>
     /// <returns>The default configuration.</returns>
     public static ResetExperienceRateConfiguration CreateDefault()

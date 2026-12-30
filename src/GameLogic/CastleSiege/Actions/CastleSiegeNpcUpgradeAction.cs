@@ -93,7 +93,6 @@ public static class CastleSiegeNpcUpgradeAction
             var jewels = player.Inventory?.Items
                 .Where(item => item.Definition is { } definition
                                && new ItemIdentifier(definition.Number, definition.Group) == ItemConstants.JewelOfGuardian)
-                .Take(upgrade.RequiredJewelOfGuardianCount)
                 .ToList()
                 ?? [];
             if (player.Money < upgrade.RequiredZen)
@@ -101,7 +100,7 @@ public static class CastleSiegeNpcUpgradeAction
                 return CastleSiegeNpcOperationResult.InsufficientMoney;
             }
 
-            if (jewels.Count < upgrade.RequiredJewelOfGuardianCount)
+            if (jewels.Sum(jewel => jewel.GetPieces()) < upgrade.RequiredJewelOfGuardianCount)
             {
                 return CastleSiegeNpcOperationResult.RequirementNotMet;
             }
@@ -111,10 +110,7 @@ public static class CastleSiegeNpcUpgradeAction
                 return CastleSiegeNpcOperationResult.InsufficientMoney;
             }
 
-            foreach (var jewel in jewels)
-            {
-                await player.DestroyInventoryItemAsync(jewel).ConfigureAwait(false);
-            }
+            await player.DestroyInventoryPiecesAsync(jewels, upgrade.RequiredJewelOfGuardianCount).ConfigureAwait(false);
 
             var oldMaximumHealth = context.NpcController.GetMaximumHealth(runtime);
             SetLevel(state, upgradeType, requestedLevel);

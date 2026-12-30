@@ -14,6 +14,7 @@ using MUnique.OpenMU.GameLogic.PvP;
 /// <remarks>
 /// The map spots are 25x25 squares around hunting areas which are far enough from the safezone. The second spots of
 /// Lost Tower and Atlans are larger, because they cover the area of the Balrog and the Hydra.
+/// In Aida, only the area of Hell Maine is a spot, without the farm spots around it.
 /// They are the spots which the server runs with; they can be adjusted in the configuration of the <see cref="PvpSpotsPlugIn"/>.
 /// </remarks>
 public static class ClassicPvpSpots
@@ -46,6 +47,7 @@ public static class ClassicPvpSpots
         ("Death Beam Knight - Tarkan", 8, 127, 184, 196, 255),
         ("Dark Phoenix - Icarus", 10, 0, 184, 69, 255),
         ("Hell Maine - Arena", 6, 0, 0, 47, 39),
+        ("Hell Maine - Aida", ClassicAida.MapNumber, 90, 127, 126, 155),
     ];
 
     /// <summary>

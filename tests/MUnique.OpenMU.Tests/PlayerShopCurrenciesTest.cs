@@ -148,6 +148,76 @@ public class PlayerShopCurrenciesTest
     }
 
     /// <summary>
+    /// Tests that a stack of jewels is split when that's needed to pay the price exactly.
+    /// </summary>
+    /// <param name="price">The price.</param>
+    /// <param name="expectedPayment">The pieces of the stacks which the seller gets.</param>
+    /// <param name="expectedRest">The pieces of the stacks which the buyer keeps.</param>
+    [TestCase(5, new[] { 1, 4 }, new[] { 7 })]
+    [TestCase(8, new[] { 8 }, new[] { 4 })]
+    [TestCase(9, new[] { 4, 5 }, new[] { 3 })]
+    [TestCase(12, new[] { 4, 8 }, new int[0])]
+    public async ValueTask BuyWithPartOfJewelStackAsync(int price, int[] expectedPayment, int[] expectedRest)
+    {
+        var (seller, buyer) = await this.CreatePlayersAsync().ConfigureAwait(false);
+        var soldItem = await this.AddStoreItemAsync(seller, new ShopPrice(price, this._jewelOfBless)).ConfigureAwait(false);
+        seller.ShopStorage!.StoreOpen = true;
+        (await this.AddInventoryItemAsync(buyer, 12, this._jewelOfBless).ConfigureAwait(false)).Durability = 8;
+        (await this.AddInventoryItemAsync(buyer, 13, this._jewelOfBless).ConfigureAwait(false)).Durability = 4;
+
+        await new BuyRequestAction().BuyItemAsync(buyer, seller, StoreSlot).ConfigureAwait(false);
+
+        Mock.Get(buyer.ViewPlugIns.GetPlugIn<IPlayerShopBuyRequestResultPlugIn>()!).Verify(v => v.ShowResultAsync(seller, ItemBuyResult.Success, soldItem), Times.Once);
+        Assert.That(GetJewels(seller).Sum(), Is.EqualTo(price));
+        Assert.That(GetJewels(buyer).Sum(), Is.EqualTo(12 - price));
+        Assert.That(GetJewels(seller), Is.EqualTo(expectedPayment));
+        Assert.That(GetJewels(buyer), Is.EqualTo(expectedRest));
+
+        int[] GetJewels(Player player) => player.Inventory!.Items.Where(i => i.Definition == this._jewelOfBless).Select(i => (int)i.Durability).Order().ToArray();
+    }
+
+    /// <summary>
+    /// The part of a stack which pays the price doesn't take the place of the bought item (1x2). When there is no other place, the stack isn't split.
+    /// </summary>
+    /// <param name="hasOtherSlot">If set to <c>true</c>, there is a free slot next to the place for the item.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask PartOfJewelStackLeavesRoomForItemAsync(bool hasOtherSlot)
+    {
+        const byte placeOfItem = 12;
+        const byte belowPlaceOfItem = placeOfItem + 8;
+        const byte otherSlot = 75;
+        const byte jewelSlot = 40;
+        var (seller, buyer) = await this.CreatePlayersAsync().ConfigureAwait(false);
+        var soldItem = await this.AddStoreItemAsync(seller, new ShopPrice(5, this._jewelOfBless)).ConfigureAwait(false);
+        seller.ShopStorage!.StoreOpen = true;
+        var jewels = await this.AddInventoryItemAsync(buyer, jewelSlot, this._jewelOfBless).ConfigureAwait(false);
+        jewels.Durability = 30;
+        foreach (var slot in buyer.Inventory!.FreeSlots.Where(s => s is not (placeOfItem or belowPlaceOfItem) && !(hasOtherSlot && s == otherSlot)).ToList())
+        {
+            await this.AddInventoryItemAsync(buyer, slot, this._jewelOfSoul).ConfigureAwait(false);
+        }
+
+        await new BuyRequestAction().BuyItemAsync(buyer, seller, StoreSlot).ConfigureAwait(false);
+
+        var result = Mock.Get(buyer.ViewPlugIns.GetPlugIn<IPlayerShopBuyRequestResultPlugIn>()!);
+        if (hasOtherSlot)
+        {
+            result.Verify(v => v.ShowResultAsync(seller, ItemBuyResult.Success, soldItem), Times.Once);
+            Assert.That(soldItem.ItemSlot, Is.EqualTo(placeOfItem));
+            Assert.That(jewels.Durability, Is.EqualTo(25));
+            Assert.That(seller.Inventory!.Items.Single().Durability, Is.EqualTo(5));
+        }
+        else
+        {
+            result.Verify(v => v.ShowResultAsync(seller, ItemBuyResult.MoneyOverflowOrNotEnoughSpace, null), Times.Once);
+            Assert.That(seller.ShopStorage.Items, Does.Contain(soldItem));
+            Assert.That(jewels.Durability, Is.EqualTo(30));
+            Assert.That(buyer.Inventory.FreeSlots, Is.EquivalentTo(new[] { placeOfItem, belowPlaceOfItem }));
+        }
+    }
+
+    /// <summary>
     /// Tests that nothing is moved, when the jewels of the buyer can't pay the price exactly, because bundles are not split.
     /// </summary>
     [Test]

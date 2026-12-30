@@ -51,6 +51,12 @@ public class Listener
     public event AsyncEventHandler<ClientAcceptingEventArgs>? ClientAccepting;
 
     /// <summary>
+    /// Gets or sets the time after which a connection is given up when the client doesn't confirm anything anymore.
+    /// When it's <c>null</c>, the operating system decides; that takes minutes, or forever when nothing is sent.
+    /// </summary>
+    public TimeSpan? DeadClientTimeout { get; set; }
+
+    /// <summary>
     /// Gets a value indicating whether this listener is bound to a specific local port.
     /// </summary>
     public bool IsBound => this._clientListener?.Server.IsBound ?? false;
@@ -148,6 +154,11 @@ public class Listener
             if (cancel is null || !cancel.Cancel)
             {
                 socket.NoDelay = true; // todo: option?
+                if (this.DeadClientTimeout is { } deadClientTimeout)
+                {
+                    TcpLiveness.SetTimeout(socket, deadClientTimeout);
+                }
+
                 var connection = this.CreateConnection(socket);
 
                 if (this.ClientAccepted is { } clientAccepted)

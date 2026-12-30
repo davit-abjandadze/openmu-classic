@@ -564,6 +564,40 @@ public class CastleSiegeNpcTests
     }
 
     /// <summary>
+    /// Verifies that the Jewels of Guardian are taken out of a stack.
+    /// </summary>
+    [Test]
+    public async ValueTask UpgradeTakesJewelsOutOfStackAsync()
+    {
+        var fixture = await CreateFixtureAsync().ConfigureAwait(false);
+        try
+        {
+            await fixture.Context.NpcController.PrepareAsync().ConfigureAwait(false);
+            fixture.Player.Money = 100;
+            await AddGuardianJewelsAsync(fixture, 1).ConfigureAwait(false);
+            var stack = fixture.Player.Inventory!.Items.Single();
+            stack.Durability = 5;
+
+            var result = await CastleSiegeNpcUpgradeAction
+                .UpgradeAsync(
+                    fixture.Player,
+                    fixture.Context,
+                    (uint)CastleSiegeGate.MonsterNumber,
+                    GateInstanceId,
+                    CastleSiegeUpgradeType.Defense,
+                    1)
+                .ConfigureAwait(false);
+
+            Assert.That(result, Is.EqualTo(CastleSiegeNpcOperationResult.Success));
+            Assert.That(stack.Durability, Is.EqualTo(3));
+        }
+        finally
+        {
+            await fixture.Context.NpcController.DespawnAllAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
     /// Verifies that insufficient Jewels of Guardian do not consume Zen.
     /// </summary>
     [Test]

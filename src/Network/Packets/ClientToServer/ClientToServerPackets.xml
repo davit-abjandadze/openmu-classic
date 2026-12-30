@@ -1767,6 +1767,23 @@
     </Packet>
     <Packet>
       <HeaderType>C1Header</HeaderType>
+      <Code>BE</Code>
+      <Name>JewelStackSplitRequest</Name>
+      <Length>4</Length>
+      <Direction>ClientToServer</Direction>
+      <SentWhen>The player of the open source client makes a right click on a stack of jewels in the inventory.</SentWhen>
+      <CausedReaction>One jewel is taken off the stack and put into a free slot of the inventory.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>3</Index>
+          <Type>Byte</Type>
+          <Name>ItemSlot</Name>
+          <Description>The slot of the stack in the inventory.</Description>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
+      <HeaderType>C1Header</HeaderType>
       <Code>BC</Code>
       <Name>LahapJewelMixRequest</Name>
       <Caption>Jewel Mix (Lahap)</Caption>
@@ -4541,10 +4558,10 @@
       <Code>FD</Code>
       <SubCode>02</SubCode>
       <Name>MarketSellRequest</Name>
-      <Length>48</Length>
+      <Length>49</Length>
       <Direction>ClientToServer</Direction>
-      <SentWhen>The player of the open source client puts an item on the global market.</SentWhen>
-      <CausedReaction>The item leaves the inventory and the server sends the result.</CausedReaction>
+      <SentWhen>The player of the open source client puts an item, or some pieces of a stack, on the global market.</SentWhen>
+      <CausedReaction>The item or the pieces leave the inventory and the server sends the result.</CausedReaction>
       <Fields>
         <Field>
           <Index>4</Index>
@@ -4619,6 +4636,12 @@
           <Type>ShortLittleEndian</Type>
           <Name>Kundun5</Name>
           <Description>The amount of the currency Box of Kundun +5.</Description>
+        </Field>
+        <Field>
+          <Index>48</Index>
+          <Type>Byte</Type>
+          <Name>Pieces</Name>
+          <Description>The number of pieces of a stack which are sold. The whole item is sold when it's 0 or missing, as in the messages of older clients.</Description>
         </Field>
       </Fields>
     </Packet>

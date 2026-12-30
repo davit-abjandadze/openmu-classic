@@ -108,6 +108,13 @@ public abstract class BaseItemCraftingHandler : IItemCraftingHandler
             return (CraftingResult.IncorrectMixItems, items, successRate, 0);
         }
 
+        // Some craftings just take the item, without looking at its pieces. More jewels than needed would be lost.
+        if (items.Any(link => link.ItemRequirement.MaximumAmount > 0
+                              && link.Items.Where(item => item.IsStackableJewel()).Sum(item => item.GetPieces()) > link.ItemRequirement.MaximumAmount))
+        {
+            return (CraftingResult.TooManyItems, items, successRate, 0);
+        }
+
         // The price is based on the success rate of the items, so a bonus doesn't make the crafting more expensive.
         var price = this.GetPrice(successRate, items);
         return (null, items, ApplyCraftingBonus(successRate, player.Attributes?[Stats.CraftingBonusPercentage] ?? 0), price);

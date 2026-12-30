@@ -7,7 +7,7 @@ description: Players sell and buy items on the website, without meeting each oth
 
 On the global market, players sell items for jewels, silver medals and boxes on
 the website. The seller doesn't have to stay in the game: the item waits on the
-market until somebody buys it.
+market until somebody buys it, but not longer than one day.
 
 The plugin **Global market** is deactivated by default. Activate it on the
 [Plugins](../admin-panel/plugins.md) page; this works without a restart.
@@ -21,17 +21,21 @@ the items, so what they do on the website is visible in the game immediately.
 * **Selling** takes the item out of the inventory. Items which can't be traded
   or sold in a personal store can't be sold here, too, and neither can items
   which are bound to a character or lent, like the weapon of an Olympiad hero.
+* **Of a stack**, e.g. five Silver Medals, also only some pieces can be sold. The
+  price is for all of these pieces together.
 * **Buying** takes the price out of the inventory and puts the item into it. The
   buyer needs exactly the pieces of the price and space for the item. Bundles of
   jewels aren't split.
 * **Taking an item off sale** puts it back into the inventory.
+* **An item which isn't sold within a day** can't be bought anymore. It goes back
+  into the inventory of the seller, at the latest 30 seconds after the seller is
+  in the game. When there is not enough space, it waits on the market.
 * **The payment** is delivered to the inventory of the seller, at the latest 30
   seconds after the seller is in the game. When there is not enough space, the
   rest waits on the market.
 
 Nothing of this is possible while the character is busy, e.g. with a trade, an
-open vault, a personal store or an Olympiad match. An item stays on the market until it's sold or
-taken back; it doesn't expire.
+open vault, a personal store or an Olympiad match.
 
 The prices can be paid with these items: Jewel of Bless, Soul, Life and Chaos,
 the Silver Medal and the Boxes of Kundun +1 to +5.
@@ -45,7 +49,8 @@ is shown when it has all chosen options.
 |---|---|---|
 | Maximum listings | 10 | The maximum number of items which an account can have on the market. A sold item counts until its payment is delivered. |
 | Maximum amount | 255 | The maximum amount of each currency of a price. |
-| Delivery interval | 30 seconds | How often the payments are delivered to the sellers who are in the game. |
+| Delivery interval | 30 seconds | How often the payments, and the items which weren't sold in time, are delivered to the sellers who are in the game. |
+| Listing duration | 1 day | The maximum time for which an item is on sale. There is no limit when it's zero. |
 
 ## Closing the market
 

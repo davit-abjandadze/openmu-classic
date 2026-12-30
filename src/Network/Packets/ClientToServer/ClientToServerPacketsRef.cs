@@ -7367,6 +7367,85 @@ public readonly ref struct VaultMoveMoneyRequestRef
 
 
 /// <summary>
+/// Is sent by the client when: The player of the open source client makes a right click on a stack of jewels in the inventory.
+/// Causes reaction on server side: One jewel is taken off the stack and put into a free slot of the inventory.
+/// </summary>
+public readonly ref struct JewelStackSplitRequestRef
+{
+    private readonly Span<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="JewelStackSplitRequestRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public JewelStackSplitRequestRef(Span<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="JewelStackSplitRequestRef"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private JewelStackSplitRequestRef(Span<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC1;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xBE;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 4;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C1HeaderRef Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the slot of the stack in the inventory.
+    /// </summary>
+    public byte ItemSlot
+    {
+        get => this._data[3];
+        set => this._data[3] = value;
+    }
+
+    /// <summary>
+    /// Performs an implicit conversion from a Span of bytes to a <see cref="JewelStackSplitRequest"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator JewelStackSplitRequestRef(Span<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="JewelStackSplitRequest"/> to a Span of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Span<byte>(JewelStackSplitRequestRef packet) => packet._data; 
+}
+
+
+/// <summary>
 /// Is sent by the client when: When a player has the Lahap npc dialog open and wants to combine or disband jewel stacks.
 /// Causes reaction on server side: If successful, the inventory is updated and the game client gets corresponding responses.
 /// </summary>
@@ -18436,8 +18515,8 @@ public readonly ref struct MarketOwnListRequestRef
 
 
 /// <summary>
-/// Is sent by the client when: The player of the open source client puts an item on the global market.
-/// Causes reaction on server side: The item leaves the inventory and the server sends the result.
+/// Is sent by the client when: The player of the open source client puts an item, or some pieces of a stack, on the global market.
+/// Causes reaction on server side: The item or the pieces leave the inventory and the server sends the result.
 /// </summary>
 public readonly ref struct MarketSellRequestRef
 {
@@ -18489,7 +18568,7 @@ public readonly ref struct MarketSellRequestRef
     /// <summary>
     /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
     /// </summary>
-    public static int Length => 48;
+    public static int Length => 49;
 
     /// <summary>
     /// Gets the header of this packet.
@@ -18600,6 +18679,15 @@ public readonly ref struct MarketSellRequestRef
     {
         get => ReadUInt16LittleEndian(this._data[46..]);
         set => WriteUInt16LittleEndian(this._data[46..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the number of pieces of a stack which are sold. The whole item is sold when it's 0 or missing, as in the messages of older clients.
+    /// </summary>
+    public byte Pieces
+    {
+        get => this._data[48];
+        set => this._data[48] = value;
     }
 
     /// <summary>

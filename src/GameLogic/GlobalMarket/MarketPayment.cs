@@ -30,7 +30,7 @@ internal sealed record MarketPayment(IReadOnlyList<(Item Item, int? Pieces)> Ite
         foreach (var (currency, amount) in price.Parts)
         {
             var single = GetInventoryItems(buyer).Where(item => currency.Matches(item) && item.Definition!.IsTradable).ToList();
-            if (single.Any(item => item.IsStackable()))
+            if (single.Any(item => item.IsStackable() && !item.IsStackableJewel()))
             {
                 if (single.Sum(GetPieces) < amount)
                 {
@@ -52,12 +52,16 @@ internal sealed record MarketPayment(IReadOnlyList<(Item Item, int? Pieces)> Ite
                 return (null, MarketActionResult.LackOfCurrency);
             }
 
-            if (ItemShopCurrencyExchange.SelectRows(rows, amount) is not { } selected)
+            if (ItemShopCurrencyExchange.SelectRowsAndPart(rows, amount) is not var (selected, part))
             {
                 return (null, MarketActionResult.ExactAmountNeeded);
             }
 
             items.AddRange(selected.Select(row => (row.Item, (int?)null)));
+            if (part is { } partOfStack)
+            {
+                items.Add((partOfStack.Item, partOfStack.Pieces));
+            }
         }
 
         return (new MarketPayment(items), MarketActionResult.Success);

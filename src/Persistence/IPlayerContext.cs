@@ -504,9 +504,11 @@ public interface IPlayerContext : IContext
 
     /// <summary>
     /// Puts an item on the global market: it leaves the inventory and gets into the storage of the new listing.
+    /// Of a stack it may also be only a part, which gets a new item there.
     /// </summary>
     /// <param name="listing">The new listing with its empty storage, which were both created with this context.</param>
     /// <param name="itemId">The identifier of the item.</param>
+    /// <param name="pieces">The number of pieces which are taken from a stack, which has more of them; or <c>null</c> for the whole item.</param>
     /// <param name="inventoryId">The identifier of the inventory which contains the item.</param>
     /// <param name="maximumListings">The maximum number of listings of an account.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -517,7 +519,7 @@ public interface IPlayerContext : IContext
     /// So nothing can get lost or doubled, whatever others do at the same time.
     /// The caller has to make the same change to its objects of the player after it succeeded.
     /// </remarks>
-    ValueTask<bool> TryAddMarketListingAsync(MarketListing listing, Guid itemId, Guid inventoryId, int maximumListings, CancellationToken cancellationToken = default);
+    ValueTask<bool> TryAddMarketListingAsync(MarketListing listing, Guid itemId, int? pieces, Guid inventoryId, int maximumListings, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Buys the item of a listing: it gets into the inventory of the buyer, and the payment into the storage of the listing.

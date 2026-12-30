@@ -20,9 +20,16 @@ using Nito.AsyncEx;
 /// </summary>
 public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
 {
+    /// <summary>
+    /// The maximum time for which a packet, which is being handled, is awaited when the client isn't reachable anymore.
+    /// </summary>
+    private static readonly TimeSpan MaximumWaitForPacket = TimeSpan.FromSeconds(5);
+
     private readonly byte[] _packetBuffer = new byte[0xFF];
 
     private readonly string? _ipAddress;
+
+    private readonly DisconnectLog _disconnectLog;
 
     /// <summary>
     /// It's held while a packet is handled. The persistence lock isn't enough for that, because a handler may release
@@ -44,6 +51,7 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         : base(gameContext)
     {
         this.Connection = connection;
+        this._disconnectLog = new DisconnectLog(this, connection);
         this._clientVersion = clientVersion;
         this._ipAddress = connection.EndPoint is System.Net.IPEndPoint ipEndPoint
             ? (ipEndPoint.Address.IsIPv4MappedToIPv6 ? ipEndPoint.Address.MapToIPv4() : ipEndPoint.Address).ToString()
@@ -51,7 +59,7 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         this.MainPacketHandler = new MainPacketHandlerPlugInContainer(this, gameContext.PlugInManager, gameContext.LoggerFactory);
         this.MainPacketHandler.Initialize();
         this.Connection!.PacketReceived += this.PacketReceivedAsync;
-        this.Connection!.Disconnected += this.DisconnectAsync;
+        this.Connection!.Disconnected += this.OnConnectionEndedAsync;
     }
 
     /// <inheritdoc />
@@ -85,6 +93,9 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         }
     }
 
+    /// <inheritdoc />
+    public override TimeSpan UnansweredFor => (this.Connection as IConnectionDiagnostics)?.UnansweredFor ?? TimeSpan.Zero;
+
     /// <summary>
     /// Gets the connection.
     /// </summary>
@@ -110,6 +121,18 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
 
     /// <inheritdoc />
     protected override bool IsPlayerStoreOpeningAfterEnterSupported => this.ClientVersion.Season > 100;
+
+    /// <inheritdoc />
+    public override async ValueTask DisconnectUnreachableAsync(string cause)
+    {
+        this.DisconnectCause ??= cause;
+
+        // Without the connection, nothing waits for the client anymore, neither a packet which is being handled nor
+        // the messages which are sent while the player is removed from the game.
+        await this.CloseConnectionAsync().ConfigureAwait(false);
+        await this.StopHandlingPacketsAsync(MaximumWaitForPacket).ConfigureAwait(false);
+        await this.DisconnectAsync().ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Stops handling packets of the client, and waits until the packet which is being handled is done.
@@ -139,14 +162,15 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
 
     /// <summary>
     /// Closes the connection to the client, but doesn't remove the player from the game yet. The caller has to do that
-    /// with <see cref="Player.DisconnectAsync"/> afterwards.
+    /// with <see cref="Player.DisconnectAsync()"/> afterwards.
     /// </summary>
     /// <returns>The task.</returns>
     internal async ValueTask CloseConnectionAsync()
     {
         if (this.Connection is { } connection)
         {
-            connection.Disconnected -= this.DisconnectAsync;
+            connection.Disconnected -= this.OnConnectionEndedAsync;
+            this._disconnectLog.Write();
             await connection.DisconnectAsync().ConfigureAwait(false);
         }
     }
@@ -160,6 +184,7 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
     /// <inheritdoc/>
     protected override async ValueTask InternalDisconnectAsync()
     {
+        this._disconnectLog.Write();
         await base.InternalDisconnectAsync().ConfigureAwait(false);
         if (this.Connection is { Connected: true })
         {
@@ -183,7 +208,7 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         {
             this.Connection = null;
             connection.PacketReceived -= this.PacketReceivedAsync;
-            connection.Disconnected -= this.DisconnectAsync;
+            connection.Disconnected -= this.OnConnectionEndedAsync;
             try
             {
                 if (connection.Connected)
@@ -224,6 +249,7 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
             ("Connection", this.Connection!),
             ("Account", this.GetAccountName()),
             ("Character", this.GetSelectedCharacterName()));
+        this._disconnectLog.Remember(this.GetAccountName(), this.GetSelectedCharacterName());
 
         Memory<byte> buffer = Memory<byte>.Empty;
         try
@@ -265,6 +291,12 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         {
             this.Logger.LogError(ex, $"Error while processing the message: {buffer.ToArray().AsString()}");
         }
+    }
+
+    private ValueTask OnConnectionEndedAsync()
+    {
+        this._disconnectLog.Write();
+        return this.DisconnectAsync();
     }
 
     private string GetAccountName()

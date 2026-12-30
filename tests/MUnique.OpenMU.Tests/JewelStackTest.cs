@@ -1,0 +1,450 @@
+// <copyright file="JewelStackTest.cs" company="MUnique">
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace MUnique.OpenMU.Tests;
+
+using Moq;
+using MUnique.OpenMU.DataModel;
+using MUnique.OpenMU.DataModel.Configuration.Items;
+using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.NPC;
+using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
+using MUnique.OpenMU.GameLogic.PlayerActions.Items;
+using MUnique.OpenMU.GameLogic.PlayerActions.Trade;
+using MUnique.OpenMU.GameLogic.PlayerShopCurrencies;
+using MUnique.OpenMU.GameLogic.Views.Inventory;
+using MUnique.OpenMU.GameLogic.Views.NPC;
+
+/// <summary>
+/// Tests for the stacks of jewels in the inventory.
+/// </summary>
+[TestFixture]
+public class JewelStackTest
+{
+    private const byte FirstSlot = 20;
+    private const byte SecondSlot = 21;
+
+    private readonly ItemDefinition _bless = new Persistence.BasicModel.ItemDefinition { Name = "Jewel of Bless", Group = 14, Number = 13, Width = 1, Height = 1, Durability = 1, IsDroppable = true };
+    private readonly ItemDefinition _bundle = new Persistence.BasicModel.ItemDefinition { Name = "Bless (bundle)", Group = 12, Number = 30, Width = 1, Height = 1, Durability = 1 };
+
+    /// <summary>
+    /// The six jewels are stacked up to 30, and other items with one piece stay as they are.
+    /// </summary>
+    /// <param name="group">The group of the item.</param>
+    /// <param name="number">The number of the item.</param>
+    /// <param name="expected">The maximum size of a stack.</param>
+    [TestCase(14, 13, 30)]
+    [TestCase(14, 14, 30)]
+    [TestCase(14, 16, 30)]
+    [TestCase(14, 22, 30)]
+    [TestCase(14, 31, 30)]
+    [TestCase(12, 15, 30)]
+    [TestCase(14, 41, 1)]
+    [TestCase(12, 30, 1)]
+    [TestCase(14, 11, 1)]
+    public void StackSize(byte group, short number, int expected)
+    {
+        var item = new TemporaryItem { Definition = new ItemDefinition { Group = group, Number = number, Width = 1, Height = 1, Durability = 1 }, Durability = 1 };
+
+        Assert.That(item.GetMaximumStackSize(), Is.EqualTo(expected));
+        Assert.That(item.IsStackable(), Is.EqualTo(expected > 1));
+        Assert.That(item.GetMaximumDurabilityOfOnePiece(), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// A jewel which is moved onto the same jewel joins it, until the stack has 30 of them.
+    /// </summary>
+    /// <param name="moved">The number of jewels which are moved.</param>
+    /// <param name="target">The number of jewels on which they're moved.</param>
+    /// <param name="expected">The expected stacks.</param>
+    [TestCase(1, 1, new[] { 2 })]
+    [TestCase(1, 29, new[] { 30 })]
+    [TestCase(20, 15, new[] { 5, 30 })]
+    [TestCase(1, 30, new[] { 1, 30 })]
+    public async ValueTask MovedJewelsJoinAsync(int moved, int target, int[] expected)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await this.AddAsync(player, FirstSlot, moved).ConfigureAwait(false);
+        await this.AddAsync(player, SecondSlot, target).ConfigureAwait(false);
+
+        await new MoveItemAction().MoveItemAsync(player, FirstSlot, Storages.Inventory, SecondSlot, Storages.Inventory).ConfigureAwait(false);
+
+        Assert.That(GetStacks(player), Is.EqualTo(expected));
+    }
+
+    /// <summary>
+    /// Another jewel doesn't join.
+    /// </summary>
+    [Test]
+    public async ValueTask OtherJewelDoesNotJoinAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await this.AddAsync(player, FirstSlot, 1).ConfigureAwait(false);
+        await AddAsync(player, SecondSlot, new ItemDefinition { Group = 14, Number = 14, Width = 1, Height = 1, Durability = 1 }, 1).ConfigureAwait(false);
+
+        await new MoveItemAction().MoveItemAsync(player, FirstSlot, Storages.Inventory, SecondSlot, Storages.Inventory).ConfigureAwait(false);
+
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 1, 1 }));
+    }
+
+    /// <summary>
+    /// One jewel is taken off the stack and gets its own slot.
+    /// </summary>
+    [Test]
+    public async ValueTask OneJewelIsTakenOffAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var stack = await this.AddAsync(player, FirstSlot, 10).ConfigureAwait(false);
+
+        await new SplitJewelStackAction().SplitAsync(player, FirstSlot).ConfigureAwait(false);
+
+        Assert.That(stack.Durability, Is.EqualTo(9));
+        var single = player.Inventory!.Items.Single(item => item != stack);
+        Assert.That((single.Definition, single.Durability), Is.EqualTo((this._bless, 1.0)));
+        Assert.That(single.ItemSlot, Is.GreaterThanOrEqualTo(InventoryConstants.EquippableSlotsCount));
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IItemDurabilityChangedPlugIn>()!).Verify(v => v.ItemDurabilityChangedAsync(stack, false), Times.Once);
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IItemAppearPlugIn>()!).Verify(v => v.ItemAppearAsync(single), Times.Once);
+    }
+
+    /// <summary>
+    /// Nothing changes with a single jewel, an empty slot, another stack or a full inventory.
+    /// </summary>
+    [Test]
+    public async ValueTask NothingIsTakenOffAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await this.AddAsync(player, FirstSlot, 1).ConfigureAwait(false);
+        await AddAsync(player, SecondSlot, new ItemDefinition { Group = 14, Number = 1, Width = 1, Height = 1, Durability = 3 }, 3).ConfigureAwait(false);
+        await new SplitJewelStackAction().SplitAsync(player, FirstSlot).ConfigureAwait(false);
+        await new SplitJewelStackAction().SplitAsync(player, SecondSlot).ConfigureAwait(false);
+        await new SplitJewelStackAction().SplitAsync(player, 30).ConfigureAwait(false);
+        await new SplitJewelStackAction().SplitAsync(player, byte.MaxValue).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 1, 3 }));
+
+        while (await player.Inventory!.AddItemAsync(this.CreateJewels(player, 7)).ConfigureAwait(false))
+        {
+            // until it's full
+        }
+
+        var before = GetStacks(player);
+        await new SplitJewelStackAction().SplitAsync(player, 30).ConfigureAwait(false);
+        Assert.That(player.Inventory.GetItem(30)!.Durability, Is.EqualTo(7));
+        Assert.That(GetStacks(player), Is.EqualTo(before));
+    }
+
+    /// <summary>
+    /// Nothing is taken off during a trade, because its cancellation brings back the items as they were in the beginning.
+    /// </summary>
+    [Test]
+    public async ValueTask NothingIsTakenOffDuringTradeAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var partner = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await this.AddAsync(player, FirstSlot, 10).ConfigureAwait(false);
+        await new TradeRequestAction().RequestTradeAsync(player, partner).ConfigureAwait(false);
+        await new TradeAcceptAction().HandleTradeAcceptAsync(partner, true).ConfigureAwait(false);
+        Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.TradeOpened));
+
+        await new SplitJewelStackAction().SplitAsync(player, FirstSlot).ConfigureAwait(false);
+        await new TradeCancelAction().CancelTradeAsync(player).ConfigureAwait(false);
+
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 10 }));
+    }
+
+    /// <summary>
+    /// Jewels which are picked up go onto the stack. The ones of the bots stay separate, because they count them one by one.
+    /// </summary>
+    /// <param name="isBot">If set to <c>true</c>, it's a bot.</param>
+    /// <param name="expected">The expected stacks.</param>
+    [TestCase(false, new[] { 3, 30 })]
+    [TestCase(true, new[] { 1, 1, 1, 30 })]
+    public async ValueTask PickedUpJewelsJoinAsync(bool isBot, int[] expected)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        player.Account = new Persistence.BasicModel.Account { IsBot = isBot };
+        await this.AddAsync(player, FirstSlot, 30).ConfigureAwait(false);
+
+        for (var i = 0; i < 3; i++)
+        {
+            var item = new TemporaryItem { Definition = this._bless, Durability = 1 };
+            var (success, _) = await new DroppedItem(item, player.Position, player.CurrentMap!, null, null).TryPickUpByAsync(player).ConfigureAwait(false);
+            Assert.That(success, Is.True);
+        }
+
+        Assert.That(GetStacks(player), Is.EqualTo(expected));
+    }
+
+    /// <summary>
+    /// The row of thrown jewels is deleted only after the stack which got them is saved. Otherwise, a crash in between would destroy them.
+    /// </summary>
+    /// <param name="canSave">If set to <c>true</c>, the player can be saved.</param>
+    /// <param name="expected">The expected steps.</param>
+    [TestCase(true, new[] { "player", "row" })]
+    [TestCase(false, new string[0])]
+    public async ValueTask PickedUpStackIsSavedBeforeRowIsDeletedAsync(bool canSave, string[] expected)
+    {
+        var (player, faults, steps) = await CreateObservedPlayerAsync().ConfigureAwait(false);
+        await this.AddAsync(player, FirstSlot, 5).ConfigureAwait(false);
+        if (!canSave)
+        {
+            faults.UnsaveablePlayers.Add(player.PersistenceContext);
+        }
+
+        var drop = new DroppedItem(this.CreateJewels(player, 20), player.Position, player.CurrentMap!, player, null, true);
+        var (success, _) = await drop.TryPickUpByAsync(player).ConfigureAwait(false);
+
+        Assert.That(success, Is.True);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 25 }));
+        Assert.That(steps, Is.EqualTo(expected));
+    }
+
+    /// <summary>
+    /// The filled stack is also saved when the rest of the thrown jewels finds no room.
+    /// </summary>
+    [Test]
+    public async ValueTask FilledStackIsSavedWhenRestStaysOnGroundAsync()
+    {
+        var (player, _, steps) = await CreateObservedPlayerAsync().ConfigureAwait(false);
+        var stack = await this.AddAsync(player, FirstSlot, 25).ConfigureAwait(false);
+        foreach (var slot in player.Inventory!.FreeSlots.ToList())
+        {
+            await AddAsync(player, slot, this._bundle, 1).ConfigureAwait(false);
+        }
+
+        var drop = new DroppedItem(this.CreateJewels(player, 20), player.Position, player.CurrentMap!, player, null, true);
+        var (success, _) = await drop.TryPickUpByAsync(player).ConfigureAwait(false);
+
+        Assert.That(success, Is.False);
+        Assert.That(stack.Durability, Is.EqualTo(30));
+        Assert.That(drop.Item.Durability, Is.EqualTo(15));
+        Assert.That(steps, Is.EqualTo(new[] { "player" }));
+    }
+
+    /// <summary>
+    /// A stack is worth as much as its jewels.
+    /// </summary>
+    [Test]
+    public async ValueTask PriceIsPerJewelAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var definition = new Persistence.BasicModel.ItemDefinition { Group = 14, Number = 13, Width = 1, Height = 1, Durability = 1, Value = 150 };
+        definition.PriceDefinition = new Persistence.BasicModel.ItemPriceDefinition { CraftingReferencePrice = 100_000 };
+        var single = await AddAsync(player, FirstSlot, definition, 1).ConfigureAwait(false);
+        var stack = await AddAsync(player, SecondSlot, definition, 7).ConfigureAwait(false);
+        var calculator = new ItemPriceCalculator();
+
+        Assert.That(calculator.CalculateFinalOldBuyingPrice(single), Is.EqualTo(100_000));
+        Assert.That(calculator.CalculateFinalOldBuyingPrice(stack), Is.EqualTo(700_000));
+        Assert.That(calculator.CalculateFinalBuyingPrice(single), Is.GreaterThan(0));
+        Assert.That(calculator.CalculateFinalBuyingPrice(stack), Is.EqualTo(calculator.CalculateFinalBuyingPrice(single) * 7));
+    }
+
+    /// <summary>
+    /// A crafting which needs one jewel doesn't take a stack, because the other jewels would be lost.
+    /// </summary>
+    /// <param name="pieces">The number of jewels.</param>
+    /// <param name="maximum">The maximum number of jewels for the crafting; 0, if there's none.</param>
+    /// <param name="expected">The expected result; <c>null</c>, if the crafting is possible.</param>
+    [TestCase(1, 1, null)]
+    [TestCase(2, 1, CraftingResult.TooManyItems)]
+    [TestCase(30, 0, null)]
+    public async ValueTask CraftingChecksPiecesAsync(int pieces, int maximum, CraftingResult? expected)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await player.TemporaryStorage!.AddItemAsync(this.CreateJewels(player, pieces)).ConfigureAwait(false);
+
+        var result = new SimpleItemCraftingHandler(this.CreateCrafting(1, maximum)).TryGetRequiredItems(player, out _, out _);
+
+        Assert.That(result, Is.EqualTo(expected));
+    }
+
+    /// <summary>
+    /// Each jewel of a stack gives a result, if the crafting allows several of them.
+    /// </summary>
+    /// <param name="pieces">The number of jewels.</param>
+    /// <param name="expected">The expected result of the crafting.</param>
+    /// <param name="results">The expected number of created items.</param>
+    [TestCase(1, CraftingResult.Success, 1)]
+    [TestCase(10, CraftingResult.Success, 10)]
+    public async ValueTask EachJewelGivesResultAsync(int pieces, CraftingResult expected, int results)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await player.TemporaryStorage!.AddItemAsync(this.CreateJewels(player, pieces)).ConfigureAwait(false);
+        var potion = new Persistence.BasicModel.ItemDefinition { Group = 14, Number = 7, Width = 1, Height = 1, Durability = 10 };
+        var settings = this.CreateCrafting(1, 0);
+        settings.MultipleAllowed = true;
+        settings.SuccessPercent = 100;
+        settings.RequiredItems.Single().Reference = 1;
+        settings.ResultItems.Add(new Persistence.BasicModel.ItemCraftingResultItem { ItemDefinition = potion, Durability = 10 });
+
+        var (result, _) = await new SimpleItemCraftingHandler(settings).DoMixAsync(player, 0).ConfigureAwait(false);
+
+        Assert.That(result, Is.EqualTo(expected));
+        Assert.That(player.TemporaryStorage.Items.Count(item => item.Definition == potion), Is.EqualTo(results));
+        Assert.That(player.TemporaryStorage.Items.Any(item => item.Definition == this._bless), Is.False);
+    }
+
+    /// <summary>
+    /// Lahap takes the pieces out of stacks and gives the jewels of a bundle back as one stack.
+    /// </summary>
+    [Test]
+    public async ValueTask LahapWorksWithStacksAsync()
+    {
+        var player = await this.CreatePlayerAtLahapAsync().ConfigureAwait(false);
+        await this.AddAsync(player, FirstSlot, 4).ConfigureAwait(false);
+        await this.AddAsync(player, SecondSlot, 25).ConfigureAwait(false);
+
+        await new ItemStackAction().StackItemsAsync(player, 0, 30).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 4, 25 }), "29 are too few");
+
+        await new ItemStackAction().StackItemsAsync(player, 0, 20).ConfigureAwait(false);
+        var bundle = player.Inventory!.Items.Single(item => item.Definition == this._bundle);
+        Assert.That(bundle.Level, Is.EqualTo(1));
+        Assert.That(player.Inventory.GetItem(SecondSlot)!.Durability, Is.EqualTo(9));
+        Assert.That(player.Inventory.Items.Count(), Is.EqualTo(2));
+
+        await new ItemStackAction().UnstackItemsAsync(player, 0, bundle.ItemSlot).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 9, 20 }));
+        Assert.That(player.Inventory.Items.All(item => item.Definition == this._bless), Is.True);
+    }
+
+    /// <summary>
+    /// With a full inventory, a part of a big stack doesn't become a bundle, because there's no slot for it.
+    /// </summary>
+    [Test]
+    public async ValueTask LahapNeedsSlotForBundleAsync()
+    {
+        var player = await this.CreatePlayerAtLahapAsync().ConfigureAwait(false);
+        while (await player.Inventory!.AddItemAsync(this.CreateJewels(player, 30)).ConfigureAwait(false))
+        {
+            // until it's full
+        }
+
+        var before = GetStacks(player);
+        var money = player.Money;
+        await new ItemStackAction().StackItemsAsync(player, 0, 10).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(before));
+        Assert.That(player.Money, Is.EqualTo(money));
+
+        await new ItemStackAction().StackItemsAsync(player, 0, 30).ConfigureAwait(false);
+        Assert.That(player.Inventory.Items.Count(item => item.Definition == this._bundle), Is.EqualTo(1));
+        Assert.That(player.Inventory.Items.Count(), Is.EqualTo(before.Length));
+    }
+
+    /// <summary>
+    /// A jewel of a stack is used, and the client gets the rest of the stack back into its slot.
+    /// </summary>
+    /// <param name="pieces">The number of jewels.</param>
+    [TestCase(1)]
+    [TestCase(5)]
+    public async ValueTask JewelOfStackIsUsedAsync(int pieces)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync(GameContextTestHelper.CreateGameContext()).ConfigureAwait(false);
+        var stack = await this.AddAsync(player, FirstSlot, pieces).ConfigureAwait(false);
+        var sword = await AddAsync(player, SecondSlot, new Persistence.BasicModel.ItemDefinition { Width = 1, Height = 1, MaximumItemLevel = 15, Durability = 20, ItemSlot = new Persistence.BasicModel.ItemSlotType { ItemSlots = { 0 } } }, 20).ConfigureAwait(false);
+
+        await new ItemConsumeAction().HandleConsumeRequestAsync(player, FirstSlot, SecondSlot, FruitUsage.Undefined).ConfigureAwait(false);
+
+        Assert.That(sword.Level, Is.EqualTo(1));
+        Assert.That(player.Inventory!.GetItem(FirstSlot)?.Durability ?? 0, Is.EqualTo(pieces - 1));
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IItemMoveFailedPlugIn>()!).Verify(v => v.ItemMoveFailedAsync(stack), Times.Exactly(pieces > 1 ? 1 : 0));
+    }
+
+    /// <summary>
+    /// A price is paid with whole items first, and with a part of a stack if there's no other way.
+    /// </summary>
+    /// <param name="stacks">The stacks of the player. Negative numbers are bundles.</param>
+    /// <param name="price">The price.</param>
+    /// <param name="whole">The expected whole items.</param>
+    /// <param name="part">The expected part of a stack.</param>
+    [TestCase(new[] { 30, 5, 1 }, 6, new[] { 1, 5 }, 0)]
+    [TestCase(new[] { 30, 5, 1 }, 7, new[] { 1, 5 }, 1)]
+    [TestCase(new[] { 30 }, 7, new int[0], 7)]
+    [TestCase(new[] { 30, 5, 1 }, 35, new[] { 5, 30 }, 0)]
+    [TestCase(new[] { 30, 5, 1 }, 33, new[] { 1, 5 }, 27)]
+    [TestCase(new[] { -20, 8 }, 25, new[] { 20 }, 5)]
+    public async ValueTask PriceIsPaidWithPartOfStackAsync(int[] stacks, int price, int[] whole, int part)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var rows = stacks.Select(pieces => (Item: pieces > 0 ? this.CreateJewels(player, pieces) : this.CreateBundle(player), Pieces: Math.Abs(pieces))).ToList();
+
+        var selection = ItemShopCurrencyExchange.SelectRowsAndPart(rows, price);
+
+        Assert.That(selection, Is.Not.Null);
+        Assert.That(selection!.Value.Rows.Select(row => row.Pieces).Order(), Is.EqualTo(whole));
+        Assert.That(selection.Value.Part?.Pieces ?? 0, Is.EqualTo(part));
+    }
+
+    /// <summary>
+    /// A bundle isn't split.
+    /// </summary>
+    [Test]
+    public async ValueTask BundleIsNotSplitAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+
+        Assert.That(ItemShopCurrencyExchange.SelectRowsAndPart([(this.CreateBundle(player), 20)], 5), Is.Null);
+    }
+
+    private static async ValueTask<(Player Player, PlayerStoreFaultContextProvider Faults, List<string> Steps)> CreateObservedPlayerAsync()
+    {
+        var faults = new PlayerStoreFaultContextProvider(new Persistence.InMemory.InMemoryPersistenceContextProvider());
+        var player = await PlayerTestHelper.CreatePlayerAsync(GameContextTestHelper.CreateGameContext(contextProvider: faults)).ConfigureAwait(false);
+        var steps = new List<string>();
+        faults.BeforePlayerSave = () => steps.Add("player");
+        faults.BeforeSave = () =>
+        {
+            steps.Add("row");
+            return Task.CompletedTask;
+        };
+        return (player, faults, steps);
+    }
+
+    private static int[] GetStacks(Player player) => player.Inventory!.Items.Select(item => (int)item.Durability).Order().ToArray();
+
+    private static async ValueTask<Item> AddAsync(Player player, byte slot, ItemDefinition definition, int pieces)
+    {
+        var item = player.PersistenceContext.CreateNew<Item>();
+        (item.Definition, item.Durability) = (definition, pieces);
+        Assert.That(await player.Inventory!.AddItemAsync(slot, item).ConfigureAwait(false), Is.True);
+        return item;
+    }
+
+    private ValueTask<Item> AddAsync(Player player, byte slot, int pieces) => AddAsync(player, slot, this._bless, pieces);
+
+    private Item CreateJewels(Player player, int pieces)
+    {
+        var item = player.PersistenceContext.CreateNew<Item>();
+        (item.Definition, item.Durability) = (this._bless, pieces);
+        return item;
+    }
+
+    private Item CreateBundle(Player player)
+    {
+        var item = player.PersistenceContext.CreateNew<Item>();
+        (item.Definition, item.Level, item.Durability) = (this._bundle, 1, 1);
+        return item;
+    }
+
+    private Persistence.BasicModel.SimpleCraftingSettings CreateCrafting(byte minimum, int maximum)
+    {
+        var requiredItem = new Persistence.BasicModel.ItemCraftingRequiredItem { MinimumAmount = minimum, MaximumAmount = (byte)maximum, MaximumItemLevel = 15 };
+        requiredItem.PossibleItems.Add(this._bless);
+        var settings = new Persistence.BasicModel.SimpleCraftingSettings();
+        settings.RequiredItems.Add(requiredItem);
+        return settings;
+    }
+
+    private async ValueTask<Player> CreatePlayerAtLahapAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync(GameContextTestHelper.CreateGameContext()).ConfigureAwait(false);
+        player.GameContext.Configuration.JewelMixes.Add(new Persistence.BasicModel.JewelMix { Number = 0, SingleJewel = this._bless, MixedJewel = this._bundle });
+        player.GameContext.Configuration.MaximumInventoryMoney = int.MaxValue;
+        player.TryAddMoney(100_000_000);
+        var definition = new MUnique.OpenMU.DataModel.Configuration.MonsterDefinition { NpcWindow = MUnique.OpenMU.DataModel.Configuration.NpcWindow.Lahap };
+        player.OpenedNpc = new NonPlayerCharacter(new MUnique.OpenMU.DataModel.Configuration.MonsterSpawnArea(), definition, player.CurrentMap!);
+        return player;
+    }
+}

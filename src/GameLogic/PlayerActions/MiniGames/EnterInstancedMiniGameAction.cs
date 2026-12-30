@@ -14,7 +14,7 @@ using MUnique.OpenMU.Interfaces;
 /// <summary>
 /// Player action which enters an instanced mini game (see <see cref="IInstancedMiniGameSlotProvider"/>):
 /// a solo player or the leader with its whole party enters an own instance of the tier of its level,
-/// once per day and mini game type, or as often as the <see cref="EventAccountsPerIpPlugIn"/> allows it per IP address.
+/// once per day and mini game type, or as often as the <see cref="EventAccountsPerIpPlugIn"/> allows it.
 /// </summary>
 public class EnterInstancedMiniGameAction
 {
@@ -78,13 +78,14 @@ public class EnterInstancedMiniGameAction
         var utcNow = DateTime.UtcNow;
         var distance = slot.Configuration.EffectiveMaximumPartyDistance;
         var dailyLimit = EventAccountsPerIpPlugIn.GetDailyLimit(gameContext, type);
+        var isUnlimited = EventAccountsPerIpPlugIn.AreEntriesUnlimited(gameContext, type);
         var candidates = humans.Select((m, i) => CreateCandidate(
             m,
             player,
             tiers,
             type,
             distance,
-            dailyLimit is null ? MiniGameDailyEntry.HasEnteredToday(m, type, utcNow) : !dailyLimit.HasEntryLeft(m, type, utcNow, humans.Take(i)))).ToList();
+            !isUnlimited && (dailyLimit is null ? MiniGameDailyEntry.HasEnteredToday(m, type, utcNow) : !dailyLimit.HasEntryLeft(m, type, utcNow, humans.Take(i))))).ToList();
         var refusals = InstancedMiniGameEntryRules.Validate(candidates);
         if (refusals.Count > 0)
         {

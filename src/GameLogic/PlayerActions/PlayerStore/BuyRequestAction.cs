@@ -194,6 +194,17 @@ public class BuyRequestAction
             return null;
         }
 
+        // Whole items are paid. Nobody loses anything if the purchase fails afterwards: the jewels just lie apart then.
+        if (requestedPrice.Kind == ShopPriceKind.Item
+            && !IsInTransaction(player)
+            && requestedPlayer.ShopStorage?.GetItem(slot) is { } requestedItem
+            && !await ItemShopCurrencyExchange.TrySplitForPriceAsync(player, requestedPrice, requestedItem).ConfigureAwait(false))
+        {
+            await player.InvokeViewPlugInAsync<IPlayerShopBuyRequestResultPlugIn>(p => p.ShowResultAsync(requestedPlayer, ItemBuyResult.MoneyOverflowOrNotEnoughSpace, null)).ConfigureAwait(false);
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.InventoryNotEnoughSpace)).ConfigureAwait(false);
+            return null;
+        }
+
         // The purchase moves rows of the database from one player to the other, so the item and the items of
         // the price must exist there, with all of their options. An item which was just picked up doesn't yet.
         // Nothing has been changed so far. The store isn't locked meanwhile, because it's checked again afterwards.

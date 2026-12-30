@@ -3058,6 +3058,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The maximum time for which an item is on sale. After that, it goes back into the inventory of its seller, who has to be in the game for it. There is no limit when it's zero..
+        /// </summary>
+        public static string GlobalMarketConfiguration_ListingDuration_Description {
+            get {
+                return ResourceManager.GetString("GlobalMarketConfiguration_ListingDuration_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Listing duration.
+        /// </summary>
+        public static string GlobalMarketConfiguration_ListingDuration_Name {
+            get {
+                return ResourceManager.GetString("GlobalMarketConfiguration_ListingDuration_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The maximum amount of each currency of a price..
         /// </summary>
         public static string GlobalMarketConfiguration_MaximumAmount_Description {

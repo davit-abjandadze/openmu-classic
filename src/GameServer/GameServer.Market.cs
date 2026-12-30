@@ -22,7 +22,11 @@ public sealed partial class GameServer : IGlobalMarket
             }
 
             var configuration = plugIn.Configuration ??= new GlobalMarketConfiguration();
-            return new MarketSettings(configuration.MaximumListings, configuration.MaximumAmount, MarketCurrency.All.Select(currency => currency.Key).ToList());
+            return new MarketSettings(
+                configuration.MaximumListings,
+                configuration.MaximumAmount,
+                configuration.ListingDuration > TimeSpan.Zero ? configuration.ListingDuration.TotalHours : null,
+                MarketCurrency.All.Select(currency => currency.Key).ToList());
         }
     }
 
@@ -39,9 +43,9 @@ public sealed partial class GameServer : IGlobalMarket
     }
 
     /// <inheritdoc />
-    async ValueTask<MarketActionResult> IGlobalMarket.SellAsync(string loginName, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price)
+    async ValueTask<MarketActionResult> IGlobalMarket.SellAsync(string loginName, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price, int? pieces)
         => await this.FindTraderAsync(loginName).ConfigureAwait(false) is { } player
-            ? await GlobalMarketActions.SellAsync(player, itemId, itemVersion, price).ConfigureAwait(false)
+            ? await GlobalMarketActions.SellAsync(player, itemId, itemVersion, price, pieces).ConfigureAwait(false)
             : MarketActionResult.NotInGame;
 
     /// <inheritdoc />

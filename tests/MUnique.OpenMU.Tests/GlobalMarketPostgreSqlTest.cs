@@ -344,7 +344,7 @@ public class GlobalMarketPostgreSqlTest
     /// <param name="fault">The kind of failure.</param>
     [Test]
     public async Task LostConnectionLosesNothingAsync(
-        [Values("sell", "buy", "take", "collect")] string action,
+        [Values("sell", "sellPart", "buy", "take", "collect")] string action,
         [Values((int)TradeSaveFault.ThrowsBeforeSaving, (int)TradeSaveFault.ReturnsFalse, (int)TradeSaveFault.ThrowsAfterSaving)] int fault)
     {
         var (seller, buyer) = (await this.CreatePlayerAsync().ConfigureAwait(false), await this.CreatePlayerAsync().ConfigureAwait(false));
@@ -362,8 +362,8 @@ public class GlobalMarketPostgreSqlTest
             Assert.That(await act().ConfigureAwait(false), Is.EqualTo(MarketActionResult.Success));
         }
 
-        this._createdItems += action == "buy" ? 1 : 0; // the stack was split
-        await this.AssertDatabaseIsRightAsync(action switch { "sell" => 1, "buy" => 2, _ => 0 }, seller, buyer).ConfigureAwait(false);
+        this._createdItems += action is "buy" or "sellPart" ? 1 : 0; // the stack was split
+        await this.AssertDatabaseIsRightAsync(action switch { "sell" or "sellPart" => 1, "buy" => 2, _ => 0 }, seller, buyer).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -373,7 +373,7 @@ public class GlobalMarketPostgreSqlTest
     /// <param name="action">The action during which it happens.</param>
     /// <param name="isMoved">If set to <c>true</c>, the items were moved before the connection was lost.</param>
     [Test]
-    public async Task PlayerIsDisconnectedWhenResultIsUnknownAsync([Values("sell", "buy", "take", "collect")] string action, [Values] bool isMoved)
+    public async Task PlayerIsDisconnectedWhenResultIsUnknownAsync([Values("sell", "sellPart", "buy", "take", "collect")] string action, [Values] bool isMoved)
     {
         var (seller, buyer) = (await this.CreatePlayerAsync().ConfigureAwait(false), await this.CreatePlayerAsync().ConfigureAwait(false));
         var act = await this.PrepareAsync(action, seller, buyer).ConfigureAwait(false);
@@ -386,7 +386,7 @@ public class GlobalMarketPostgreSqlTest
         (this._faults.MarketFault, this._faults.IsItemSearchFailing) = (TradeSaveFault.None, false);
         Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.Finished));
         Assert.That(other.PlayerState.CurrentState, Is.EqualTo(PlayerState.EnteredWorld));
-        this._createdItems += action == "buy" && isMoved ? 1 : 0; // the stack was split
+        this._createdItems += action is "buy" or "sellPart" && isMoved ? 1 : 0; // the stack was split
         var returned = await this.EnterAgainAsync(player).ConfigureAwait(false);
         await this.AssertDatabaseIsRightAsync(null, returned, other).ConfigureAwait(false);
     }
@@ -396,7 +396,7 @@ public class GlobalMarketPostgreSqlTest
     /// </summary>
     /// <param name="action">The action.</param>
     [Test]
-    public async Task NothingIsMovedWhenPlayerCantBeSavedAsync([Values("sell", "buy", "take", "collect")] string action)
+    public async Task NothingIsMovedWhenPlayerCantBeSavedAsync([Values("sell", "sellPart", "buy", "take", "collect")] string action)
     {
         var (seller, buyer) = (await this.CreatePlayerAsync().ConfigureAwait(false), await this.CreatePlayerAsync().ConfigureAwait(false));
         var act = await this.PrepareAsync(action, seller, buyer).ConfigureAwait(false);
@@ -462,6 +462,44 @@ public class GlobalMarketPostgreSqlTest
         await this.AssertDatabaseIsRightAsync(MaximumListings, seller).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// One medal of a stack is sold, and the other ones come back after they weren't sold in time.
+    /// </summary>
+    [Test]
+    public async Task PartsOfStackAreSoldAsync()
+    {
+        var (seller, buyer) = (await this.CreatePlayerAsync().ConfigureAwait(false), await this.CreatePlayerAsync().ConfigureAwait(false));
+        var medals = await this.AddAsync(seller, Medal, 5).ConfigureAwait(false);
+        await this.AddAsync(buyer, Bless).ConfigureAwait(false);
+
+        Assert.That(await SellPiecesAsync(seller, medals, 1).ConfigureAwait(false), Is.EqualTo(MarketActionResult.Success));
+        this._createdItems++;
+        Assert.That(medals.Durability, Is.EqualTo(4));
+        await this.AssertDatabaseIsRightAsync(1, seller, buyer).ConfigureAwait(false);
+        var listingId = (await this.GetListingsOnSaleAsync().ConfigureAwait(false)).Single().GetId();
+        Assert.That(await GlobalMarketActions.BuyAsync(buyer, listingId).ConfigureAwait(false), Is.EqualTo(MarketActionResult.Success));
+        Assert.That(buyer.Inventory!.Items.Select(item => (item.Definition!.Number, item.Level, item.Durability)), Is.EqualTo(new[] { ((short)11, (byte)5, 1.0) }));
+        await this.AssertDatabaseIsRightAsync(1, seller, buyer).ConfigureAwait(false);
+        Assert.That(await GlobalMarketActions.TakeAsync(seller, listingId).ConfigureAwait(false), Is.EqualTo(MarketActionResult.Success));
+
+        Assert.That(await SellPiecesAsync(seller, medals, 3).ConfigureAwait(false), Is.EqualTo(MarketActionResult.Success));
+        this._createdItems++;
+        await this.AddAsync(buyer, Bless).ConfigureAwait(false);
+        await this.ExecuteAsync("""update data."MarketListing" set "CreatedAt" = "CreatedAt" - interval '1 day' """).ConfigureAwait(false);
+        listingId = (await this.GetListingsOnSaleAsync().ConfigureAwait(false)).Single().GetId();
+        Assert.That(await GlobalMarketActions.BuyAsync(buyer, listingId).ConfigureAwait(false), Is.EqualTo(MarketActionResult.ListingNotAvailable));
+        await this.AssertDatabaseIsRightAsync(1, seller, buyer).ConfigureAwait(false);
+
+        await new GlobalMarketPlugIn().ExecuteTaskAsync(this._game).ConfigureAwait(false);
+
+        Assert.That(seller.Inventory!.Items.Where(item => item.Definition!.Number == 11).Select(item => item.Durability), Is.EquivalentTo(new[] { 1.0, 3.0 }));
+        Assert.That(await this.CountRowsAsync("MarketListing").ConfigureAwait(false), Is.Zero);
+        await this.AssertDatabaseIsRightAsync(0, seller, buyer).ConfigureAwait(false);
+    }
+
+    private static Task<MarketActionResult> SellPiecesAsync(Player seller, Item item, int pieces)
+        => GlobalMarketActions.SellAsync(seller, item.GetId(), MarketItemDescription.Create(item).GetVersion(), new Dictionary<string, int> { [Bless] = 1 }, pieces).AsTask();
+
     private static Task<MarketActionResult> SellAsync(Player seller, Item item, params (string Currency, int Amount)[] price)
         => GlobalMarketActions.SellAsync(seller, item.GetId(), MarketItemDescription.Create(item).GetVersion(), price.ToDictionary(part => part.Currency, part => part.Amount)).AsTask();
 
@@ -476,6 +514,12 @@ public class GlobalMarketPostgreSqlTest
         if (action == "sell")
         {
             return () => SellAsync(seller, sword, (Bless, 1), (Medal, 3));
+        }
+
+        if (action == "sellPart")
+        {
+            var medals = await this.AddAsync(seller, Medal, 5).ConfigureAwait(false);
+            return () => SellPiecesAsync(seller, medals, 2);
         }
 
         Assert.That(await SellAsync(seller, sword, (Bless, 1), (Medal, 3)).ConfigureAwait(false), Is.EqualTo(MarketActionResult.Success));

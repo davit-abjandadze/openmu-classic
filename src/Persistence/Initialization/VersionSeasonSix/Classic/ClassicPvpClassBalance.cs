@@ -300,19 +300,21 @@ public static class ClassicPvpClassBalance
         // The best answers include the Wizard who casts Ice Storm or Lightning and teleports as soon as he can: without that, he looked weaker than he is.
         // A flawless Knight still wins more than half of his duels against the Gladiators and an average one less, because he misses combos.
         // At low resets, the Knight and the Wizard both deal more damage to each other, otherwise up to 80 % of their duels had no winner after two minutes.
-        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1.59f, 2.10f, 1.74f, 1.58f, 1.25f, 1.13f, 1.34f]);
-        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1.61f, 1.57f, 1.40f, 1.31f, 1.38f, 1.43f, 1.36f]);
-        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1.53f, 1.63f, 1.59f, 1.62f, 1.65f, 1.83f, 1.79f]);
-        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 1.37f, 1.17f, 1.15f, 0.99f, 1.02f, 1.05f, 0.83f]);
-        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1f, 0.97f, 0.99f, 0.96f, 0.88f, 0.89f, 0.91f, 0.87f]);
-        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 1.07f, 1.07f, 1.06f, 0.98f, 0.98f, 0.96f, 0.96f]);
-        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 0.79f, 0.79f, 0.90f, 0.97f, 0.93f, 0.89f, 0.93f]);
-        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 1.03f, 1.01f, 1.05f, 1.15f, 1.12f, 1.11f, 1.14f]);
-        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1f, 1.01f, 1.06f, 0.96f, 0.99f, 0.96f, 0.99f, 1.01f]);
-        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 0.85f, 0.78f, 0.84f, 0.87f, 0.81f, 0.78f, 0.86f], [1f, 0.95f, 0.89f, 0.91f, 0.84f, 0.87f, 0.74f, 0.70f]);
-        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 0.94f, 0.92f, 0.90f, 1.04f, 1.14f, 1.20f, 1.25f], [1f, 0.93f, 0.94f, 0.97f, 0.98f, 0.92f, 0.90f, 0.88f]);
-        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1.02f, 0.95f, 1.07f, 1.09f, 1.18f, 1.12f, 1.03f], [1f, 0.96f, 0.94f, 1.03f, 0.95f, 0.93f, 0.90f, 0.95f]);
-        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 0.95f, 0.94f, 1f, 0.95f, 1.12f, 1.08f, 1.07f], [1f, 1.05f, 1.06f, 1.01f, 1.06f, 0.89f, 0.93f, 0.93f]);
+        // The players of these duels have the speed of their items on top of the limited speed by agility, so the factors only fit together with
+        // the ClassicSpeedLimit since its third version.
+        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.DarkWizard, [1f, 1.63f, 2.12f, 1.80f, 1.62f, 1.29f, 1.19f, 1.38f]);
+        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.FairyElf, [1f, 1.59f, 1.56f, 1.41f, 1.30f, 1.35f, 1.54f, 1.36f]);
+        AdjustPairing(CharacterClassNumber.DarkKnight, CharacterClassNumber.MagicGladiator, [1f, 1.54f, 1.63f, 1.61f, 1.68f, 1.70f, 1.87f, 1.82f]);
+        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.DarkKnight, [1f, 1.34f, 1.16f, 1.11f, 0.97f, 0.99f, 1f, 0.81f]);
+        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.FairyElf, [1f, 0.97f, 0.97f, 0.93f, 0.88f, 0.87f, 0.92f, 0.89f]);
+        AdjustPairing(CharacterClassNumber.DarkWizard, CharacterClassNumber.MagicGladiator, [1f, 1.06f, 1.06f, 1.04f, 0.99f, 0.99f, 0.96f, 0.97f]);
+        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkKnight, [1f, 0.80f, 0.80f, 0.89f, 0.98f, 0.95f, 0.83f, 0.93f]);
+        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.DarkWizard, [1f, 1.03f, 1.03f, 1.08f, 1.15f, 1.14f, 1.09f, 1.11f]);
+        AdjustPairing(CharacterClassNumber.FairyElf, CharacterClassNumber.MagicGladiator, [1f, 1.01f, 1.05f, 0.99f, 1.02f, 0.99f, 0.96f, 0.99f]);
+        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkKnight, [1f, 0.86f, 0.79f, 0.86f, 0.86f, 0.79f, 0.77f, 0.82f], [1f, 0.93f, 0.87f, 0.86f, 0.79f, 0.85f, 0.72f, 0.72f]);
+        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.DarkWizard, [1f, 0.95f, 0.93f, 0.96f, 1.05f, 1.09f, 1.19f, 1.23f], [1f, 0.93f, 0.94f, 0.95f, 0.95f, 0.94f, 0.91f, 0.88f]);
+        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.FairyElf, [1f, 1.01f, 0.97f, 1.08f, 1.04f, 1.10f, 1.17f, 1.07f], [1f, 0.97f, 0.93f, 0.98f, 0.93f, 0.93f, 0.92f, 0.96f]);
+        AdjustPairing(CharacterClassNumber.MagicGladiator, CharacterClassNumber.MagicGladiator, [1f, 0.96f, 0.95f, 1.03f, 0.96f, 1.11f, 1.07f, 1.06f], [1f, 1.05f, 1.05f, 0.98f, 1.05f, 0.90f, 0.94f, 0.94f]);
 
         // Only physical Gladiator attacks receive the +9 adjustment. At low resets
         // a Knight with exchange armor needs less incoming damage than at high resets.

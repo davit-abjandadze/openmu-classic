@@ -51,7 +51,7 @@ public class LoginTimeoutPlugIn : IPeriodicTaskPlugIn, ISupportCustomConfigurati
             player.Logger.LogInformation("Disconnecting {Player}, because it didn't log in within {Timeout}.", player, timeout);
             try
             {
-                await player.DisconnectAsync().ConfigureAwait(false);
+                await player.DisconnectAsync("no login in time").ConfigureAwait(false);
             }
             catch (Exception ex)
             {

@@ -36,7 +36,7 @@ public class GuildDisconnectChatCommandPlugIn : ChatCommandPlugInBase<GuildDisco
 
         await gameServerContext.ForEachGuildPlayerAsync(guildId.Value, async guildPlayer =>
         {
-            await guildPlayer.DisconnectAsync().ConfigureAwait(false);
+            await guildPlayer.DisconnectAsync("command of a game master").ConfigureAwait(false);
 
             if (!guildPlayer.Name.Equals(player.Name))
             {

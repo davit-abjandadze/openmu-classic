@@ -4,6 +4,8 @@
 
 namespace MUnique.OpenMU.Persistence.Initialization.Tests;
 
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging.Abstractions;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -13,6 +15,7 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MiniGames.Medals;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.UnlockCharacterClass;
 using MUnique.OpenMU.Persistence.Initialization.Updates;
 using MUnique.OpenMU.Persistence.Initialization.VersionSeasonSix.Classic;
@@ -169,7 +172,7 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the warp list offers no warps to removed or newer maps (Aida, Crywolf, Kanturu, Elvenland, Karutan, ...),
+    /// Tests that the warp list offers no warps to removed or newer maps (Crywolf, Kanturu, Elvenland, Karutan, ...) and the empty part of Aida,
     /// while it still offers the classic ones.
     /// </summary>
     [Test]
@@ -178,11 +181,11 @@ internal class ClassicDataInitializationTest
         var warps = MUnique.OpenMU.GameLogic.PlugIns.ShowWarpListAfterEnterWorldPlugIn.GetSelectableWarps(this._gameConfiguration.WarpList);
         var warpIndexes = warps.Select(w => (int)w.Index).ToList();
 
-        Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 33).IsActive, Is.False, "Aida");
+        Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 33).IsActive, Is.True, "Aida");
         Assert.That(this._gameConfiguration.Maps.Single(m => m.Number == 34).IsActive, Is.False, "Crywolf Fortress");
         Assert.That(warps.Select(w => w.Gate!.Map!).Where(m => !m.IsActive), Is.Empty);
-        Assert.That(warpIndexes, Does.Contain(2).And.Contain(23), "Lorencia and Icarus");
-        Assert.That(warpIndexes, Has.None.AnyOf(25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 42, 43, 45, 46, 47, 48));
+        Assert.That(warpIndexes, Does.Contain(2).And.Contain(23).And.Contain(25), "Lorencia, Icarus and Aida");
+        Assert.That(warpIndexes, Has.None.AnyOf(26, 27, 28, 29, 30, 31, 32, 33, 34, 42, 43, 45, 46, 47, 48));
     }
 
     /// <summary>
@@ -612,7 +615,92 @@ internal class ClassicDataInitializationTest
         Assert.That(reset.IsActive, Is.True);
         Assert.That(experience.IsActive, Is.True);
         Assert.That(reset.CustomConfiguration?.Replace(" ", string.Empty), Does.Contain("\"RequiredLevelIncreasePerReset\":10").And.Contain("\"ResetLimit\":55"));
-        Assert.That(experience.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())?.GetMultiplier(0), Is.EqualTo(1));
+        Assert.That(experience.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())?.GetMultiplier(0), Is.EqualTo(3));
+    }
+
+    /// <summary>
+    /// Tests that the update raises the experience of the characters below 15 resets, that it keeps the multipliers from 15 resets on,
+    /// which were changed by hand, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task FirstResetsExperienceUpdateKeepsLaterTiersAsync()
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Resets.ResetExperienceRatePlugIn).GUID);
+        var original = plugIn.CustomConfiguration;
+        try
+        {
+            var before = new MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration();
+            foreach (var (resets, multiplier) in new[] { (0, 1f), (5, 0.8f), (10, 0.6f), (15, 0.55f), (20, 0.4f), (50, 0.25f) })
+            {
+                before.Tiers.Add(new() { MinimumResetCount = resets, Multiplier = multiplier });
+            }
+
+            plugIn.SetConfiguration(before, referenceHandler);
+            var update = new ClassicFirstResetsExperienceUpdatePlugIn();
+            for (var run = 0; run < 2; run++)
+            {
+                await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+                var after = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(referenceHandler)!;
+                Assert.That(
+                    after.Tiers.Select(t => (t.MinimumResetCount, t.Multiplier)),
+                    Is.EqualTo(new[] { (0, 3f), (5, 1.6f), (10, 0.9f), (15, 0.55f), (20, 0.4f), (50, 0.25f) }));
+                for (var resets = 0; resets <= 55; resets++)
+                {
+                    var expected = before.GetMultiplier(resets) * (resets < 5 ? 3 : resets < 10 ? 2 : resets < 15 ? 1.5f : 1);
+                    Assert.That(after.GetMultiplier(resets), Is.EqualTo(expected).Within(0.001f), $"{resets} resets");
+                }
+            }
+        }
+        finally
+        {
+            plugIn.CustomConfiguration = original;
+        }
+    }
+
+    /// <summary>
+    /// Tests that the command <c>/npc</c> is active and refers to the store of the Potion Girl Amy.
+    /// </summary>
+    [Test]
+    public void NpcCommandOpensTheStoreOfAmy()
+    {
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(NpcChatCommandPlugIn).GUID);
+        var amy = this._gameConfiguration.Monsters.Single(m => m.Number == 253);
+
+        Assert.That(plugIn.IsActive, Is.True);
+        Assert.That(amy.MerchantStore?.Items, Is.Not.Empty);
+        Assert.That(plugIn.CustomConfiguration, Does.Contain($"\"$ref\": \"{amy.GetId()}\""));
+    }
+
+    /// <summary>
+    /// Tests that the update chooses the store for the command <c>/npc</c> on an existing classic database, keeps the other
+    /// settings of the command, and doesn't replace a merchant which was chosen by hand.
+    /// </summary>
+    [Test]
+    public async Task UpdateSetsMerchantOfNpcCommandAsync()
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(NpcChatCommandPlugIn).GUID);
+        var original = plugIn.CustomConfiguration;
+        try
+        {
+            plugIn.SetConfiguration(new NpcChatCommandPlugIn.NpcChatCommandConfiguration { MinimumVipLevel = 1 }, referenceHandler);
+            Assert.That(plugIn.CustomConfiguration, Does.Not.Contain("$ref"));
+            await new ClassicNpcCommandUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+            Assert.That(plugIn.CustomConfiguration, Does.Contain(this._gameConfiguration.Monsters.Single(m => m.Number == 253).GetId().ToString()));
+            Assert.That(plugIn.CustomConfiguration, Does.Contain("\"MinimumVipLevel\": 1"));
+
+            var other = this._gameConfiguration.Monsters.Single(m => m.Number == 251);
+            plugIn.SetConfiguration(new NpcChatCommandPlugIn.NpcChatCommandConfiguration { OpenMerchantNpc = other }, referenceHandler);
+            var chosen = plugIn.CustomConfiguration;
+            await new ClassicNpcCommandUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+            Assert.That(plugIn.CustomConfiguration, Is.EqualTo(chosen));
+        }
+        finally
+        {
+            plugIn.CustomConfiguration = original;
+        }
     }
 
     /// <summary>
@@ -879,22 +967,22 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that one IP address has four entries per day into the events, that only one of its accounts can take part
-    /// in the same Team vs Team, and that the announcements of the events tell the limit.
+    /// Tests that the events can be entered without a limit, that only one account of an IP address can take part
+    /// in the same Team vs Team, and that the announcements of the events don't tell a limit anymore.
     /// </summary>
     [Test]
-    public void EventEntriesPerIpAreLimited()
+    public void EventEntriesAreUnlimited()
     {
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpPlugIn).GUID);
         Assert.That(plugIn.IsActive, Is.True);
         var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         Assert.That(configuration?.MaximumAccountsPerIp, Is.EqualTo(1));
-        Assert.That(configuration?.MaximumEntriesPerIpAndDay, Is.EqualTo(4));
-        this.AssertAnnouncementsTellEntryLimit();
+        Assert.That(configuration?.MaximumEntriesPerIpAndDay, Is.EqualTo(-1));
+        this.AssertAnnouncementsTellNoEntryLimit();
     }
 
     /// <summary>
-    /// Tests that the update activates the limit of one account per IP address in events on an existing classic database,
+    /// Tests that the update activates the limit of one account per IP address in the Team vs Team on an existing classic database,
     /// whose plugin configuration is still inactive, and that applying it again doesn't add a second one.
     /// </summary>
     [Test]
@@ -908,9 +996,8 @@ internal class ClassicDataInitializationTest
         var startPlugIns = this.GetEventStartPlugIns();
         foreach (var startPlugIn in startPlugIns)
         {
-            // The texts of the live server, together with a time which was changed by hand and has to stay.
-            startPlugIn.CustomConfiguration = startPlugIn.CustomConfiguration!
-                .Replace("(4 per day per IP)", "(once per day)", StringComparison.Ordinal)
+            // The former texts, together with a time which was changed by hand and has to stay.
+            startPlugIn.CustomConfiguration = AddFormerEntryLimit(startPlugIn.CustomConfiguration!, "(once per day)")
                 .Replace("00:02:00", "00:03:00", StringComparison.Ordinal);
         }
 
@@ -922,8 +1009,8 @@ internal class ClassicDataInitializationTest
         Assert.That(plugIn.IsActive, Is.True);
         var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpConfiguration>(referenceHandler);
         Assert.That(configuration?.MaximumAccountsPerIp, Is.EqualTo(1));
-        Assert.That(configuration?.MaximumEntriesPerIpAndDay, Is.EqualTo(4));
-        this.AssertAnnouncementsTellEntryLimit();
+        Assert.That(configuration?.MaximumEntriesPerIpAndDay, Is.EqualTo(-1));
+        this.AssertAnnouncementsTellNoEntryLimit();
         Assert.That(startPlugIns.Select(p => p.CustomConfiguration), Has.All.Contains("00:03:00"));
         Assert.That(new ClassicEventAccountsPerIpUpdatePlugIn().Version, Is.EqualTo(2));
     }
@@ -953,17 +1040,103 @@ internal class ClassicDataInitializationTest
         return typeIds.Select(id => this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == id)).ToList();
     }
 
-    private void AssertAnnouncementsTellEntryLimit()
+    private void AssertAnnouncementsTellNoEntryLimit()
     {
-        foreach (var startPlugIn in this.GetEventStartPlugIns())
+        foreach (var (startPlugIn, command) in this.GetEventStartPlugIns().Zip(["/joinds", "/joinbc", "/joincc"]))
         {
-            Assert.That(startPlugIn.CustomConfiguration!.Split("(4 per day per IP)"), Has.Length.AtLeast(3), "in the announcement and the opening message");
-            Assert.That(startPlugIn.CustomConfiguration, Does.Not.Contain("once per day"));
+            Assert.That(startPlugIn.CustomConfiguration!.Split($"minute(s)! Join with {command}.\""), Has.Length.AtLeast(3), "in the announcement and the opening message");
+            Assert.That(startPlugIn.CustomConfiguration, Does.Not.Contain("per day"));
         }
     }
 
+    private static string AddFormerEntryLimit(string configuration, string hint)
+    {
+        var result = Regex.Replace(configuration, "Join with (/join[a-z]+)\\.", $"Join with $1 {hint}.");
+        Assert.That(result.Split(hint), Has.Length.AtLeast(3));
+        return result;
+    }
+
     /// <summary>
-    /// Tests that the monsters of Tarkan and Icarus drop excellent items between the Legendary, Dragon and Guardian sets (50)
+    /// Tests that one of the Devil Square, the Blood Castle and the Chaos Castle starts every hour, day and night,
+    /// and that the Team vs Team starts between them, neither in the night nor during the Olympiad.
+    /// </summary>
+    [Test]
+    public void EventsStartEveryHour()
+    {
+        var hourly = this.GetEventStartPlugIns().SelectMany(p => GetTimetable(p)).ToList();
+        Assert.That(hourly.Order(), Is.EqualTo(Enumerable.Range(0, 24).Select(hour => new TimeOnly(hour, 0))));
+        Assert.That(GetTimetable(this.GetEventStartPlugIns()[0]), Does.Contain(new TimeOnly(0, 0)).And.Contain(new TimeOnly(21, 0)));
+
+        var teamVsTeam = GetTimetable(this.GetTeamVsTeamPlugIn());
+        Assert.That(teamVsTeam, Is.EqualTo(new[] { new TimeOnly(14, 30), new TimeOnly(17, 30), new TimeOnly(19, 30), new TimeOnly(23, 30) }));
+        var duration = MUnique.OpenMU.GameLogic.TeamVsTeam.TeamVsTeamConfiguration.Default.PreStartMessageDelay + MUnique.OpenMU.GameLogic.TeamVsTeam.TeamVsTeamConfiguration.Default.TaskDuration;
+        Assert.That(duration, Is.LessThan(TimeSpan.FromMinutes(30)), "it ends before the next hourly event and the Olympiad");
+        Assert.That(teamVsTeam.Where(t => t >= new TimeOnly(20, 0) && t < new TimeOnly(23, 0)), Is.Empty, "Olympiad");
+    }
+
+    /// <summary>
+    /// Tests that the update sets the times of the events and removes the limit of entries on a database with the
+    /// settings of the live server before it, that it keeps all other settings, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task HourlyEventsUpdateKeepsOtherSettingsAsync()
+    {
+        var entriesPlugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpPlugIn).GUID);
+        var plugIns = this.GetEventStartPlugIns().Append(this.GetTeamVsTeamPlugIn()).ToList();
+        var originals = plugIns.Append(entriesPlugIn).Select(p => (PlugIn: p, p.CustomConfiguration)).ToList();
+        try
+        {
+            entriesPlugIn.CustomConfiguration = """{ "$id": "", "MaximumAccountsPerIp": 2, "MaximumEntriesPerIpAndDay": 4, "EntriesDirectoryPath": "Olympiad" }""";
+            var expected = new List<string>();
+            foreach (var plugIn in plugIns)
+            {
+                // Settings which were changed by hand have to stay.
+                var changed = plugIn.CustomConfiguration!
+                    .Replace("\"MinimumPlayers\": 4", "\"MinimumPlayers\": 6", StringComparison.Ordinal)
+                    .Replace("\"MaximumPartyDistance\": 15", "\"MaximumPartyDistance\": 17", StringComparison.Ordinal)
+                    .Replace("00:02:00", "00:03:00", StringComparison.Ordinal);
+                expected.Add(changed);
+                var former = JsonNode.Parse(changed)!;
+                former["Timetable"]!["$values"] = new JsonArray("13:00:00", "19:00:00");
+                plugIn.CustomConfiguration = former.ToJsonString();
+                if (plugIn != plugIns[^1])
+                {
+                    plugIn.CustomConfiguration = AddFormerEntryLimit(plugIn.CustomConfiguration, "(4 per day per IP)");
+                }
+            }
+
+            var update = new ClassicHourlyEventsUpdatePlugIn();
+            for (var run = 0; run < 2; run++)
+            {
+                await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+                foreach (var (plugIn, json) in plugIns.Zip(expected))
+                {
+                    Assert.That(JsonNode.DeepEquals(JsonNode.Parse(plugIn.CustomConfiguration!), JsonNode.Parse(json)), Is.True, plugIn.CustomConfiguration);
+                }
+
+                this.AssertAnnouncementsTellNoEntryLimit();
+                var entries = entriesPlugIn.GetConfiguration<MUnique.OpenMU.GameLogic.MiniGames.EventAccountsPerIpConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+                Assert.That((entries.MaximumEntriesPerIpAndDay, entries.MaximumAccountsPerIp, entries.EntriesDirectoryPath), Is.EqualTo((-1, 2, "Olympiad")));
+                Assert.That(entriesPlugIn.IsActive, Is.True);
+            }
+        }
+        finally
+        {
+            foreach (var (plugIn, configuration) in originals)
+            {
+                plugIn.CustomConfiguration = configuration;
+            }
+        }
+    }
+
+    private PlugInConfiguration GetTeamVsTeamPlugIn()
+        => this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.TeamVsTeam.TeamVsTeamPlugIn).GUID);
+
+    private static List<TimeOnly> GetTimetable(PlugInConfiguration plugIn)
+        => JsonNode.Parse(plugIn.CustomConfiguration!)!["Timetable"]!["$values"]!.AsArray().Select(t => TimeOnly.Parse(t!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture)).ToList();
+
+    /// <summary>
+    /// Tests that the monsters of Tarkan, Icarus and Aida drop excellent items between the Legendary, Dragon and Guardian sets (50)
     /// and below the Grand Soul and Dark Phoenix sets (69), and that these limits are really the borders of the named sets.
     /// </summary>
     [Test]
@@ -974,7 +1147,7 @@ internal class ClassicDataInitializationTest
         var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.MapExcellentDropLevelsConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
         Assert.That(
             configuration.Maps.Select(m => (m.MapNumber, m.MinimumDropLevel, m.MaximumDropLevel)),
-            Is.EquivalentTo(new (short, int, int)[] { (8, 50, 69), (10, 50, 69) }));
+            Is.EquivalentTo(new (short, int, int)[] { (8, 50, 69), (10, 50, 69), (33, 50, 69) }));
 
         int DropLevel(byte group, short number) => this._gameConfiguration.Items.Single(i => i.Group == group && i.Number == number).DropLevel;
         Assert.That(DropLevel(7, 3), Is.EqualTo(ClassicPlugInDefaults.HighMapsMinimumExcellentDropLevel), "Legendary Helm");
@@ -1003,7 +1176,7 @@ internal class ClassicDataInitializationTest
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
         Assert.That(plugIn.IsActive, Is.True);
         var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.MapExcellentDropLevelsConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
-        Assert.That(configuration.Maps, Has.Count.EqualTo(2));
+        Assert.That(configuration.Maps, Has.Count.EqualTo(3));
     }
 
     /// <summary>
@@ -1522,6 +1695,7 @@ internal class ClassicDataInitializationTest
     [TestCase(13)]
     [TestCase(14)]
     [TestCase(15)]
+    [TestCase(16)]
     public async Task PvpClassBalanceUpgradesOlderTablesAsync(int version)
     {
         var update = new ClassicPvpClassBalanceGearUpdatePlugIn();
@@ -1542,9 +1716,10 @@ internal class ClassicDataInitializationTest
         }
 
         // No version before the thirteenth had the class adjustments, and none before the fourteenth the adjusted matchups of every pairing.
-        // The Elf's line against the Knight is the one of the fifteenth, the fourteenth, the thirteenth or the twelfth version.
+        // The Elf's line against the Knight is the one of the sixteenth, the fifteenth, the fourteenth, the thirteenth or the twelfth version.
         float[] elfAgainstKnight = version switch
         {
+            16 => [1f, 0.853f, 0.853f, 0.867f, 0.783f, 0.767f, 0.749f, 0.774f],
             15 => [1f, 0.853f, 0.832f, 0.809f, 0.743f, 0.726f, 0.724f, 0.774f],
             14 => [1f, 0.864f, 0.799f, 0.751f, 0.678f, 0.676f, 0.707f, 0.74f],
             13 => [1f, 1.08f, 1.08f, 0.963f, 0.808f, 0.825f, 0.842f, 0.832f],
@@ -1636,7 +1811,7 @@ internal class ClassicDataInitializationTest
         for (var run = 0; run < 2; run++)
         {
             await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-            Assert.That(entry.Version, Is.EqualTo(16));
+            Assert.That(entry.Version, Is.EqualTo(17));
             this.AssertPvpClassBalance();
         }
     }
@@ -1651,15 +1826,15 @@ internal class ClassicDataInitializationTest
     /// <param name="factors">The factors of the twelfth version by stage.</param>
     /// <param name="adjustments">The adjustments of the class by stage.</param>
     /// <param name="pairing">The adjustments of the pairing by stage; <c>null</c> if it has none.</param>
-    [TestCase(4, 8, true, new[] { 1f, 1.18f, 1.19f, 1.20f, 1.29f, 1.34f, 1.27f, 1.25f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.61f, 1.57f, 1.40f, 1.31f, 1.38f, 1.43f, 1.36f }, TestName = "Knight against Elf")]
-    [TestCase(4, 0, true, new[] { 1f, 1.28f, 1.05f, 1.14f, 1.12f, 1.26f, 1.41f, 1.38f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.59f, 2.10f, 1.74f, 1.58f, 1.25f, 1.13f, 1.34f }, TestName = "Knight against Wizard")]
-    [TestCase(4, 12, true, new[] { 1f, 1.16f, 1.11f, 1.03f, 0.96f, 1.09f, 1f, 1f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.53f, 1.63f, 1.59f, 1.62f, 1.65f, 1.83f, 1.79f }, TestName = "Knight against Gladiator")]
-    [TestCase(12, 4, true, new[] { 1f, 1.61f, 1.52f, 1.29f, 1.33f, 1.53f, 1.40f, 1.43f }, new[] { 1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f }, new[] { 1f, 0.85f, 0.78f, 0.84f, 0.87f, 0.81f, 0.78f, 0.86f }, TestName = "Strength Gladiator against Knight")]
-    [TestCase(12, 4, false, new[] { 1f, 1.29f, 1.16f, 1f, 1.05f, 1.01f, 1.16f, 1.34f }, new[] { 1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f }, new[] { 1f, 0.95f, 0.89f, 0.91f, 0.84f, 0.87f, 0.74f, 0.70f }, TestName = "Energy Gladiator against Knight")]
-    [TestCase(0, 4, false, new[] { 1f, 0.84f, 1f, 0.91f, 0.98f, 0.94f, 0.94f, 1.05f }, new[] { 1f, 1f, 1f, 1f, 1.05f, 1.05f, 1.05f, 1.05f }, new[] { 1f, 1.37f, 1.17f, 1.15f, 0.99f, 1.02f, 1.05f, 0.83f }, TestName = "Wizard against Knight")]
-    [TestCase(8, 12, true, new[] { 1f, 0.90f, 1f, 1.09f, 1.05f, 1.03f, 1f, 1.09f }, new[] { 1f, 1f, 1f, 0.90f, 0.85f, 0.85f, 0.85f, 0.80f }, new[] { 1f, 1.01f, 1.06f, 0.96f, 0.99f, 0.96f, 0.99f, 1.01f }, TestName = "Elf against Gladiator")]
-    [TestCase(12, 0, true, new[] { 1f, 1.16f, 1.26f, 1.13f, 1.08f, 1.01f, 0.89f, 0.81f }, new[] { 1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f }, new[] { 1f, 0.94f, 0.92f, 0.90f, 1.04f, 1.14f, 1.20f, 1.25f }, TestName = "Strength Gladiator against Wizard")]
-    [TestCase(12, 8, false, new[] { 1f, 0.99f, 0.89f, 0.83f, 0.85f, 0.79f, 0.80f, 0.84f }, new[] { 1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f }, new[] { 1f, 0.96f, 0.94f, 1.03f, 0.95f, 0.93f, 0.90f, 0.95f }, TestName = "Energy Gladiator against Elf")]
+    [TestCase(4, 8, true, new[] { 1f, 1.18f, 1.19f, 1.20f, 1.29f, 1.34f, 1.27f, 1.25f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.59f, 1.56f, 1.41f, 1.30f, 1.35f, 1.54f, 1.36f }, TestName = "Knight against Elf")]
+    [TestCase(4, 0, true, new[] { 1f, 1.28f, 1.05f, 1.14f, 1.12f, 1.26f, 1.41f, 1.38f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.63f, 2.12f, 1.80f, 1.62f, 1.29f, 1.19f, 1.38f }, TestName = "Knight against Wizard")]
+    [TestCase(4, 12, true, new[] { 1f, 1.16f, 1.11f, 1.03f, 0.96f, 1.09f, 1f, 1f }, new[] { 1f, 0.95f, 0.95f, 1.05f, 1.15f, 1.15f, 1.15f, 1.25f }, new[] { 1f, 1.54f, 1.63f, 1.61f, 1.68f, 1.70f, 1.87f, 1.82f }, TestName = "Knight against Gladiator")]
+    [TestCase(12, 4, true, new[] { 1f, 1.61f, 1.52f, 1.29f, 1.33f, 1.53f, 1.40f, 1.43f }, new[] { 1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f }, new[] { 1f, 0.86f, 0.79f, 0.86f, 0.86f, 0.79f, 0.77f, 0.82f }, TestName = "Strength Gladiator against Knight")]
+    [TestCase(12, 4, false, new[] { 1f, 1.29f, 1.16f, 1f, 1.05f, 1.01f, 1.16f, 1.34f }, new[] { 1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f }, new[] { 1f, 0.93f, 0.87f, 0.86f, 0.79f, 0.85f, 0.72f, 0.72f }, TestName = "Energy Gladiator against Knight")]
+    [TestCase(0, 4, false, new[] { 1f, 0.84f, 1f, 0.91f, 0.98f, 0.94f, 0.94f, 1.05f }, new[] { 1f, 1f, 1f, 1f, 1.05f, 1.05f, 1.05f, 1.05f }, new[] { 1f, 1.34f, 1.16f, 1.11f, 0.97f, 0.99f, 1f, 0.81f }, TestName = "Wizard against Knight")]
+    [TestCase(8, 12, true, new[] { 1f, 0.90f, 1f, 1.09f, 1.05f, 1.03f, 1f, 1.09f }, new[] { 1f, 1f, 1f, 0.90f, 0.85f, 0.85f, 0.85f, 0.80f }, new[] { 1f, 1.01f, 1.05f, 0.99f, 1.02f, 0.99f, 0.96f, 0.99f }, TestName = "Elf against Gladiator")]
+    [TestCase(12, 0, true, new[] { 1f, 1.16f, 1.26f, 1.13f, 1.08f, 1.01f, 0.89f, 0.81f }, new[] { 1f, 1f, 1f, 0.95f, 0.90f, 0.90f, 0.90f, 0.90f }, new[] { 1f, 0.95f, 0.93f, 0.96f, 1.05f, 1.09f, 1.19f, 1.23f }, TestName = "Strength Gladiator against Wizard")]
+    [TestCase(12, 8, false, new[] { 1f, 0.99f, 0.89f, 0.83f, 0.85f, 0.79f, 0.80f, 0.84f }, new[] { 1f, 1.10f, 1.10f, 1.05f, 1.10f, 1.10f, 1.10f, 1.10f }, new[] { 1f, 0.97f, 0.93f, 0.98f, 0.93f, 0.93f, 0.92f, 0.96f }, TestName = "Energy Gladiator against Elf")]
     public void PvpMatchupsContainTheClassAdjustments(byte attacker, byte defender, bool isPhysical, float[] factors, float[] adjustments, float[]? pairing)
     {
         var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpClassBalancePlugIn).GUID);
@@ -2164,14 +2339,17 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
-        Assert.That(configuration.GetMultiplier(0), Is.EqualTo(1));
-        Assert.That(configuration.GetMultiplier(5), Is.EqualTo(0.8f));
+        Assert.That(configuration.GetMultiplier(0), Is.EqualTo(3));
+        Assert.That(configuration.GetMultiplier(5), Is.EqualTo(1.6f));
 
         var custom = new MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration();
-        custom.Tiers.Add(new() { MinimumResetCount = 0, Multiplier = 3 });
+        custom.Tiers.Add(new() { MinimumResetCount = 0, Multiplier = 7 });
         plugIn.SetConfiguration(custom, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
-        Assert.That(plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!.GetMultiplier(0), Is.EqualTo(3));
+        Assert.That(plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!.GetMultiplier(0), Is.EqualTo(7));
+
+        // The tests share the data, so the default is restored for the other tests.
+        plugIn.SetConfiguration(MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration.CreateDefault(), new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
     }
 
     /// <summary>
@@ -2243,7 +2421,7 @@ internal class ClassicDataInitializationTest
             TestContext.Out.WriteLine(spot);
         }
 
-        Assert.That(spots, Has.Count.EqualTo(21));
+        Assert.That(spots, Has.Count.EqualTo(22));
         Assert.That(spots.Where(s => s.Name.EndsWith(" 1") || s.Name.EndsWith(" 2")).GroupBy(s => s.MapNumber).Select(g => g.Count()), Is.All.EqualTo(2));
         foreach (var boss in ClassicBosses.Bosses)
         {
@@ -2494,7 +2672,7 @@ internal class ClassicDataInitializationTest
         var plugIn = gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.ChaosCastleStartPlugIn).GUID);
         Assert.That(plugIn.IsActive, Is.True);
         var configuration = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.ChaosCastleStartConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
-        Assert.That(configuration.Timetable, Is.EqualTo(new[] { new TimeOnly(14, 0), new TimeOnly(17, 0), new TimeOnly(21, 0) }));
+        Assert.That(configuration.Timetable, Is.EqualTo(new[] { 2, 5, 8, 11, 14, 17, 20, 23 }.Select(hour => new TimeOnly(hour, 0))));
         Assert.That(plugIn.CustomConfiguration, Does.Contain("Chaos Castle is open for {0} minute(s)! Join with /joincc"));
         Assert.That(plugIn.CustomConfiguration, Does.Contain("Chaos Castle opens in {0} minute(s)! Join with /joincc"));
         Assert.That(configuration.AnnouncementLeadTimes, Is.EqualTo(new[] { TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(2) }));
@@ -2539,8 +2717,8 @@ internal class ClassicDataInitializationTest
         // The localized strings are only deserialized with the converter which the server registers, so the raw configuration is checked.
         Assert.That(gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.DevilSquareStartPlugIn).GUID).CustomConfiguration, Does.Contain("Devil Square opens in {0} minute(s)! Join with /joinds"));
         Assert.That(gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.BloodCastleStartPlugIn).GUID).CustomConfiguration, Does.Contain("Blood Castle opens in {0} minute(s)! Join with /joinbc"));
-        Assert.That(devilSquare.Timetable, Is.EqualTo(new[] { new TimeOnly(13, 0), new TimeOnly(19, 0), new TimeOnly(22, 0) }));
-        Assert.That(bloodCastle.Timetable, Is.EqualTo(new[] { new TimeOnly(13, 30), new TimeOnly(19, 30), new TimeOnly(22, 30) }));
+        Assert.That(devilSquare.Timetable, Is.EqualTo(new[] { 0, 3, 6, 9, 12, 15, 18, 21 }.Select(hour => new TimeOnly(hour, 0))));
+        Assert.That(bloodCastle.Timetable, Is.EqualTo(new[] { 1, 4, 7, 10, 13, 16, 19, 22 }.Select(hour => new TimeOnly(hour, 0))));
         foreach (var configuration in new MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.InstancedMiniGameStartConfiguration[] { devilSquare, bloodCastle })
         {
             Assert.That(configuration.IsSharedPerTier, Is.True);
@@ -3117,6 +3295,7 @@ internal class ClassicDataInitializationTest
             (63, 8, 11, 2, 120), // Death Beam Knight, Tarkan, Box of Kundun +4
             (77, 10, 12, 6, 240), // Dark Phoenix, Icarus, Box of Kundun +5
             (309, 6, 12, 6, 240), // Hell Maine, Arena, Box of Kundun +5
+            (309, 33, 12, 6, 240), // Hell Maine, Aida, Box of Kundun +5
         };
 
         foreach (var (monsterNumber, mapNumber, boxLevel, medals, minutes) in expected)
@@ -3129,7 +3308,8 @@ internal class ClassicDataInitializationTest
             Assert.That(groups.All(g => g.Chance >= 1.0 && g.PossibleItems.SequenceEqual(new[] { box })), Is.True);
             Assert.That(groups.Select(g => (int)g.ItemLevel!.Value), Is.EquivalentTo(new[] { boxLevel }.Concat(Enumerable.Repeat(5, medals))));
             Assert.That(monster.NumberOfMaximumItemDrops, Is.GreaterThanOrEqualTo(groups.Count + ClassicBosses.NormalDrops));
-            Assert.That(this._gameConfiguration.Maps.Where(m => m != map).SelectMany(m => m.DropItemGroups).Where(g => g.Monster == monster), Is.Empty);
+            var bossMaps = expected.Where(e => e.Monster == monsterNumber).Select(e => e.Map).ToList();
+            Assert.That(this._gameConfiguration.Maps.Where(m => !bossMaps.Contains(m.Number)).SelectMany(m => m.DropItemGroups).Where(g => g.Monster == monster), Is.Empty);
         }
     }
 
@@ -3643,7 +3823,7 @@ internal class ClassicDataInitializationTest
             Assert.That(updatedTeamVsTeam.MostValuablePlayerSilverMedals, Is.EqualTo(3));
             Assert.That(updatedTeamVsTeam.WinnerSilverMedals, Is.EqualTo(1));
             Assert.That(updatedTeamVsTeam.MinimumPlayers, Is.EqualTo(6), "a customized setting is kept");
-            Assert.That(updatedTeamVsTeam.Timetable, Is.EqualTo(new[] { ClassicEvents.TeamVsTeamTime }));
+            Assert.That(updatedTeamVsTeam.Timetable, Is.EqualTo(ClassicEvents.TeamVsTeamTimes));
         }
         finally
         {
@@ -3653,7 +3833,210 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that every map from Lorencia to Icarus has 35 farm spots with 8 monsters on a tiny square
+    /// Tests that Aida is open with its NPCs and one Hell Maine, without the NPCs of the Jewel of Harmony, that all of its
+    /// farm spots can be reached on foot, and that its monsters rarely drop the high sets.
+    /// </summary>
+    [Test]
+    public void AidaIsOpen()
+    {
+        this.AssertAidaIsOpen();
+    }
+
+    /// <summary>
+    /// Tests that the update opens Aida on an existing classic database where it's closed, that it changes nothing on the
+    /// other maps, whose spawns and excellent drop levels were changed by hand, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task AidaUpdateKeepsOtherMapsAsync()
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var aida = this._gameConfiguration.Maps.Single(m => m.Number == 33);
+        var icarus = this._gameConfiguration.Maps.Single(m => m.Number == 10);
+        var excellentDropLevels = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.MapExcellentDropLevelsPlugIn).GUID);
+        var originalDropLevels = excellentDropLevels.CustomConfiguration;
+        var bossRules = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn).GUID);
+        var originalBossRules = bossRules.CustomConfiguration;
+        var pvpSpots = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpSpotsPlugIn).GUID);
+        var originalPvpSpots = pvpSpots.CustomConfiguration;
+        var spawnIds = aida.MonsterSpawns.Select(s => s.GetId()).ToHashSet();
+        var removedIcarusSpots = icarus.MonsterSpawns.Where(ClassicFarmSpots.IsFarmSpot).Skip(18).ToList();
+        try
+        {
+            // The state of the live server before the update.
+            aida.IsActive = false;
+            this._gameConfiguration.WarpList.Single(w => w.Index == 27).IsWarpable = true;
+            var dropGroup = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == ClassicAida.GetHighSetDropGroupId());
+            foreach (var monster in this._gameConfiguration.Monsters.Where(m => m.DropItemGroups.Contains(dropGroup)))
+            {
+                monster.DropItemGroups.Remove(dropGroup);
+            }
+
+            this._gameConfiguration.DropItemGroups.Remove(dropGroup);
+            foreach (var spawn in aida.MonsterSpawns.Where(s => ClassicFarmSpots.IsFarmSpot(s) || s.MonsterDefinition!.ObjectKind != NpcObjectKind.Monster).ToList())
+            {
+                aida.MonsterSpawns.Remove(spawn);
+            }
+
+            aida.MonsterSpawns.Remove(aida.MonsterSpawns.Single(s => s.MonsterDefinition!.Number == 309));
+            foreach (var bossDrop in aida.DropItemGroups.Where(g => g.Monster?.Number == 309 && g.PossibleItems.All(i => i is { Group: 14, Number: 11 })).ToList())
+            {
+                aida.DropItemGroups.Remove(bossDrop);
+            }
+
+            var bossConfiguration = bossRules.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration>(referenceHandler)!;
+            bossConfiguration.MaxDamage = 8_000;
+            bossConfiguration.Bosses.Remove(bossConfiguration.Bosses.Single(b => b.MapNumber == 33));
+            bossRules.SetConfiguration(bossConfiguration, referenceHandler);
+            var pvpConfiguration = pvpSpots.GetConfiguration<MUnique.OpenMU.GameLogic.PvP.PvpSpotsConfiguration>(referenceHandler)!;
+            pvpConfiguration.Spots.Remove(pvpConfiguration.Spots.Single(s => s.MapNumber == 33));
+            pvpConfiguration.Spots.First().X1 = 40;
+            pvpSpots.SetConfiguration(pvpConfiguration, referenceHandler);
+
+            foreach (var (number, monster, x, y) in new (short, short, byte, byte)[] { (1, 369, 78, 13), (2, 370, 86, 13), (500, 309, 108, 147), (501, 309, 112, 47), (502, 309, 123, 103) })
+            {
+                var spawn = this._context.CreateNew<MonsterSpawnArea>();
+                spawn.SetGuid(33, number);
+                spawn.GameMap = aida;
+                spawn.MonsterDefinition = this._gameConfiguration.Monsters.Single(m => m.Number == monster);
+                spawn.X1 = spawn.X2 = x;
+                spawn.Y1 = spawn.Y2 = y;
+                spawn.Quantity = 1;
+                aida.MonsterSpawns.Add(spawn);
+            }
+
+            excellentDropLevels.CustomConfiguration = """{ "$id": "", "Maps": { "$id": "", "$values": [ { "$id": "", "MapNumber": 8, "MinimumDropLevel": 51, "MaximumDropLevel": 69 } ] } }""";
+            foreach (var spot in removedIcarusSpots)
+            {
+                icarus.MonsterSpawns.Remove(spot);
+            }
+
+            var otherMaps = DescribeOtherMaps();
+            var update = new ClassicAidaUpdatePlugIn();
+            for (var run = 0; run < 2; run++)
+            {
+                await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+                this.AssertAidaIsOpen();
+                Assert.That(aida.MonsterSpawns.Select(s => s.GetId()), Is.EquivalentTo(spawnIds), "the same as in a new database");
+                Assert.That(DescribeOtherMaps(), Is.EqualTo(otherMaps));
+                var levels = excellentDropLevels.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.MapExcellentDropLevelsConfiguration>(referenceHandler)!;
+                Assert.That(levels.Maps.Select(m => (m.MapNumber, m.MinimumDropLevel, m.MaximumDropLevel)), Is.EqualTo(new (short, int, int)[] { (8, 51, 69), (33, 50, 69) }));
+                Assert.That(bossRules.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration>(referenceHandler)!.MaxDamage, Is.EqualTo(8_000), "changed by hand");
+                var updatedSpots = pvpSpots.GetConfiguration<MUnique.OpenMU.GameLogic.PvP.PvpSpotsConfiguration>(referenceHandler)!.Spots;
+                Assert.That(updatedSpots, Has.Count.EqualTo(22));
+                Assert.That(updatedSpots.First().X1, Is.EqualTo(40), "changed by hand");
+            }
+        }
+        finally
+        {
+            excellentDropLevels.CustomConfiguration = originalDropLevels;
+            bossRules.CustomConfiguration = originalBossRules;
+            pvpSpots.CustomConfiguration = originalPvpSpots;
+            foreach (var spot in removedIcarusSpots)
+            {
+                icarus.MonsterSpawns.Add(spot);
+            }
+        }
+
+        List<string> DescribeOtherMaps() => this._gameConfiguration.Maps.Where(m => m != aida)
+            .SelectMany(m => m.MonsterSpawns.Select(s => $"{m.Number}/{m.Discriminator} {m.IsActive} {s.GetId()} {s.MonsterDefinition?.Number} {s.Quantity} {s.X1} {s.Y1} {s.X2} {s.Y2}")
+                .Append($"{m.Number}/{m.Discriminator} {m.IsActive} {string.Join(",", m.DropItemGroups.Select(g => g.GetId()))}"))
+            .ToList();
+    }
+
+    private void AssertAidaIsOpen()
+    {
+        var aida = this._gameConfiguration.Maps.Single(m => m.Number == 33);
+        Assert.That(aida.IsActive, Is.True);
+        var numbers = aida.MonsterSpawns.Select(s => (int)s.MonsterDefinition!.Number).ToList();
+        Assert.That(numbers, Has.None.AnyOf(369, 370), "Osbourne, Jerridon");
+        Assert.That(aida.MonsterSpawns.Where(s => s.MonsterDefinition!.ObjectKind != NpcObjectKind.Monster).Select(s => (int)s.MonsterDefinition!.Number), Is.EquivalentTo(new[] { 240, 253, 256 }));
+
+        var terrain = new GameMapTerrain(aida);
+        var arrival = aida.ExitGates.Single(g => g.IsSpawnGate);
+        var reached = GetReachableTiles(terrain, (arrival.X1, arrival.Y1));
+        foreach (var npc in aida.MonsterSpawns.Where(s => s.MonsterDefinition!.ObjectKind != NpcObjectKind.Monster))
+        {
+            Assert.That(terrain.SafezoneMap[npc.X1, npc.Y1] && reached.Contains((npc.X1, npc.Y1)), Is.True, $"{npc.MonsterDefinition!.Designation} in the safezone");
+        }
+
+        var spots = aida.MonsterSpawns.Where(ClassicFarmSpots.IsFarmSpot).ToList();
+        Assert.That(spots, Has.Count.EqualTo(ClassicFarmSpots.SpotsPerMap));
+        Assert.That(spots.Select(s => (int)s.MonsterDefinition!.Number).Distinct(), Is.EquivalentTo(new[] { 304, 305, 306, 307, 308 }));
+        Assert.That(spots.Select(s => ((s.X1 + s.X2) / 2, (s.Y1 + s.Y2) / 2)), Has.All.Matches<(int X, int Y)>(reached.Contains));
+
+        this.AssertHellMaineOfAida(aida, reached, spots);
+
+        var dropGroup = this._gameConfiguration.DropItemGroups.Single(g => g.GetId() == ClassicAida.GetHighSetDropGroupId());
+        Assert.That(this._gameConfiguration.Maps.Where(m => m.DropItemGroups.Contains(dropGroup)), Is.Empty, "from a group of the map, monsters only drop items up to their own level");
+        Assert.That(this._gameConfiguration.Monsters.Where(m => m.DropItemGroups.Contains(dropGroup)).Select(m => (int)m.Number), Is.EquivalentTo(new[] { 304, 305, 306, 307, 308 }));
+        Assert.That(this._gameConfiguration.Monsters.SelectMany(m => m.DropItemGroups).Count(g => g == dropGroup), Is.EqualTo(5), "once per monster");
+        var monsterMaps = this._gameConfiguration.Maps.Where(m => m.MonsterSpawns.Any(s => s.MonsterDefinition!.DropItemGroups.Contains(dropGroup)));
+        Assert.That(monsterMaps, Is.EqualTo(new[] { aida }));
+        Assert.That(dropGroup.Chance, Is.EqualTo(0.0001));
+        Assert.That(dropGroup.ItemType, Is.EqualTo(SpecialItemType.Excellent));
+        Assert.That(dropGroup.PossibleItems, Has.Count.EqualTo(47), "10 sets of 5 pieces, but the 3 sets of the Magic Gladiator have no helm");
+        Assert.That(dropGroup.PossibleItems, Has.All.Matches<ItemDefinition>(i => i.IsActive && i.Group is >= 7 and <= 11 && i.Number is >= 15 and <= 24 && i.MaximumSockets == 0));
+
+        var warps = this._gameConfiguration.WarpList.Where(w => w.Gate?.Map == aida).ToList();
+        Assert.That(warps.Where(w => w.IsWarpable).Select(w => (w.Index, w.LevelRequirement, w.Gate!)), Is.EqualTo(new[] { (25, 150, arrival) }));
+    }
+
+    private void AssertHellMaineOfAida(GameMapDefinition aida, HashSet<(int X, int Y)> reached, List<MonsterSpawnArea> farmSpots)
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var arena = this._gameConfiguration.Maps.Single(m => m.Number == 6);
+        var spawn = aida.MonsterSpawns.Single(s => s.MonsterDefinition!.Number == 309);
+        var boss = spawn.MonsterDefinition!;
+        Assert.That((spawn.X1, spawn.Y1, spawn.X2, spawn.Y2, spawn.Quantity), Is.EqualTo(((byte)108, (byte)147, (byte)108, (byte)147, (short)1)));
+        Assert.That(reached, Does.Contain((108, 147)));
+        Assert.That(arena.MonsterSpawns.Single(s => s.MonsterDefinition!.Number == 309).MonsterDefinition, Is.SameAs(boss), "the one in the Arena stays");
+        Assert.That((boss.IsActive, boss.RespawnDelay), Is.EqualTo((true, TimeSpan.FromMinutes(240))));
+
+        // The same prizes as in the Arena: the box and six medals.
+        var drops = aida.DropItemGroups.Where(g => g.Monster == boss && g.PossibleItems.All(i => i is { Group: 14, Number: 11 })).ToList();
+        Assert.That(drops.Select(g => (int?)g.ItemLevel).Order(), Is.EqualTo(new int?[] { 5, 5, 5, 5, 5, 5, 12 }));
+        Assert.That(drops, Is.EquivalentTo(arena.DropItemGroups.Where(g => g.Monster == boss && g.PossibleItems.All(i => i is { Group: 14, Number: 11 }))));
+
+        var bossRules = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn).GUID);
+        Assert.That(
+            bossRules.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration>(referenceHandler)!.Bosses.Where(b => b.MonsterNumber == 309).Select(b => (int?)b.MapNumber),
+            Is.EquivalentTo(new int?[] { 6, 33 }));
+
+        var pvpSpots = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PvP.PvpSpotsPlugIn).GUID);
+        var pvpSpot = pvpSpots.GetConfiguration<MUnique.OpenMU.GameLogic.PvP.PvpSpotsConfiguration>(referenceHandler)!.Spots.Single(s => s.MapNumber == 33);
+        Assert.That(spawn.X1 >= pvpSpot.X1 && spawn.X1 <= pvpSpot.X2 && spawn.Y1 >= pvpSpot.Y1 && spawn.Y1 <= pvpSpot.Y2, Is.True);
+        Assert.That(farmSpots, Has.None.Matches<MonsterSpawnArea>(s => s.X2 >= pvpSpot.X1 && s.X1 <= pvpSpot.X2 && s.Y2 >= pvpSpot.Y1 && s.Y1 <= pvpSpot.Y2), "nobody gets killed by players at a farm spot");
+        Assert.That(
+            farmSpots.Min(s => Math.Max(Math.Abs(((s.X1 + s.X2) / 2) - spawn.X1), Math.Abs(((s.Y1 + s.Y2) / 2) - spawn.Y1))),
+            Is.GreaterThan(boss.ViewRange),
+            "the boss doesn't see the players at the farm spots");
+    }
+
+    private static HashSet<(int X, int Y)> GetReachableTiles(GameMapTerrain terrain, (int X, int Y) start)
+    {
+        var reached = new HashSet<(int X, int Y)> { start };
+        var queue = new Queue<(int X, int Y)>(reached);
+        while (queue.TryDequeue(out var tile))
+        {
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                for (var dy = -1; dy <= 1; dy++)
+                {
+                    var next = (X: tile.X + dx, Y: tile.Y + dy);
+                    if (next.X is >= 0 and < 256 && next.Y is >= 0 and < 256 && terrain.WalkMap[next.X, next.Y] && reached.Add(next))
+                    {
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+        }
+
+        return reached;
+    }
+
+    /// <summary>
+    /// Tests that every map from Lorencia to Icarus, and Aida, has 35 farm spots with 8 monsters on a tiny square
     /// of walkable tiles outside of the safezone, apart from each other.
     /// </summary>
     [Test]
@@ -3989,7 +4372,7 @@ internal class ClassicDataInitializationTest
             Is.EquivalentTo(new[] { ((byte)0, 0f, 217f), ((byte)4, 184f, 0f), ((byte)8, 262f, 0f), ((byte)12, 202.5f, 217f) }));
         Assert.That(
             configuration.Matchups.Where(p => p is { CharacterClass: 8, DefenderClass: 4 }).OrderBy(p => p.Stage).Select(p => p.PhysicalDamageFactor),
-            Is.EqualTo(new[] { 1f, 0.853f, 0.853f, 0.867f, 0.783f, 0.767f, 0.749f, 0.774f }).Within(0.0012f),
+            Is.EqualTo(new[] { 1f, 0.864f, 0.864f, 0.857f, 0.791f, 0.784f, 0.699f, 0.774f }).Within(0.0012f),
             "the Elf against the Knight, calibrated with the reduced Multi-Shot arrows and the timing of the client");
         Assert.That(configuration.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor)), Is.EquivalentTo(expected.Points.Select(p => (p.CharacterClass, p.Stage, p.PhysicalDamageFactor, p.WizardryDamageFactor))));
         Assert.That(configuration.Points.Select(p => p.CharacterClass).Distinct(), Is.EquivalentTo(new byte[] { 0, 4, 8, 12 }));
@@ -4110,23 +4493,7 @@ internal class ClassicDataInitializationTest
         // A tile in the middle of each pen.
         var pens = new (int X, int Y)[] { (10, 38), (29, 38), (47, 39), (10, 56), (29, 56), (47, 57), (47, 83), (10, 74), (29, 74), (10, 92), (29, 92) };
         var terrain = new GameMapTerrain(arena);
-        var start = (X: 102, Y: 116); // The arrival gate of the Arena.
-        var reached = new HashSet<(int X, int Y)> { start };
-        var queue = new Queue<(int X, int Y)>(reached);
-        while (queue.TryDequeue(out var tile))
-        {
-            for (var dx = -1; dx <= 1; dx++)
-            {
-                for (var dy = -1; dy <= 1; dy++)
-                {
-                    var next = (X: tile.X + dx, Y: tile.Y + dy);
-                    if (next.X is >= 0 and < 256 && next.Y is >= 0 and < 256 && terrain.WalkMap[next.X, next.Y] && reached.Add(next))
-                    {
-                        queue.Enqueue(next);
-                    }
-                }
-            }
-        }
+        var reached = GetReachableTiles(terrain, (102, 116)); // The arrival gate of the Arena.
 
         Assert.That(pens, Has.All.Matches<(int X, int Y)>(reached.Contains));
     }
@@ -4260,19 +4627,22 @@ internal class ClassicDataInitializationTest
             Assert.Multiple(() =>
             {
                 Assert.That(ale.Boost!.ConstantValue.Value, Is.EqualTo(10), state);
-                Assert.That(attackSpeed.MaximumValue, Is.EqualTo(266), state);
-                Assert.That(magicSpeed.MaximumValue, Is.EqualTo(266), state);
+                Assert.That(attackSpeed.MaximumValue, Is.EqualTo(346), state);
+                Assert.That(magicSpeed.MaximumValue, Is.EqualTo(346), state);
                 Assert.That(plugIn.IsActive, Is.True, state);
+                Assert.That(configuration?.PreviousLimit, Is.EqualTo(200), state);
                 Assert.That(configuration?.OpeningStartResets, Is.EqualTo(10), state);
                 Assert.That(configuration?.OpeningEndResets, Is.EqualTo(15), state);
+                Assert.That(configuration?.Entries.Select(entry => entry.FullAgilitySpeed), Is.All.EqualTo(200), state);
+                Assert.That(configuration?.Entries.Select(entry => entry.AgilitySpeedMaximum), Is.All.EqualTo(200), state);
                 Assert.That(configuration?.Entries.Select(entry => (entry.CharacterClass, entry.Speed)), Is.Unique, state);
                 Assert.That(
                     configuration?.Entries.Select(entry => entry.CharacterClass).Distinct(),
                     Is.SupersetOf(this._gameConfiguration.CharacterClasses.Where(c => c.IsActive).Select(c => c.Number)),
                     state);
                 Assert.That(configuration?.Entries, Has.Count.EqualTo(2 * 11), state);
-                Assert.That(configuration?.Entries.Max(entry => entry.Maximum), Is.EqualTo(252), state);
-                Assert.That(configuration?.Entries.Max(entry => entry.Maximum + entry.ResetBonus), Is.EqualTo(266), state);
+                Assert.That(configuration?.Entries.Max(entry => entry.Maximum), Is.EqualTo(320), state);
+                Assert.That(configuration?.Entries.Max(entry => entry.Maximum + entry.ResetBonus), Is.EqualTo(346), state);
                 Assert.That(configuration?.ResetBonusStartResets, Is.EqualTo(15), state);
                 Assert.That(configuration?.ResetBonusEndResets, Is.EqualTo(55), state);
             });
@@ -4289,6 +4659,46 @@ internal class ClassicDataInitializationTest
         await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
         AssertSpeedLimits("updated data");
+    }
+
+    /// <summary>
+    /// Tests that the speed of the items always counts, for every class with a speed limit and at every reset count: with an agility speed
+    /// at its limit, the fastest gear which the class can wear adds its whole speed and stays below the maximum of the class.
+    /// </summary>
+    [Test]
+    public void SpeedOfTheFastestItemsIsNeverCut()
+    {
+        var configuration = ClassicSpeedLimit.CreateConfiguration();
+        var attributeMaximum = this._gameConfiguration.Attributes.Single(attribute => attribute == Stats.AttackSpeed).MaximumValue;
+        float GetSpeed(ItemDefinition item, MUnique.OpenMU.AttributeSystem.AttributeDefinition attribute) => item.BasePowerUpAttributes.Where(p => p.TargetAttribute == attribute).Sum(p => p.BaseValue);
+        const float excellentOption = 7;
+        const float dinorantOption = 5;
+
+        foreach (var entry in configuration.Entries)
+        {
+            var wearable = this._gameConfiguration.Items.Where(item => item.QualifiedCharacters.Any(c => c.Number == entry.CharacterClass)).ToList();
+            if (wearable.Count == 0)
+            {
+                continue;
+            }
+
+            var weapon = wearable.Max(item => GetSpeed(item, Stats.AttackSpeedByWeapon));
+            var gloves = wearable.Max(item => GetSpeed(item, Stats.AttackSpeedAny));
+            var options = (3 * excellentOption) + dinorantOption; // two weapons and the pendant
+            var effects = ClassicSpeedLimit.AleAttackSpeed;
+            var any = weapon + gloves + options + effects;
+            foreach (var resets in new[] { 0, 10, 12, 15, 30, 55 })
+            {
+                var bare = configuration.Calculate(entry, new SpeedParts(1000, 0, 0, 0, 0), resets);
+                var geared = configuration.Calculate(entry, new SpeedParts(1000 + any, any, weapon, gloves, effects), resets);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(bare, Is.EqualTo(200 + (entry.ResetBonus * configuration.GetResetBonusShare(resets))).Within(0.01f), $"class {entry.CharacterClass}, {resets} resets");
+                    Assert.That(geared - bare, Is.GreaterThanOrEqualTo(any - 0.01f), $"class {entry.CharacterClass}, {resets} resets, items {any}");
+                    Assert.That(geared, Is.LessThan(entry.Maximum + entry.ResetBonus).And.LessThan(attributeMaximum), $"class {entry.CharacterClass}, {resets} resets");
+                });
+            }
+        }
     }
 
     /// <summary>
@@ -4460,7 +4870,7 @@ internal class ClassicDataInitializationTest
             var plugInConfiguration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeId);
             var configuration = plugInConfiguration.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
             Assert.That(plugInConfiguration.IsActive, Is.True, state);
-            Assert.That(configuration?.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6), (80, 7), (82, 8) }), state);
+            Assert.That(configuration?.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6), (309, 33), (80, 7), (82, 8) }), state);
             var plugIn = new MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn { Configuration = configuration };
             Assert.That(configuration!.Steps, Is.Empty, state);
             Assert.That(configuration.MaxDamage, Is.EqualTo(9_000), state);
@@ -4520,7 +4930,7 @@ internal class ClassicDataInitializationTest
         Assert.That(configuration.FurtherArrowFactor, Is.EqualTo(0.4f));
         Assert.That(configuration.MaxPoisonDamage, Is.EqualTo(1_000));
         Assert.That(configuration.ClassFactors, Has.Count.EqualTo(3));
-        Assert.That(configuration.Bosses, Has.Count.EqualTo(8));
+        Assert.That(configuration.Bosses, Has.Count.EqualTo(9));
     }
 
     /// <summary>
@@ -4593,7 +5003,7 @@ internal class ClassicDataInitializationTest
         var bosses = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.BossResetDamagePlugIn).GUID)
             .GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.BossResetDamageConfiguration>(handler)!;
         Assert.That(bosses.MaxDamage, Is.EqualTo(maxDamage));
-        Assert.That(bosses.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6), (80, 7), (82, 8) }));
+        Assert.That(bosses.Bosses.Select(b => (b.MonsterNumber, b.MapNumber)), Is.EquivalentTo(new (short, short?)[] { (49, 7), (38, 4), (59, 8), (63, 8), (77, 10), (309, 6), (309, 33), (80, 7), (82, 8) }));
 
         var invasion = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.GoldenInvasionPlugIn).GUID)
             .GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.PeriodicInvasionConfiguration>(handler)!;

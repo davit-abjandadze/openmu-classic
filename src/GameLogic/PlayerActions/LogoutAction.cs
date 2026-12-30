@@ -23,7 +23,7 @@ public class LogoutAction
         if (logoutType == LogoutType.CloseGame)
         {
             await player.InvokeViewPlugInAsync<ILogoutPlugIn>(p => p.LogoutAsync(logoutType)).ConfigureAwait(false);
-            await player.DisconnectAsync().ConfigureAwait(false);
+            await player.DisconnectAsync("the player left the game").ConfigureAwait(false);
         }
         else
         {

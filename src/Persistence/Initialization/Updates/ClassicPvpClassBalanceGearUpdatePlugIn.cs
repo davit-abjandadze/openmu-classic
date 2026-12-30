@@ -18,7 +18,8 @@ using MUnique.OpenMU.PlugIns;
 /// from duels with the timing of the game client (version 13), the adjusted matchups of every
 /// pairing with the reduced combo bonus, the reduced damage of a vanished attacker and the vitality damage of the Knight (version 14),
 /// the matchups from duels between players with the habits of the recorded fights (version 15),
-/// and the matchups after a new search for tactics, mainly of the Wizard who teleports as often as he can (version 16).
+/// the matchups after a new search for tactics, mainly of the Wizard who teleports as often as he can (version 16),
+/// and the matchups with the speed of the items on top of the limited speed by agility (version 17).
 /// </summary>
 /// <remarks>
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
@@ -44,10 +45,10 @@ public class ClassicPvpClassBalanceGearUpdatePlugIn : UpdatePlugInBase
     public override DateTime CreatedAt => new(2026, 12, 17, 22, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
-    public override int Version => 16;
+    public override int Version => 17;
 
     /// <inheritdoc />
-    public override DateTime UpdatedAt => new(2026, 12, 25, 7, 0, 0, DateTimeKind.Utc);
+    public override DateTime UpdatedAt => new(2026, 12, 29, 11, 0, 0, DateTimeKind.Utc);
 
     /// <inheritdoc />
     public override IEnumerable<UpdateDependency> DependsOn => [typeof(ClassicMultiShotUpdatePlugIn).GUID, typeof(AddDragonSlasherPveMultiplierPlugIn).GUID];

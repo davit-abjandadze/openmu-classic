@@ -147,7 +147,8 @@ public sealed class TradeLogPlugIn : IPlayerDealPlugIn, IMarketSalePlugIn, ISupp
             return $"{text} [{item.GetId()}]";
         }
 
-        return item.IsStackable() ? string.Create(CultureInfo.InvariantCulture, $"{text} ({item.Durability:0} pieces)") : text;
+        var isSingleJewel = item.IsStackableJewel() && item.GetPieces() == 1;
+        return item.IsStackable() && !isSingleJewel ? string.Create(CultureInfo.InvariantCulture, $"{text} ({item.Durability:0} pieces)") : text;
     }
 
     private async ValueTask WriteAsync(Player player, Func<DateTimeOffset, string> describe)

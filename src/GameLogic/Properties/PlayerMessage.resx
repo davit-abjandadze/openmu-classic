@@ -477,6 +477,9 @@
   <data name="BloodCastleArchangelAquiredMessageFormat" xml:space="preserve">
     <value>{0} has acquired the {1}</value>
   </data>
+  <data name="PickupMoneyLimitReached" xml:space="preserve">
+    <value>You can't carry more zen. Put some of it into the vault.</value>
+  </data>
   <data name="PickupLimitReached" xml:space="preserve">
     <value>Limit reached for '{0}'.</value>
   </data>
@@ -1507,6 +1510,9 @@ Inventory Extensions: {18}</value>
   <data name="OlyInEvent" xml:space="preserve">
     <value>Olympiad: leave the event first, then type /oly open again.</value>
   </data>
+  <data name="CommandNotDuringOlympiadMatch" xml:space="preserve">
+    <value>This command can't be used during an Olympiad match.</value>
+  </data>
   <data name="OlyInDuel" xml:space="preserve">
     <value>Olympiad: finish your duel first, then type /oly open again.</value>
   </data>
@@ -1629,5 +1635,11 @@ Inventory Extensions: {18}</value>
   </data>
   <data name="MarketPaymentWaits" xml:space="preserve">
     <value>Your inventory is full. The rest of the payment waits on the market until there is space.</value>
+  </data>
+  <data name="MarketItemReturned" xml:space="preserve">
+    <value>Your {0} was not sold in time and is back in your inventory.</value>
+  </data>
+  <data name="MarketItemWaits" xml:space="preserve">
+    <value>Your {0} was not sold in time. It waits on the market until there is space in your inventory.</value>
   </data>
 </root>

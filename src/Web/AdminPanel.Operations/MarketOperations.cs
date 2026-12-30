@@ -44,10 +44,13 @@ public sealed class MarketOperations(IPersistenceContextProvider persistence, ID
         await executor.RequireAsync(AdminRoles.Registration, cancellationToken).ConfigureAwait(false);
         using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
         var listings = await context.GetMarketListingsOnSaleAsync(MaximumShownListings, cancellationToken).ConfigureAwait(false);
+        var settings = this.GetSettings();
+
+        // The items which weren't sold in time only wait for their sellers.
         return AdminReadResult.From(new
         {
-            settings = servers.Servers.OfType<IGlobalMarket>().Select(market => market.Settings).FirstOrDefault(settings => settings is not null),
-            listings = listings.Select(ToView),
+            settings,
+            listings = listings.Where(listing => !(GetExpiry(listing, settings) <= DateTime.UtcNow)).Select(listing => ToView(listing, settings)),
         });
     }
 
@@ -67,10 +70,11 @@ public sealed class MarketOperations(IPersistenceContextProvider persistence, ID
         var trader = await this.FindMarketAsync(account.LoginName).ConfigureAwait(false) is { } market
             ? await market.GetTraderAsync(account.LoginName).ConfigureAwait(false)
             : null;
+        var settings = this.GetSettings();
         return AdminReadResult.From(new
         {
             loginName = account.LoginName,
-            listings = listings.Select(ToView),
+            listings = listings.Select(listing => ToView(listing, settings)),
             trader = trader is null
                 ? null
                 : new
@@ -82,18 +86,19 @@ public sealed class MarketOperations(IPersistenceContextProvider persistence, ID
         });
     }
 
-    /// <summary>Puts an item of a signed in player on the market.</summary>
+    /// <summary>Puts an item of a signed in player, or some pieces of a stack, on the market.</summary>
     /// <param name="loginName">The exact login name.</param>
     /// <param name="stamp">The stamp of <see cref="OwnAccountOperations.SignInAsync"/>.</param>
     /// <param name="itemId">The identifier of the item.</param>
     /// <param name="itemVersion">The version of the item which was shown to the player.</param>
-    /// <param name="price">The amounts by the keys of the currencies.</param>
+    /// <param name="price">The amounts by the keys of the currencies, for all pieces together.</param>
+    /// <param name="pieces">The number of pieces of a stack which are sold; or <c>null</c>, to sell the whole item.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The status, see <see cref="MarketActionResult"/>.</returns>
     [AdminOperation("Registration", ReadOnly = false)]
     [NotExposedToAgents(NotExposedReason)]
-    public ValueTask<JsonObject> SellAsync(string loginName, string stamp, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price, CancellationToken cancellationToken)
-        => this.ExecuteAsync("market_sell", new { loginName, itemId, price }, loginName, stamp, (market, name) => market.SellAsync(name, itemId, itemVersion, price), cancellationToken);
+    public ValueTask<JsonObject> SellAsync(string loginName, string stamp, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price, int? pieces, CancellationToken cancellationToken)
+        => this.ExecuteAsync("market_sell", new { loginName, itemId, price, pieces }, loginName, stamp, (market, name) => market.SellAsync(name, itemId, itemVersion, price, pieces), cancellationToken);
 
     /// <summary>Buys an item for a signed in player.</summary>
     /// <param name="loginName">The exact login name.</param>
@@ -117,17 +122,24 @@ public sealed class MarketOperations(IPersistenceContextProvider persistence, ID
     public ValueTask<JsonObject> TakeAsync(string loginName, string stamp, Guid listingId, CancellationToken cancellationToken)
         => this.ExecuteAsync("market_take", new { loginName, listingId }, loginName, stamp, (market, name) => market.TakeAsync(name, listingId), cancellationToken);
 
+    private static DateTime? GetExpiry(MarketListing listing, MarketSettings? settings)
+        => settings?.ListingHours is { } hours ? listing.CreatedAt.ToUniversalTime().AddHours(hours) : null;
+
     /// <summary>The account of the seller is left out, because a login name is half of the way into an account.</summary>
-    private static object ToView(MarketListing listing) => new
+    private static object ToView(MarketListing listing, MarketSettings? settings) => new
     {
         id = listing.GetId(),
         seller = listing.SellerName,
         price = MarketPrice.TryParse(listing.Price)?.Parts.ToDictionary(part => part.Currency.Key, part => part.Amount),
         item = JsonNode.Parse(listing.ItemDescription),
         createdUtc = listing.CreatedAt.ToUniversalTime(),
+        expiresUtc = GetExpiry(listing, settings),
         sold = listing.State == MarketListingState.Sold,
         buyer = listing.BuyerName,
     };
+
+    private MarketSettings? GetSettings()
+        => servers.Servers.OfType<IGlobalMarket>().Select(market => market.Settings).FirstOrDefault(settings => settings is not null);
 
     private ValueTask<JsonObject> ExecuteAsync(string operationName, object arguments, string loginName, string stamp, Func<IGlobalMarket, string, ValueTask<MarketActionResult>> action, CancellationToken cancellationToken)
         => executor.ExecuteAsync(

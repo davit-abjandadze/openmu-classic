@@ -38,15 +38,16 @@ public sealed partial class GameServerApi
     public Task<(OwnAccountResult Result, JsonNode? Market)> GetOwnMarketAsync(string loginName, string stamp, CancellationToken cancellationToken)
         => this.PostOwnAccountAsync(loginName, "/market", new { stamp }, cancellationToken);
 
-    /// <summary>Puts an item of a signed in player on the market.</summary>
+    /// <summary>Puts an item of a signed in player, or some pieces of a stack, on the market.</summary>
     /// <param name="loginName">The login name.</param>
     /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
     /// <param name="itemId">The identifier of the item.</param>
     /// <param name="itemVersion">The version of the item which the player saw.</param>
-    /// <param name="price">The amounts by the keys of the currencies.</param>
+    /// <param name="price">The amounts by the keys of the currencies, for all pieces together.</param>
+    /// <param name="pieces">The number of pieces of a stack; or <c>null</c>, to sell the whole item.</param>
     /// <returns>The result, and the status.</returns>
-    public Task<(OwnAccountResult Result, string? Status)> SellOnMarketAsync(string loginName, string stamp, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price)
-        => this.ActOnMarketAsync(loginName, "/market/sell", new { stamp, itemId, itemVersion, price });
+    public Task<(OwnAccountResult Result, string? Status)> SellOnMarketAsync(string loginName, string stamp, Guid itemId, string itemVersion, IReadOnlyDictionary<string, int> price, int? pieces)
+        => this.ActOnMarketAsync(loginName, "/market/sell", new { stamp, itemId, itemVersion, price, pieces });
 
     /// <summary>Buys an item for a signed in player.</summary>
     /// <param name="loginName">The login name.</param>

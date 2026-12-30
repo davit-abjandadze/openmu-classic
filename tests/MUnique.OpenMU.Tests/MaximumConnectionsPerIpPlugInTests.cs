@@ -271,6 +271,31 @@ public class MaximumConnectionsPerIpPlugInTests
     }
 
     /// <summary>
+    /// Tests that a session with a frozen connection isn't counted for the login into its own account, because the
+    /// login ends it. It still counts for other accounts, and a session whose client answers counts for all.
+    /// </summary>
+    /// <param name="loginName">The login name of the joining player.</param>
+    /// <param name="unansweredSeconds">The time for which the client of the session didn't confirm anything.</param>
+    /// <param name="isRefused">Whether the login is refused.</param>
+    [TestCase("FROZEN", 8, false)]
+    [TestCase("FROZEN", 7.9, true)]
+    [TestCase("FROZEN", 0, true)]
+    [TestCase("other", 60, true)]
+    public async ValueTask SessionWithFrozenConnectionAsync(string loginName, double unansweredSeconds, bool isRefused)
+    {
+        // Arrange
+        this._plugin.Configuration!.MaximumConnectionsPerIp = 1;
+        await this.AddLoggedInPlayerAsync("127.0.0.1", "frozen", TimeSpan.FromSeconds(unansweredSeconds)).ConfigureAwait(false);
+        var (joiningPlayer, eventArgs) = await this.CreateJoiningPlayerAsync("127.0.0.1", loginName).ConfigureAwait(false);
+
+        // Act
+        await this._plugin.PlayerStateChangingAsync(joiningPlayer, eventArgs).ConfigureAwait(false);
+
+        // Assert
+        Assert.That(eventArgs.Cancel, Is.EqualTo(isRefused));
+    }
+
+    /// <summary>
     /// Tests that offline sessions of another IP address and offline sessions without a game client, like bots, don't count.
     /// </summary>
     [Test]
@@ -424,9 +449,9 @@ public class MaximumConnectionsPerIpPlugInTests
         return offlinePlayer;
     }
 
-    private async ValueTask AddLoggedInPlayerAsync(string ipAddress, string? loginName = null)
+    private async ValueTask AddLoggedInPlayerAsync(string ipAddress, string? loginName = null, TimeSpan unansweredTime = default)
     {
-        var player = new TestPlayer(this._gameContext);
+        var player = new TestPlayer(this._gameContext) { UnansweredTime = unansweredTime };
         player.SetIpAddress(ipAddress);
         if (loginName is not null)
         {
@@ -458,6 +483,12 @@ public class MaximumConnectionsPerIpPlugInTests
 
         /// <inheritdoc />
         public string? IpAddress => this._ipAddress;
+
+        /// <summary>Gets or sets the time for which the client didn't confirm anything.</summary>
+        public TimeSpan UnansweredTime { get; set; }
+
+        /// <inheritdoc />
+        public override TimeSpan UnansweredFor => this.UnansweredTime;
 
         /// <summary>Sets the IP address for testing purposes.</summary>
         public void SetIpAddress(string? ip) => this._ipAddress = ip;

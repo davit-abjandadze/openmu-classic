@@ -29,7 +29,7 @@ public enum ItemPickFailReason
     /// The maximum inventory money has been reached, so the money wasn't picked up.
     /// </summary>
     /// <remarks>
-    /// Unused, because we never drop money and therefore can't pick it up.
+    /// Unused, because the client takes its code (0xFE) for an update of the zen, see <see cref="PlayerActions.Items.PickupItemAction"/>.
     /// </remarks>
     MaximumInventoryMoneyReached,
 }

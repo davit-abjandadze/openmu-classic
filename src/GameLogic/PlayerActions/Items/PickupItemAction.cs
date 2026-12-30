@@ -24,7 +24,11 @@ public class PickupItemAction
 
     private static readonly TimeSpan RefusalLogInterval = TimeSpan.FromSeconds(10);
 
+    private static readonly TimeSpan MoneyLimitMessageInterval = TimeSpan.FromSeconds(30);
+
     private static readonly ConditionalWeakTable<Player, StrongBox<long>> LastRefusalLogs = new();
+
+    private static readonly ConditionalWeakTable<Player, StrongBox<long>> LastMoneyLimitMessages = new();
 
     /// <summary>
     /// Pickups the item.
@@ -55,9 +59,16 @@ public class PickupItemAction
                             : "nobody could take the money (no eligible party member)";
                     LogRefusal(player, droppedMoney, refusalReason);
 
-                    // The client shows "carrying too much zen" for this reason, instead of the generic "can't pick that up".
-                    var reason = moneyLimitReached ? ItemPickFailReason.MaximumInventoryMoneyReached : ItemPickFailReason.General;
-                    await player.InvokeViewPlugInAsync<IItemPickUpFailedPlugIn>(p => p.ItemPickUpFailedAsync(reason)).ConfigureAwait(false);
+                    // Don't answer with ItemPickFailReason.MaximumInventoryMoneyReached: the client takes its code for an update
+                    // of the zen, finds the packet too short and keeps waiting for the answer. Until the next relog, it wouldn't
+                    // request to pick up anything anymore.
+                    await player.InvokeViewPlugInAsync<IItemPickUpFailedPlugIn>(p => p.ItemPickUpFailedAsync(ItemPickFailReason.General)).ConfigureAwait(false);
+
+                    // The auto farm requests every zen drop again and again, so the message is only shown from time to time.
+                    if (moneyLimitReached && IsIntervalOver(LastMoneyLimitMessages, player, MoneyLimitMessageInterval))
+                    {
+                        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.PickupMoneyLimitReached)).ConfigureAwait(false);
+                    }
                 }
 
                 break;
@@ -106,17 +117,28 @@ public class PickupItemAction
             return LogLevel.Debug;
         }
 
+        return IsIntervalOver(LastRefusalLogs, player, RefusalLogInterval) ? LogLevel.Information : LogLevel.Debug;
+    }
+
+    /// <summary>
+    /// Determines whether the interval since the last time is over for the player. If so, it starts again.
+    /// </summary>
+    /// <param name="lastTimes">The last time of each player.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="interval">The interval.</param>
+    private static bool IsIntervalOver(ConditionalWeakTable<Player, StrongBox<long>> lastTimes, Player player, TimeSpan interval)
+    {
         var now = Environment.TickCount64;
-        var lastLogged = LastRefusalLogs.GetValue(player, _ => new StrongBox<long>(now - (long)RefusalLogInterval.TotalMilliseconds));
-        lock (lastLogged)
+        var lastTime = lastTimes.GetValue(player, _ => new StrongBox<long>(now - (long)interval.TotalMilliseconds));
+        lock (lastTime)
         {
-            if (now - lastLogged.Value < RefusalLogInterval.TotalMilliseconds)
+            if (now - lastTime.Value < interval.TotalMilliseconds)
             {
-                return LogLevel.Debug;
+                return false;
             }
 
-            lastLogged.Value = now;
-            return LogLevel.Information;
+            lastTime.Value = now;
+            return true;
         }
     }
 

@@ -132,7 +132,7 @@ public class EnterMiniGameAction
         }
 
         // Mini games whose entry day is persisted with the character (see MiniGameEntryStats) can be entered once per day and account,
-        // unless the entries are counted per IP address.
+        // unless the entries are counted per IP address or unlimited.
         var utcNow = DateTime.UtcNow;
         var isLimitedPerDay = MiniGameDailyEntry.IsTracked(player, miniGameType);
         var dailyLimit = EventAccountsPerIpPlugIn.GetDailyLimit(player.GameContext, miniGameType);
@@ -145,7 +145,9 @@ public class EnterMiniGameAction
                 return;
             }
         }
-        else if (isLimitedPerDay && MiniGameDailyEntry.HasEnteredToday(player, miniGameType, utcNow))
+        else if (isLimitedPerDay
+                 && !EventAccountsPerIpPlugIn.AreEntriesUnlimited(player.GameContext, miniGameType)
+                 && MiniGameDailyEntry.HasEnteredToday(player, miniGameType, utcNow))
         {
             await ShowRefusalAsync(player, nameof(PlayerMessage.MiniGameAlreadyEnteredTodayFormat), miniGameDefinition.Name).ConfigureAwait(false);
             await ShowFailedResultAsync(player, miniGameType, EnterResult.Failed).ConfigureAwait(false);

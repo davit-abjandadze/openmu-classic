@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic;
 using System.Diagnostics.Metrics;
 using System.Threading;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views;
@@ -30,11 +31,16 @@ public sealed class Party : AsyncDisposable
     private readonly AsyncLock _distributionLock = new();
     private readonly List<Player> _distributionList;
 
-    private readonly TimeSpan _healthUpdateInterval = TimeSpan.FromMilliseconds(500);
-    private readonly Task? _healthUpdateTask;
-    private CancellationTokenSource? _healthUpdateCts;
+    private readonly TimeSpan _updateInterval = TimeSpan.FromMilliseconds(500);
+    private readonly Task? _updateTask;
+    private CancellationTokenSource? _updateCts;
 
     private IPartyMember[] _partyMembers = [];
+
+    /// <summary>
+    /// The positions which the members know. It's only used by the update loop.
+    /// </summary>
+    private IReadOnlyList<PartyMemberPosition> _sentPositions = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Party"/> class.
@@ -49,8 +55,8 @@ public sealed class Party : AsyncDisposable
         this._logger = logger;
         this._distributionList = new List<Player>(maxPartySize);
 
-        this._healthUpdateCts = new CancellationTokenSource();
-        this._healthUpdateTask = this.HealthUpdateLoopAsync(this._healthUpdateCts.Token);
+        this._updateCts = new CancellationTokenSource();
+        this._updateTask = this.UpdateLoopAsync(this._updateCts.Token);
         PartyCount.Add(1);
     }
 
@@ -345,12 +351,12 @@ public sealed class Party : AsyncDisposable
     /// <inheritdoc/>
     protected override async ValueTask DisposeAsyncCore()
     {
-        if (this._healthUpdateCts is { } cts)
+        if (this._updateCts is { } cts)
         {
             await cts.CancelAsync().ConfigureAwait(false);
         }
 
-        if (this._healthUpdateTask is { } task)
+        if (this._updateTask is { } task)
         {
             await task.ConfigureAwait(false);
         }
@@ -391,9 +397,9 @@ public sealed class Party : AsyncDisposable
     {
         if (disposing)
         {
-            this._healthUpdateCts?.Cancel();
-            this._healthUpdateCts?.Dispose();
-            this._healthUpdateCts = null;
+            this._updateCts?.Cancel();
+            this._updateCts?.Dispose();
+            this._updateCts = null;
         }
 
         base.Dispose(disposing);
@@ -644,9 +650,49 @@ public sealed class Party : AsyncDisposable
         }
     }
 
-    private async Task HealthUpdateLoopAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Gets the positions of the members which are in the game. In the Chaos Castle everybody looks the same and
+    /// nobody has a name, so the others don't get to know where a member is.
+    /// </summary>
+    private List<PartyMemberPosition> GetPositions()
     {
-        using var timer = new PeriodicTimer(this._healthUpdateInterval);
+        var positions = new List<PartyMemberPosition>(this._maxPartySize);
+        foreach (var member in this._partyMembers)
+        {
+            if (member.IsConnected && member.CurrentMap is { } map && member is not Player { CurrentMiniGame: ChaosCastleContext })
+            {
+                positions.Add(new PartyMemberPosition(member, map.MapId, member.Position));
+            }
+        }
+
+        return positions;
+    }
+
+    private async ValueTask UpdatePositionsAsync()
+    {
+        var positions = this.GetPositions();
+        if (positions.SequenceEqual(this._sentPositions))
+        {
+            return;
+        }
+
+        this._sentPositions = positions;
+        foreach (var member in this._partyMembers)
+        {
+            try
+            {
+                await member.InvokeViewPlugInAsync<IPartyPositionsViewPlugIn>(p => p.UpdatePartyPositionsAsync(positions)).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                this._logger.LogDebug(ex, "Error sending the party positions to {Name}", member.Name);
+            }
+        }
+    }
+
+    private async Task UpdateLoopAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(this._updateInterval);
         try
         {
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
@@ -661,10 +707,12 @@ public sealed class Party : AsyncDisposable
                             await plugIn.UpdatePartyHealthAsync().ConfigureAwait(false);
                         }
                     }
+
+                    await this.UpdatePositionsAsync().ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
-                    this._logger.LogError(ex, "Unexpected error during health update");
+                    this._logger.LogError(ex, "Unexpected error during the update of the health and the positions");
                 }
             }
         }

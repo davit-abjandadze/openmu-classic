@@ -22,6 +22,11 @@ using MUnique.OpenMU.PlugIns;
 [MinimumClient(106, 3, ClientLanguage.Invariant)]
 internal class MarketSellRequestHandlerPlugIn : ISubPacketHandlerPlugIn
 {
+    /// <summary>
+    /// The first versions of the window in the game client don't know the last field, the number of pieces.
+    /// </summary>
+    private static readonly int LengthWithoutPieces = MarketSellRequest.Length - sizeof(byte);
+
     /// <inheritdoc/>
     public bool IsEncryptionExpected => false;
 
@@ -31,14 +36,15 @@ internal class MarketSellRequestHandlerPlugIn : ISubPacketHandlerPlugIn
     /// <inheritdoc/>
     public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
     {
-        if (packet.Length < MarketSellRequest.Length)
+        if (packet.Length < LengthWithoutPieces)
         {
             player.Logger.LogWarning("Ignoring truncated MarketSellRequest packet of length {Length}.", packet.Length);
             return;
         }
 
         var (itemId, itemVersion, price) = Read(packet);
-        await GlobalMarketWindow.SellAsync(player, itemId, itemVersion, price).ConfigureAwait(false);
+        int? pieces = packet.Length < MarketSellRequest.Length ? null : ((MarketSellRequest)packet).Pieces;
+        await GlobalMarketWindow.SellAsync(player, itemId, itemVersion, price, pieces > 0 ? pieces : null).ConfigureAwait(false);
     }
 
     private static (Guid ItemId, string ItemVersion, IReadOnlyDictionary<string, int> Price) Read(MarketSellRequest message)

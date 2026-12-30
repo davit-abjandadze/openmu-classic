@@ -484,6 +484,25 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// <inheritdoc/>
     public bool IsConnected => !this.PlayerState.CurrentState.IsDisconnectedOrFinished();
 
+    /// <summary>
+    /// Gets or sets why this server ends the session of the player, for the log. It's <c>null</c>, if it doesn't, e.g.
+    /// because the connection got lost.
+    /// </summary>
+    public string? DisconnectCause { get; set; }
+
+    /// <summary>
+    /// Gets the time for which the client hasn't confirmed anything which it got from this server. The network does
+    /// that by itself within milliseconds, so the client isn't reachable anymore when this lasts for seconds.
+    /// It's <see cref="TimeSpan.Zero"/> when everything is fine, when it's unknown, and without a client.
+    /// </summary>
+    public virtual TimeSpan UnansweredFor => TimeSpan.Zero;
+
+    /// <summary>
+    /// Gets a value indicating whether the client of this player counts as unreachable. Then the next login of the
+    /// account ends this session and takes its place. Short breaks of a network last up to about 8 seconds.
+    /// </summary>
+    public bool IsClientUnreachable => this.UnansweredFor >= TimeSpan.FromSeconds(8);
+
     /// <inheritdoc/>
     public bool IsAlive { get; set; }
 
@@ -1221,6 +1240,23 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
             this._lastRegenerate = DateTime.UtcNow;
         }
     }
+
+    /// <summary>
+    /// Disconnects the player from the game. Remote connections will be closed and data will be saved.
+    /// </summary>
+    /// <param name="cause">The cause, for the log. The first one counts.</param>
+    public ValueTask DisconnectAsync(string cause)
+    {
+        this.DisconnectCause ??= cause;
+        return this.DisconnectAsync();
+    }
+
+    /// <summary>
+    /// Disconnects a player whose client isn't reachable anymore. In contrast to <see cref="DisconnectAsync()"/>, it
+    /// doesn't wait for the client to receive anything.
+    /// </summary>
+    /// <param name="cause">The cause, for the log.</param>
+    public virtual ValueTask DisconnectUnreachableAsync(string cause) => this.DisconnectAsync(cause);
 
     /// <summary>
     /// Disconnects the player from the game. Remote connections will be closed and data will be saved.

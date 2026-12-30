@@ -53,7 +53,7 @@ public class EventAccountsPerIpPlugIn : IMiniGameEnteringPlugIn, ISupportCustomC
     public EventAccountsPerIpConfiguration? Configuration { get; set; }
 
     /// <summary>
-    /// Gets the number of entries per day into each of the limited mini games; 0, if they aren't limited per day.
+    /// Gets the number of entries per day into each of the limited mini games; 0 or less, if they aren't limited per day.
     /// </summary>
     internal int MaximumEntriesPerDay => this.Configuration?.MaximumEntriesPerIpAndDay ?? 0;
 
@@ -74,9 +74,20 @@ public class EventAccountsPerIpPlugIn : IMiniGameEnteringPlugIn, ISupportCustomC
     /// </summary>
     /// <param name="gameContext">The game context.</param>
     /// <param name="type">The type of the mini game.</param>
-    /// <returns>The active instance; or <c>null</c>, if each account enters the mini game once per day (see <see cref="MiniGameDailyEntry"/>).</returns>
+    /// <returns>The active instance; or <c>null</c>, if each account enters the mini game once per day (see <see cref="MiniGameDailyEntry"/>)
+    /// or as often as it wants (see <see cref="AreEntriesUnlimited"/>).</returns>
     public static EventAccountsPerIpPlugIn? GetDailyLimit(IGameContext gameContext, MiniGameType type)
         => GetActive(gameContext) is { } plugIn && plugIn.IsLimitedPerDay(type) ? plugIn : null;
+
+    /// <summary>
+    /// Determines whether everyone can enter the mini games of the specified type as often as wanted,
+    /// see <see cref="EventAccountsPerIpConfiguration.UnlimitedEntries"/>.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <param name="type">The type of the mini game.</param>
+    /// <returns><c>true</c>, if there is neither a limit per day nor per IP address; otherwise, <c>false</c>.</returns>
+    public static bool AreEntriesUnlimited(IGameContext gameContext, MiniGameType type)
+        => GetActive(gameContext) is { } plugIn && plugIn.IsUnlimited(type);
 
     /// <inheritdoc />
     public object CreateDefaultConfig() => new EventAccountsPerIpConfiguration();
@@ -84,6 +95,11 @@ public class EventAccountsPerIpPlugIn : IMiniGameEnteringPlugIn, ISupportCustomC
     /// <inheritdoc />
     public async ValueTask MiniGameEnteringAsync(Player player, MiniGameContext miniGame, CancelEventArgs eventArgs)
     {
+        if (this.IsUnlimited(miniGame.Definition.Type))
+        {
+            return;
+        }
+
         if (this.IsLimitedPerDay(miniGame.Definition.Type))
         {
             if (!await this.TryAdmitForDayAsync(player, miniGame, DateTime.UtcNow).ConfigureAwait(false))
@@ -258,6 +274,9 @@ public class EventAccountsPerIpPlugIn : IMiniGameEnteringPlugIn, ISupportCustomC
 
     private bool IsLimitedPerDay(MiniGameType type)
         => this.MaximumEntriesPerDay > 0 && MiniGameEntryStats.GetEntryDayAttribute(type) is not null;
+
+    private bool IsUnlimited(MiniGameType type)
+        => this.MaximumEntriesPerDay < 0 && MiniGameEntryStats.GetEntryDayAttribute(type) is not null;
 
     private DailyEventEntryStore GetDailyEntries(IGameContext gameContext)
     {

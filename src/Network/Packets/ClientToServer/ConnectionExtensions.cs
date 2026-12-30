@@ -2392,6 +2392,34 @@ public static class ConnectionExtensions
     }
 
     /// <summary>
+    /// Sends a <see cref="JewelStackSplitRequest" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="itemSlot">The slot of the stack in the inventory.</param>
+    /// <remarks>
+    /// Is sent by the client when: The player of the open source client makes a right click on a stack of jewels in the inventory.
+    /// Causes reaction on server side: One jewel is taken off the stack and put into a free slot of the inventory.
+    /// </remarks>
+    public static async ValueTask SendJewelStackSplitRequestAsync(this IConnection? connection, byte @itemSlot)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = JewelStackSplitRequestRef.Length;
+            var packet = new JewelStackSplitRequestRef(connection.Output.GetSpan(length)[..length]);
+            packet.ItemSlot = @itemSlot;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Sends a <see cref="LahapJewelMixRequest" /> to this connection.
     /// </summary>
     /// <param name="connection">The connection.</param>
@@ -5920,11 +5948,12 @@ public static class ConnectionExtensions
     /// <param name="kundun3">The amount of the currency Box of Kundun +3.</param>
     /// <param name="kundun4">The amount of the currency Box of Kundun +4.</param>
     /// <param name="kundun5">The amount of the currency Box of Kundun +5.</param>
+    /// <param name="pieces">The number of pieces of a stack which are sold. The whole item is sold when it's 0 or missing, as in the messages of older clients.</param>
     /// <remarks>
-    /// Is sent by the client when: The player of the open source client puts an item on the global market.
-    /// Causes reaction on server side: The item leaves the inventory and the server sends the result.
+    /// Is sent by the client when: The player of the open source client puts an item, or some pieces of a stack, on the global market.
+    /// Causes reaction on server side: The item or the pieces leave the inventory and the server sends the result.
     /// </remarks>
-    public static async ValueTask SendMarketSellRequestAsync(this IConnection? connection, Memory<byte> @itemId, Memory<byte> @itemVersion, ushort @bless, ushort @soul, ushort @life, ushort @chaos, ushort @silverMedal, ushort @kundun1, ushort @kundun2, ushort @kundun3, ushort @kundun4, ushort @kundun5)
+    public static async ValueTask SendMarketSellRequestAsync(this IConnection? connection, Memory<byte> @itemId, Memory<byte> @itemVersion, ushort @bless, ushort @soul, ushort @life, ushort @chaos, ushort @silverMedal, ushort @kundun1, ushort @kundun2, ushort @kundun3, ushort @kundun4, ushort @kundun5, byte @pieces)
     {
         if (connection is null)
         {
@@ -5947,6 +5976,7 @@ public static class ConnectionExtensions
             packet.Kundun3 = @kundun3;
             packet.Kundun4 = @kundun4;
             packet.Kundun5 = @kundun5;
+            packet.Pieces = @pieces;
 
             return packet.Header.Length;
         }

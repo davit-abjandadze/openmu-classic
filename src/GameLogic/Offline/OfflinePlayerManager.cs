@@ -204,7 +204,7 @@ public sealed class OfflinePlayerManager
         // RemovePlayerAsync (player list cleanup) and OnPlayerDisconnectedAsync (dispose).
         await realPlayer.InvokeViewPlugInAsync<ILogoutPlugIn>(p => p.LogoutAsync(LogoutType.CloseGame)).ConfigureAwait(false);
 
-        await realPlayer.DisconnectAsync().ConfigureAwait(false);
+        await realPlayer.DisconnectAsync("the offline session of the player starts").ConfigureAwait(false);
     }
 
     /// <summary>

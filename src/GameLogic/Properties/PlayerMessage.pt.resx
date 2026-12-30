@@ -477,6 +477,9 @@
   <data name="BloodCastleArchangelAquiredMessageFormat" xml:space="preserve">
     <value>{0} obteve {1}</value>
   </data>
+  <data name="PickupMoneyLimitReached" xml:space="preserve">
+    <value>Você não pode carregar mais zen. Guarde uma parte no baú.</value>
+  </data>
   <data name="PickupLimitReached" xml:space="preserve">
     <value>Limite atingido para '{0}'.</value>
   </data>
@@ -1507,6 +1510,9 @@ Extensões de inventário: {18}</value>
   <data name="OlyInEvent" xml:space="preserve">
     <value>Olimpíada: saia primeiro do evento e digite /oly open de novo.</value>
   </data>
+  <data name="CommandNotDuringOlympiadMatch" xml:space="preserve">
+    <value>Este comando não pode ser usado durante uma partida da Olimpíada.</value>
+  </data>
   <data name="OlyInDuel" xml:space="preserve">
     <value>Olimpíada: termine primeiro o seu duelo e digite /oly open de novo.</value>
   </data>
@@ -1629,5 +1635,11 @@ Extensões de inventário: {18}</value>
   </data>
   <data name="MarketPaymentWaits" xml:space="preserve">
     <value>Seu inventário está cheio. O restante do pagamento espera no mercado até haver espaço.</value>
+  </data>
+  <data name="MarketItemReturned" xml:space="preserve">
+    <value>Seu item {0} não foi vendido a tempo e está de volta no seu inventário.</value>
+  </data>
+  <data name="MarketItemWaits" xml:space="preserve">
+    <value>Seu item {0} não foi vendido a tempo. Ele espera no mercado até haver espaço no seu inventário.</value>
   </data>
 </root>

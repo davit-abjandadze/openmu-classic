@@ -36,18 +36,19 @@ public partial class PlayerInMemoryContext
             .ToList();
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryAddMarketListingAsync(DataModel.Entities.MarketListing listing, Guid itemId, Guid inventoryId, int maximumListings, CancellationToken cancellationToken = default)
+    public async ValueTask<bool> TryAddMarketListingAsync(DataModel.Entities.MarketListing listing, Guid itemId, int? pieces, Guid inventoryId, int maximumListings, CancellationToken cancellationToken = default)
     {
         using var l = await MarketLocks.GetValue(this.Provider, _ => new AsyncLock()).LockAsync(cancellationToken).ConfigureAwait(false);
         var others = await this.GetMarketListingsOfAccountsAsync([listing.AccountId], null, cancellationToken).ConfigureAwait(false);
         if (others.Count(other => other != listing) >= maximumListings
-            || await this.FindItemAsync(itemId, inventoryId, cancellationToken).ConfigureAwait(false) is not { } item)
+            || await this.FindItemAsync(itemId, inventoryId, cancellationToken).ConfigureAwait(false) is not { } item
+            || item.Durability <= pieces)
         {
             await this.DeleteAsync(listing).ConfigureAwait(false);
             return false;
         }
 
-        listing.Storage!.Items.Add(item);
+        listing.Storage!.Items.Add(pieces is { } count ? this.CreatePart(item, count) : item);
         return true;
     }
 
@@ -70,16 +71,7 @@ public partial class PlayerInMemoryContext
                 return false;
             }
 
-            if (pieces is { } count)
-            {
-                var part = this.CreateNew<Item>();
-                part.Definition = item.Definition;
-                part.Level = item.Level;
-                part.Durability = count;
-                item = part;
-            }
-
-            payment.Add(item);
+            payment.Add(pieces is { } count ? this.CreatePart(item, count) : item);
         }
 
         (listing.State, listing.SoldAt, listing.BuyerName) = (MarketListingState.Sold, DateTime.UtcNow, purchase.BuyerName);
@@ -114,6 +106,15 @@ public partial class PlayerInMemoryContext
     /// <inheritdoc />
     public async ValueTask<bool> IsItemInStorageAsync(Guid itemId, Guid storageId, CancellationToken cancellationToken = default)
         => await this.FindItemAsync(itemId, storageId, cancellationToken).ConfigureAwait(false) is not null;
+
+    private Item CreatePart(Item stack, int pieces)
+    {
+        var part = this.CreateNew<Item>();
+        part.Definition = stack.Definition;
+        part.Level = stack.Level;
+        part.Durability = pieces;
+        return part;
+    }
 
     private async ValueTask<Item?> FindItemAsync(Guid itemId, Guid storageId, CancellationToken cancellationToken)
     {

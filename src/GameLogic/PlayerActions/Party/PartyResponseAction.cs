@@ -43,7 +43,7 @@ public class PartyResponseAction
             return;
         }
 
-        // The members of an instanced mini game are fixed when they enter it.
+        // The members of an instanced mini game are fixed when they enter it, unless all players of the tier share the instance.
         if (player.CurrentMiniGame?.Definition.AllowParty is false
             || player.CurrentMiniGame?.AllowsNewPartyMembers is false
             || (player.LastPartyRequester as Player)?.CurrentMiniGame?.AllowsNewPartyMembers is false)

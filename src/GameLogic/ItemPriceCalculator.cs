@@ -139,7 +139,7 @@ public class ItemPriceCalculator
     {
         if (item.Definition?.PriceDefinition?.CraftingReferencePrice is { } craftingReferencePrice)
         {
-            return RoundPrice(craftingReferencePrice);
+            return RoundPrice(craftingReferencePrice) * GetJewelPieces(item);
         }
 
         return this.CalculateFinalBuyingPrice(item);
@@ -163,6 +163,7 @@ public class ItemPriceCalculator
 
         var price = GetBasePrice(item, priceDefinition, dropLevel);
         price = ScaleByQuantity(item, price, priceDefinition?.QuantityScaling ?? ItemPriceQuantityScaling.None);
+        price = Limit((Int128)price * GetJewelPieces(item));
         price = ApplyOptionModifiers(item, price, priceDefinition?.Modifiers ?? ItemPriceModifiers.All);
 
         if (item.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.GuardianOption))
@@ -270,6 +271,11 @@ public class ItemPriceCalculator
 
         return ((dropLevel + 40) * dropLevel * dropLevel / 8) + 100;
     }
+
+    /// <summary>
+    /// The price definitions of the jewels are for one piece.
+    /// </summary>
+    private static int GetJewelPieces(Item item) => item.IsStackableJewel() ? item.GetPieces() : 1;
 
     private static long ScaleByQuantity(Item item, long price, ItemPriceQuantityScaling scaling)
     {

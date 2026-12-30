@@ -1711,6 +1711,24 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the packet size calculation for JewelStackSplitRequest.
+    /// </summary>
+    [Test]
+    public void JewelStackSplitRequest_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 4;
+        var actualLength = JewelStackSplitRequestRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'ItemSlot' boundary
+        Assert.That(3 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'ItemSlot' exceeds packet boundary");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for LahapJewelMixRequest.
     /// </summary>
     [Test]
@@ -4183,7 +4201,7 @@ public class PacketStructureTests
     public void MarketSellRequest_PacketSizeValidation()
     {
         // Fixed-length packet validation
-        const int expectedLength = 48;
+        const int expectedLength = 49;
         var actualLength = MarketSellRequestRef.Length;
         
         Assert.That(actualLength, Is.EqualTo(expectedLength), 
@@ -4236,6 +4254,10 @@ public class PacketStructureTests
         // Validate field 'Kundun5' boundary
         Assert.That(46 + 2, Is.LessThanOrEqualTo(expectedLength), 
             "Field 'Kundun5' exceeds packet boundary");
+        
+        // Validate field 'Pieces' boundary
+        Assert.That(48 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Pieces' exceeds packet boundary");
     }
 
     /// <summary>

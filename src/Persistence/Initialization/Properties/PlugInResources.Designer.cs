@@ -1337,6 +1337,30 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicMonstersStandStillUpdatePlugIn_Description text.</summary>
         public static string ClassicMonstersStandStillUpdatePlugIn_Description => ResourceManager.GetString("ClassicMonstersStandStillUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicFirstResetsExperienceUpdatePlugIn_Name text.</summary>
+        public static string ClassicFirstResetsExperienceUpdatePlugIn_Name => ResourceManager.GetString("ClassicFirstResetsExperienceUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicFirstResetsExperienceUpdatePlugIn_Description text.</summary>
+        public static string ClassicFirstResetsExperienceUpdatePlugIn_Description => ResourceManager.GetString("ClassicFirstResetsExperienceUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicNpcCommandUpdatePlugIn_Name text.</summary>
+        public static string ClassicNpcCommandUpdatePlugIn_Name => ResourceManager.GetString("ClassicNpcCommandUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicNpcCommandUpdatePlugIn_Description text.</summary>
+        public static string ClassicNpcCommandUpdatePlugIn_Description => ResourceManager.GetString("ClassicNpcCommandUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicAidaUpdatePlugIn_Name text.</summary>
+        public static string ClassicAidaUpdatePlugIn_Name => ResourceManager.GetString("ClassicAidaUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicAidaUpdatePlugIn_Description text.</summary>
+        public static string ClassicAidaUpdatePlugIn_Description => ResourceManager.GetString("ClassicAidaUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicHourlyEventsUpdatePlugIn_Name text.</summary>
+        public static string ClassicHourlyEventsUpdatePlugIn_Name => ResourceManager.GetString("ClassicHourlyEventsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicHourlyEventsUpdatePlugIn_Description text.</summary>
+        public static string ClassicHourlyEventsUpdatePlugIn_Description => ResourceManager.GetString("ClassicHourlyEventsUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicSignOfLordStackUpdatePlugIn_Name text.</summary>
         public static string ClassicSignOfLordStackUpdatePlugIn_Name => ResourceManager.GetString("ClassicSignOfLordStackUpdatePlugIn_Name", resourceCulture)!;
 

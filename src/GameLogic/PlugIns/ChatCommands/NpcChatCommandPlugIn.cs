@@ -49,6 +49,12 @@ public class NpcChatCommandPlugIn : ChatCommandPlugInBase<NpcChatCommandPlugIn.A
             return;
         }
 
+        if (player.DuelRoom is { RestrictAssistance: true })
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.CommandNotDuringOlympiadMatch)).ConfigureAwait(false);
+            return;
+        }
+
         var configuration = this.Configuration ??= (NpcChatCommandConfiguration)this.CreateDefaultConfig();
         var npcDefinition = configuration.OpenMerchantNpc;
 
