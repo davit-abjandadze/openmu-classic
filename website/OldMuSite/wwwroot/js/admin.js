@@ -531,8 +531,15 @@
   let chats = [];
   let chosenChat = null;
   let shownSupport = '';
-  // An answer which isn't sent yet stays with its chat.
+  let sendingAnswer = false;
+  // An answer which isn't sent yet stays with its chat, and so do its photos and videos.
   const answers = new Map();
+  const answerFiles = new Map();
+  const fileTexts = {
+    attach: 'ფოტოს ან ვიდეოს დამატება', remove: 'მოშორება', photo: 'ფოტო', video: 'ვიდეო', download: 'ვიდეოს ჩამოტვირთვა', gone: 'ეს ფოტო აღარ ინახება.',
+    wrongFile: 'ფოტო (JPG, PNG, WebP) 10 MB-მდე და ვიდეო (MP4, MOV, WebM) 50 MB-მდე, ერთ ჯერზე მაქსიმუმ 5.',
+  };
+  const supportPicker = window.OldMuSupportFiles.picker({ form: supportForm, area: supportChat, text: supportForm.text, texts: fileTexts, problem: showMessage });
 
   const chatName = (chat) => chat.loginName ? `ანგარიში ${chat.loginName}` : chat.name ? `„${chat.name}“ (არ არის შესული)` : 'არ არის შესული';
 
@@ -551,9 +558,11 @@
       button.append(
         element('b', '', chatName(chat)),
         element('small', '', `${chat.code} · ${chat.language} · ${date(last.sentUtc)}`),
-        element('span', '', `${last.fromStaff ? 'შენ: ' : ''}${last.text}`),
+        element('span', '', `${last.fromStaff ? 'შენ: ' : ''}${last.file ? `[${last.file.isVideo ? fileTexts.video : fileTexts.photo}] ` : ''}${last.text}`),
       );
       button.addEventListener('click', () => {
+        if (sendingAnswer) return;
+        if (chosenChat) answerFiles.set(chosenChat, supportPicker.files);
         chosenChat = chat.code;
         renderSupport();
         supportForm.text.focus();
@@ -570,11 +579,16 @@
     // Only when there's something new, so that reading further up isn't disturbed.
     const shown = `${chat.code} ${chat.messages.length} ${chat.messages.at(-1).sentUtc}`;
     if (supportMessages.dataset.shown === shown) return;
-    if (!supportMessages.dataset.shown?.startsWith(chat.code)) supportForm.text.value = answers.get(chat.code) || '';
+    if (!supportMessages.dataset.shown?.startsWith(chat.code)) {
+      supportForm.text.value = answers.get(chat.code) || '';
+      supportPicker.set(answerFiles.get(chat.code) || []);
+    }
     supportMessages.dataset.shown = shown;
     supportMessages.replaceChildren(...chat.messages.map((entry) => {
       const node = element('div', entry.fromStaff ? 'support-message' : 'support-message staff');
-      node.append(element('p', '', entry.text), element('time', '', date(entry.sentUtc)));
+      if (entry.file) node.append(window.OldMuSupportFiles.view(entry.file, '/api/admin/support/files', fileTexts));
+      if (entry.text) node.append(element('p', '', entry.text));
+      node.append(element('time', '', date(entry.sentUtc)));
       return node;
     }));
     supportMessages.scrollTop = supportMessages.scrollHeight;
@@ -606,15 +620,41 @@
   supportForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const text = supportForm.text.value.trim();
-    const button = supportForm.querySelector('button');
-    if (!text || button.disabled) return;
+    const button = supportForm.querySelector('[type="submit"]');
+    if ((!text && !supportPicker.files.length) || sendingAnswer) return;
+    // Until it's sent, the page stays with this chat, so that nothing gets to another player.
+    sendingAnswer = true;
     button.disabled = true;
+    supportForm.text.readOnly = true;
+    supportPicker.lock(true);
     const code = chosenChat;
-    if (await changeSupport('', { method: 'POST', body: JSON.stringify({ text }) })) {
+    const sent = () => {
       answers.delete(code);
-      if (chosenChat === code) supportForm.text.value = '';
+      supportForm.text.value = '';
+    };
+    if (supportPicker.files.length) {
+      showMessage('');
+      const label = button.textContent;
+      const answer = await window.OldMuSupportFiles.send(`/api/admin/support/${code}/files`, {
+        files: supportPicker.files,
+        text,
+        progress: (value) => { button.textContent = `იგზავნება… ${value}`; },
+        sent: (file) => {
+          supportPicker.remove(file);
+          sent();
+        },
+      });
+      button.textContent = label;
+      if (answer.status === 401) showLogin();
+      else if (!answer.ok) showMessage([400, 413].includes(answer.status) ? fileTexts.wrongFile : answer.status === 404 ? 'ეს მიმოწერა აღარ არსებობს.' : 'ფაილი ვერ გაიგზავნა. სცადე ხელახლა.');
+      loadSupport();
+    } else if (await changeSupport('', { method: 'POST', body: JSON.stringify({ text }) })) {
+      sent();
     }
+    supportPicker.lock(false);
+    supportForm.text.readOnly = false;
     button.disabled = false;
+    sendingAnswer = false;
   });
   supportForm.text.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) supportForm.requestSubmit();

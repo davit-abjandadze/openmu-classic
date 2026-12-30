@@ -2,6 +2,7 @@
 
 // All pages: the support messenger. A button in the corner opens a small window in which visitors write to the staff;
 // the answers come into the same window. The chat belongs to a cookie which scripts can't read.
+// The photos and videos are in support-files.js.
 (() => {
   const { language, georgian, georgianDate, pick } = window.OldMuLocale;
   const texts = pick({
@@ -10,24 +11,32 @@
       hello: 'Hello! What can we help you with? The answer comes right here, so look in again later. Never write your password.',
       name: 'Your character (optional)', text: 'Your message', unread: 'New answer',
       tooMany: 'That was a lot at once. Wait a few minutes and try again.', failed: 'The message was not sent. Please try again.',
+      attach: 'Add a photo or video', remove: 'Remove', photo: 'Photo', video: 'Video', download: 'Download the video', gone: 'This photo isn’t stored anymore.',
+      wrongFile: 'Photos (JPG, PNG, WebP) up to 10 MB and videos (MP4, MOV, WebM) up to 50 MB, 5 at once.',
     },
     ru: {
       title: 'Поддержка', open: 'Написать в поддержку', close: 'Закрыть', send: 'Отправить', sending: 'Отправляем…', messages: 'Сообщения', staff: 'Old MU',
       hello: 'Здравствуйте! Чем помочь? Ответ придёт прямо сюда, поэтому загляните позже ещё раз. Никогда не пишите свой пароль.',
       name: 'Ваш персонаж (необязательно)', text: 'Ваше сообщение', unread: 'Новый ответ',
       tooMany: 'Слишком много сообщений сразу. Подождите несколько минут и попробуйте снова.', failed: 'Сообщение не отправлено. Попробуйте ещё раз.',
+      attach: 'Добавить фото или видео', remove: 'Убрать', photo: 'Фото', video: 'Видео', download: 'Скачать видео', gone: 'Это фото больше не хранится.',
+      wrongFile: 'Фото (JPG, PNG, WebP) до 10 МБ и видео (MP4, MOV, WebM) до 50 МБ, не больше 5 за раз.',
     },
     ka: {
       title: 'დახმარება', open: 'მოგვწერეთ', close: 'დახურვა', send: 'გაგზავნა', sending: 'იგზავნება…', messages: 'შეტყობინებები', staff: 'Old MU',
       hello: 'გამარჯობა! რაში დაგეხმაროთ? პასუხი აქვე მოვა, ამიტომ მოგვიანებით ისევ შემოიხედეთ. პაროლი არასდროს მოგვწეროთ.',
       name: 'თქვენი პერსონაჟი (სურვილისამებრ)', text: 'თქვენი შეტყობინება', unread: 'ახალი პასუხი',
       tooMany: 'ერთბაშად ბევრი შეტყობინებაა. რამდენიმე წუთში ისევ სცადეთ.', failed: 'შეტყობინება ვერ გაიგზავნა. სცადეთ ხელახლა.',
+      attach: 'ფოტოს ან ვიდეოს დამატება', remove: 'მოშორება', photo: 'ფოტო', video: 'ვიდეო', download: 'ვიდეოს ჩამოტვირთვა', gone: 'ეს ფოტო აღარ ინახება.',
+      wrongFile: 'ფოტო (JPG, PNG, WebP) 10 MB-მდე და ვიდეო (MP4, MOV, WebM) 50 MB-მდე, ერთ ჯერზე მაქსიმუმ 5.',
     },
     es: {
       title: 'Soporte', open: 'Escribir al soporte', close: 'Cerrar', send: 'Enviar', sending: 'Enviando…', messages: 'Mensajes', staff: 'Old MU',
       hello: '¡Hola! ¿En qué podemos ayudarte? La respuesta llega aquí mismo, así que vuelve a mirar más tarde. Nunca escribas tu contraseña.',
       name: 'Tu personaje (opcional)', text: 'Tu mensaje', unread: 'Nueva respuesta',
       tooMany: 'Demasiados mensajes a la vez. Espera unos minutos e inténtalo de nuevo.', failed: 'El mensaje no se envió. Inténtalo de nuevo.',
+      attach: 'Añadir una foto o un vídeo', remove: 'Quitar', photo: 'Foto', video: 'Vídeo', download: 'Descargar el vídeo', gone: 'Esta foto ya no se guarda.',
+      wrongFile: 'Fotos (JPG, PNG, WebP) de hasta 10 MB y vídeos (MP4, MOV, WebM) de hasta 50 MB, 5 a la vez.',
     },
   });
 
@@ -116,6 +125,7 @@
   view.append(head, list, form);
   view.hidden = true;
   box.append(opener, view);
+  const picker = window.OldMuSupportFiles.picker({ form, area: view, text, texts, problem: (value) => { problem.textContent = value; } });
 
   let messages = [];
   let hasChat = read('localStorage', seenKey) !== null;
@@ -145,7 +155,8 @@
         content.append(part);
       }
     }
-    node.append(content);
+    if (message.file) node.append(window.OldMuSupportFiles.view(message.file, '/api/support/files', texts));
+    if (message.text) node.append(content);
     if (message.sentUtc) node.append(element('time', '', time(message.sentUtc)));
     return node;
   }
@@ -222,7 +233,7 @@
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (send.disabled || !text.value.trim()) {
+    if (send.disabled || (!text.value.trim() && !picker.files.length)) {
       text.focus();
       return;
     }
@@ -230,20 +241,39 @@
     send.disabled = true;
     send.textContent = texts.sending;
     text.readOnly = true;
+    picker.lock(true);
     problem.textContent = '';
+    const fields = { name: name.hidden ? null : name.value, page: location.pathname, language };
+    const sent = (result) => {
+      hasChat = true;
+      text.value = '';
+      write('sessionStorage', draftKey, null);
+      show(result.messages);
+    };
     try {
-      const response = await fetch('/api/support', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text.value, name: name.hidden ? null : name.value, page: location.pathname, language }),
-      });
-      if (response.ok) {
-        hasChat = true;
-        text.value = '';
-        write('sessionStorage', draftKey, null);
-        show((await response.json()).messages);
+      let response;
+      if (picker.files.length) {
+        response = await window.OldMuSupportFiles.send('/api/support/files', {
+          files: picker.files,
+          text: text.value.trim(),
+          fields,
+          progress: (value) => { send.textContent = `${texts.sending} ${value}`; },
+          sent: (file, result) => {
+            picker.remove(file);
+            sent(result);
+          },
+        });
       } else {
-        problem.textContent = response.status === 429 ? texts.tooMany : texts.failed;
+        response = await fetch('/api/support', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text.value, ...fields }),
+        });
+        if (response.ok) sent(await response.json());
+      }
+
+      if (!response.ok) {
+        problem.textContent = response.status === 429 ? texts.tooMany : response.status === 400 || response.status === 413 ? texts.wrongFile : texts.failed;
       }
     } catch {
       problem.textContent = texts.failed;
@@ -252,6 +282,7 @@
     send.disabled = false;
     send.textContent = texts.send;
     text.readOnly = false;
+    picker.lock(false);
     text.focus();
     plan();
   });

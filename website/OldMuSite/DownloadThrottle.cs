@@ -7,6 +7,7 @@ namespace OldMu.Site;
 /// Limits what all downloads of the game files together send per second. The game server shares the
 /// line and the 100 Mbit/s network card with the site, and the game data of the Android app is too
 /// large for the cache of Cloudflare: without a limit, two or three new phones take the whole line.
+/// The photos and videos of the support chats share the same limit.
 /// </summary>
 public sealed class DownloadThrottle
 {
@@ -22,10 +23,12 @@ public sealed class DownloadThrottle
         this._bytesPerSecond = options.Value.DownloadMegabitsPerSecond * 1_000_000d / 8;
     }
 
-    /// <summary>Whether the request is one for the game files, and there is a limit for them.</summary>
+    /// <summary>Whether the request is one for the game files or the files of the support chats, and there is a limit for them.</summary>
     public bool AppliesTo(PathString path)
         => this._bytesPerSecond > 0
            && (path.StartsWithSegments("/updates", StringComparison.OrdinalIgnoreCase)
+               || path.StartsWithSegments("/api/support/files", StringComparison.OrdinalIgnoreCase)
+               || path.StartsWithSegments("/api/admin/support/files", StringComparison.OrdinalIgnoreCase)
                || path.Equals("/OldMu.zip", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
@@ -34,6 +37,11 @@ public sealed class DownloadThrottle
     /// </summary>
     public Task WaitAsync(int bytes, CancellationToken cancellationToken)
     {
+        if (this._bytesPerSecond <= 0)
+        {
+            return Task.CompletedTask;
+        }
+
         TimeSpan delay;
         lock (this._lock)
         {

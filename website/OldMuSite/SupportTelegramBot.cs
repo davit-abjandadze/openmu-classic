@@ -20,9 +20,13 @@ public sealed partial class SupportTelegramBot : BackgroundService
     /// <summary>The seconds for which Telegram waits for a new message, before it answers without one.</summary>
     private const int PollSeconds = 50;
 
+    /// <summary>The largest file which Telegram gives to a bot.</summary>
+    private const long MaximumFileSize = 20 * 1024 * 1024;
+
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(15);
 
     private readonly SupportStore _store;
+    private readonly SupportFiles _files;
     private readonly TelegramNotifier _telegram;
     private readonly IHttpClientFactory _clients;
     private readonly IOptionsMonitor<SiteOptions> _options;
@@ -30,13 +34,15 @@ public sealed partial class SupportTelegramBot : BackgroundService
 
     /// <summary>Initializes a new instance of the <see cref="SupportTelegramBot"/> class.</summary>
     /// <param name="store">The chats.</param>
+    /// <param name="files">The photos and videos of the chats.</param>
     /// <param name="telegram">Writes to the staff.</param>
     /// <param name="clients">Creates the http client.</param>
     /// <param name="options">The site options.</param>
     /// <param name="logger">The logger.</param>
-    public SupportTelegramBot(SupportStore store, TelegramNotifier telegram, IHttpClientFactory clients, IOptionsMonitor<SiteOptions> options, ILogger<SupportTelegramBot> logger)
+    public SupportTelegramBot(SupportStore store, SupportFiles files, TelegramNotifier telegram, IHttpClientFactory clients, IOptionsMonitor<SiteOptions> options, ILogger<SupportTelegramBot> logger)
     {
         this._store = store;
+        this._files = files;
         this._telegram = telegram;
         this._clients = clients;
         this._options = options;
@@ -88,18 +94,32 @@ public sealed partial class SupportTelegramBot : BackgroundService
         // Visitors can write what they want into their messages, but the first line comes from the site.
         var chatId = ((long?)message["chat"]?["id"])?.ToString(CultureInfo.InvariantCulture);
         if (chatId != this._options.CurrentValue.TelegramChatId.Trim()
-            || CodeOfMessage().Match((string?)message["reply_to_message"]?["text"] ?? string.Empty) is not { Success: true } match)
+            || CodeOfMessage().Match(GetText(message["reply_to_message"])) is not { Success: true } match)
         {
             return;
         }
 
         var code = match.Groups[1].Value;
         var messageId = (long)message["message_id"]!;
-        if ((string?)message["text"] is not { Length: > 0 } text)
+        var text = GetText(message);
+        SupportFile? file = null;
+
+        // A photo comes in several sizes, the largest is the last one. Without compression it's a document, like other files.
+        if ((message["photo"]?.AsArray().LastOrDefault() ?? message["video"] ?? message["document"]) is { } attachment)
         {
-            this._telegram.Send($"⚠️ {code}: საიტზე მხოლოდ ტექსტი იგზავნება, ეს პასუხი არ გაიგზავნა.");
+            file = await this.LoadFileAsync(attachment, cancellationToken).ConfigureAwait(false);
+            if (file is null)
+            {
+                this._telegram.Send($"⚠️ {code}: ეს პასუხი არ გაიგზავნა. აქედან იგზავნება ფოტო (JPG, PNG, WebP) 10 MB-მდე და ვიდეო (MP4, MOV, WebM) 20 MB-მდე; უფრო დიდი ვიდეო ადმინის გვერდიდან გაგზავნე.");
+                return;
+            }
         }
-        else if (!this._store.AddAnswer(code, text, messageId))
+
+        if (text.Length == 0 && file is null)
+        {
+            this._telegram.Send($"⚠️ {code}: საიტზე მხოლოდ ტექსტი, ფოტო და ვიდეო იგზავნება, ეს პასუხი არ გაიგზავნა.");
+        }
+        else if (!this._store.AddAnswer(code, text, file, messageId))
         {
             this._telegram.Send($"⚠️ {code}: ეს მიმოწერა აღარ არსებობს, პასუხი არ გაიგზავნა.");
         }
@@ -107,6 +127,31 @@ public sealed partial class SupportTelegramBot : BackgroundService
         {
             this._logger.LogInformation("Support chat {Code}: answered in Telegram.", code);
             await this.CallAsync("setMessageReaction", new { chat_id = chatId, message_id = messageId, reaction = new[] { new { type = "emoji", emoji = "👍" } } }, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Gets the text of a message; a photo or video has it as its caption.</summary>
+    private static string GetText(JsonNode? message) => (string?)message?["text"] ?? (string?)message?["caption"] ?? string.Empty;
+
+    /// <summary>Loads a photo or video of the staff; <c>null</c> if that isn't possible.</summary>
+    private async Task<SupportFile?> LoadFileAsync(JsonNode attachment, CancellationToken cancellationToken)
+    {
+        if ((long?)attachment["file_size"] > MaximumFileSize)
+        {
+            return null;
+        }
+
+        try
+        {
+            var file = await this.CallAsync("getFile", new { file_id = (string?)attachment["file_id"] }, cancellationToken).ConfigureAwait(false);
+            using var client = this._clients.CreateClient(nameof(SupportFiles));
+            await using var content = await client.GetStreamAsync(TelegramNotifier.GetFileAddress(this._options.CurrentValue, (string)file!["file_path"]!), cancellationToken).ConfigureAwait(false);
+            return await this._files.SaveAsync(content, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            this._logger.LogWarning("A file of the staff in Telegram couldn't be loaded: {Reason}", ex is TelegramException ? ex.Message : ex.GetType().Name);
+            return null;
         }
     }
 

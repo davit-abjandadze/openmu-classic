@@ -31,13 +31,16 @@ builder.Services.AddSingleton<DonationWorker>();
 builder.Services.AddHttpClient(nameof(TelegramNotifier), client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddSingleton<TelegramNotifier>();
 builder.Services.AddHostedService(services => services.GetRequiredService<TelegramNotifier>());
+builder.Services.AddSingleton<SupportFiles>();
 builder.Services.AddSingleton<SupportStore>();
+builder.Services.AddHttpClient(nameof(SupportFiles), client => client.Timeout = TimeSpan.FromMinutes(5));
 builder.Services.AddHttpClient(nameof(SupportTelegramBot), client => client.Timeout = SupportTelegramBot.Timeout);
 builder.Services.AddHostedService<SupportTelegramBot>();
 
 // The request log of the http client names the address, and Telegram has the bot token in it.
 builder.Logging.AddFilter("System.Net.Http.HttpClient." + nameof(TelegramNotifier), LogLevel.Warning);
 builder.Logging.AddFilter("System.Net.Http.HttpClient." + nameof(SupportTelegramBot), LogLevel.Warning);
+builder.Logging.AddFilter("System.Net.Http.HttpClient." + nameof(SupportFiles), LogLevel.Warning);
 builder.Services.AddHostedService(services => services.GetRequiredService<DonationWorker>());
 
 // The admin page of the donations signs in with a cookie, and so do the players on their account page, each with
@@ -114,6 +117,9 @@ builder.Services.AddRateLimiter(limiter =>
     limiter.AddPolicy(SupportEndpoints.WriteRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
+    limiter.AddPolicy(SupportEndpoints.FileRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
     limiter.AddPolicy(SupportEndpoints.ReadRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationLimiter.GetKey(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(5) }));

@@ -10,8 +10,11 @@ public sealed class SupportMessage
     /// <summary>Gets or sets a value indicating whether the staff wrote it.</summary>
     public bool FromStaff { get; set; }
 
-    /// <summary>Gets or sets the text; lines are kept.</summary>
+    /// <summary>Gets or sets the text; lines are kept. It can be empty if there is a <see cref="File"/>.</summary>
     public string Text { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the photo or video; <c>null</c> without one.</summary>
+    public SupportFile? File { get; set; }
 
     /// <summary>Gets or sets when it was written (UTC).</summary>
     public DateTime SentUtc { get; set; }
@@ -64,13 +67,16 @@ public sealed class SupportStore
 
     private readonly object _lock = new();
     private readonly string _path;
+    private readonly SupportFiles _files;
     private readonly List<SupportChat> _chats;
 
     /// <summary>Initializes a new instance of the <see cref="SupportStore"/> class.</summary>
     /// <param name="options">The site options.</param>
+    /// <param name="files">The photos and videos.</param>
     /// <param name="logger">The logger.</param>
-    public SupportStore(IOptions<SiteOptions> options, ILogger<SupportStore> logger)
+    public SupportStore(IOptions<SiteOptions> options, SupportFiles files, ILogger<SupportStore> logger)
     {
+        this._files = files;
         var directory = Path.GetFullPath(options.Value.DataDirectory);
         Directory.CreateDirectory(directory);
         this._path = Path.Combine(directory, "support-chats.json");
@@ -84,7 +90,10 @@ public sealed class SupportStore
             logger.LogError(ex, "Could not read {File}; starting without chats.", this._path);
             File.Move(this._path, this._path + ".broken", true);
             this._chats = [];
+            return;
         }
+
+        files.DeleteAllExcept(this._chats.SelectMany(c => c.Messages).Select(m => m.File?.Id).OfType<string>().ToHashSet());
     }
 
     /// <summary>Gets the chat of a visitor.</summary>
@@ -95,6 +104,17 @@ public sealed class SupportStore
         lock (this._lock)
         {
             return this._chats.FirstOrDefault(c => c.Id == id) is { } chat ? Clone(chat) : null;
+        }
+    }
+
+    /// <summary>Finds a photo or video in all chats.</summary>
+    /// <param name="id">The identifier of the file.</param>
+    /// <returns>The file; <c>null</c> if no message has it (anymore).</returns>
+    public SupportFile? FindFile(string id)
+    {
+        lock (this._lock)
+        {
+            return this._chats.SelectMany(c => c.Messages).FirstOrDefault(m => m.File?.Id == id)?.File;
         }
     }
 
@@ -111,16 +131,21 @@ public sealed class SupportStore
     /// <summary>Adds a message of a visitor.</summary>
     /// <param name="id">The secret identifier of the chat; a new chat starts if there is none with it.</param>
     /// <param name="text">The text.</param>
+    /// <param name="file">The photo or video, if any.</param>
     /// <param name="loginName">The account which is signed in on the site, if any.</param>
     /// <param name="name">The name which the visitor entered, if any.</param>
     /// <param name="language">The language of the page.</param>
     /// <returns>A copy of the chat.</returns>
-    public SupportChat AddFromVisitor(string? id, string text, string? loginName, string? name, string language)
+    public SupportChat AddFromVisitor(string? id, string text, SupportFile? file, string? loginName, string? name, string language)
     {
         lock (this._lock)
         {
             var now = DateTime.UtcNow;
-            this._chats.RemoveAll(c => c.Messages[^1].SentUtc < now - KeepFor);
+            foreach (var old in this._chats.Where(c => c.Messages[^1].SentUtc < now - KeepFor).ToList())
+            {
+                this.Remove(old);
+            }
+
             if (this._chats.FirstOrDefault(c => c.Id == id) is not { } chat)
             {
                 chat = new() { Id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)) };
@@ -132,7 +157,7 @@ public sealed class SupportStore
 
                 if (this._chats.Count >= MaximumChats)
                 {
-                    this._chats.Remove(this._chats.MinBy(c => c.Messages[^1].SentUtc)!);
+                    this.Remove(this._chats.MinBy(c => c.Messages[^1].SentUtc)!);
                 }
 
                 this._chats.Add(chat);
@@ -142,32 +167,34 @@ public sealed class SupportStore
             chat.Name = name ?? chat.Name;
             chat.Language = language;
             chat.Closed = false;
-            this.Add(chat, new() { Text = text, SentUtc = now });
+            this.Add(chat, new() { Text = text, File = file, SentUtc = now });
             return Clone(chat);
         }
     }
 
-    /// <summary>Adds an answer of the staff.</summary>
+    /// <summary>Adds an answer of the staff. If that isn't possible, its file is deleted.</summary>
     /// <param name="code">The code of the chat.</param>
     /// <param name="text">The text.</param>
+    /// <param name="file">The photo or video, if any.</param>
     /// <param name="telegramMessageId">The Telegram message, if the answer came that way.</param>
     /// <returns><c>false</c> if there is no such chat (anymore).</returns>
-    public bool AddAnswer(string code, string text, long? telegramMessageId = null)
+    public bool AddAnswer(string code, string text, SupportFile? file = null, long? telegramMessageId = null)
     {
         lock (this._lock)
         {
-            if (this._chats.FirstOrDefault(c => c.Code == code) is not { } chat)
-            {
-                return false;
-            }
+            var chat = this._chats.FirstOrDefault(c => c.Code == code);
 
             // Telegram gives a message again if the site stopped before it could confirm it.
-            if (telegramMessageId is null || chat.Messages.All(m => m.TelegramMessageId != telegramMessageId))
+            if (chat is not null && (telegramMessageId is null || chat.Messages.All(m => m.TelegramMessageId != telegramMessageId)))
             {
-                this.Add(chat, new() { FromStaff = true, Text = text, SentUtc = DateTime.UtcNow, TelegramMessageId = telegramMessageId });
+                this.Add(chat, new() { FromStaff = true, Text = text, File = file, SentUtc = DateTime.UtcNow, TelegramMessageId = telegramMessageId });
+            }
+            else if (file is not null)
+            {
+                this._files.Delete(file.Id);
             }
 
-            return true;
+            return chat is not null;
         }
     }
 
@@ -196,9 +223,14 @@ public sealed class SupportStore
     {
         lock (this._lock)
         {
-            var deleted = this._chats.RemoveAll(c => c.Code == code) > 0;
+            if (this._chats.FirstOrDefault(c => c.Code == code) is not { } chat)
+            {
+                return false;
+            }
+
+            this.Remove(chat);
             this.Save();
-            return deleted;
+            return true;
         }
     }
 
@@ -209,10 +241,26 @@ public sealed class SupportStore
         chat.Messages.Add(message);
         if (chat.Messages.Count > MaximumMessages)
         {
-            chat.Messages.RemoveRange(0, chat.Messages.Count - MaximumMessages);
+            var old = chat.Messages[..^MaximumMessages];
+            chat.Messages.RemoveRange(0, old.Count);
+            this.DeleteFiles(old);
         }
 
         this.Save();
+    }
+
+    private void Remove(SupportChat chat)
+    {
+        this._chats.Remove(chat);
+        this.DeleteFiles(chat.Messages);
+    }
+
+    private void DeleteFiles(IEnumerable<SupportMessage> messages)
+    {
+        foreach (var id in messages.Select(m => m.File?.Id).OfType<string>())
+        {
+            this._files.Delete(id);
+        }
     }
 
     private void Save()
