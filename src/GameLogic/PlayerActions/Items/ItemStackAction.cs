@@ -20,6 +20,10 @@ public class ItemStackAction
     /// <param name="player">The player that is stacking.</param>
     /// <param name="stackId">The id of the stacking.</param>
     /// <param name="stackSize">The size of the requested stack.</param>
+    /// <remarks>
+    /// Stackable jewels become the same stack which the player makes by hand. Only the others, which can't be stacked,
+    /// become a bundle, which is another item and has to be dismantled before its jewels can be used.
+    /// </remarks>
     public async ValueTask StackItemsAsync(Player player, byte stackId, byte stackSize)
     {
         using var loggerScope = player.Logger.BeginScope(this.GetType());
@@ -39,10 +43,14 @@ public class ItemStackAction
             return;
         }
 
-        var jewels = player.Inventory.Items.Where(item => item.Definition == mix.SingleJewel).ToList();
+        // A stack which has the requested size already stays as it is, so nobody pays for getting the same stack again.
+        var isStackable = mix.SingleJewel?.IsStackableJewel() is true;
+        var jewels = player.Inventory.Items
+            .Where(item => item.Definition == mix.SingleJewel && !(isStackable && item.GetPieces() == stackSize))
+            .ToList();
         if (jewels.Sum(item => item.GetPieces()) >= stackSize)
         {
-            // Usually the jewels leave a slot for the bundle, but not when they're only a part of a big stack.
+            // Usually the jewels leave a slot for the new item, but not when they're only a part of a big stack.
             if (jewels.All(item => item.GetPieces() > stackSize) && !player.Inventory.FreeSlots.Any())
             {
                 await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.InventoryNotEnoughSpace)).ConfigureAwait(false);
@@ -59,9 +67,9 @@ public class ItemStackAction
             await player.DestroyInventoryPiecesAsync(jewels, stackSize).ConfigureAwait(false);
 
             var stacked = player.PersistenceContext.CreateNew<Item>();
-            stacked.Definition = mix.MixedJewel;
-            stacked.Level = (byte)((stackSize / 10) - 1);
-            stacked.Durability = 1;
+            stacked.Definition = isStackable ? mix.SingleJewel : mix.MixedJewel;
+            stacked.Level = isStackable ? (byte)0 : (byte)((stackSize / 10) - 1);
+            stacked.Durability = isStackable ? stackSize : 1;
             await player.Inventory.AddItemAsync(stacked).ConfigureAwait(false);
             await player.InvokeViewPlugInAsync<IItemAppearPlugIn>(p => p.ItemAppearAsync(stacked)).ConfigureAwait(false);
             await player.InvokeViewPlugInAsync<IUpdateMoneyPlugIn>(p => p.UpdateMoneyAsync()).ConfigureAwait(false);

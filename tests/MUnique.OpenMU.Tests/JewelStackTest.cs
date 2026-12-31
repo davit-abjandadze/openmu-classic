@@ -329,10 +329,10 @@ public class JewelStackTest
     }
 
     /// <summary>
-    /// Lahap takes the pieces out of stacks and gives the jewels of a bundle back as one stack.
+    /// Lahap takes the pieces out of stacks and makes the same stack which the player makes by hand.
     /// </summary>
     [Test]
-    public async ValueTask LahapWorksWithStacksAsync()
+    public async ValueTask LahapMakesStackAsync()
     {
         var player = await this.CreatePlayerAtLahapAsync().ConfigureAwait(false);
         await this.AddAsync(player, FirstSlot, 4).ConfigureAwait(false);
@@ -342,21 +342,83 @@ public class JewelStackTest
         Assert.That(GetStacks(player), Is.EqualTo(new[] { 4, 25 }), "29 are too few");
 
         await new ItemStackAction().StackItemsAsync(player, 0, 20).ConfigureAwait(false);
-        var bundle = player.Inventory!.Items.Single(item => item.Definition == this._bundle);
-        Assert.That(bundle.Level, Is.EqualTo(1));
-        Assert.That(player.Inventory.GetItem(SecondSlot)!.Durability, Is.EqualTo(9));
-        Assert.That(player.Inventory.Items.Count(), Is.EqualTo(2));
-
-        await new ItemStackAction().UnstackItemsAsync(player, 0, bundle.ItemSlot).ConfigureAwait(false);
         Assert.That(GetStacks(player), Is.EqualTo(new[] { 9, 20 }));
-        Assert.That(player.Inventory.Items.All(item => item.Definition == this._bless), Is.True);
+        Assert.That(player.Inventory!.Items.All(item => item.Definition == this._bless && item.Level == 0), Is.True);
+
+        // One is taken off by a right click and the others join by hand, without Lahap.
+        var stack = player.Inventory.Items.Single(item => item.Durability == 20);
+        await new SplitJewelStackAction().SplitAsync(player, stack.ItemSlot).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 1, 9, 19 }));
+        await new MoveItemAction().MoveItemAsync(player, SecondSlot, Storages.Inventory, stack.ItemSlot, Storages.Inventory).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 1, 28 }));
     }
 
     /// <summary>
-    /// With a full inventory, a part of a big stack doesn't become a bundle, because there's no slot for it.
+    /// A stack of the requested size stays, and nobody pays for getting the same one again.
+    /// </summary>
+    /// <param name="stacks">The stacks of the player.</param>
+    /// <param name="requested">The requested size.</param>
+    /// <param name="expected">The expected stacks.</param>
+    /// <param name="fee">The expected fee.</param>
+    [TestCase(new[] { 30 }, 30, new[] { 30 }, 0)]
+    [TestCase(new[] { 30, 29 }, 30, new[] { 29, 30 }, 0)]
+    [TestCase(new[] { 10, 10, 10 }, 10, new[] { 10, 10, 10 }, 0)]
+    [TestCase(new[] { 10, 10, 10 }, 30, new[] { 30 }, 1_500_000)]
+    [TestCase(new[] { 30 }, 10, new[] { 10, 20 }, 500_000)]
+    [TestCase(new[] { 30, 7, 5 }, 10, new[] { 2, 10, 30 }, 500_000)]
+    public async ValueTask LahapLeavesStackOfRequestedSizeAsync(int[] stacks, int requested, int[] expected, int fee)
+    {
+        var player = await this.CreatePlayerAtLahapAsync().ConfigureAwait(false);
+        for (var i = 0; i < stacks.Length; i++)
+        {
+            await this.AddAsync(player, (byte)(FirstSlot + i), stacks[i]).ConfigureAwait(false);
+        }
+
+        var money = player.Money;
+        await new ItemStackAction().StackItemsAsync(player, 0, (byte)requested).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(expected));
+        Assert.That(money - player.Money, Is.EqualTo(fee));
+    }
+
+    /// <summary>
+    /// A bundle which is still there gives its jewels back as one stack.
     /// </summary>
     [Test]
-    public async ValueTask LahapNeedsSlotForBundleAsync()
+    public async ValueTask LahapDismantlesBundleToStackAsync()
+    {
+        var player = await this.CreatePlayerAtLahapAsync().ConfigureAwait(false);
+        await player.Inventory!.AddItemAsync(FirstSlot, this.CreateBundle(player)).ConfigureAwait(false);
+
+        await new ItemStackAction().UnstackItemsAsync(player, 0, FirstSlot).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 20 }));
+        Assert.That(player.Inventory.Items.Single().Definition, Is.EqualTo(this._bless));
+    }
+
+    /// <summary>
+    /// The jewels which can't be stacked still become a bundle.
+    /// </summary>
+    [Test]
+    public async ValueTask LahapStillBundlesOtherJewelsAsync()
+    {
+        var player = await this.CreatePlayerAtLahapAsync().ConfigureAwait(false);
+        var gemstone = new Persistence.BasicModel.ItemDefinition { Name = "Gemstone", Group = 14, Number = 41, Width = 1, Height = 1, Durability = 1 };
+        var bundle = new Persistence.BasicModel.ItemDefinition { Name = "Gemstone (bundle)", Group = 12, Number = 139, Width = 1, Height = 1, Durability = 1 };
+        player.GameContext.Configuration.JewelMixes.Add(new Persistence.BasicModel.JewelMix { Number = 5, SingleJewel = gemstone, MixedJewel = bundle });
+        for (byte i = 0; i < 20; i++)
+        {
+            await AddAsync(player, (byte)(FirstSlot + i), gemstone, 1).ConfigureAwait(false);
+        }
+
+        await new ItemStackAction().StackItemsAsync(player, 5, 20).ConfigureAwait(false);
+        var item = player.Inventory!.Items.Single();
+        Assert.That((item.Definition, item.Level, item.Durability), Is.EqualTo(((ItemDefinition)bundle, (byte)1, 1d)));
+    }
+
+    /// <summary>
+    /// With a full inventory, a part of a big stack can't become another one, because there's no slot for it.
+    /// </summary>
+    [Test]
+    public async ValueTask LahapNeedsSlotForPartOfStackAsync()
     {
         var player = await this.CreatePlayerAtLahapAsync().ConfigureAwait(false);
         while (await player.Inventory!.AddItemAsync(this.CreateJewels(player, 30)).ConfigureAwait(false))
@@ -369,10 +431,6 @@ public class JewelStackTest
         await new ItemStackAction().StackItemsAsync(player, 0, 10).ConfigureAwait(false);
         Assert.That(GetStacks(player), Is.EqualTo(before));
         Assert.That(player.Money, Is.EqualTo(money));
-
-        await new ItemStackAction().StackItemsAsync(player, 0, 30).ConfigureAwait(false);
-        Assert.That(player.Inventory.Items.Count(item => item.Definition == this._bundle), Is.EqualTo(1));
-        Assert.That(player.Inventory.Items.Count(), Is.EqualTo(before.Length));
     }
 
     /// <summary>
