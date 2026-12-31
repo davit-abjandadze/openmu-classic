@@ -80,6 +80,8 @@ public sealed class TelegramNotifier : BackgroundService
             ? $"ახალი კლასი: {result.CharacterClass}"
             : order.Backpacks > 0
             ? $"ინვენტარის გაფართოება: {result.InventoryExtensions}/4"
+            : order.VaultExpansion
+            ? "საწყობს მეორე გვერდი აქვს"
             : string.Join(" · ", new[]
             {
                 order.VipDays > 0 ? DescribeStatus("VIP", result.VipUntil) : null,
@@ -168,6 +170,8 @@ public sealed class TelegramNotifier : BackgroundService
             ? $"კლასის ცვლილება → {order.NewClass}"
             : order.Backpacks > 0
             ? (order.Backpacks == 1 ? "Magic Backpack" : $"Magic Backpack ×{order.Backpacks}")
+            : order.VaultExpansion
+            ? "საწყობის გაფართოება"
             : string.Join(" + ", new[]
             {
                 order.VipDays > 0 ? $"VIP {order.VipDays} დღე" : null,

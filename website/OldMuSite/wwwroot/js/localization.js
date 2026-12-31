@@ -209,6 +209,11 @@ window.OldMuLocale = (() => {
     "Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.":
       'Готово! Инвентарь персонажа {character} стал больше: это не предмет, новые ряды уже открыты. В игре нажмите K (или кнопку расширения инвентаря), чтобы их увидеть; если вы были в игре, сначала выберите персонажа заново.',
     'This character already has the largest inventory.': 'У этого персонажа уже самый большой инвентарь.',
+    'Vault expansion': 'Расширение склада',
+    'Done! The vault of your account has a second page now: 120 more cells for all characters. Log in to the game and open the vault; the + button (or the key H) shows the second page.':
+      'Готово! У склада вашего аккаунта теперь есть вторая страница: ещё 120 ячеек для всех персонажей. Войдите в игру и откройте склад; кнопка + (или клавиша H) показывает вторую страницу.',
+    'Your vault is already expanded.': 'Ваш склад уже расширен.',
+    'You have already bought this. You get it when your account is out of the game.': 'Вы это уже купили. Вы получите это, когда аккаунт выйдет из игры.',
     "This character can't take that many Magic Backpacks anymore.": 'Этот персонаж не может получить столько Магических рюкзаков.',
     'Enter your password.': 'Введите пароль.',
     'Enter your login.': 'Введите логин.',
@@ -467,6 +472,11 @@ window.OldMuLocale = (() => {
     "Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.":
       'მზადაა! {character}-ის ინვენტარი ახლა უფრო დიდია: ეს ნივთი არ არის, ახალი რიგები უკვე გახსნილია. სანახავად თამაშში დააჭირეთ K-ს (ან ინვენტარის გაფართოების ღილაკს); თუ თამაშში იყავით, ჯერ პერსონაჟი თავიდან აირჩიეთ.',
     'This character already has the largest inventory.': 'ამ პერსონაჟს უკვე ყველაზე დიდი ინვენტარი აქვს.',
+    'Vault expansion': 'საწყობის გაფართოება',
+    'Done! The vault of your account has a second page now: 120 more cells for all characters. Log in to the game and open the vault; the + button (or the key H) shows the second page.':
+      'მზადაა! თქვენი ანგარიშის საწყობს ახლა მეორე გვერდი აქვს: კიდევ 120 უჯრა ყველა პერსონაჟისთვის. შედით თამაშში და გახსენით საწყობი; მეორე გვერდს ღილაკი + (ან H კლავიში) აჩვენებს.',
+    'Your vault is already expanded.': 'თქვენი საწყობი უკვე გაფართოებულია.',
+    'You have already bought this. You get it when your account is out of the game.': 'ეს უკვე ნაყიდი გაქვთ. მიიღებთ მაშინ, როცა ანგარიში თამაშში აღარ იქნება.',
     "This character can't take that many Magic Backpacks anymore.": 'ამ პერსონაჟს ამდენი Magic Backpack აღარ ეტევა.',
     'Enter your password.': 'შეიყვანეთ პაროლი.',
     'Enter your login.': 'შეიყვანეთ ლოგინი.',
@@ -731,6 +741,11 @@ window.OldMuLocale = (() => {
     "Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.":
       '¡Listo! El inventario de {character} ahora es más grande: no es un ítem, las filas nuevas ya están abiertas. En el juego, pulsa K (o el botón de ampliar del inventario) para verlas; si estabas en el juego, vuelve a seleccionar antes el personaje.',
     'This character already has the largest inventory.': 'Este personaje ya tiene el inventario más grande.',
+    'Vault expansion': 'Ampliación del almacén',
+    'Done! The vault of your account has a second page now: 120 more cells for all characters. Log in to the game and open the vault; the + button (or the key H) shows the second page.':
+      '¡Listo! El almacén de tu cuenta tiene ahora una segunda página: 120 casillas más para todos los personajes. Entra al juego y abre el almacén; el botón + (o la tecla H) muestra la segunda página.',
+    'Your vault is already expanded.': 'Tu almacén ya está ampliado.',
+    'You have already bought this. You get it when your account is out of the game.': 'Ya lo has comprado. Lo recibes cuando tu cuenta esté fuera del juego.',
     "This character can't take that many Magic Backpacks anymore.": 'Este personaje ya no puede recibir tantas Magic Backpacks.',
     'Enter your password.': 'Escribe tu contraseña.',
     'Enter your login.': 'Escribe tu usuario.',

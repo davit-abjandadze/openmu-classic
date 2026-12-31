@@ -84,6 +84,7 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
             eMail = new { address = account.EMail, confirmed = AccountMailOperations.IsConfirmed(account, eMailLink), canConfirm = mailSettings.IsConfigured },
             vip = await GetStatusAsync(context, account, Stats.IsVip.Id, now, cancellationToken).ConfigureAwait(false),
             legend = await GetStatusAsync(context, account, LegendPlugIn.Status.Id, now, cancellationToken).ConfigureAwait(false),
+            isVaultExtended = account.IsVaultExtended,
             discord = link?.ExternalUserId is null ? null : new { userName = link.ExternalUserName, characterName = link.CharacterName, notifications = GetNotifications(link) },
             telegram = new { available = telegramBot.UserName is not null, notifications = telegramLink?.ExternalUserId is null ? null : GetNotifications(telegramLink) },
             characters = OrderByStrength(account.Characters).Take(AdminReadResult.MaximumRows).Select(c => new

@@ -83,7 +83,7 @@ public static class CoinEndpoints
     /// <param name="settings">The settings.</param>
     /// <returns>The services, as the pages show them.</returns>
     public static IEnumerable<object> GetServices(DonationSettings settings)
-        => settings.Packages.Where(IsService).Select(p => new { p.Id, p.VipDays, p.LegendDays, p.Backpacks, p.NameChange, p.ClassChange, price = p.PriceCoins });
+        => settings.Packages.Where(IsService).Select(p => new { p.Id, p.VipDays, p.LegendDays, p.Backpacks, p.VaultExpansion, p.NameChange, p.ClassChange, price = p.PriceCoins });
 
     private static bool IsService(DonationPackage package) => package is { Active: true, Coins: 0, PriceCoins: > 0 };
 
@@ -138,6 +138,11 @@ public static class CoinEndpoints
             return full;
         }
 
+        if (package.VaultExpansion && CheckVaultExpansion(login, account, store) is { } extended)
+        {
+            return extended;
+        }
+
         var newName = package.NameChange ? request.NewName?.Trim() ?? string.Empty : null;
         if (newName is not null && await DonationEndpoints.CheckNewNameAsync(api, newName, character, context.RequestAborted).ConfigureAwait(false) is { } refusal)
         {
@@ -159,6 +164,7 @@ public static class CoinEndpoints
             VipDays = package.VipDays,
             LegendDays = package.LegendDays,
             Backpacks = package.Backpacks,
+            VaultExpansion = package.VaultExpansion,
             NewName = newName,
             NewClass = newClass,
             LoginName = login,
@@ -201,6 +207,20 @@ public static class CoinEndpoints
                 error = free <= 0 ? "This character already has the largest inventory." : "This character can't take that many Magic Backpacks anymore.",
                 field = "character",
             });
+    }
+
+    /// <summary>Checks whether an account can still get the second page of the vault, also counting an order which waits for the logout.</summary>
+    /// <returns>The answer which refuses the purchase; <c>null</c> if it can.</returns>
+    private static IResult? CheckVaultExpansion(string login, JsonNode account, DonationStore store)
+    {
+        if ((bool?)account["isVaultExtended"] == true)
+        {
+            return Results.BadRequest(new { error = "Your vault is already expanded." });
+        }
+
+        return store.Find(o => o.VaultExpansion && o.LoginName == login && o.Status is OrderStatus.Paid or OrderStatus.Uncertain).Any()
+            ? Results.BadRequest(new { error = "You have already bought this. You get it when your account is out of the game." })
+            : null;
     }
 }
 

@@ -1062,6 +1062,7 @@ body:has(#start:target) .nav [href="#start"] {
 }
 .legend-perks { --glow: 255 194 96; }
 .backpack-perks { --glow: 103 156 255; }
+.vault-perks { --glow: 122 214 168; }
 .name-perks { --glow: 87 233 218; }
 .class-perks { --glow: 190 150 255; }
 .shop-group { padding: 16px 20px 20px; container-type: inline-size; }
@@ -1135,7 +1136,7 @@ body:has(.shop-bar:not([hidden])) { padding-bottom: 66px; }
 .donate-details:has(.name-perks:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .donate-details > h2, .donate-notes h2 { grid-column: 1 / -1; font-size: 24px; color: var(--bright); }
 .donate-details .vip-perks { width: auto; margin: 0; }
-.donate-details .class-perks { grid-column: 1 / -1; }
+.donate-details:not(:has(.vault-perks:not([hidden]))) .class-perks { grid-column: 1 / -1; }
 .donate-details .class-perks ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 10px 26px; }
 .donate-details h3 { margin: 0 0 12px; }
 .donate-notes dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 14px 0 0; }

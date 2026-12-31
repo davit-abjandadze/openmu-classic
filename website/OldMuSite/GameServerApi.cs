@@ -573,7 +573,7 @@ public sealed partial class GameServerApi
 
     /// <summary>
     /// Gives the reward of a donation: VIP and Legend days to the account of the character, Magic Backpacks as inventory
-    /// extensions of the character, or another name or class for it.
+    /// extensions of the character, another name or class for it, or the second page of the vault to the account.
     /// </summary>
     /// <param name="order">The paid order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -585,6 +585,7 @@ public sealed partial class GameServerApi
             { NewName: { } newName } => ("api/donations/rename", (object)new { loginName = order.LoginName, characterName = order.Character, newName, reference = order.Code }),
             { NewClass: { } newClass } => ("api/donations/class", new { loginName = order.LoginName, characterName = order.Character, classNumber = CharacterClasses.GetNumber(newClass), reference = order.Code }),
             { Backpacks: > 0 } => ("api/donations/inventory-extensions", new { characterName = order.Character, count = order.Backpacks, reference = order.Code }),
+            { VaultExpansion: true } => ("api/donations/vault-expansion", new { loginName = order.LoginName, reference = order.Code }),
             { LegendDays: > 0 } => ("api/donations/legend", new { characterName = order.Character, days = order.LegendDays, vipDays = order.VipDays, reference = order.Code }),
             _ => ("api/donations/vip", new { characterName = order.Character, days = order.VipDays, reference = order.Code }),
         };

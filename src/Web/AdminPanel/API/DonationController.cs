@@ -58,6 +58,17 @@ public sealed class DonationController(AccountWriteOperations operations) : Cont
     public ValueTask<JsonObject> GrantInventoryExtensionsAsync([FromBody] DonationInventoryExtensionRequest request, CancellationToken cancellationToken)
         => operations.GrantDonationInventoryExtensionsAsync(request.CharacterName ?? string.Empty, request.Count, request.Reference ?? string.Empty, cancellationToken);
 
+    /// <summary>Extends the vault of an account, as if it used a Vault Expansion Certificate.</summary>
+    /// <param name="request">The account and the order of the donation.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// The login name; <c>400</c> if the account doesn't exist or its vault is already extended,
+    /// <c>409</c> if it's online (the reward can be sent again later).
+    /// </returns>
+    [HttpPost("vault-expansion")]
+    public ValueTask<JsonObject> GrantVaultExpansionAsync([FromBody] DonationVaultExpansionRequest request, CancellationToken cancellationToken)
+        => operations.GrantDonationVaultExpansionAsync(request.LoginName ?? string.Empty, request.Reference ?? string.Empty, cancellationToken);
+
     /// <summary>Gives a character another name.</summary>
     /// <param name="request">The character, its new name and the order of the donation.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

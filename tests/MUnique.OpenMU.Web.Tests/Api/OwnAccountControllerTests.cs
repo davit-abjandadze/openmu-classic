@@ -125,6 +125,7 @@ public class OwnAccountControllerTests
         Assert.That((bool?)account["vip"]!["permanent"], Is.False);
         Assert.That((DateTime?)account["vip"]!["untilUtc"], Is.InRange(DateTime.UtcNow.AddDays(2.9), DateTime.UtcNow.AddDays(3)));
         Assert.That(account["legend"], Is.Null);
+        Assert.That((bool?)account["isVaultExtended"], Is.False);
         Assert.That(account["discord"], Is.Null);
         Assert.That(account["characters"]!.AsArray().Select(c => (string?)c!["name"]), Is.EqualTo(new[] { "Hunter", "Elf", "Mage" }));
         Assert.That((int?)account["characters"]![0]!["resets"], Is.EqualTo(5));

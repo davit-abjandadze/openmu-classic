@@ -344,6 +344,7 @@ public static class PlayerEndpoints
         order.VipDays,
         order.LegendDays,
         order.Backpacks,
+        order.VaultExpansion,
         order.NewName,
         order.NewClass,
         method = DonationEndpoints.ToName(order.Method),

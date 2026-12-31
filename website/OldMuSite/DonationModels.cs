@@ -97,6 +97,12 @@ public sealed class DonationPackage
     /// </summary>
     public bool ClassChange { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the package gives the account the second page of the vault. It gives nothing
+    /// else, and each account can get it once.
+    /// </summary>
+    public bool VaultExpansion { get; set; }
+
     /// <summary>Gets or sets the price of a service in Mu Coins; without one, the service isn't for sale.</summary>
     public int PriceCoins { get; set; }
 
@@ -202,6 +208,7 @@ public sealed class DonationSettings
             new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceCoins = 350 },
             new() { Id = "legend30", Name = "Legend 30 days", LegendDays = 30, PriceCoins = 100 },
             new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceCoins = 50 },
+            new() { Id = "vault", Name = "Vault expansion", VaultExpansion = true, PriceCoins = 100 },
             new() { Id = "name", Name = "Name change", NameChange = true, PriceCoins = 100 },
             new() { Id = "class", Name = "Class change", ClassChange = true, PriceCoins = 200 },
         ],
@@ -244,6 +251,9 @@ public sealed class DonationOrder
 
     /// <summary>Gets or sets the Magic Backpacks at the time of the order.</summary>
     public int Backpacks { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the order is for the second page of the vault.</summary>
+    public bool VaultExpansion { get; set; }
 
     /// <summary>Gets or sets the new name for the character; <c>null</c> if the order isn't for a name change.</summary>
     public string? NewName { get; set; }

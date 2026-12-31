@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/css/site.css?v=class1">
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
-  <script src="/js/admin.js?v=files1" defer></script>
+  <script src="/js/admin.js?v=vault1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -171,16 +171,17 @@
             <div class="table-scroll">
               <table class="admin-table">
                 <thead>
-                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>სახელის შეცვლა</th><th>კლასის ცვლილება</th><th>ფასი Mu Coin</th><th>აქტიური</th><th></th></tr>
+                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>საწყობის გაფართოება</th><th>სახელის შეცვლა</th><th>კლასის ცვლილება</th><th>ფასი Mu Coin</th><th>აქტიური</th><th></th></tr>
                 </thead>
                 <tbody data-packages></tbody>
               </table>
             </div>
-            <p class="hint">ამას მოთამაშე თავის კაბინეტში თვითონ ყიდულობს. სერვისი იძლევა ან VIP და Legend დღეებს (ცალკე ან ერთად), ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4), ან სახელის შეცვლას ან კლასის ცვლილებას (მხოლოდ მონიშვნა). რასაც სერვისი არ იძლევა, იმ ველში 0 უნდა ეწეროს. ახალი ფასი მხოლოდ ახალ შენაძენებზე მოქმედებს.</p>
+            <p class="hint">ამას მოთამაშე თავის კაბინეტში თვითონ ყიდულობს. სერვისი იძლევა ან VIP და Legend დღეებს (ცალკე ან ერთად), ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4), ან საწყობის გაფართოებას (ანგარიშზე ერთხელ), სახელის შეცვლას ან კლასის ცვლილებას (მხოლოდ მონიშვნა). რასაც სერვისი არ იძლევა, იმ ველში 0 უნდა ეწეროს. ახალი ფასი მხოლოდ ახალ შენაძენებზე მოქმედებს.</p>
             <p>
               <button class="mini-btn" type="button" data-add-package="vip">+ VIP</button>
               <button class="mini-btn" type="button" data-add-package="legend">+ Legend</button>
               <button class="mini-btn" type="button" data-add-package="backpack">+ Magic Backpack</button>
+              <button class="mini-btn" type="button" data-add-package="vault">+ საწყობის გაფართოება</button>
               <button class="mini-btn" type="button" data-add-package="name">+ სახელის შეცვლა</button>
               <button class="mini-btn" type="button" data-add-package="class">+ კლასის ცვლილება</button>
             </p>

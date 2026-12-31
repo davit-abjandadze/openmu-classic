@@ -300,6 +300,10 @@ public sealed class DonationWorker : BackgroundService
             {
                 this._logger.LogInformation("Order {Code}: {Count} Magic Backpacks given to {Character} ({Login}).", order.Code, order.Backpacks, order.Character, result.LoginName);
             }
+            else if (result.Status == RewardStatus.Granted && order.VaultExpansion)
+            {
+                this._logger.LogInformation("Order {Code}: the vault of {Login} is extended now.", order.Code, result.LoginName);
+            }
             else if (result.Status == RewardStatus.Granted)
             {
                 this._logger.LogInformation("Order {Code}: {Days} VIP days and {LegendDays} Legend days given to {Login} ({Character}).", order.Code, order.VipDays, order.LegendDays, result.LoginName, order.Character);

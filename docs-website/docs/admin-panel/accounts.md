@@ -193,6 +193,11 @@ completely or not at all. The number of unlocked extensions is part of
 `maximumInventoryExtensions`), so a website can refuse such an order before it's
 paid.
 
+`POST /api/donations/vault-expansion` (`loginName`, `reference`) gives the
+account the second page of the vault, like a used Vault Expansion Certificate. A
+vault can be extended only once, so it's refused (`400`) for an account which
+has it already.
+
 `POST /api/donations/rename` (`loginName`, `characterName`, `newName`,
 `reference`) gives a character another name. The login has to be the one of the
 character's account, because only the owner may change its name: the website has

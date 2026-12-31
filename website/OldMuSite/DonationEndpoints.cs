@@ -404,12 +404,12 @@ public static partial class DonationEndpoints
                 return $"Package {package.Id}: the name must have 1-60 characters.";
             }
 
-            bool[] kinds = [package.Coins > 0, package.VipDays + package.LegendDays > 0, package.Backpacks > 0, package.NameChange, package.ClassChange];
+            bool[] kinds = [package.Coins > 0, package.VipDays + package.LegendDays > 0, package.Backpacks > 0, package.VaultExpansion, package.NameChange, package.ClassChange];
             if (package.VipDays is < 0 or > 3650 || package.LegendDays is < 0 or > 3650 || package.Backpacks is < 0 or > MaximumBackpacks
                 || package.Coins is < 0 or > CoinEndpoints.MaximumCoins || package.PriceCoins is < 0 or > CoinEndpoints.MaximumCoins
                 || kinds.Count(isGiven => isGiven) != 1)
             {
-                return $"Package {package.Id}: give either Mu Coins (1-{CoinEndpoints.MaximumCoins}), or VIP and Legend days (1-3650), or Magic Backpacks (1-{MaximumBackpacks}), or a name change, or a class change, not more than one of them.";
+                return $"Package {package.Id}: give either Mu Coins (1-{CoinEndpoints.MaximumCoins}), or VIP and Legend days (1-3650), or Magic Backpacks (1-{MaximumBackpacks}), or a vault expansion, or a name change, or a class change, not more than one of them.";
             }
 
             if (package.PriceGel < 0 || package.PriceUsd < 0)
@@ -547,6 +547,7 @@ public static partial class DonationEndpoints
             order.VipDays,
             order.LegendDays,
             order.Backpacks,
+            order.VaultExpansion,
             order.NewName,
             order.NewClass,
             needsAnotherName = NeedsAnotherName(order),

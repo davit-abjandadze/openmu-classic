@@ -93,7 +93,7 @@
     }, 15000);
   }
 
-  // What an order gives: Mu Coins, another name or class, Magic Backpacks, or VIP and Legend days.
+  // What an order gives: Mu Coins, another name or class, Magic Backpacks, a larger vault, or VIP and Legend days.
   const contents = (order) => order.coins
     ? money(order.coins, 'MUC')
     : order.newName
@@ -102,6 +102,8 @@
     ? `კლასის ცვლილება → ${order.newClass}`
     : order.backpacks
     ? `${order.backpacks} Magic Backpack`
+    : order.vaultExpansion
+    ? 'საწყობის გაფართოება'
     : [order.vipDays && `${order.vipDays} დღე VIP`, order.legendDays && `${order.legendDays} დღე Legend`].filter(Boolean).join(' + ');
 
   async function runAction(order, action) {
@@ -230,6 +232,7 @@
         input('vipDays', p.vipDays, 'number'),
         input('legendDays', p.legendDays, 'number'),
         input('backpacks', p.backpacks, 'number'),
+        input('vaultExpansion', p.vaultExpansion, 'checkbox'),
         input('nameChange', p.nameChange, 'checkbox'),
         input('classChange', p.classChange, 'checkbox'),
         input('priceCoins', p.priceCoins, 'number'),
@@ -301,6 +304,7 @@
     vip: { id: '', name: 'VIP 30 days', vipDays: 30, legendDays: 0, backpacks: 0 },
     legend: { id: '', name: 'Legend 30 days', vipDays: 0, legendDays: 30, backpacks: 0 },
     backpack: { id: '', name: 'Magic Backpack', vipDays: 0, legendDays: 0, backpacks: 1 },
+    vault: { id: 'vault', name: 'Vault expansion', vipDays: 0, legendDays: 0, backpacks: 0, vaultExpansion: true },
     name: { id: 'name', name: 'Name change', vipDays: 0, legendDays: 0, backpacks: 0, nameChange: true },
     class: { id: 'class', name: 'Class change', vipDays: 0, legendDays: 0, backpacks: 0, classChange: true },
   };

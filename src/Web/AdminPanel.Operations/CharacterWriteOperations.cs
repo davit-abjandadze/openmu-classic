@@ -165,7 +165,7 @@ public sealed class CharacterWriteOperations(IPersistenceContextProvider persist
                 var detached = new PreviewStorage(storage);
                 Func<Item, bool> ignoreItemWithoutPlace = _ => false;
                 var grid = vault
-                    ? new Storage(InventoryConstants.WarehouseSize, 0, 0, detached, ignoreItemWithoutPlace)
+                    ? new Storage(account.IsVaultExtended ? InventoryConstants.WarehouseSize * 2 : InventoryConstants.WarehouseSize, 0, 0, detached, ignoreItemWithoutPlace)
                     : new Storage(
                         InventoryConstants.GetInventorySize(0),
                         InventoryConstants.EquippableSlotsCount,

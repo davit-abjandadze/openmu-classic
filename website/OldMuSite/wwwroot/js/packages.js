@@ -49,7 +49,7 @@ window.OldMuPackages = (() => {
   const isNameChange = (item) => !!(item.nameChange || item.newName);
   const isClassChange = (item) => !!(item.classChange || item.newClass);
 
-  // A service (or an order, which has the same fields) gives Magic Backpacks, another name or class, or the VIP and Legend status, also both together.
+  // A service (or an order, which has the same fields) gives Magic Backpacks, a larger vault, another name or class, or the VIP and Legend status, also both together.
   function pictures(item) {
     const box = element('span', 'choice-pictures');
     const add = (kind) => box.append(picture(`/img/frost-${kind}.png`));
@@ -57,6 +57,7 @@ window.OldMuPackages = (() => {
     else if (isNameChange(item)) add('rename');
     else if (isClassChange(item)) add('class');
     else if (item.backpacks) add('backpack');
+    else if (item.vaultExpansion) add('vault');
     else {
       if (item.vipDays) add(item.vipDays >= 30 ? 'gold' : item.vipDays >= 14 ? 'silver' : 'bronze');
       if (item.legendDays) add('legend');
@@ -70,12 +71,13 @@ window.OldMuPackages = (() => {
     if (isNameChange(item)) return t('Name change');
     if (isClassChange(item)) return t('Class change');
     if (item.backpacks) return backpacks(item.backpacks);
+    if (item.vaultExpansion) return t('Vault expansion');
     if (item.vipDays === item.legendDays) return `VIP + Legend · ${days(item.vipDays)}`;
     return [item.vipDays && `VIP · ${days(item.vipDays)}`, item.legendDays && `Legend · ${days(item.legendDays)}`].filter(Boolean).join(' + ');
   }
 
   // The kinds of services, which have their own colors and sections.
-  const kind = (item) => isNameChange(item) ? 'name' : isClassChange(item) ? 'class' : item.backpacks ? 'backpack' : item.vipDays && item.legendDays ? 'both' : item.legendDays ? 'legend' : 'vip';
+  const kind = (item) => isNameChange(item) ? 'name' : isClassChange(item) ? 'class' : item.backpacks ? 'backpack' : item.vaultExpansion ? 'vault' : item.vipDays && item.legendDays ? 'both' : item.legendDays ? 'legend' : 'vip';
 
   function choice(field, value, checked, parts) {
     const label = element('label', 'choice');
@@ -128,6 +130,7 @@ window.OldMuPackages = (() => {
     const done = () => {
       if (order.coins) return t('Done! {coins} are on the balance of the account {account}.').replace('{coins}', coins(order.coins)).replace('{account}', () => order.account);
       if (order.backpacks) return t("Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.").replace('{character}', order.character);
+      if (order.vaultExpansion) return t("Done! The vault of your account has a second page now: 120 more cells for all characters. Log in to the game and open the vault; the + button (or the key H) shows the second page.");
       if (order.newName) return t('Done! {character} is called {name} now.').replace('{character}', order.character).replace('{name}', order.newName);
       if (order.newClass) return t('Done! {character} is now: {class}. Spend the stat points in the game.').replace('{character}', order.character).replace('{class}', t(order.newClass));
       const until = (status, end) => end ? `${status} ${t('until {date}').replace('{date}', date(end))}` : status;

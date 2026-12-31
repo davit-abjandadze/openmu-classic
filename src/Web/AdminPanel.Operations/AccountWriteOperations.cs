@@ -347,6 +347,40 @@ public sealed class AccountWriteOperations(IPersistenceContextProvider persisten
             },
             cancellationToken);
 
+    /// <summary>Extends the vault of an offline account as the reward of a donation, like a used Vault Expansion Certificate.</summary>
+    /// <param name="loginName">The exact login name of the donor.</param>
+    /// <param name="reference">The order of the donation, for the audit trail.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The login name.</returns>
+    /// <remarks>
+    /// It needs only the <see cref="AdminRoles.CashShop"/> role, like <see cref="GrantDonationVipAsync"/>.
+    /// A vault can be extended only once, so a second order is refused instead of being taken for nothing.
+    /// </remarks>
+    [AdminOperation("CashShop", ReadOnly = false)]
+    [NotExposedToAgents("It rewards payments which the donation website has received.")]
+    public ValueTask<JsonObject> GrantDonationVaultExpansionAsync(string loginName, string reference, CancellationToken cancellationToken)
+        => executor.ExecuteAsync(
+            AdminRoles.CashShop,
+            "donations_grant_vault_expansion",
+            new { loginName, reference },
+            async _ =>
+            {
+                ValidateDonationReference(reference);
+                using var context = persistence.CreateNewPlayerContext(await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false));
+                var account = await context.GetAccountByLoginNameAsync(loginName, cancellationToken).ConfigureAwait(false)
+                    ?? throw new AdminOperationException("Account not found.", AdminOperationErrorKind.InvalidInput);
+                await this.RequireOfflineAsync(account.LoginName).ConfigureAwait(false);
+                if (account.IsVaultExtended)
+                {
+                    throw new AdminOperationException("The vault of the account is already extended.", AdminOperationErrorKind.InvalidInput);
+                }
+
+                account.IsVaultExtended = true;
+                await SaveAsync(context, cancellationToken).ConfigureAwait(false);
+                return AdminReadResult.From(new { loginName = account.LoginName });
+            },
+            cancellationToken);
+
     /// <summary>Gives an offline character another name as the reward of a donation.</summary>
     /// <param name="loginName">The exact login name of the donor, who may only rename an own character.</param>
     /// <param name="characterName">The exact name of the character.</param>

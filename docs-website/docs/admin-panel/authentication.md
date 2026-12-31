@@ -244,6 +244,7 @@ well. Operators and Administrators have this role implicitly.
 | `POST /api/donations/vip` | Cash shop |
 | `POST /api/donations/legend` | Cash shop |
 | `POST /api/donations/inventory-extensions` | Cash shop |
+| `POST /api/donations/vault-expansion` | Cash shop |
 | `POST /api/donations/rename` | Cash shop |
 | `GET /api/items/exchange` | Viewer, [key only](#items-for-the-client-editor) |
 

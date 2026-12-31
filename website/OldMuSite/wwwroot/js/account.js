@@ -246,7 +246,8 @@
   function showShop(data) {
     const chosen = selectedService()?.id;
     const character = shop.character.value;
-    services = data.services;
+    // The vault can be expanded only once.
+    services = data.services.filter((service) => !(service.vaultExpansion && data.account.isVaultExtended));
     characters = data.account.characters;
     find('services').replaceChildren(...services.map(serviceChoice));
     const input = [...shop.querySelectorAll('input[name="service"]')].find((i) => i.value === chosen);
