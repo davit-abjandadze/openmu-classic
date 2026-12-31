@@ -1349,6 +1349,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicNpcCommandUpdatePlugIn_Description text.</summary>
         public static string ClassicNpcCommandUpdatePlugIn_Description => ResourceManager.GetString("ClassicNpcCommandUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicJewelOfChaosDropUpdatePlugIn_Name text.</summary>
+        public static string ClassicJewelOfChaosDropUpdatePlugIn_Name => ResourceManager.GetString("ClassicJewelOfChaosDropUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicJewelOfChaosDropUpdatePlugIn_Description text.</summary>
+        public static string ClassicJewelOfChaosDropUpdatePlugIn_Description => ResourceManager.GetString("ClassicJewelOfChaosDropUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicRenaJewelsUpdatePlugIn_Name text.</summary>
         public static string ClassicRenaJewelsUpdatePlugIn_Name => ResourceManager.GetString("ClassicRenaJewelsUpdatePlugIn_Name", resourceCulture)!;
 
@@ -1732,5 +1738,29 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
 
         /// <summary>Gets the localized ClassicGoldenAnnouncementUpdatePlugIn_Description text.</summary>
         public static string ClassicGoldenAnnouncementUpdatePlugIn_Description => ResourceManager.GetString("ClassicGoldenAnnouncementUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicPveBuffUpdatePlugIn_Name text.</summary>
+        public static string ClassicPveBuffUpdatePlugIn_Name => ResourceManager.GetString("ClassicPveBuffUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicPveBuffUpdatePlugIn_Description text.</summary>
+        public static string ClassicPveBuffUpdatePlugIn_Description => ResourceManager.GetString("ClassicPveBuffUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicFarmReturnUpdatePlugIn_Name text.</summary>
+        public static string ClassicFarmReturnUpdatePlugIn_Name => ResourceManager.GetString("ClassicFarmReturnUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicFarmReturnUpdatePlugIn_Description text.</summary>
+        public static string ClassicFarmReturnUpdatePlugIn_Description => ResourceManager.GetString("ClassicFarmReturnUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicDevilSquareMonsterLimitUpdatePlugIn_Name text.</summary>
+        public static string ClassicDevilSquareMonsterLimitUpdatePlugIn_Name => ResourceManager.GetString("ClassicDevilSquareMonsterLimitUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicDevilSquareMonsterLimitUpdatePlugIn_Description text.</summary>
+        public static string ClassicDevilSquareMonsterLimitUpdatePlugIn_Description => ResourceManager.GetString("ClassicDevilSquareMonsterLimitUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicExperienceUntil25ResetsUpdatePlugIn_Name text.</summary>
+        public static string ClassicExperienceUntil25ResetsUpdatePlugIn_Name => ResourceManager.GetString("ClassicExperienceUntil25ResetsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicExperienceUntil25ResetsUpdatePlugIn_Description text.</summary>
+        public static string ClassicExperienceUntil25ResetsUpdatePlugIn_Description => ResourceManager.GetString("ClassicExperienceUntil25ResetsUpdatePlugIn_Description", resourceCulture)!;
     }
 }

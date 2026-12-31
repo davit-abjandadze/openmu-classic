@@ -28,6 +28,7 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
     private readonly PlugInManager _plugInManager;
 
     private int _health;
+    private int _isRemoved;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AttackableNpcBase" /> class.
@@ -231,6 +232,25 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         });
     }
 
+    /// <summary>
+    /// Removes this instance from the map for good.
+    /// </summary>
+    /// <remarks>
+    /// It's done only once: a monster can be killed in the moment in which its wave ends, and its
+    /// identifier may already belong to another object of the map when it would be removed again.
+    /// </remarks>
+    internal async ValueTask RemoveFromMapAndDisposeAsync()
+    {
+        if (Interlocked.Exchange(ref this._isRemoved, 1) == 1)
+        {
+            return;
+        }
+
+        await this.CurrentMap.RemoveAsync(this).ConfigureAwait(false);
+        this.Dispose();
+        this.OnRemoveFromMap();
+    }
+
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
@@ -270,7 +290,7 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         }
 
         var health = this.Health;
-        var killed = this.TryHit(hitInfo.TotalDamage, attacker);
+        var killed = this.TryHit(hitInfo.TotalDamage, hitInfo.OwnDamage ?? hitInfo.TotalDamage, attacker);
 
         var player = this.GetHitNotificationTarget(attacker);
         if (player is not null)
@@ -337,8 +357,8 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
     /// Called when an attacker takes health of this instance.
     /// </summary>
     /// <param name="attacker">The attacker.</param>
-    /// <param name="damage">The taken health, at most the remaining one.</param>
-    protected virtual void OnHealthTaken(IAttacker attacker, uint damage)
+    /// <param name="ownDamage">The health which the attacker takes without a paid bonus (see <see cref="HitInfo.OwnDamage"/>), at most the remaining one.</param>
+    protected virtual void OnHealthTaken(IAttacker attacker, uint ownDamage)
     {
         // can be overwritten
     }
@@ -432,13 +452,6 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         }
     }
 
-    private async ValueTask RemoveFromMapAndDisposeAsync()
-    {
-        await this.CurrentMap.RemoveAsync(this).ConfigureAwait(false);
-        this.Dispose();
-        this.OnRemoveFromMap();
-    }
-
     /// <summary>
     /// Respawns this instance on the map.
     /// </summary>
@@ -460,6 +473,14 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
 
             this.Initialize();
             await this.CurrentMap.RespawnAsync(this).ConfigureAwait(false);
+            if (!this.ShouldRespawn)
+            {
+                // The event or its wave ended while this instance was added again.
+                await this.CurrentMap.InitRespawnAsync(this).ConfigureAwait(false);
+                await this.RemoveFromMapAndDisposeAsync().ConfigureAwait(false);
+                return;
+            }
+
             this.OnSpawn();
         }
         catch (Exception ex)
@@ -468,12 +489,16 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         }
     }
 
-    private bool TryHit(uint damage, IAttacker attacker)
+    private bool TryHit(uint damage, uint ownDamage, IAttacker attacker)
     {
         if (damage > 0)
         {
             this.RegisterHit(attacker);
-            this.OnHealthTaken(attacker, Math.Min(damage, (uint)this.Health));
+        }
+
+        if (ownDamage > 0)
+        {
+            this.OnHealthTaken(attacker, Math.Min(ownDamage, (uint)this.Health));
         }
 
         if (damage >= this.Health)

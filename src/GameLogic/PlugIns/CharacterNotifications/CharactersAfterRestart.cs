@@ -142,7 +142,9 @@ internal sealed class CharactersAfterRestart
     /// <summary>
     /// Gets a value indicating whether the character hunts automatically: with the MU Helper, or without its player.
     /// </summary>
-    private static bool IsHunting(Player player)
+    /// <param name="player">The player.</param>
+    /// <returns><c>true</c>, if it hunts automatically.</returns>
+    internal static bool IsHunting(Player player)
         => player is OfflinePlayer
             ? player is not OfflineStorePlayer
             : player.Attributes?[Stats.IsMuHelperActive] > 0;

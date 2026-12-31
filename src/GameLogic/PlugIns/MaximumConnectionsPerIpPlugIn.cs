@@ -22,6 +22,7 @@ using MUnique.OpenMU.PlugIns;
 /// of the game client which started it, so leaving accounts in the offline mode doesn't get around the limit.
 /// A login into the account of an offline session on the same game server takes that session over, so it doesn't count
 /// for that login, and neither does the session which ends because the player logs in again on another device.
+/// An offline session which starts from outside of the game (see <see cref="OfflinePlayer.IsStartedFromOutside"/>) is limited, too.
 /// In the all-in-one deployment, the sessions of all game servers of the process count;
 /// otherwise only the ones of the own game server.
 /// The accounts of <see cref="MaximumConnectionsPerIpPlugInConfiguration.ExemptAccounts"/> are not limited and don't count.
@@ -64,7 +65,7 @@ public class MaximumConnectionsPerIpPlugIn : IPlayerStateChangingPlugIn, ISuppor
             return;
         }
 
-        var ipAddress = (player as IHasIpAddress)?.IpAddress;
+        var ipAddress = player is OfflinePlayer { IsStartedFromOutside: true } ? GetIpAddress(player) : (player as IHasIpAddress)?.IpAddress;
         if (string.IsNullOrEmpty(ipAddress))
         {
             return;

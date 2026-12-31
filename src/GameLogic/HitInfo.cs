@@ -14,6 +14,10 @@ namespace MUnique.OpenMU.GameLogic;
 /// <param name="PetDamage">The pet damage.</param>
 /// <param name="SkillEntry">The skill entry.</param>
 /// <param name="TriggersHitShock">Whether hit shock is triggered.</param>
+/// <param name="OwnDamage">
+/// The damage without the bonus of the <see cref="PlugIns.PveBuffPlugIn"/>, which counts for the drop of a boss and tells how strong the attacker is;
+/// <c>null</c>, if the hit has no such bonus.
+/// </param>
 public record struct HitInfo(
     uint HealthDamage,
     uint ShieldDamage,
@@ -21,7 +25,8 @@ public record struct HitInfo(
     uint ManaToll = 0,
     uint PetDamage = 0,
     SkillEntry? SkillEntry = null,
-    bool? TriggersHitShock = false)
+    bool? TriggersHitShock = false,
+    uint? OwnDamage = null)
 {
     /// <summary>
     /// Gets the total damage.

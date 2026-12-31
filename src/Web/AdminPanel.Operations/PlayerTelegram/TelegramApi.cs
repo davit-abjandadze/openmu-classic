@@ -21,6 +21,9 @@ internal sealed class TelegramApi(PlayerTelegramSettings settings) : IDisposable
     /// <summary>The seconds for which Telegram waits for a new message, before it answers without one.</summary>
     public const int PollSeconds = 50;
 
+    /// <summary>The maximum length of the text which is shown after a button was pressed.</summary>
+    private const int MaximumNoticeLength = 200;
+
     private readonly HttpClient _client = new() { Timeout = TimeSpan.FromSeconds(PollSeconds + 20) };
 
     /// <inheritdoc />
@@ -57,10 +60,41 @@ internal sealed class TelegramApi(PlayerTelegramSettings settings) : IDisposable
         throw new TelegramApiException(response.StatusCode, (string?)answer?["description"] ?? "no description", retryAfter);
     }
 
-    /// <summary>Sends a text to a chat.</summary>
-    /// <param name="chatId">The identifier of the chat.</param>
-    /// <param name="text">The text.</param>
+    /// <summary>Sends a message to a chat.</summary>
+    /// <param name="message">The message.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async ValueTask SendMessageAsync(string chatId, string text, CancellationToken cancellationToken)
-        => await this.CallAsync("sendMessage", new { chat_id = chatId, text, link_preview_options = new { is_disabled = true } }, cancellationToken).ConfigureAwait(false);
+    public async ValueTask SendMessageAsync(TelegramMessage message, CancellationToken cancellationToken)
+    {
+        var arguments = new Dictionary<string, object>
+        {
+            ["chat_id"] = message.ChatId,
+            ["text"] = message.Text,
+            ["link_preview_options"] = new { is_disabled = true },
+        };
+        if (message.Buttons is { Count: > 0 } buttons)
+        {
+            arguments["reply_markup"] = CreateKeyboard(buttons);
+        }
+
+        await this.CallAsync("sendMessage", arguments, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Replaces the buttons of a message.</summary>
+    /// <param name="chatId">The identifier of the chat.</param>
+    /// <param name="messageId">The identifier of the message.</param>
+    /// <param name="buttons">The buttons; empty, to remove them.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async ValueTask ReplaceButtonsAsync(string chatId, long messageId, IReadOnlyList<TelegramButton> buttons, CancellationToken cancellationToken)
+        => await this.CallAsync("editMessageReplyMarkup", new { chat_id = chatId, message_id = messageId, reply_markup = CreateKeyboard(buttons) }, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Answers a pressed button. Until then, Telegram shows that it's still busy.</summary>
+    /// <param name="queryId">The identifier of the press.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="isAlert">If set to <c>true</c>, the text stays until it's closed.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async ValueTask AnswerButtonAsync(string queryId, string text, bool isAlert, CancellationToken cancellationToken)
+        => await this.CallAsync("answerCallbackQuery", new { callback_query_id = queryId, text = text.Length > MaximumNoticeLength ? text[..MaximumNoticeLength] : text, show_alert = isAlert }, cancellationToken).ConfigureAwait(false);
+
+    private static object CreateKeyboard(IReadOnlyList<TelegramButton> buttons)
+        => new { inline_keyboard = buttons.Select(button => new[] { button }).ToArray() };
 }

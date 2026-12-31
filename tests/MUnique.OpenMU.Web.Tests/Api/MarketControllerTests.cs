@@ -80,7 +80,7 @@ public class MarketControllerTests
         servers.Setup(s => s.Servers).Returns([gameServer.Object]);
         var configurations = new Mock<IDataSource<GameConfiguration>>();
         configurations.Setup(c => c.GetOwnerAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(this._configuration);
-        this._telegramBot = new PlayerTelegramBot(this._persistence, new PlayerTelegramSettings(), NullLogger<PlayerTelegramBot>.Instance);
+        this._telegramBot = new PlayerTelegramBot(this._persistence, servers.Object, new PlayerTelegramSettings(), NullLogger<PlayerTelegramBot>.Instance);
         var executor = AdminOperationTestServices.CreateExecutor("api", this._audit, () => new AdminActor("website-id", "website", "api", [this._role]));
         this._controller = new MarketController(new MarketOperations(this._persistence, configurations.Object, servers.Object, login.Object, executor));
         var accounts = new OwnAccountController(new OwnAccountOperations(this._persistence, configurations.Object, servers.Object, login.Object, new AccountMailSettings(), this._telegramBot, executor));

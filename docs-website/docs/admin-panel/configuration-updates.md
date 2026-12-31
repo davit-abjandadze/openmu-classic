@@ -58,6 +58,10 @@ four Bloody monsters of Aida 2 still drop them. It puts Hell Maine back at 108/1
 was removed, and sets the Move Range of all monsters of Aida to 0. No other spawn is
 added or changed.
 
+**Classic: Jewel of Chaos from high monsters** lets monsters above level 66 drop the
+Jewel of Chaos, too, by removing its maximum drop level. The chance of the common jewel
+drop stays the same and is shared by one more item at these monsters.
+
 **Classic: jewels for Renas** lets the Golden Archer in Devias give a Jewel of Bless,
 Soul or Chaos for every 10 registered Renas. The zen for each Rena and the rules of
 other NPCs stay as they are. See [Item registration](../server-features/item-registration.md).
@@ -72,6 +76,14 @@ same monsters on other maps and all other settings of the events stay as they ar
 which reduces the experience by resets: 3 below 5 resets, 1.6 below 10 and 0.9
 below 15. Before, they were 1, 0.8 and 0.6. The multipliers from 15 resets on
 stay as they are.
+
+**Classic: more experience up to 25 resets** extends it: 0.75 below 20 and 0.6 below
+25 resets. Before, they were 0.5 and 0.4. The multipliers from 25 resets on stay as
+they are.
+
+**Classic: at most 100 monsters in the Devil Square** limits the factor by which the
+number of players scales the monsters of the Devil Square to 1, so that four or more
+players get as many monsters as three. All other settings of the event stay as they are.
 
 **Classic: leftovers of removed content** deactivates the Raklion event, whose
 maps are removed, and deletes the configurations of two classic updates which

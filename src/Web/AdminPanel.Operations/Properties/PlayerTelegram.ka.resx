@@ -19,6 +19,7 @@
 ☠️ თუ ანგარიშის რომელიმე პერსონაჟი მოკვდა
 🔄 სერვერის გადატვირთვის შემდეგ: პერსონაჟი დაბრუნდა და ფარმი გააგრძელა, თუ თამაშიდან გავარდა
 
+/farm – სად არის პერსონაჟი და ფარმზე დაბრუნება
 /status – რა არის ჩართული
 /stop – აღარ მომწერო</value>
   </data>
@@ -46,6 +47,7 @@
 ჩართვა ან გამორთვა:
 /death – პერსონაჟის სიკვდილი
 /restart – სერვერის გადატვირთვის შემდეგ
+/farm – სად არის პერსონაჟი და ფარმზე დაბრუნება
 /stop – კავშირის გაუქმება, აღარ მოგწერთ
 
 სხვა ანგარიშსაც ასევე დააკავშირებთ:
@@ -74,9 +76,7 @@
   <data name="DiedOffline" xml:space="preserve">
     <value>☠️ {0} მოკვდა და ოფლაინ ლეველინგი შეწყდა.
 რუკა: {1}
-მოკლა: {2}
-
-გასაგრძელებლად შედით თამაშში.</value>
+მოკლა: {2}</value>
   </data>
   <data name="Restart_NotReturned" xml:space="preserve">
     <value>⚠️ სერვერი გადაიტვირთა და {0} თამაშში აღარ დაბრუნდა. გასაგრძელებლად შედით თამაშში.</value>
@@ -104,5 +104,137 @@
   </data>
   <data name="Command_help" xml:space="preserve">
     <value>დახმარება</value>
+  </data>
+  <data name="LogIn" xml:space="preserve">
+    <value>გასაგრძელებლად შედით თამაშში.</value>
+  </data>
+  <data name="ChoosePlace" xml:space="preserve">
+    <value>სად დავაბრუნო ფარმზე?</value>
+  </data>
+  <data name="ReturnsByItself" xml:space="preserve">
+    <value>🔁 {0} წამში თვითონ დაბრუნდება ბოლო ადგილზე.</value>
+  </data>
+  <data name="ButtonLastPlace" xml:space="preserve">
+    <value>ბოლო ადგილი: {0}</value>
+  </data>
+  <data name="ButtonAutomatic" xml:space="preserve">
+    <value>სიკვდილის შემდეგ თვითონ დაბრუნდეს</value>
+  </data>
+  <data name="ButtonAutomaticOn" xml:space="preserve">
+    <value>🔁 თვითონ ბრუნდება: ჩართულია ✅</value>
+  </data>
+  <data name="ButtonAutomaticOff" xml:space="preserve">
+    <value>🔁 თვითონ ბრუნდება: გამორთულია ❌</value>
+  </data>
+  <data name="ButtonUnlock" xml:space="preserve">
+    <value>💎 სამუდამოდ გახსნა</value>
+  </data>
+  <data name="ButtonMoveAnyway" xml:space="preserve">
+    <value>დიახ, გადავიდეს</value>
+  </data>
+  <data name="FreeReturnsLeft" xml:space="preserve">
+    <value>🎁 დარჩენილი უფასო დაბრუნება: {0}</value>
+  </data>
+  <data name="MoveAnyway" xml:space="preserve">
+    <value>{0} უკვე ფარმავს (რუკა: {1}). მაინც გადავიყვანო?</value>
+  </data>
+  <data name="OnTheWay" xml:space="preserve">
+    <value>გზაშია. მოგწერთ, როცა მივა.</value>
+  </data>
+  <data name="LeavesIn" xml:space="preserve">
+    <value>{0} წამში გავა. მოგწერთ, როცა მივა.</value>
+  </data>
+  <data name="Returned" xml:space="preserve">
+    <value>✅ {0} დაბრუნდა და ფარმავს: {1}.</value>
+  </data>
+  <data name="NotReturned" xml:space="preserve">
+    <value>⚠️ {0} ვერ დაბრუნდა ადგილზე „{1}“.
+{2}</value>
+  </data>
+  <data name="AutomaticIsOn" xml:space="preserve">
+    <value>{0} სიკვდილის შემდეგ თვითონ დაბრუნდება ბოლო ადგილზე.</value>
+  </data>
+  <data name="AutomaticIsOff" xml:space="preserve">
+    <value>{0} თვითონ აღარ დაბრუნდება.</value>
+  </data>
+  <data name="TooFast" xml:space="preserve">
+    <value>ძალიან ხშირად აჭერთ. დაელოდეთ ერთ წუთს.</value>
+  </data>
+  <data name="OldButton" xml:space="preserve">
+    <value>ეს ღილაკი მოძველდა. ახლებისთვის დაწერეთ /farm</value>
+  </data>
+  <data name="NoPlaces" xml:space="preserve">
+    <value>თქვენს პერსონაჟებს MU Helper-ით ჯერ არ უფარმიათ. როგორც კი დაიწყებენ, ბოლო ადგილს დავიმახსოვრებ.
+
+თამაშში ბრძანება /spot add ინახავს ადგილს, სადაც დგახართ.</value>
+  </data>
+  <data name="SaveHint" xml:space="preserve">
+    <value>💡 თამაშში ბრძანება /spot add ღილაკად ინახავს ადგილს, სადაც დგახართ.</value>
+  </data>
+  <data name="State_NotInGame" xml:space="preserve">
+    <value>💤 თამაშში არ არის</value>
+  </data>
+  <data name="State_Idle" xml:space="preserve">
+    <value>🧍 თამაშშია, მაგრამ არ ფარმავს. რუკა: {0}</value>
+  </data>
+  <data name="State_Hunting" xml:space="preserve">
+    <value>⚔️ ფარმავს. რუკა: {0}</value>
+  </data>
+  <data name="State_HuntingOffline" xml:space="preserve">
+    <value>🌙 ფარმავს ოფლაინ. რუკა: {0}</value>
+  </data>
+  <data name="State_Returning" xml:space="preserve">
+    <value>🏃 გზაშია თავის ადგილზე</value>
+  </data>
+  <data name="SessionEnded_TimeOver" xml:space="preserve">
+    <value>⏱ {0} აღარ ფარმავს: ოფლაინის დრო ამოიწურა. შედით თამაშში და თავიდან ჩართეთ.</value>
+  </data>
+  <data name="SessionEnded_OutOfZen" xml:space="preserve">
+    <value>💰 {0} აღარ ფარმავს: MU Helper-ისთვის ზენი აღარ აქვს. გასაგრძელებლად შედით თამაშში.</value>
+  </data>
+  <data name="Reason_NotUnlocked" xml:space="preserve">
+    <value>🔒 უფასო დაბრუნებები ამოიწურა. გახსენით „ფარმზე დაბრუნება“ ანგარიშის გვერდზე ერთხელ და სამუდამოდ დაგრჩებათ.</value>
+  </data>
+  <data name="Reason_UnknownPlace" xml:space="preserve">
+    <value>ეს ადგილი შენახული აღარ არის. დაწერეთ /farm</value>
+  </data>
+  <data name="Reason_AlreadyHunting" xml:space="preserve">
+    <value>პერსონაჟი უკვე ფარმავს.</value>
+  </data>
+  <data name="Reason_Busy" xml:space="preserve">
+    <value>პერსონაჟი ახლა დაკავებულია: ივენთშია, დუელშია ან ფანჯარა აქვს გახსნილი. სცადეთ ცოტა მოგვიანებით.</value>
+  </data>
+  <data name="Reason_AccountInUse" xml:space="preserve">
+    <value>ანგარიში დაკავებულია: ახლა სხვა პერსონაჟი თამაშობს.</value>
+  </data>
+  <data name="Reason_NoHelperSettings" xml:space="preserve">
+    <value>ამ პერსონაჟს MU Helper არასოდეს აქვს დაყენებული. ერთხელ თამაშში დააყენეთ.</value>
+  </data>
+  <data name="Reason_SessionTimeOver" xml:space="preserve">
+    <value>ოფლაინის დრო ამოიწურა. შედით თამაშში და თავიდან ჩართეთ.</value>
+  </data>
+  <data name="Reason_LevelTooLow" xml:space="preserve">
+    <value>ამ ადგილისთვის ლეველი არ ჰყოფნის: საჭიროა {0}.</value>
+  </data>
+  <data name="Reason_NotEnoughZen" xml:space="preserve">
+    <value>ზენი არ ჰყოფნის: საჭიროა {0}.</value>
+  </data>
+  <data name="Reason_Murderer" xml:space="preserve">
+    <value>მკვლელის (PK) გადაყვანა არ შეიძლება. დაელოდეთ სტატუსის მოხსნას.</value>
+  </data>
+  <data name="Reason_MapRequirement" xml:space="preserve">
+    <value>პერსონაჟი ამ რუკაზე ახლა ვერ შევა, მაგალითად ფრთების გარეშე.</value>
+  </data>
+  <data name="Reason_NearBoss" xml:space="preserve">
+    <value>ეს ადგილი ბოსთან ძალიან ახლოსაა.</value>
+  </data>
+  <data name="Reason_PlaceNotAvailable" xml:space="preserve">
+    <value>ამ ადგილზე ახლა ვერ მივა. აირჩიეთ სხვა.</value>
+  </data>
+  <data name="Reason_Failed" xml:space="preserve">
+    <value>არ გამოვიდა. სცადეთ ერთ წუთში.</value>
+  </data>
+  <data name="Command_farm" xml:space="preserve">
+    <value>სად არიან ჩემი პერსონაჟები, ფარმზე დაბრუნება</value>
   </data>
 </root>

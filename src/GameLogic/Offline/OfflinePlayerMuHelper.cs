@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.Offline;
 using System.Threading;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MuHelper;
+using MUnique.OpenMU.Interfaces;
 
 /// <summary>
 /// Server-side intelligence that drives an <see cref="OfflinePlayer"/> after the real
@@ -145,10 +146,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
             return TimeSpan.Zero;
         }
 
-        var configuration = GetConfiguration(player);
-        return account.GetAccountAttributeValue(Stats.IsVip, DateTime.UtcNow) > 0
-            ? configuration.MaximumVipOfflineSessionDuration
-            : configuration.MaximumOfflineSessionDuration;
+        return GetConfiguration(player).GetMaximumOfflineSessionDuration(account);
     }
 
     /// <summary>
@@ -234,12 +232,14 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
             && DateTime.UtcNow - this._player.StartTimestamp >= this._maximumSessionDuration)
         {
             this.RequestSessionStop("Offline player reached the maximum session duration. Stopping session for {0}.");
+            await this.PublishEndAsync(OfflineSessionEndReason.TimeOver).ConfigureAwait(false);
             return;
         }
 
         if (!await this._zenHandler.DeductZenAsync().ConfigureAwait(false))
         {
             this.RequestSessionStop("Offline player ran out of zen. Stopping session for {0}.");
+            await this.PublishEndAsync(OfflineSessionEndReason.OutOfZen).ConfigureAwait(false);
             return;
         }
 
@@ -334,6 +334,14 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
             }
         });
     }
+
+    /// <summary>
+    /// Publishes that the session ended although the character is alive, so that its player can get a message about it.
+    /// </summary>
+    private ValueTask PublishEndAsync(OfflineSessionEndReason reason)
+        => this._player is { GameContext: IGameServerContext context, Account.IsBot: false, SelectedCharacter.Name: { } characterName }
+            ? context.EventPublisher.GameEventAsync(new OfflineSessionEndedEvent(context.Id, DateTime.UtcNow, characterName, reason))
+            : ValueTask.CompletedTask;
 
     private bool IsOnSkillCooldown()
     {

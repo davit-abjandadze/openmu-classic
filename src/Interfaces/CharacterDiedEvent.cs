@@ -13,5 +13,6 @@ namespace MUnique.OpenMU.Interfaces;
 /// <param name="KillerName">The name of the monster or player which killed it, if there is one.</param>
 /// <param name="MapName">The name of the map on which it died.</param>
 /// <param name="IsOffline">If set to <c>true</c>, the character was hunting without its player, and that ended with the death.</param>
-public sealed record CharacterDiedEvent(byte ServerId, DateTime TimestampUtc, string CharacterName, string? KillerName, string MapName, bool IsOffline)
+/// <param name="ReturnsInSeconds">The seconds after which the character goes back to its hunting ground by itself; <c>null</c>, if it doesn't.</param>
+public sealed record CharacterDiedEvent(byte ServerId, DateTime TimestampUtc, string CharacterName, string? KillerName, string MapName, bool IsOffline, int? ReturnsInSeconds = null)
     : GameEvent(ServerId, TimestampUtc);

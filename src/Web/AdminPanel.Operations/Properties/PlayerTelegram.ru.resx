@@ -19,6 +19,7 @@
 ☠️ если персонаж аккаунта погибнет
 🔄 после перезапуска сервера: вернулся ли персонаж и продолжил фарм или вылетел из игры
 
+/farm – где персонаж и вернуть его на фарм
 /status – что включено
 /stop – больше не присылать</value>
   </data>
@@ -46,6 +47,7 @@
 Включить или выключить:
 /death – гибель персонажа
 /restart – после перезапуска сервера
+/farm – где персонаж и вернуть его на фарм
 /stop – отвязать и больше не присылать
 
 Так же можно привязать ещё один аккаунт:
@@ -74,9 +76,7 @@
   <data name="DiedOffline" xml:space="preserve">
     <value>☠️ {0}: персонаж погиб, офлайн-прокачка закончилась.
 Карта: {1}
-Кто убил: {2}
-
-Зайдите в игру, чтобы продолжить.</value>
+Кто убил: {2}</value>
   </data>
   <data name="Restart_NotReturned" xml:space="preserve">
     <value>⚠️ Сервер перезапустился. {0}: персонаж не вернулся в игру. Зайдите, чтобы продолжить.</value>
@@ -104,5 +104,137 @@
   </data>
   <data name="Command_help" xml:space="preserve">
     <value>Помощь</value>
+  </data>
+  <data name="LogIn" xml:space="preserve">
+    <value>Зайдите в игру, чтобы продолжить.</value>
+  </data>
+  <data name="ChoosePlace" xml:space="preserve">
+    <value>Куда вернуть на фарм?</value>
+  </data>
+  <data name="ReturnsByItself" xml:space="preserve">
+    <value>🔁 Через {0} сек. персонаж сам вернётся на последнее место.</value>
+  </data>
+  <data name="ButtonLastPlace" xml:space="preserve">
+    <value>Последнее место: {0}</value>
+  </data>
+  <data name="ButtonAutomatic" xml:space="preserve">
+    <value>Возвращаться самому после гибели</value>
+  </data>
+  <data name="ButtonAutomaticOn" xml:space="preserve">
+    <value>🔁 Возвращается сам: включено ✅</value>
+  </data>
+  <data name="ButtonAutomaticOff" xml:space="preserve">
+    <value>🔁 Возвращается сам: выключено ❌</value>
+  </data>
+  <data name="ButtonUnlock" xml:space="preserve">
+    <value>💎 Открыть навсегда</value>
+  </data>
+  <data name="ButtonMoveAnyway" xml:space="preserve">
+    <value>Да, переместить</value>
+  </data>
+  <data name="FreeReturnsLeft" xml:space="preserve">
+    <value>🎁 Осталось бесплатных возвращений: {0}</value>
+  </data>
+  <data name="MoveAnyway" xml:space="preserve">
+    <value>{0}: персонаж уже фармит (карта: {1}). Всё равно переместить?</value>
+  </data>
+  <data name="OnTheWay" xml:space="preserve">
+    <value>Уже в пути. Напишу, когда дойдёт.</value>
+  </data>
+  <data name="LeavesIn" xml:space="preserve">
+    <value>Отправится через {0} сек. Напишу, когда дойдёт.</value>
+  </data>
+  <data name="Returned" xml:space="preserve">
+    <value>✅ {0}: персонаж вернулся и фармит: {1}.</value>
+  </data>
+  <data name="NotReturned" xml:space="preserve">
+    <value>⚠️ {0}: не удалось вернуться на место «{1}».
+{2}</value>
+  </data>
+  <data name="AutomaticIsOn" xml:space="preserve">
+    <value>{0}: теперь персонаж сам возвращается на последнее место после гибели.</value>
+  </data>
+  <data name="AutomaticIsOff" xml:space="preserve">
+    <value>{0}: персонаж больше не возвращается сам.</value>
+  </data>
+  <data name="TooFast" xml:space="preserve">
+    <value>Слишком много нажатий. Подождите минуту.</value>
+  </data>
+  <data name="OldButton" xml:space="preserve">
+    <value>Эта кнопка устарела. Напишите /farm, чтобы получить новые.</value>
+  </data>
+  <data name="NoPlaces" xml:space="preserve">
+    <value>Ни один персонаж ещё не фармил с MU Helper. Как только начнёт, я запомню последнее место.
+
+В игре команда /spot add сохраняет место, где вы стоите.</value>
+  </data>
+  <data name="SaveHint" xml:space="preserve">
+    <value>💡 В игре команда /spot add сохраняет место, где вы стоите, как кнопку.</value>
+  </data>
+  <data name="State_NotInGame" xml:space="preserve">
+    <value>💤 Не в игре</value>
+  </data>
+  <data name="State_Idle" xml:space="preserve">
+    <value>🧍 В игре, но не фармит. Карта: {0}</value>
+  </data>
+  <data name="State_Hunting" xml:space="preserve">
+    <value>⚔️ Фармит. Карта: {0}</value>
+  </data>
+  <data name="State_HuntingOffline" xml:space="preserve">
+    <value>🌙 Фармит офлайн. Карта: {0}</value>
+  </data>
+  <data name="State_Returning" xml:space="preserve">
+    <value>🏃 Возвращается на место</value>
+  </data>
+  <data name="SessionEnded_TimeOver" xml:space="preserve">
+    <value>⏱ {0}: фарм остановлен, время офлайн-прокачки закончилось. Зайдите в игру и запустите её снова.</value>
+  </data>
+  <data name="SessionEnded_OutOfZen" xml:space="preserve">
+    <value>💰 {0}: фарм остановлен, у персонажа закончился зен для MU Helper. Зайдите в игру, чтобы продолжить.</value>
+  </data>
+  <data name="Reason_NotUnlocked" xml:space="preserve">
+    <value>🔒 Бесплатные возвращения закончились. Откройте «Возврат на фарм» один раз на странице аккаунта, и он останется навсегда.</value>
+  </data>
+  <data name="Reason_UnknownPlace" xml:space="preserve">
+    <value>Этого места больше нет в списке. Напишите /farm.</value>
+  </data>
+  <data name="Reason_AlreadyHunting" xml:space="preserve">
+    <value>Персонаж уже фармит.</value>
+  </data>
+  <data name="Reason_Busy" xml:space="preserve">
+    <value>Персонаж сейчас занят: он в ивенте, на дуэли или открыто окно. Попробуйте чуть позже.</value>
+  </data>
+  <data name="Reason_AccountInUse" xml:space="preserve">
+    <value>Аккаунт занят: сейчас играет другой персонаж.</value>
+  </data>
+  <data name="Reason_NoHelperSettings" xml:space="preserve">
+    <value>MU Helper этого персонажа ни разу не настраивали. Сделайте это один раз в игре.</value>
+  </data>
+  <data name="Reason_SessionTimeOver" xml:space="preserve">
+    <value>Время офлайн-прокачки закончилось. Зайдите в игру и запустите её снова.</value>
+  </data>
+  <data name="Reason_LevelTooLow" xml:space="preserve">
+    <value>Уровень слишком мал для этого места: нужен {0}.</value>
+  </data>
+  <data name="Reason_NotEnoughZen" xml:space="preserve">
+    <value>Не хватает зена: нужно {0}.</value>
+  </data>
+  <data name="Reason_Murderer" xml:space="preserve">
+    <value>Убийцу нельзя переместить. Дождитесь, пока статус пройдёт.</value>
+  </data>
+  <data name="Reason_MapRequirement" xml:space="preserve">
+    <value>Персонаж сейчас не может войти на эту карту, например без крыльев.</value>
+  </data>
+  <data name="Reason_NearBoss" xml:space="preserve">
+    <value>Это место слишком близко к боссу.</value>
+  </data>
+  <data name="Reason_PlaceNotAvailable" xml:space="preserve">
+    <value>До этого места сейчас не добраться. Выберите другое.</value>
+  </data>
+  <data name="Reason_Failed" xml:space="preserve">
+    <value>Не получилось. Попробуйте ещё раз через минуту.</value>
+  </data>
+  <data name="Command_farm" xml:space="preserve">
+    <value>Где мои персонажи, вернуть на фарм</value>
   </data>
 </root>

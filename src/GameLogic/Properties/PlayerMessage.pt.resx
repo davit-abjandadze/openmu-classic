@@ -1693,4 +1693,46 @@ Extensões de inventário: {18}</value>
   <data name="ItemRegistrationInventoryFull" xml:space="preserve">
     <value>O seu inventário está cheio. Libere espaço para a recompensa primeiro; nada foi registrado.</value>
   </data>
+  <data name="FarmReturnOnTheWay" xml:space="preserve">
+    <value>O seu personagem está a voltar ao local de caça: {0}.</value>
+  </data>
+  <data name="FarmReturnHelp" xml:space="preserve">
+    <value>/spot add (nome) guarda este local, /spot del (número) apaga um, /spot auto: voltar após a morte.</value>
+  </data>
+  <data name="FarmReturnNoPlaces" xml:space="preserve">
+    <value>Não tem locais guardados. O último local de caça é sempre lembrado.</value>
+  </data>
+  <data name="FarmReturnPlace" xml:space="preserve">
+    <value>{0}. {1} - {2} ({3}, {4})</value>
+  </data>
+  <data name="FarmReturnPlaceSaved" xml:space="preserve">
+    <value>Local guardado: {0} ({1}, {2}).</value>
+  </data>
+  <data name="FarmReturnPlaceDeleted" xml:space="preserve">
+    <value>Local apagado: {0}.</value>
+  </data>
+  <data name="FarmReturnUnknownPlace" xml:space="preserve">
+    <value>Não há nenhum local com este número. Veja /spot</value>
+  </data>
+  <data name="FarmReturnTooManyPlaces" xml:space="preserve">
+    <value>Pode guardar {0} locais. Apague um primeiro: /spot del (número)</value>
+  </data>
+  <data name="FarmReturnNotHere" xml:space="preserve">
+    <value>Só pode guardar um local fora de cidades e eventos, num mapa da lista de teleporte.</value>
+  </data>
+  <data name="FarmReturnNearBoss" xml:space="preserve">
+    <value>Este local fica demasiado perto de um chefe.</value>
+  </data>
+  <data name="FarmReturnAutomaticOn" xml:space="preserve">
+    <value>Retorno automático ligado: após a morte, o seu personagem volta ao local de caça.</value>
+  </data>
+  <data name="FarmReturnAutomaticOff" xml:space="preserve">
+    <value>Retorno automático desligado.</value>
+  </data>
+  <data name="FarmReturnAutomaticLocked" xml:space="preserve">
+    <value>O retorno automático faz parte do serviço Farm Return. Encontra-o na página da sua conta no nosso site.</value>
+  </data>
+  <data name="FarmReturnHint" xml:space="preserve">
+    <value>Receba uma mensagem no Telegram quando morrer, com botões para voltar ao seu local: veja a página da sua conta.</value>
+  </data>
 </root>

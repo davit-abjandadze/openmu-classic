@@ -286,6 +286,7 @@ public static class AttackableExtensions
         }
 
         dmg += (int)attacker.Attributes[Stats.FinalDamageBonus];
+        uint? ownDamage = null;
 
         if (isPvp && attacker is not AttackerSurrogate)
         {
@@ -321,8 +322,18 @@ public static class AttackableExtensions
             }
             else if (attackerPlayer is not null)
             {
-                dmg = MonsterDamageByClassPlugIn.GetDamage(attackerPlayer, defender, dmg);
-                dmg = BossResetDamagePlugIn.GetDamage(attackerPlayer, defender, dmg);
+                var unbuffed = MonsterDamageByClassPlugIn.GetDamage(attackerPlayer, defender, dmg);
+                var buffed = PveBuffPlugIn.GetDealtDamage(attackerPlayer, defender, unbuffed);
+                (dmg, var own) = BossResetDamagePlugIn.GetDamage(attackerPlayer, defender, buffed, unbuffed);
+                ownDamage = buffed == unbuffed ? null : (uint)own;
+            }
+            else if (defender is Player defenderPlayer)
+            {
+                dmg = PveBuffPlugIn.GetTakenDamage(defenderPlayer, attacker, dmg);
+            }
+            else
+            {
+                // Monsters among each other: nothing to do.
             }
 
             if (isClassicPvp && attackerPlayer!.CurrentMiniGame?.Definition.Type == MiniGameType.ChaosCastle)
@@ -332,7 +343,7 @@ public static class AttackableExtensions
             }
         }
 
-        return defender.GetHitInfo((uint)dmg, attributes, attacker, (uint)manaToll, skill, (uint)petDamage);
+        return defender.GetHitInfo((uint)dmg, attributes, attacker, (uint)manaToll, skill, (uint)petDamage) with { OwnDamage = ownDamage };
     }
 
     /// <summary>

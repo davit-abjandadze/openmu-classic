@@ -8,6 +8,7 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
@@ -187,6 +188,43 @@ public class BossDropOwnerTest
         Assert.That(drop.IsPlayerAnOwner(second), Is.True);
         Assert.That(drop.IsPlayerAnOwner(first), Is.False);
         Assert.That(drop.IsPlayerAnOwner(third), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the part of the damage which comes from the <see cref="PveBuffPlugIn"/> doesn't count: its owner gets the drop
+    /// only with more damage of the own.
+    /// </summary>
+    /// <param name="difference">The damage of the rival, compared to the damage which the owner of the buff would have dealt without it.</param>
+    /// <param name="rivalOwnsDrop">If set to <c>true</c>, the drop belongs to the rival; otherwise, to the owner of the buff.</param>
+    [TestCase(1, true)]
+    [TestCase(-1, false)]
+    public async Task PaidDamageDoesNotCountAsync(int difference, bool rivalOwnsDrop)
+    {
+        this._gameContext.FeaturePlugIns.AddPlugIn(new PveBuffPlugIn(), true);
+        var buyer = await this.CreatePlayerAsync("Buyer").ConfigureAwait(false);
+        var rival = await this.CreatePlayerAsync("Rival").ConfigureAwait(false);
+        var killer = await this.CreatePlayerAsync("Killer").ConfigureAwait(false);
+        var boss = await this.CreateMonsterAsync(BossNumber).ConfigureAwait(false);
+        buyer.Attributes!.AddElement(new ConstantElement(1), PveBuffPlugIn.Status);
+        buyer.Attributes.AddElement(new ConstantElement(1000), Stats.AttackRatePvm);
+        buyer.Attributes.AddElement(new ConstantElement(1000), Stats.MinimumPhysBaseDmg);
+        buyer.Attributes.AddElement(new ConstantElement(1200), Stats.MaximumPhysBaseDmg);
+
+        uint ownDamage = 0;
+        for (var i = 0; i < 1_000 && ownDamage < 40_000; i++)
+        {
+            ownDamage += (await boss.AttackByAsync(buyer, null, false).ConfigureAwait(false))?.OwnDamage ?? 0;
+        }
+
+        Assert.That(ownDamage, Is.GreaterThanOrEqualTo(40_000));
+        Assert.That(Health - boss.Health, Is.EqualTo(ownDamage * 1.2).Within(1).Percent);
+        await boss.ReflectDamageAsync(rival, (uint)(ownDamage + difference)).ConfigureAwait(false);
+        Assert.That(boss.Health, Is.InRange(1, 39_000));
+        await boss.ReflectDamageAsync(killer, Health).ConfigureAwait(false);
+
+        var drop = await this.GetDropAsync().ConfigureAwait(false);
+        Assert.That(drop.IsPlayerAnOwner(rival), Is.EqualTo(rivalOwnsDrop));
+        Assert.That(drop.IsPlayerAnOwner(buyer), Is.EqualTo(!rivalOwnsDrop));
     }
 
     private async ValueTask<Player> CreatePlayerAsync(string name)

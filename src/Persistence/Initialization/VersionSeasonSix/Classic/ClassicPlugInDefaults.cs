@@ -12,6 +12,7 @@ using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.CashShop;
 using MUnique.OpenMU.GameLogic.CastleSiege;
 using MUnique.OpenMU.GameLogic.Crywolf;
+using MUnique.OpenMU.GameLogic.FarmReturn;
 using MUnique.OpenMU.GameLogic.HuntingRewards;
 using MUnique.OpenMU.GameLogic.ItemExchange;
 using MUnique.OpenMU.GameLogic.Legend;
@@ -211,6 +212,18 @@ public static class ClassicPlugInDefaults
         {
             legend.IsActive = true;
             legend.SetConfiguration(new LegendConfiguration(), referenceHandler);
+        }
+
+        if (Find<PveBuffPlugIn>(gameConfiguration) is { } pveBuff)
+        {
+            pveBuff.IsActive = true;
+            pveBuff.SetConfiguration(new PveBuffConfiguration(), referenceHandler);
+        }
+
+        if (Find<FarmReturnPlugIn>(gameConfiguration) is { } farmReturn)
+        {
+            farmReturn.IsActive = true;
+            farmReturn.SetConfiguration(ClassicFarmReturn.CreateConfiguration(), referenceHandler);
         }
 
         if (Find<PvpSpotsPlugIn>(gameConfiguration) is { } pvp)
@@ -821,6 +834,31 @@ public static class ClassicPlugInDefaults
 
         plugInConfiguration.IsActive = true;
         plugInConfiguration.SetConfiguration(CreateExcellentOptionRatesConfiguration(), referenceHandler);
+    }
+
+    /// <summary>
+    /// Activates the <see cref="PveBuffPlugIn"/>, and creates its plugin configuration if it doesn't exist yet.
+    /// Factors which were already changed in the admin panel are kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="context">The context which creates the plugin configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ActivatePveBuff(GameConfiguration gameConfiguration, IContext context, ReferenceHandler referenceHandler)
+    {
+        if (Find<PveBuffPlugIn>(gameConfiguration) is not { } plugInConfiguration)
+        {
+            var typeId = typeof(PveBuffPlugIn).GUID;
+            plugInConfiguration = context.CreateNew<PlugInConfiguration>();
+            plugInConfiguration.SetGuid(typeId);
+            plugInConfiguration.TypeId = typeId;
+            gameConfiguration.PlugInConfigurations.Add(plugInConfiguration);
+        }
+
+        plugInConfiguration.IsActive = true;
+        if (string.IsNullOrEmpty(plugInConfiguration.CustomConfiguration))
+        {
+            plugInConfiguration.SetConfiguration(new PveBuffConfiguration(), referenceHandler);
+        }
     }
 
     /// <summary>

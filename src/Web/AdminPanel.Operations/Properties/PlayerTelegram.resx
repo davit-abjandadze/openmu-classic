@@ -19,6 +19,7 @@ You get a message here:
 ☠️ when a character of the account dies
 🔄 when the server was restarted: whether the character came back and goes on hunting, or dropped out of the game
 
+/farm – where the character is, and send it back to hunt
 /status – what is turned on
 /stop – no more messages</value>
   </data>
@@ -46,6 +47,7 @@ Never write your password here.</value>
 Turn on or off:
 /death – death of a character
 /restart – after a restart of the server
+/farm – where the character is, and send it back to hunt
 /stop – unlink and no more messages
 
 Another account can be linked in the same way:
@@ -74,9 +76,7 @@ Killed by: {2}</value>
   <data name="DiedOffline" xml:space="preserve">
     <value>☠️ {0} died, and the offline leveling has ended.
 Map: {1}
-Killed by: {2}
-
-Log in to go on.</value>
+Killed by: {2}</value>
   </data>
   <data name="Restart_NotReturned" xml:space="preserve">
     <value>⚠️ The server was restarted, and {0} is not back in the game. Log in to go on.</value>
@@ -104,5 +104,137 @@ Log in to go on.</value>
   </data>
   <data name="Command_help" xml:space="preserve">
     <value>Help</value>
+  </data>
+  <data name="LogIn" xml:space="preserve">
+    <value>Log in to go on.</value>
+  </data>
+  <data name="ChoosePlace" xml:space="preserve">
+    <value>Where should it go back to hunt?</value>
+  </data>
+  <data name="ReturnsByItself" xml:space="preserve">
+    <value>🔁 It goes back to its last place by itself in {0} seconds.</value>
+  </data>
+  <data name="ButtonLastPlace" xml:space="preserve">
+    <value>Last place: {0}</value>
+  </data>
+  <data name="ButtonAutomatic" xml:space="preserve">
+    <value>Return by itself after a death</value>
+  </data>
+  <data name="ButtonAutomaticOn" xml:space="preserve">
+    <value>🔁 Returns by itself: on ✅</value>
+  </data>
+  <data name="ButtonAutomaticOff" xml:space="preserve">
+    <value>🔁 Returns by itself: off ❌</value>
+  </data>
+  <data name="ButtonUnlock" xml:space="preserve">
+    <value>💎 Unlock forever</value>
+  </data>
+  <data name="ButtonMoveAnyway" xml:space="preserve">
+    <value>Yes, move it</value>
+  </data>
+  <data name="FreeReturnsLeft" xml:space="preserve">
+    <value>🎁 Free returns left: {0}</value>
+  </data>
+  <data name="MoveAnyway" xml:space="preserve">
+    <value>{0} is hunting already (map: {1}). Move it anyway?</value>
+  </data>
+  <data name="OnTheWay" xml:space="preserve">
+    <value>On the way. I'll write when it's there.</value>
+  </data>
+  <data name="LeavesIn" xml:space="preserve">
+    <value>It leaves in {0} seconds. I'll write when it's there.</value>
+  </data>
+  <data name="Returned" xml:space="preserve">
+    <value>✅ {0} is back and hunting: {1}.</value>
+  </data>
+  <data name="NotReturned" xml:space="preserve">
+    <value>⚠️ {0} could not go back to {1}.
+{2}</value>
+  </data>
+  <data name="AutomaticIsOn" xml:space="preserve">
+    <value>{0} now goes back to its last place by itself after a death.</value>
+  </data>
+  <data name="AutomaticIsOff" xml:space="preserve">
+    <value>{0} no longer goes back by itself.</value>
+  </data>
+  <data name="TooFast" xml:space="preserve">
+    <value>Too many presses. Wait a minute.</value>
+  </data>
+  <data name="OldButton" xml:space="preserve">
+    <value>This button is no longer valid. Write /farm for new ones.</value>
+  </data>
+  <data name="NoPlaces" xml:space="preserve">
+    <value>None of your characters has hunted with the MU Helper yet. Its last place is remembered as soon as it does.
+
+In the game, /spot add saves the place where you stand.</value>
+  </data>
+  <data name="SaveHint" xml:space="preserve">
+    <value>💡 In the game, /spot add saves the place where you stand as a button.</value>
+  </data>
+  <data name="State_NotInGame" xml:space="preserve">
+    <value>💤 Not in the game</value>
+  </data>
+  <data name="State_Idle" xml:space="preserve">
+    <value>🧍 In the game, but not hunting. Map: {0}</value>
+  </data>
+  <data name="State_Hunting" xml:space="preserve">
+    <value>⚔️ Hunting. Map: {0}</value>
+  </data>
+  <data name="State_HuntingOffline" xml:space="preserve">
+    <value>🌙 Hunting offline. Map: {0}</value>
+  </data>
+  <data name="State_Returning" xml:space="preserve">
+    <value>🏃 On the way to its place</value>
+  </data>
+  <data name="SessionEnded_TimeOver" xml:space="preserve">
+    <value>⏱ {0} stopped hunting: the offline time is used up. Log in and start it again.</value>
+  </data>
+  <data name="SessionEnded_OutOfZen" xml:space="preserve">
+    <value>💰 {0} stopped hunting: it has no zen left for the MU Helper. Log in to go on.</value>
+  </data>
+  <data name="Reason_NotUnlocked" xml:space="preserve">
+    <value>🔒 The free returns are used up. Unlock Farm Return once on your account page and keep it forever.</value>
+  </data>
+  <data name="Reason_UnknownPlace" xml:space="preserve">
+    <value>This place is no longer saved. Write /farm for the current ones.</value>
+  </data>
+  <data name="Reason_AlreadyHunting" xml:space="preserve">
+    <value>The character is hunting already.</value>
+  </data>
+  <data name="Reason_Busy" xml:space="preserve">
+    <value>The character is busy now: it is in an event or a duel, or a window is open. Try again a bit later.</value>
+  </data>
+  <data name="Reason_AccountInUse" xml:space="preserve">
+    <value>The account is in use: another character is playing now.</value>
+  </data>
+  <data name="Reason_NoHelperSettings" xml:space="preserve">
+    <value>The MU Helper of this character was never set up. Do it once in the game.</value>
+  </data>
+  <data name="Reason_SessionTimeOver" xml:space="preserve">
+    <value>The offline time is used up. Log in and start it again.</value>
+  </data>
+  <data name="Reason_LevelTooLow" xml:space="preserve">
+    <value>The level is too low for this place: {0} is needed.</value>
+  </data>
+  <data name="Reason_NotEnoughZen" xml:space="preserve">
+    <value>Not enough zen: {0} is needed.</value>
+  </data>
+  <data name="Reason_Murderer" xml:space="preserve">
+    <value>A murderer can't be moved. Wait until the status is gone.</value>
+  </data>
+  <data name="Reason_MapRequirement" xml:space="preserve">
+    <value>The character can't enter this map now, e.g. without wings.</value>
+  </data>
+  <data name="Reason_NearBoss" xml:space="preserve">
+    <value>This place is too close to a boss.</value>
+  </data>
+  <data name="Reason_PlaceNotAvailable" xml:space="preserve">
+    <value>This place can't be reached now. Choose another one.</value>
+  </data>
+  <data name="Reason_Failed" xml:space="preserve">
+    <value>It didn't work. Try again in a minute.</value>
+  </data>
+  <data name="Command_farm" xml:space="preserve">
+    <value>Where my characters are, back to farm</value>
   </data>
 </root>

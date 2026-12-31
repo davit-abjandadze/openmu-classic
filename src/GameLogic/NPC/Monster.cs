@@ -363,12 +363,12 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
     }
 
     /// <inheritdoc />
-    protected override void OnHealthTaken(IAttacker attacker, uint damage)
+    protected override void OnHealthTaken(IAttacker attacker, uint ownDamage)
     {
-        base.OnHealthTaken(attacker, damage);
+        base.OnHealthTaken(attacker, ownDamage);
         if (this.GetHitNotificationTarget(attacker) is { } player && BossResetDamagePlugIn.IsActiveBoss(player, this))
         {
-            this._bossDamage.Add(player, damage);
+            this._bossDamage.Add(player, ownDamage);
         }
     }
 

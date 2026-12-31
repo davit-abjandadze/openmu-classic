@@ -1693,4 +1693,46 @@ Inventory Extensions: {18}</value>
   <data name="ItemRegistrationInventoryFull" xml:space="preserve">
     <value>Your inventory is full. Make room for the reward first; nothing was registered.</value>
   </data>
+  <data name="FarmReturnOnTheWay" xml:space="preserve">
+    <value>Your character goes back to its spot: {0}.</value>
+  </data>
+  <data name="FarmReturnHelp" xml:space="preserve">
+    <value>/spot add (name) saves this place, /spot del (number) deletes one, /spot auto: go back after a death.</value>
+  </data>
+  <data name="FarmReturnNoPlaces" xml:space="preserve">
+    <value>You have no saved spots. Your last hunting place is always remembered.</value>
+  </data>
+  <data name="FarmReturnPlace" xml:space="preserve">
+    <value>{0}. {1} - {2} ({3}, {4})</value>
+  </data>
+  <data name="FarmReturnPlaceSaved" xml:space="preserve">
+    <value>Spot saved: {0} ({1}, {2}).</value>
+  </data>
+  <data name="FarmReturnPlaceDeleted" xml:space="preserve">
+    <value>Spot deleted: {0}.</value>
+  </data>
+  <data name="FarmReturnUnknownPlace" xml:space="preserve">
+    <value>There is no spot with this number. See /spot</value>
+  </data>
+  <data name="FarmReturnTooManyPlaces" xml:space="preserve">
+    <value>You can save {0} spots. Delete one first: /spot del (number)</value>
+  </data>
+  <data name="FarmReturnNotHere" xml:space="preserve">
+    <value>You can only save a place outside of towns and events, on a map of the warp list.</value>
+  </data>
+  <data name="FarmReturnNearBoss" xml:space="preserve">
+    <value>This place is too close to a boss.</value>
+  </data>
+  <data name="FarmReturnAutomaticOn" xml:space="preserve">
+    <value>Automatic return is on: after a death, your character goes back to its hunting place.</value>
+  </data>
+  <data name="FarmReturnAutomaticOff" xml:space="preserve">
+    <value>Automatic return is off.</value>
+  </data>
+  <data name="FarmReturnAutomaticLocked" xml:space="preserve">
+    <value>The automatic return is part of the Farm Return service. You find it on your account page of our website.</value>
+  </data>
+  <data name="FarmReturnHint" xml:space="preserve">
+    <value>Get a Telegram message when you die, with buttons to go back to your spot: see your account page.</value>
+  </data>
 </root>

@@ -47,6 +47,13 @@ public static class ClassicEvents
     public const short DevilSquareMonsterQuantity = 50;
 
     /// <summary>
+    /// The highest factor by which the number of players scales the monsters of the Devil Square.
+    /// Bigger groups than three players get stronger monsters, but not more of them:
+    /// a wave has two kinds of monsters, so there are at most 100 of them.
+    /// </summary>
+    public const double DevilSquareMaximumMonsterFactor = 1;
+
+    /// <summary>
     /// The delay after which the monsters of the Devil Square respawn while their wave goes on.
     /// </summary>
     /// <remarks>
@@ -221,6 +228,35 @@ public static class ClassicEvents
     }
 
     /// <summary>
+    /// Limits the number of monsters in the Devil Square (see <see cref="DevilSquareMaximumMonsterFactor"/>) in an existing configuration.
+    /// Everything else of it stays as it is, also smaller factors which were set by hand.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <remarks>It's replaced in the JSON text for the same reason as in <see cref="ApplyTimetables"/>.</remarks>
+    public static void ApplyDevilSquareMonsterLimit(GameConfiguration gameConfiguration)
+    {
+        if (Find<DevilSquareStartPlugIn>(gameConfiguration) is not { CustomConfiguration: { Length: > 0 } json } plugIn
+            || JsonNode.Parse(json) is not JsonObject configuration)
+        {
+            return;
+        }
+
+        // With reference handling, a list is an object with an id and its values.
+        var list = configuration[nameof(InstancedMiniGameStartConfiguration.PartySizeScalings)];
+        var scalings = list as JsonArray ?? (list as JsonObject)?["$values"] as JsonArray;
+        foreach (var scaling in scalings?.OfType<JsonObject>() ?? [])
+        {
+            if (scaling[nameof(PartySizeScaling.MonsterCountFactor)] is JsonValue factor
+                && factor.GetValue<double>() > DevilSquareMaximumMonsterFactor)
+            {
+                scaling[nameof(PartySizeScaling.MonsterCountFactor)] = DevilSquareMaximumMonsterFactor;
+            }
+        }
+
+        plugIn.CustomConfiguration = configuration.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    /// <summary>
     /// Sets the respawn delays of the monsters in the Devil Square and the Blood Castle in an existing configuration.
     /// Everything else of it stays as it is.
     /// </summary>
@@ -391,6 +427,11 @@ public static class ClassicEvents
             var configuration = DevilSquareStartConfiguration.Default;
             Configure(configuration, DevilSquareTimes, "Devil Square", GameLogic.MiniGames.JoinMiniGameChatCommandPlugInBase.GetCommand(MiniGameType.DevilSquare));
             configuration.MonsterRespawnDelay = DevilSquareRespawnDelay;
+            foreach (var scaling in configuration.PartySizeScalings)
+            {
+                scaling.MonsterCountFactor = Math.Min(scaling.MonsterCountFactor, DevilSquareMaximumMonsterFactor);
+            }
+
             devilSquare.IsActive = true;
             devilSquare.SetConfiguration(configuration, referenceHandler);
         }

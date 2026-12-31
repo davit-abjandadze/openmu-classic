@@ -585,36 +585,9 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         await this.SyncManualAsync(retiring).ConfigureAwait(false);
     }
 
-    private static OlympiadHero[] Project(Standing[] rows)
-        => rows.Select(s => new OlympiadHero(s.Player.Id, s.Player.Name, s.Player.ClassNumber, s.Points, s.Wins, s.Losses)).ToArray();
-
-    /// <summary>
-    /// Determines whether the player can be warped to the arena right now. A queued player who died,
-    /// changes the map or talks to an NPC keeps its registration and is drawn once it's available again.
-    /// A request of another player doesn't count, because it may stay unanswered while the player is farming unattended.
-    /// </summary>
-    private static bool IsAvailable(Player player)
-        => player.CurrentMap is not null && player.IsAlive
-            && (player.PlayerState.CurrentState == PlayerState.EnteredWorld
-                || player.PlayerState.CurrentState == PlayerState.PartyRequest
-                || player.PlayerState.CurrentState == PlayerState.TradeRequested);
-
-    /// <summary>Finds the message about the momentary state which makes the player unavailable, see <see cref="IsAvailable"/>.</summary>
-    private static string? FindBlockingState(Player player)
-    {
-        if (IsAvailable(player))
-        {
-            return null;
-        }
-
-        var state = player.PlayerState.CurrentState;
-        return state == PlayerState.NpcDialogOpened || state == PlayerState.TradeOpened || state == PlayerState.TradeButtonPressed
-            ? nameof(PlayerMessage.OlyWindowOpen)
-            : nameof(PlayerMessage.OlyNotInGame);
-    }
-
     /// <summary>Declines the unanswered requests of a drawn player and forgets an NPC which it left without closing the window.</summary>
-    private static async ValueTask CloseRequestsAsync(Player player)
+    /// <param name="player">The player.</param>
+    internal static async ValueTask CloseRequestsAsync(Player player)
     {
         if (player.DuelRoom is { } duelRoom)
         {
@@ -641,6 +614,34 @@ internal sealed class OlympiadLeague(IGameContext game, OlympiadConfiguration ru
         {
             player.OpenedNpc = null;
         }
+    }
+
+    private static OlympiadHero[] Project(Standing[] rows)
+        => rows.Select(s => new OlympiadHero(s.Player.Id, s.Player.Name, s.Player.ClassNumber, s.Points, s.Wins, s.Losses)).ToArray();
+
+    /// <summary>
+    /// Determines whether the player can be warped to the arena right now. A queued player who died,
+    /// changes the map or talks to an NPC keeps its registration and is drawn once it's available again.
+    /// A request of another player doesn't count, because it may stay unanswered while the player is farming unattended.
+    /// </summary>
+    private static bool IsAvailable(Player player)
+        => player.CurrentMap is not null && player.IsAlive
+            && (player.PlayerState.CurrentState == PlayerState.EnteredWorld
+                || player.PlayerState.CurrentState == PlayerState.PartyRequest
+                || player.PlayerState.CurrentState == PlayerState.TradeRequested);
+
+    /// <summary>Finds the message about the momentary state which makes the player unavailable, see <see cref="IsAvailable"/>.</summary>
+    private static string? FindBlockingState(Player player)
+    {
+        if (IsAvailable(player))
+        {
+            return null;
+        }
+
+        var state = player.PlayerState.CurrentState;
+        return state == PlayerState.NpcDialogOpened || state == PlayerState.TradeOpened || state == PlayerState.TradeButtonPressed
+            ? nameof(PlayerMessage.OlyWindowOpen)
+            : nameof(PlayerMessage.OlyNotInGame);
     }
 
     private bool HasTitle(Term term, Guid id, bool includeTests)

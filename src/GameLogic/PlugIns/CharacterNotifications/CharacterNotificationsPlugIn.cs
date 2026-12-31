@@ -9,6 +9,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.CastleSiege;
+using MUnique.OpenMU.GameLogic.FarmReturn;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.Properties;
@@ -59,14 +60,20 @@ public class CharacterNotificationsPlugIn
             || player is OfflinePlayer { RespawnAndContinue: true }
             || player.GameContext is not IGameServerContext context
             || IsInDuel(player)
-            || IsInCastleSiege(player)
-            || !this.TryRememberDeath(character.Name))
+            || IsInCastleSiege(player))
         {
             return ValueTask.CompletedTask;
         }
 
         // A summoned monster kills on behalf of its owner.
-        var killerName = ((killer as Monster)?.SummonedBy ?? killer) switch
+        var responsible = (killer as Monster)?.SummonedBy ?? killer;
+        var farmReturn = FarmReturnPlugIn.Get(player.GameContext)?.OnDeath(player, responsible is Player && responsible != player);
+        if (!this.TryRememberDeath(character.Name, farmReturn is { WasSentBack: true } or { ReturnsInSeconds: not null }))
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        var killerName = responsible switch
         {
             Player killerPlayer => killerPlayer.Name,
             NonPlayerCharacter monster => monster.Definition.Designation.ValueInNeutralLanguage,
@@ -79,7 +86,8 @@ public class CharacterNotificationsPlugIn
             character.Name,
             killerName,
             player.CurrentMap?.Definition.Name.ValueInNeutralLanguage ?? string.Empty,
-            player is OfflinePlayer));
+            player is OfflinePlayer,
+            farmReturn?.ReturnsInSeconds));
     }
 
     /// <inheritdoc />
@@ -110,11 +118,16 @@ public class CharacterNotificationsPlugIn
     /// <summary>
     /// Remembers the death of a character, if it's not one of several within a short time.
     /// </summary>
-    private bool TryRememberDeath(string characterName)
+    /// <param name="characterName">The name of the character.</param>
+    /// <param name="isAlwaysReported">
+    /// If set to <c>true</c>, it's reported anyway, because the player sent the character back or it goes back by itself.
+    /// The message has the buttons for the next way back, and there are only few automatic returns.
+    /// </param>
+    private bool TryRememberDeath(string characterName, bool isAlwaysReported)
     {
         var now = this.UtcNow;
         var interval = TimeSpan.FromMinutes((this.Configuration ??= new CharacterNotificationsConfiguration()).MinutesBetweenDeaths);
-        if (this._lastDeaths.TryGetValue(characterName, out var lastDeath) && now - lastDeath < interval)
+        if (!isAlwaysReported && this._lastDeaths.TryGetValue(characterName, out var lastDeath) && now - lastDeath < interval)
         {
             return false;
         }

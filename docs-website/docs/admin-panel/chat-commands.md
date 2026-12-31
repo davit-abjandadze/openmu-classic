@@ -65,6 +65,9 @@ Some commands have their own configuration behind the ⚙ button, for example to
 change limits or messages. It is the same mechanism as for the other
 [plugins](plugins.md).
 
+Players save their hunting grounds with `/spot`, and send a character which died back to one of them
+with a button in Telegram, see [Farm return](../server-features/farm-return.md).
+
 ## Offline store
 
 With `/offtrade`, a player leaves the game while the personal store stays open.

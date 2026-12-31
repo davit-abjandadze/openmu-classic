@@ -85,6 +85,21 @@ public class PveWatcherTest
         }
     }
 
+    /// <summary>The bonus of the paid buff doesn't count, because the report compares the classes.</summary>
+    [Test]
+    public void DamageWithoutThePaidBonus()
+    {
+        for (var i = 0; i < 40; i++)
+        {
+            this._clock.Now = this._clock.Now.AddSeconds(1);
+            this._watch.Hit(this._player, this._monster, new HitInfo(1200, 0, default, OwnDamage: 1000), null, 5000, false, false);
+        }
+
+        var prey = this.TakeHunts().Single().GetProperty("monsters").GetProperty("304");
+        Assert.That(prey.GetProperty("damage").GetDouble(), Is.EqualTo(40_000));
+        Assert.That(prey.GetProperty("dealt").GetDouble(), Is.EqualTo(40_000));
+    }
+
     /// <summary>A hunt ends after 15 minutes, after a longer rest and when the resets change, and one with little fighting is dropped.</summary>
     [Test]
     public void Boundaries()

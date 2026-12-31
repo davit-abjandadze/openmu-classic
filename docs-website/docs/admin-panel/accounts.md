@@ -184,6 +184,15 @@ none); both are given at once or not at all. The rankings
 of such accounts with `legend`. To end the status early, change the end of the
 **Is Legend** grant of the account.
 
+`POST /api/donations/pve-buff` takes the same values and gives the PvE buff: the
+characters of the account deal 20% more damage to monsters and bosses, and take
+20% less from them. It changes nothing between players and rests in Devil
+Square, Blood Castle, Chaos Castle and the other mini games. The maximum damage
+of **Boss damage by resets** still applies, and what the buff adds to a hit on a
+boss doesn't count for its drop. The character sees an icon with the remaining
+time. The factors are in the configuration of the plugin **PvE buff**, and the
+end of the status is in the **Has PvE Buff** grant of the account.
+
 `POST /api/donations/inventory-extensions` (`characterName`, `count`,
 `reference`) rewards a donation like that many used Magic Backpacks: it unlocks
 inventory extensions of the character, up to the maximum of four. A character
@@ -197,6 +206,13 @@ paid.
 account the second page of the vault, like a used Vault Expansion Certificate. A
 vault can be extended only once, so it's refused (`400`) for an account which
 has it already.
+
+`POST /api/donations/farm-return` (`loginName`, `reference`) unlocks the
+[return to the hunting ground](../server-features/farm-return.md) for all
+characters of the account, without an end. It's refused (`400`) for an account
+which has it already. After the player signed in, `POST /api/accounts/{account}/own`
+tells whether the account has it (`hasFarmReturn`), so a website can refuse the order
+before it's paid. To take it away, delete the **Farm Return** grant of the account.
 
 `POST /api/donations/rename` (`loginName`, `characterName`, `newName`,
 `reference`) gives a character another name. The login has to be the one of the

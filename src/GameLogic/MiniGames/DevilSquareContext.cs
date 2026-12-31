@@ -47,6 +47,17 @@ public sealed class DevilSquareContext : MiniGameContext
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The monsters of the ended wave leave the square. Otherwise, those which nobody killed would stay
+    /// next to the ones of the following waves, so that there would be more and more monsters.
+    /// </remarks>
+    protected override async ValueTask OnSpawnWaveEndedAsync(byte waveNumber)
+    {
+        await base.OnSpawnWaveEndedAsync(waveNumber).ConfigureAwait(false);
+        await this.Map.RemoveMonstersOfWaveAsync(waveNumber).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     protected override async ValueTask OnGameStartAsync(ICollection<Player> players)
     {
         foreach (var player in players)

@@ -37,4 +37,6 @@ using System.Text.Json.Serialization;
 [JsonDerivedType(typeof(OlympiadAnnouncedEvent), nameof(OlympiadAnnouncedEvent))]
 [JsonDerivedType(typeof(CharacterDiedEvent), nameof(CharacterDiedEvent))]
 [JsonDerivedType(typeof(CharacterAfterRestartEvent), nameof(CharacterAfterRestartEvent))]
+[JsonDerivedType(typeof(CharacterReturnedToFarmEvent), nameof(CharacterReturnedToFarmEvent))]
+[JsonDerivedType(typeof(OfflineSessionEndedEvent), nameof(OfflineSessionEndedEvent))]
 public abstract record GameEvent(byte ServerId, DateTime TimestampUtc);

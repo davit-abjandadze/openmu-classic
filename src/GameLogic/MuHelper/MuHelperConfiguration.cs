@@ -77,4 +77,14 @@ public class MuHelperConfiguration
         => !this.OfflineItemPickupOnlyForVip
            || account.IsBot
            || account.GetAccountAttributeValue(Stats.IsVip, DateTime.UtcNow) > 0;
+
+    /// <summary>
+    /// Gets the maximum duration of an offline leveling session of the account which starts now.
+    /// </summary>
+    /// <param name="account">The account.</param>
+    /// <returns>The maximum duration; <see cref="TimeSpan.Zero"/> means unlimited.</returns>
+    internal TimeSpan GetMaximumOfflineSessionDuration(Account account)
+        => account.GetAccountAttributeValue(Stats.IsVip, DateTime.UtcNow) > 0
+            ? this.MaximumVipOfflineSessionDuration
+            : this.MaximumOfflineSessionDuration;
 }

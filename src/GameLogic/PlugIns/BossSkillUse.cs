@@ -15,7 +15,7 @@ public sealed class BossSkillUse
 
     private readonly float _furtherHitFactor;
 
-    private readonly Dictionary<ushort, int> _damageByBoss = [];
+    private readonly Dictionary<ushort, (int Damage, int OwnDamage)> _damageByBoss = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BossSkillUse"/> class.
@@ -35,20 +35,38 @@ public sealed class BossSkillUse
     /// <param name="bossId">The id of the boss.</param>
     /// <param name="damage">The damage of the hit.</param>
     /// <returns>The damage which the hit deals.</returns>
-    public int Take(ushort bossId, int damage)
+    public int Take(ushort bossId, int damage) => this.Take(bossId, damage, damage).Damage;
+
+    /// <summary>
+    /// Gets the damage of the next hit of the skill use on the boss like <see cref="Take(ushort, int)"/>, and what it would be without a bonus.
+    /// </summary>
+    /// <remarks>
+    /// The limit is counted for both, so that a bonus never costs its owner a part of the own damage: when the bonus of the first hits
+    /// already uses up the limit, a later hit deals nothing anymore, but its own damage still counts.
+    /// </remarks>
+    /// <param name="bossId">The id of the boss.</param>
+    /// <param name="damage">The damage of the hit.</param>
+    /// <param name="ownDamage">The damage of the hit without the bonus.</param>
+    /// <returns>The damage which the hit deals, and the damage which it would deal without the bonus.</returns>
+    public (int Damage, int OwnDamage) Take(ushort bossId, int damage, int ownDamage)
     {
         // The hits of a skill use may land later and concurrently, see DeferredHitScheduler.
         lock (this._damageByBoss)
         {
             var isFurtherHit = this._damageByBoss.TryGetValue(bossId, out var dealt);
-            if (isFurtherHit && this._furtherHitFactor is not 1 && damage > 0)
-            {
-                damage = Math.Max(1, (int)(damage * this._furtherHitFactor));
-            }
-
-            var allowed = this._maxDamage > 0 ? Math.Clamp(damage, 0, Math.Max(0, this._maxDamage - dealt)) : damage;
-            this._damageByBoss[bossId] = dealt + allowed;
-            return allowed;
+            var result = (Damage: this.GetAllowed(damage, dealt.Damage, isFurtherHit), OwnDamage: this.GetAllowed(ownDamage, dealt.OwnDamage, isFurtherHit));
+            this._damageByBoss[bossId] = (dealt.Damage + result.Damage, dealt.OwnDamage + result.OwnDamage);
+            return result;
         }
+    }
+
+    private int GetAllowed(int damage, int dealt, bool isFurtherHit)
+    {
+        if (isFurtherHit && this._furtherHitFactor is not 1 && damage > 0)
+        {
+            damage = Math.Max(1, (int)(damage * this._furtherHitFactor));
+        }
+
+        return this._maxDamage > 0 ? Math.Clamp(damage, 0, Math.Max(0, this._maxDamage - dealt)) : damage;
     }
 }

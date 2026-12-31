@@ -18,6 +18,7 @@ using MUnique.OpenMU.Persistence;
 
 /// <summary>
 /// The Telegram bot which tells players that their character died, and what became of it after a restart of the server.
+/// The buttons below these messages send it back to its hunting ground, see <see cref="PlayerTelegramFarm"/>.
 /// </summary>
 /// <remarks>
 /// It asks Telegram for new messages, so it needs no public address. Nothing of the game ever waits for Telegram:
@@ -35,16 +36,21 @@ public sealed class PlayerTelegramBot : BackgroundService, IGameEventListener
 
     private readonly Channel<GameEvent> _events = Channel.CreateBounded<GameEvent>(new BoundedChannelOptions(MaximumQueuedEvents) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
     private readonly Func<IPlayerContext> _createContext;
+    private readonly AccountLinkService _links;
+    private readonly PlayerTelegramFarm _farm;
     private readonly PlayerTelegramSettings _settings;
     private readonly ILogger<PlayerTelegramBot> _logger;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerTelegramBot"/> class.</summary>
     /// <param name="persistence">The persistence context provider.</param>
+    /// <param name="servers">The servers.</param>
     /// <param name="settings">The settings.</param>
     /// <param name="logger">The logger.</param>
-    public PlayerTelegramBot(IPersistenceContextProvider persistence, PlayerTelegramSettings settings, ILogger<PlayerTelegramBot> logger)
+    public PlayerTelegramBot(IPersistenceContextProvider persistence, IServerProvider servers, PlayerTelegramSettings settings, ILogger<PlayerTelegramBot> logger)
     {
         this._createContext = () => persistence.CreateNewPlayerContext(new GameConfiguration());
+        this._links = new AccountLinkService(this._createContext);
+        this._farm = new PlayerTelegramFarm(this._links, this._createContext, servers, settings);
         this._settings = settings;
         this._logger = logger;
     }
@@ -55,7 +61,7 @@ public sealed class PlayerTelegramBot : BackgroundService, IGameEventListener
     /// <inheritdoc />
     public ValueTask OnGameEventAsync(GameEvent gameEvent)
     {
-        if (this._settings.IsConfigured && gameEvent is CharacterDiedEvent or CharacterAfterRestartEvent)
+        if (this._settings.IsConfigured && gameEvent is CharacterDiedEvent or CharacterAfterRestartEvent or CharacterReturnedToFarmEvent or OfflineSessionEndedEvent)
         {
             this._events.Writer.TryWrite(gameEvent);
         }
@@ -65,13 +71,16 @@ public sealed class PlayerTelegramBot : BackgroundService, IGameEventListener
 
     /// <summary>Gets the message about a game event.</summary>
     /// <param name="gameEvent">The game event.</param>
-    /// <returns>The identifier of the chat and the text; or <c>null</c>, if nobody wants to know it.</returns>
-    internal async ValueTask<(string ChatId, string Text)?> GetMessageAsync(GameEvent gameEvent)
+    /// <returns>The message; or <c>null</c>, if nobody wants to know it.</returns>
+    internal async ValueTask<TelegramMessage?> GetMessageAsync(GameEvent gameEvent)
     {
+        // Who pressed a button wants to know what became of it in any case.
         var (characterName, type) = gameEvent switch
         {
             CharacterDiedEvent died => (died.CharacterName, AccountNotificationTypes.CharacterDied),
             CharacterAfterRestartEvent afterRestart => (afterRestart.CharacterName, AccountNotificationTypes.ServerRestart),
+            CharacterReturnedToFarmEvent returned => (returned.CharacterName, returned.IsAutomatic ? AccountNotificationTypes.CharacterDied : AccountNotificationTypes.None),
+            OfflineSessionEndedEvent ended => (ended.CharacterName, AccountNotificationTypes.CharacterDied),
             _ => (null, AccountNotificationTypes.None),
         };
         if (characterName is null)
@@ -79,21 +88,28 @@ public sealed class PlayerTelegramBot : BackgroundService, IGameEventListener
             return null;
         }
 
-        using var context = this._createContext();
-        if (await context.GetAccountIdByCharacterNameAsync(characterName).ConfigureAwait(false) is not { } accountId
-            || await context.GetAccountExternalLinkAsync(accountId, AccountLinkService.TelegramProvider).ConfigureAwait(false) is not { ExternalUserId: not null, ExternalUserName: { } chatId } link
-            || !link.Notifications.HasFlag(type))
+        AccountExternalLink? link;
+        using (var context = this._createContext())
+        {
+            link = await context.GetAccountIdByCharacterNameAsync(characterName).ConfigureAwait(false) is { } accountId
+                ? await context.GetAccountExternalLinkAsync(accountId, AccountLinkService.TelegramProvider).ConfigureAwait(false)
+                : null;
+        }
+
+        if (link is not { ExternalUserId: not null, ExternalUserName: { } chatId } || !link.Notifications.HasFlag(type))
         {
             return null;
         }
 
         var language = PlayerTelegramCommands.GetLanguage(link);
-        return (chatId, gameEvent switch
+        return gameEvent switch
         {
-            CharacterDiedEvent died => PlayerTelegramTexts.Get(language, died.IsOffline ? "DiedOffline" : "Died", characterName, died.MapName, died.KillerName ?? "-"),
-            CharacterAfterRestartEvent { Outcome: var outcome } => PlayerTelegramTexts.Get(language, $"Restart_{outcome}", characterName),
-            _ => string.Empty,
-        });
+            CharacterDiedEvent died => await this.GetDeathMessageAsync(link, chatId, language, died).ConfigureAwait(false),
+            CharacterAfterRestartEvent afterRestart => await this.GetRestartMessageAsync(link, chatId, language, afterRestart).ConfigureAwait(false),
+            CharacterReturnedToFarmEvent returned => await this.GetReturnMessageAsync(link, chatId, language, returned).ConfigureAwait(false),
+            OfflineSessionEndedEvent ended => new(chatId, PlayerTelegramTexts.Get(language, $"SessionEnded_{ended.Reason}", characterName)),
+            _ => null,
+        };
     }
 
     /// <inheritdoc />
@@ -117,7 +133,7 @@ public sealed class PlayerTelegramBot : BackgroundService, IGameEventListener
 
     private async Task ReceiveAsync(TelegramApi api, CancellationToken stoppingToken)
     {
-        var commands = new PlayerTelegramCommands(new AccountLinkService(this._createContext), this._settings);
+        var commands = new PlayerTelegramCommands(this._links, this._settings);
         var offset = 0L;
         while (true)
         {
@@ -128,11 +144,12 @@ public sealed class PlayerTelegramBot : BackgroundService, IGameEventListener
                     await this.ConnectAsync(api, stoppingToken).ConfigureAwait(false);
                 }
 
-                var updates = await api.CallAsync("getUpdates", new { offset, timeout = TelegramApi.PollSeconds, allowed_updates = new[] { "message" } }, stoppingToken).ConfigureAwait(false);
+                var updates = await api.CallAsync("getUpdates", new { offset, timeout = TelegramApi.PollSeconds, allowed_updates = new[] { "message", "callback_query" } }, stoppingToken).ConfigureAwait(false);
                 foreach (var update in updates as JsonArray ?? [])
                 {
                     offset = Math.Max(offset, (long)update!["update_id"]! + 1);
                     await this.AnswerAsync(api, commands, update["message"], stoppingToken).ConfigureAwait(false);
+                    await this.AnswerButtonAsync(api, update["callback_query"], stoppingToken).ConfigureAwait(false);
                 }
             }
             catch (TelegramApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.NotFound)
@@ -174,14 +191,112 @@ public sealed class PlayerTelegramBot : BackgroundService, IGameEventListener
         try
         {
             var chat = chatId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var answer = await commands.ExecuteAsync(chat, (string?)message["from"]?["language_code"], text).ConfigureAwait(false);
-            await this.SendAsync(api, chat, answer, cancellationToken).ConfigureAwait(false);
+            var language = (string?)message["from"]?["language_code"];
+            var answers = PlayerTelegramCommands.GetCommand(text) == PlayerTelegramFarm.Command
+                ? await this._farm.GetStatusAsync(chat).ConfigureAwait(false)
+                : [];
+            if (answers.Count == 0)
+            {
+                answers = [new(chat, await commands.ExecuteAsync(chat, language, text).ConfigureAwait(false))];
+            }
+
+            foreach (var answer in answers)
+            {
+                await this.SendAsync(api, answer, cancellationToken).ConfigureAwait(false);
+            }
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             // One message must not keep the others from being answered.
             this._logger.LogError(ex, "A message to the Telegram bot for players couldn't be answered.");
         }
+    }
+
+    private async ValueTask AnswerButtonAsync(TelegramApi api, JsonNode? query, CancellationToken cancellationToken)
+    {
+        if ((string?)query?["id"] is not { } queryId
+            || (string?)query["data"] is not { } data
+            || (string?)query["message"]?["chat"]?["type"] != "private"
+            || (long?)query["message"]!["chat"]!["id"] is not { } chatId
+            || (long?)query["message"]!["message_id"] is not { } messageId)
+        {
+            return;
+        }
+
+        try
+        {
+            var chat = chatId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var result = await this._farm.PressAsync(chat, (string?)query["from"]?["language_code"], data).ConfigureAwait(false);
+            await api.AnswerButtonAsync(queryId, result.Notice, result.IsAlert, cancellationToken).ConfigureAwait(false);
+            if (result.Buttons is { } buttons)
+            {
+                await api.ReplaceButtonsAsync(chat, messageId, buttons, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (result.Message is { } message)
+            {
+                await this.SendAsync(api, message, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Telegram refuses an answer which comes too late, e.g. because the server was restarted, or buttons which stay the same.
+            this._logger.LogWarning("A pressed button of the Telegram bot for players couldn't be answered: {Kind}, {Message}", ex.GetType().Name, ex.Message);
+        }
+    }
+
+    private async ValueTask<TelegramMessage> GetDeathMessageAsync(AccountExternalLink link, string chatId, string language, CharacterDiedEvent died)
+    {
+        var text = PlayerTelegramTexts.Get(language, died.IsOffline ? "DiedOffline" : "Died", died.CharacterName, died.MapName, died.KillerName ?? "-");
+        if (died.ReturnsInSeconds is { } seconds)
+        {
+            text += "\n\n" + PlayerTelegramTexts.Get(language, "ReturnsByItself", seconds);
+        }
+
+        return await this.AddButtonsAsync(link, died.CharacterName, chatId, language, text, died.IsOffline && died.ReturnsInSeconds is null ? "LogIn" : null).ConfigureAwait(false);
+    }
+
+    private async ValueTask<TelegramMessage> GetRestartMessageAsync(AccountExternalLink link, string chatId, string language, CharacterAfterRestartEvent afterRestart)
+    {
+        var text = PlayerTelegramTexts.Get(language, $"Restart_{afterRestart.Outcome}", afterRestart.CharacterName);
+        return afterRestart.Outcome is RestartOutcome.NotReturned or RestartOutcome.ReturnedWithoutHunting
+            ? await this.AddButtonsAsync(link, afterRestart.CharacterName, chatId, language, text, null).ConfigureAwait(false)
+            : new(chatId, text);
+    }
+
+    private async ValueTask<TelegramMessage> GetReturnMessageAsync(AccountExternalLink link, string chatId, string language, CharacterReturnedToFarmEvent returned)
+    {
+        if (returned.Result != FarmReturnResult.Returned)
+        {
+            var reason = PlayerTelegramFarm.GetReason(language, returned.Result, returned.Value);
+            var text = PlayerTelegramTexts.Get(language, "NotReturned", returned.CharacterName, returned.PlaceName, reason);
+            return await this.AddButtonsAsync(link, returned.CharacterName, chatId, language, text, null).ConfigureAwait(false);
+        }
+
+        var info = await this._farm.GetInfoAsync(link.AccountId, returned.CharacterName).ConfigureAwait(false);
+        return new(chatId, PlayerTelegramTexts.Get(language, "Returned", returned.CharacterName, returned.PlaceName) + (info is null ? string.Empty : this._farm.GetOffer(language, info)));
+    }
+
+    /// <summary>Adds the buttons for the places of a character to a message.</summary>
+    private async ValueTask<TelegramMessage> AddButtonsAsync(AccountExternalLink link, string characterName, string chatId, string language, string text, string? textWithoutButtons)
+    {
+        FarmReturnInfo? info = null;
+        try
+        {
+            info = await this._farm.GetInfoAsync(link.AccountId, characterName).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // The message is more important than its buttons.
+            this._logger.LogError(ex, "The hunting grounds of {Character} couldn't be loaded.", characterName);
+        }
+
+        if (info is null || this._farm.GetButtons(language, info) is not { Count: > 0 } buttons)
+        {
+            return new(chatId, textWithoutButtons is null ? text : text + "\n\n" + PlayerTelegramTexts.Get(language, textWithoutButtons));
+        }
+
+        return new(chatId, text + "\n\n" + PlayerTelegramTexts.Get(language, "ChoosePlace") + this._farm.GetOffer(language, info), buttons);
     }
 
     private async Task SendEventsAsync(TelegramApi api, CancellationToken stoppingToken)
@@ -192,7 +307,7 @@ public sealed class PlayerTelegramBot : BackgroundService, IGameEventListener
             {
                 if (await this.GetMessageAsync(gameEvent).ConfigureAwait(false) is { } message)
                 {
-                    await this.SendAsync(api, message.ChatId, message.Text, stoppingToken).ConfigureAwait(false);
+                    await this.SendAsync(api, message, stoppingToken).ConfigureAwait(false);
                 }
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
@@ -202,14 +317,14 @@ public sealed class PlayerTelegramBot : BackgroundService, IGameEventListener
         }
     }
 
-    private async ValueTask SendAsync(TelegramApi api, string chatId, string text, CancellationToken cancellationToken)
+    private async ValueTask SendAsync(TelegramApi api, TelegramMessage message, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
         {
             TimeSpan delay;
             try
             {
-                await api.SendMessageAsync(chatId, text, cancellationToken).ConfigureAwait(false);
+                await api.SendMessageAsync(message, cancellationToken).ConfigureAwait(false);
                 return;
             }
             catch (TelegramApiException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)

@@ -4755,5 +4755,131 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("OfflineStoreOwnerIsAway", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your character goes back to its spot: {0}..
+        /// </summary>
+        public static string FarmReturnOnTheWay {
+            get {
+                return ResourceManager.GetString("FarmReturnOnTheWay", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to /spot add (name) saves this place, /spot del (number) deletes one, /spot auto: go back after a death..
+        /// </summary>
+        public static string FarmReturnHelp {
+            get {
+                return ResourceManager.GetString("FarmReturnHelp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You have no saved spots. Your last hunting place is always remembered..
+        /// </summary>
+        public static string FarmReturnNoPlaces {
+            get {
+                return ResourceManager.GetString("FarmReturnNoPlaces", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0}. {1} - {2} ({3}, {4}).
+        /// </summary>
+        public static string FarmReturnPlace {
+            get {
+                return ResourceManager.GetString("FarmReturnPlace", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Spot saved: {0} ({1}, {2})..
+        /// </summary>
+        public static string FarmReturnPlaceSaved {
+            get {
+                return ResourceManager.GetString("FarmReturnPlaceSaved", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Spot deleted: {0}..
+        /// </summary>
+        public static string FarmReturnPlaceDeleted {
+            get {
+                return ResourceManager.GetString("FarmReturnPlaceDeleted", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to There is no spot with this number. See /spot.
+        /// </summary>
+        public static string FarmReturnUnknownPlace {
+            get {
+                return ResourceManager.GetString("FarmReturnUnknownPlace", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You can save {0} spots. Delete one first: /spot del (number).
+        /// </summary>
+        public static string FarmReturnTooManyPlaces {
+            get {
+                return ResourceManager.GetString("FarmReturnTooManyPlaces", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You can only save a place outside of towns and events, on a map of the warp list..
+        /// </summary>
+        public static string FarmReturnNotHere {
+            get {
+                return ResourceManager.GetString("FarmReturnNotHere", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This place is too close to a boss..
+        /// </summary>
+        public static string FarmReturnNearBoss {
+            get {
+                return ResourceManager.GetString("FarmReturnNearBoss", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic return is on: after a death, your character goes back to its hunting place..
+        /// </summary>
+        public static string FarmReturnAutomaticOn {
+            get {
+                return ResourceManager.GetString("FarmReturnAutomaticOn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic return is off..
+        /// </summary>
+        public static string FarmReturnAutomaticOff {
+            get {
+                return ResourceManager.GetString("FarmReturnAutomaticOff", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The automatic return is part of the Farm Return service. You find it on your account page of our website..
+        /// </summary>
+        public static string FarmReturnAutomaticLocked {
+            get {
+                return ResourceManager.GetString("FarmReturnAutomaticLocked", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Get a Telegram message when you die, with buttons to go back to your spot: see your account page..
+        /// </summary>
+        public static string FarmReturnHint {
+            get {
+                return ResourceManager.GetString("FarmReturnHint", resourceCulture);
+            }
+        }
     }
 }

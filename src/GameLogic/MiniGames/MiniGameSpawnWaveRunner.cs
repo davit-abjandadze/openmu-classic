@@ -22,6 +22,7 @@ internal sealed class MiniGameSpawnWaveRunner
     private readonly object _owner;
     private readonly Func<LocalizedString, ValueTask> _announceMessageAsync;
     private readonly Func<TimeSpan?> _elapsedProvider;
+    private readonly Func<byte, ValueTask> _waveEndedAsync;
     private readonly ConcurrentDictionary<byte, MiniGameSpawnWave> _currentSpawnWaves = new();
 
     /// <summary>
@@ -35,6 +36,7 @@ internal sealed class MiniGameSpawnWaveRunner
     /// <param name="owner">The owner which is named in the log entries.</param>
     /// <param name="announceMessageAsync">Shows a golden center-screen message to all players of the game.</param>
     /// <param name="elapsedProvider">A function which returns the elapsed time since the game started.</param>
+    /// <param name="waveEndedAsync">The function which is called with the number of a wave after it ended, while the game is still running.</param>
     public MiniGameSpawnWaveRunner(
         MiniGameDefinition definition,
         GameMap map,
@@ -43,7 +45,8 @@ internal sealed class MiniGameSpawnWaveRunner
         ILogger logger,
         object owner,
         Func<LocalizedString, ValueTask> announceMessageAsync,
-        Func<TimeSpan?> elapsedProvider)
+        Func<TimeSpan?> elapsedProvider,
+        Func<byte, ValueTask> waveEndedAsync)
     {
         this._definition = definition;
         this._map = map;
@@ -53,6 +56,7 @@ internal sealed class MiniGameSpawnWaveRunner
         this._owner = owner;
         this._announceMessageAsync = announceMessageAsync;
         this._elapsedProvider = elapsedProvider;
+        this._waveEndedAsync = waveEndedAsync;
     }
 
     /// <summary>
@@ -129,6 +133,10 @@ internal sealed class MiniGameSpawnWaveRunner
             await this._mapInitializer.InitializeNpcsOnWaveStartAsync(this._map, this._eventStateProvider, spawnWave.WaveNumber).ConfigureAwait(false);
             await Task.Delay(spawnWave.EndTime - spawnWave.StartTime, cancellationToken).ConfigureAwait(false);
             this._logger.LogDebug("{context}: Wave ended: {wave}", this._owner, spawnWave.Description);
+
+            // It has to be inactive before, so that none of its monsters respawns afterwards.
+            this._currentSpawnWaves.Remove(spawnWave.WaveNumber, out _);
+            await this._waveEndedAsync(spawnWave.WaveNumber).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

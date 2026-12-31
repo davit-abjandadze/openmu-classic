@@ -15,6 +15,7 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MiniGames.Medals;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.ItemRegistration;
 using MUnique.OpenMU.GameLogic.PlugIns.UnlockCharacterClass;
@@ -660,6 +661,91 @@ internal class ClassicDataInitializationTest
         finally
         {
             plugIn.CustomConfiguration = original;
+        }
+    }
+
+    /// <summary>
+    /// Tests that the update of the live settings raises the experience from 15 to 24 resets by half, that the multipliers never
+    /// increase with the resets, that a new database has the same ones, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task ExperienceUntil25ResetsUpdateAsync()
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Resets.ResetExperienceRatePlugIn).GUID);
+        var original = plugIn.CustomConfiguration;
+        try
+        {
+            var before = new MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration();
+            foreach (var (resets, multiplier) in new[] { (0, 3f), (5, 1.6f), (10, 0.9f), (15, 0.5f), (20, 0.4f), (25, 0.35f), (30, 0.3f), (35, 0.28f), (40, 0.27f), (45, 0.23f), (50, 0.2f) })
+            {
+                before.Tiers.Add(new() { MinimumResetCount = resets, Multiplier = multiplier });
+            }
+
+            plugIn.SetConfiguration(before, referenceHandler);
+            for (var run = 0; run < 2; run++)
+            {
+                await new ClassicExperienceUntil25ResetsUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+                Assert.That(JsonNode.DeepEquals(JsonNode.Parse(plugIn.CustomConfiguration!), JsonNode.Parse(original!)), Is.True, plugIn.CustomConfiguration);
+                var after = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(referenceHandler)!;
+                for (var resets = 0; resets <= 55; resets++)
+                {
+                    Assert.That(after.GetMultiplier(resets), Is.EqualTo(before.GetMultiplier(resets) * (resets is >= 15 and < 25 ? 1.5f : 1)).Within(0.001f), $"{resets} resets");
+                    Assert.That(after.GetMultiplier(resets + 1), Is.LessThanOrEqualTo(after.GetMultiplier(resets)), $"{resets} resets");
+                }
+            }
+        }
+        finally
+        {
+            plugIn.CustomConfiguration = original;
+        }
+    }
+
+    /// <summary>
+    /// Tests that the update limits the monsters of the Devil Square to 100, keeps everything else of the event,
+    /// also a smaller factor which was set by hand, doesn't touch the Blood Castle, and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task DevilSquareMonsterLimitUpdateAsync()
+    {
+        var devilSquare = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.DevilSquareStartPlugIn).GUID);
+        var bloodCastle = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks.BloodCastleStartPlugIn).GUID);
+        var (original, originalBloodCastle) = (devilSquare.CustomConfiguration!, bloodCastle.CustomConfiguration);
+        JsonArray Scalings(JsonNode configuration) => configuration["PartySizeScalings"]!["$values"]!.AsArray();
+        try
+        {
+            var before = JsonNode.Parse(original)!;
+            foreach (var (index, factor) in new[] { 0.5, 0.8, 1.0, 1.15, 1.3 }.Select((factor, index) => (index, factor)))
+            {
+                Scalings(before)[index]!["MonsterCountFactor"] = factor;
+            }
+
+            devilSquare.CustomConfiguration = before.ToJsonString();
+            for (var run = 0; run < 2; run++)
+            {
+                await new ClassicDevilSquareMonsterLimitUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+                var after = JsonNode.Parse(devilSquare.CustomConfiguration!)!;
+                Assert.That(Scalings(after).Select(s => s!["MonsterCountFactor"]!.GetValue<double>()), Is.EqualTo(new[] { 0.5, 0.8, 1.0, 1.0, 1.0 }));
+                foreach (var (index, factor) in new[] { 0.5, 0.8, 1.0, 1.15, 1.3 }.Select((factor, index) => (index, factor)))
+                {
+                    Scalings(after)[index]!["MonsterCountFactor"] = factor;
+                }
+
+                Assert.That(JsonNode.DeepEquals(after, before), Is.True, "the other settings");
+                Assert.That(bloodCastle.CustomConfiguration, Is.EqualTo(originalBloodCastle));
+            }
+
+            var most = this._gameConfiguration.MiniGameDefinitions
+                .Where(d => d.Type == MiniGameType.DevilSquare && d.GameLevel <= ClassicEvents.DevilSquareTierLevels.Count)
+                .SelectMany(d => d.Entrance!.Map!.MonsterSpawns.Where(s => s.SpawnTrigger == SpawnTrigger.AutomaticDuringWave).GroupBy(s => (d.GameLevel, s.WaveNumber)))
+                .Max(wave => wave.Sum(s => s.Quantity) * ClassicEvents.DevilSquareMaximumMonsterFactor);
+            Assert.That(most, Is.EqualTo(100));
+        }
+        finally
+        {
+            devilSquare.CustomConfiguration = original;
         }
     }
 
@@ -2382,6 +2468,60 @@ internal class ClassicDataInitializationTest
         Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == statusId), Is.EqualTo(1));
     }
 
+    /// <summary>The PvE buff exists in fresh classic data, existing data gets it by the update, and changed factors are kept.</summary>
+    [Test]
+    public async Task PveBuffAsync()
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var key = typeof(PveBuffPlugIn).GUID;
+        var statusId = PveBuffPlugIn.Status.Id;
+        var configs = this._gameConfiguration.PlugInConfigurations;
+        var initial = configs.Single(c => c.TypeId == key);
+        Assert.That(initial.IsActive, Is.True);
+        var factors = initial.GetConfiguration<PveBuffConfiguration>(referenceHandler)!;
+        Assert.That((factors.DealtDamageFactor, factors.TakenDamageFactor), Is.EqualTo((1.2f, 0.8f)));
+        Assert.That(this._gameConfiguration.MagicEffects.Any(e => e.Number == PveBuffPlugIn.EffectNumber), Is.False, "The number is free for the icon.");
+        this._gameConfiguration.Attributes.Remove(this._gameConfiguration.Attributes.Single(a => a.Id == statusId));
+        configs.Remove(initial);
+
+        var update = new ClassicPveBuffUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        var repaired = configs.Single(c => c.TypeId == key);
+        Assert.That(repaired.IsActive, Is.True);
+        Assert.That(repaired.CustomConfiguration, Is.EqualTo(initial.CustomConfiguration));
+
+        repaired.SetConfiguration(new PveBuffConfiguration { DealtDamageFactor = 1.1f }, referenceHandler);
+        var changed = repaired.CustomConfiguration;
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        Assert.That(configs.Single(c => c.TypeId == key), Is.SameAs(repaired));
+        Assert.That(repaired.CustomConfiguration, Is.EqualTo(changed));
+        Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == statusId), Is.EqualTo(1));
+    }
+
+    /// <summary>The return to the hunting grounds exists in fresh classic data, tells players about it, and existing data gets it by the update.</summary>
+    [Test]
+    public async Task FarmReturnAsync()
+    {
+        var key = typeof(MUnique.OpenMU.GameLogic.FarmReturn.FarmReturnPlugIn).GUID;
+        var statusId = MUnique.OpenMU.GameLogic.FarmReturn.FarmReturnPlugIn.Status.Id;
+        var configs = this._gameConfiguration.PlugInConfigurations;
+        var initial = configs.Single(c => c.TypeId == key);
+        Assert.That(initial.IsActive, Is.True);
+        Assert.That(initial.GetConfiguration<MUnique.OpenMU.GameLogic.FarmReturn.FarmReturnConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!.ShowHint, Is.True);
+        this._gameConfiguration.Attributes.Remove(this._gameConfiguration.Attributes.Single(a => a.Id == statusId));
+        configs.Remove(initial);
+
+        var update = new ClassicFarmReturnUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        var repaired = configs.Single(c => c.TypeId == key);
+        Assert.That(repaired.IsActive, Is.True);
+        Assert.That(repaired.CustomConfiguration, Is.EqualTo(initial.CustomConfiguration));
+
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        Assert.That(configs.Single(c => c.TypeId == key), Is.SameAs(repaired));
+        Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == statusId), Is.EqualTo(1));
+    }
+
     /// <summary>
     /// Tests that area skills hit (enemy) players.
     /// </summary>
@@ -2946,7 +3086,7 @@ internal class ClassicDataInitializationTest
             Assert.That(configuration.EntranceDuration, Is.EqualTo(TimeSpan.FromMinutes(5)));
             Assert.That(configuration.GameDuration, Is.EqualTo(TimeSpan.FromMinutes(15)));
             Assert.That(configuration.AnnouncementLeadTimes, Is.EqualTo(new[] { TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(2) }));
-            Assert.That(configuration.PartySizeScalings.Select(p => p.MonsterCountFactor), Is.EqualTo(new[] { 0.6, 0.8, 1.0, 1.15, 1.3 }));
+            Assert.That(configuration.PartySizeScalings.Select(p => p.MonsterCountFactor), Is.EqualTo(configuration == devilSquare ? new[] { 0.6, 0.8, 1.0, 1.0, 1.0 } : new[] { 0.6, 0.8, 1.0, 1.15, 1.3 }));
             Assert.That(configuration.PartySizeScalings.Select(p => p.MonsterHealthFactor), Is.EqualTo(new[] { 0.7, 0.85, 1.0, 1.1, 1.2 }));
             Assert.That(configuration.PartySizeScalings.Select(p => p.RewardFactor), Is.EqualTo(new[] { 1.5, 1.2, 1.0, 0.9, 0.85 }));
         }
@@ -3159,6 +3299,32 @@ internal class ClassicDataInitializationTest
         var lorencia = this._gameConfiguration.Maps.First(m => m.Number == 0);
         Assert.That(lorencia.DropItemGroups.Count(g => g.GetId() == ClassicJewelryDrops.GetNormalDropGroupId()), Is.EqualTo(1));
         Assert.That(lorencia.DropItemGroups.Count(g => g.GetId() == ClassicJewelryDrops.GetExcellentDropGroupId()), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that the Jewel of Chaos has no maximum monster level, like the other jewels of the common jewel drop.
+    /// </summary>
+    [Test]
+    public void JewelOfChaosDropsFromHighMonsters()
+    {
+        this.AssertJewelOfChaosDrop();
+    }
+
+    /// <summary>
+    /// Tests that the update removes the maximum monster level of the Jewel of Chaos on an existing classic database,
+    /// and that applying it again changes nothing.
+    /// </summary>
+    [Test]
+    public async Task UpdateLetsHighMonstersDropJewelOfChaosAsync()
+    {
+        this._gameConfiguration.Items.Single(i => i.Group == 12 && i.Number == 15).MaximumDropLevel = 66;
+
+        var update = new ClassicJewelOfChaosDropUpdatePlugIn();
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertJewelOfChaosDrop();
+
+        await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+        this.AssertJewelOfChaosDrop();
     }
 
     /// <summary>
@@ -4884,6 +5050,17 @@ internal class ClassicDataInitializationTest
             Assert.That(dropGroups[0].MinimumMonsterLevel, Is.EqualTo(ClassicCastleSiege.JewelOfGuardianMinimumMonsterLevel));
             Assert.That(lostTower.DropItemGroups.Count(g => g == dropGroups[0]), Is.EqualTo(1));
         });
+    }
+
+    private void AssertJewelOfChaosDrop()
+    {
+        var jewelOfChaos = this._gameConfiguration.Items.Single(i => i.Group == 12 && i.Number == 15);
+        Assert.That(jewelOfChaos.DropLevel, Is.EqualTo(12));
+        Assert.That(jewelOfChaos.MaximumDropLevel, Is.Null);
+
+        var highMaps = this._gameConfiguration.Maps.Where(m => m.Number is 7 or 8 or 10 or 33 or 37).ToList();
+        Assert.That(highMaps, Has.Count.EqualTo(5));
+        Assert.That(highMaps, Has.All.Matches<GameMapDefinition>(m => m.DropItemGroups.Any(g => g.ItemType == SpecialItemType.Jewel && g.PossibleItems.Contains(jewelOfChaos))));
     }
 
     private void AssertJewelryDrops()

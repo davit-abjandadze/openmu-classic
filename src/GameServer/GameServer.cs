@@ -14,6 +14,7 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Discord;
+using MUnique.OpenMU.GameLogic.FarmReturn;
 using MUnique.OpenMU.GameLogic.ItemFormulas;
 using MUnique.OpenMU.GameLogic.Legend;
 using MUnique.OpenMU.GameLogic.PlayerActions;
@@ -402,6 +403,23 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
 
         return await new MoveToTownAction().TryMoveAsync(player).ConfigureAwait(false) ? TownMoveResult.Moved : TownMoveResult.Busy;
     }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<FarmReturnInfo>> GetFarmReturnInfosAsync(string accountName)
+        => FarmReturnPlugIn.Get(this._gameContext) is { } plugIn
+            ? await plugIn.GetInfosAsync(this._gameContext, accountName).ConfigureAwait(false)
+            : [];
+
+    /// <inheritdoc />
+    public async ValueTask<FarmReturnAnswer> ReturnToFarmAsync(string accountName, string characterName, int placeNumber, bool evenIfHunting)
+        => FarmReturnPlugIn.Get(this._gameContext) is { } plugIn
+            ? await plugIn.RequestReturnAsync(this._gameContext, accountName, characterName, placeNumber, evenIfHunting).ConfigureAwait(false)
+            : new FarmReturnAnswer(FarmReturnResult.Failed);
+
+    /// <inheritdoc />
+    public async ValueTask<bool> SetAutomaticFarmReturnAsync(string accountName, string characterName, bool isOn)
+        => FarmReturnPlugIn.Get(this._gameContext) is { } plugIn
+            && await plugIn.TrySetAutomaticAsync(this._gameContext, accountName, characterName, isOn).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async ValueTask<bool> BanPlayerAsync(string playerName)

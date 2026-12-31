@@ -108,7 +108,8 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
             this.Logger,
             this,
             message => this.ShowGoldenMessageAsync(message),
-            () => this._elapsedTimeSinceStart?.Elapsed);
+            () => this._elapsedTimeSinceStart?.Elapsed,
+            this.OnSpawnWaveEndedAsync);
     }
 
     /// <summary>
@@ -532,6 +533,12 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
 
         await this._changeEvents.InitializeAsync(players.Count).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Will be called when a spawn wave ended while the game is still running. Its monsters don't respawn anymore.
+    /// </summary>
+    /// <param name="waveNumber">The number of the ended wave.</param>
+    protected virtual ValueTask OnSpawnWaveEndedAsync(byte waveNumber) => ValueTask.CompletedTask;
 
     /// <summary>
     /// Will be called when a monster of the game has been killed.

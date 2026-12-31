@@ -117,6 +117,13 @@ public class OfflinePlayer : Player
     public virtual bool RespawnAndContinue => false;
 
     /// <summary>
+    /// Gets a value indicating whether the session starts because its owner sent the character back to its hunting ground from
+    /// outside of the game, see <see cref="FarmReturn.FarmReturnPlugIn"/>. Unlike a session which goes on after a restart, it's
+    /// a new one, so it's refused like a login, e.g. if there are too many sessions of its IP address already.
+    /// </summary>
+    internal bool IsStartedFromOutside { get; init; }
+
+    /// <summary>
     /// Gets actions queued from outside the AI tick (e.g. skill learning on level-up), which the
     /// <see cref="OfflinePlayerMuHelper"/> drains at the start of each tick. This serializes such
     /// mutations with the combat handler, so e.g. the skill list is never modified while combat is
@@ -247,7 +254,14 @@ public class OfflinePlayer : Player
 
             this.Account = account;
 
+            this.LoginNameInProgress = loginName;
             await this.AdvanceToCharacterSelectionStateAsync().ConfigureAwait(false);
+            this.LoginNameInProgress = null;
+            if (this.IsStartedFromOutside && this.PlayerState.CurrentState != GameLogic.PlayerState.CharacterSelection)
+            {
+                this.Logger.LogInformation("The offline session of account {LoginName} doesn't start, because its login is refused.", loginName);
+                return false;
+            }
 
             await this.SetupCharacterAsync(character).ConfigureAwait(false);
 

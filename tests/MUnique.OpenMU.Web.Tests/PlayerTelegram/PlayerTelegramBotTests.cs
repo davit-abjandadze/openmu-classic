@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.AccountLinking;
@@ -47,7 +48,7 @@ public class PlayerTelegramBotTests
         this._settings = new PlayerTelegramSettings { BotToken = "1:secret", SiteUrl = "https://mu.example.com/" };
         this._links = new AccountLinkService(this.CreateContext);
         this._commands = new PlayerTelegramCommands(this._links, this._settings);
-        this._bot = new PlayerTelegramBot(this._persistence, this._settings, NullLogger<PlayerTelegramBot>.Instance);
+        this._bot = new PlayerTelegramBot(this._persistence, Mock.Of<IServerProvider>(servers => servers.Servers == new List<IManageableServer>()), this._settings, NullLogger<PlayerTelegramBot>.Instance);
         this._heroAccount = await this.CreateAccountAsync("hero", "Hero").ConfigureAwait(false);
         this._elfAccount = await this.CreateAccountAsync("elf", "Elf").ConfigureAwait(false);
     }
@@ -94,10 +95,10 @@ public class PlayerTelegramBotTests
             var texts = new List<string>();
             foreach (var outcome in Enum.GetValues<RestartOutcome>())
             {
-                texts.Add((await this._bot.GetMessageAsync(new CharacterAfterRestartEvent(0, DateTime.UtcNow, "Hero", outcome)).ConfigureAwait(false))!.Value.Text);
+                texts.Add((await this._bot.GetMessageAsync(new CharacterAfterRestartEvent(0, DateTime.UtcNow, "Hero", outcome)).ConfigureAwait(false))!.Text);
             }
 
-            texts.Add((await this._bot.GetMessageAsync(new CharacterDiedEvent(0, DateTime.UtcNow, "Hero", null, "Dungeon", true)).ConfigureAwait(false))!.Value.Text);
+            texts.Add((await this._bot.GetMessageAsync(new CharacterDiedEvent(0, DateTime.UtcNow, "Hero", null, "Dungeon", true)).ConfigureAwait(false))!.Text);
             Assert.That(texts, Is.Unique.And.All.Contains("Hero"));
         }
 

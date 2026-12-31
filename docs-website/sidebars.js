@@ -69,6 +69,7 @@ const sidebars = {
         "server-features/cash-shop",
         "server-features/discord",
         "server-features/telegram",
+        "server-features/farm-return",
         "server-features/player-shop-currencies",
         "server-features/lucky-coins",
         "server-features/waiting-items",

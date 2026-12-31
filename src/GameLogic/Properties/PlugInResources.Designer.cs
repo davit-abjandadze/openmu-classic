@@ -10005,5 +10005,221 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("CharacterNotificationsConfiguration_MinutesBetweenDeaths_Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to PvE buff
+        /// </summary>
+        public static string PveBuffPlugIn_Name {
+            get {
+                return ResourceManager.GetString("PveBuffPlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts with the PvE buff, which is given for donations, deal more damage to monsters and bosses and take less from them. It never changes the damage between players and rests in Devil Square, Blood Castle, Chaos Castle and the other mini games. What it adds to a hit on a boss does not count for the drop.
+        /// </summary>
+        public static string PveBuffPlugIn_Description {
+            get {
+                return ResourceManager.GetString("PveBuffPlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Factor of the dealt damage
+        /// </summary>
+        public static string PveBuffConfiguration_DealtDamageFactor_Name {
+            get {
+                return ResourceManager.GetString("PveBuffConfiguration_DealtDamageFactor_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The factor of the damage of every hit on a monster, after its defense: 1.2 for 20% more. The maximum damage of "Boss damage by resets" still applies.
+        /// </summary>
+        public static string PveBuffConfiguration_DealtDamageFactor_Description {
+            get {
+                return ResourceManager.GetString("PveBuffConfiguration_DealtDamageFactor_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Factor of the taken damage
+        /// </summary>
+        public static string PveBuffConfiguration_TakenDamageFactor_Name {
+            get {
+                return ResourceManager.GetString("PveBuffConfiguration_TakenDamageFactor_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The factor of the damage of every hit of a monster, after the defense of the player: 0.8 for 20% less.
+        /// </summary>
+        public static string PveBuffConfiguration_TakenDamageFactor_Description {
+            get {
+                return ResourceManager.GetString("PveBuffConfiguration_TakenDamageFactor_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Return to the hunting ground.
+        /// </summary>
+        public static string FarmReturnPlugIn_Name {
+            get {
+                return ResourceManager.GetString("FarmReturnPlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Saves hunting grounds with /spot. Players send their characters back there by a button of the message in Telegram, or a character goes back by itself after a death. The account needs the attribute 'Farm Return' for it..
+        /// </summary>
+        public static string FarmReturnPlugIn_Description {
+            get {
+                return ResourceManager.GetString("FarmReturnPlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Directory.
+        /// </summary>
+        public static string FarmReturnConfiguration_DirectoryPath_Name {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_DirectoryPath_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The path of the directory where the places are saved..
+        /// </summary>
+        public static string FarmReturnConfiguration_DirectoryPath_Description {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_DirectoryPath_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Saved places.
+        /// </summary>
+        public static string FarmReturnConfiguration_MaximumPlaces_Name {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_MaximumPlaces_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The number of places which a player can save for each character. The last hunting ground is always remembered and does not count..
+        /// </summary>
+        public static string FarmReturnConfiguration_MaximumPlaces_Description {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_MaximumPlaces_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Free returns.
+        /// </summary>
+        public static string FarmReturnConfiguration_FreeReturns_Name {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_FreeReturns_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The number of returns which an account without the attribute 'Farm Return' can try out..
+        /// </summary>
+        public static string FarmReturnConfiguration_FreeReturns_Description {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_FreeReturns_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Seconds before the automatic return.
+        /// </summary>
+        public static string FarmReturnConfiguration_SecondsBeforeReturn_Name {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_SecondsBeforeReturn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The seconds between a death and the automatic return..
+        /// </summary>
+        public static string FarmReturnConfiguration_SecondsBeforeReturn_Description {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_SecondsBeforeReturn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Seconds after a kill by a player.
+        /// </summary>
+        public static string FarmReturnConfiguration_SecondsAfterPlayerKill_Name {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_SecondsAfterPlayerKill_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The seconds in which a character can not go back after it was killed by another player..
+        /// </summary>
+        public static string FarmReturnConfiguration_SecondsAfterPlayerKill_Description {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_SecondsAfterPlayerKill_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic returns per hour.
+        /// </summary>
+        public static string FarmReturnConfiguration_AutomaticReturnsPerHour_Name {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_AutomaticReturnsPerHour_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The number of automatic returns of a character within one hour. After that, its player has to send it back..
+        /// </summary>
+        public static string FarmReturnConfiguration_AutomaticReturnsPerHour_Description {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_AutomaticReturnsPerHour_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Distance to bosses.
+        /// </summary>
+        public static string FarmReturnConfiguration_MinimumBossDistance_Name {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_MinimumBossDistance_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A character can not be sent to a place which is closer than this many tiles to the place where a boss appears..
+        /// </summary>
+        public static string FarmReturnConfiguration_MinimumBossDistance_Description {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_MinimumBossDistance_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Hint about Telegram.
+        /// </summary>
+        public static string FarmReturnConfiguration_ShowHint_Name {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_ShowHint_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to If active, players who get no messages in Telegram are told about them after a death, at most once a day..
+        /// </summary>
+        public static string FarmReturnConfiguration_ShowHint_Description {
+            get {
+                return ResourceManager.GetString("FarmReturnConfiguration_ShowHint_Description", resourceCulture);
+            }
+        }
     }
 }

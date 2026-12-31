@@ -14,6 +14,7 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.AccountLinking;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Legend;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
@@ -55,7 +56,7 @@ public class OwnAccountControllerTests
         using (var context = this._persistence.CreateNewContext())
         {
             this._configuration = context.CreateNew<GameConfiguration>();
-            foreach (var definition in new[] { Stats.IsVip, LegendPlugIn.Status, Stats.Level, Stats.Resets })
+            foreach (var definition in new[] { Stats.IsVip, LegendPlugIn.Status, PveBuffPlugIn.Status, Stats.Level, Stats.Resets })
             {
                 var attribute = context.CreateNew<AttributeDefinition>();
                 attribute.Id = definition.Id;
@@ -80,6 +81,7 @@ public class OwnAccountControllerTests
 
             this.AddGrant(context, account, Stats.IsVip, DateTime.UtcNow.AddDays(3));
             this.AddGrant(context, account, LegendPlugIn.Status, DateTime.UtcNow.AddDays(-1));
+            this.AddGrant(context, account, PveBuffPlugIn.Status, DateTime.UtcNow.AddDays(1));
             await context.SaveChangesAsync().ConfigureAwait(false);
         }
 
@@ -105,7 +107,7 @@ public class OwnAccountControllerTests
         var configurations = new Mock<IDataSource<GameConfiguration>>();
         configurations.Setup(c => c.GetOwnerAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(this._configuration);
         this._telegramBot?.Dispose();
-        this._telegramBot = new PlayerTelegramBot(this._persistence, new PlayerTelegramSettings(), NullLogger<PlayerTelegramBot>.Instance);
+        this._telegramBot = new PlayerTelegramBot(this._persistence, servers.Object, new PlayerTelegramSettings(), NullLogger<PlayerTelegramBot>.Instance);
         var executor = AdminOperationTestServices.CreateExecutor("api", this._audit, () => new AdminActor("website-id", "website", "api", [this._role]));
         this._controller = new OwnAccountController(new OwnAccountOperations(this._persistence, configurations.Object, servers.Object, login.Object, new AccountMailSettings(), this._telegramBot, executor));
     }
@@ -125,7 +127,9 @@ public class OwnAccountControllerTests
         Assert.That((bool?)account["vip"]!["permanent"], Is.False);
         Assert.That((DateTime?)account["vip"]!["untilUtc"], Is.InRange(DateTime.UtcNow.AddDays(2.9), DateTime.UtcNow.AddDays(3)));
         Assert.That(account["legend"], Is.Null);
+        Assert.That((DateTime?)account["pveBuff"]!["untilUtc"], Is.InRange(DateTime.UtcNow.AddDays(0.9), DateTime.UtcNow.AddDays(1)));
         Assert.That((bool?)account["isVaultExtended"], Is.False);
+        Assert.That((bool?)account["hasFarmReturn"], Is.False);
         Assert.That(account["discord"], Is.Null);
         Assert.That(account["characters"]!.AsArray().Select(c => (string?)c!["name"]), Is.EqualTo(new[] { "Hunter", "Elf", "Mage" }));
         Assert.That((int?)account["characters"]![0]!["resets"], Is.EqualTo(5));

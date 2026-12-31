@@ -243,8 +243,10 @@ well. Operators and Administrators have this role implicitly.
 | `POST /api/accounts/{account}/cash-shop/grants` | Cash shop |
 | `POST /api/donations/vip` | Cash shop |
 | `POST /api/donations/legend` | Cash shop |
+| `POST /api/donations/pve-buff` | Cash shop |
 | `POST /api/donations/inventory-extensions` | Cash shop |
 | `POST /api/donations/vault-expansion` | Cash shop |
+| `POST /api/donations/farm-return` | Cash shop |
 | `POST /api/donations/rename` | Cash shop |
 | `GET /api/items/exchange` | Viewer, [key only](#items-for-the-client-editor) |
 

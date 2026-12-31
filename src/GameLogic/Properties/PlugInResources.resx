@@ -2532,4 +2532,64 @@
   <data name="AutoStatChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/autostat (str) (agi) (vit) (ene) (cmd)'. The level up points of the character are spent by these percentages automatically: at once, with every new level and after every reset. '/autostat off' stops it.</value>
   </data>
+  <data name="PveBuffPlugIn_Name" xml:space="preserve"><value>PvE buff</value></data>
+  <data name="PveBuffPlugIn_Description" xml:space="preserve"><value>Accounts with the PvE buff, which is given for donations, deal more damage to monsters and bosses and take less from them. It never changes the damage between players and rests in Devil Square, Blood Castle, Chaos Castle and the other mini games. What it adds to a hit on a boss does not count for the drop.</value></data>
+  <data name="PveBuffConfiguration_DealtDamageFactor_Name" xml:space="preserve"><value>Factor of the dealt damage</value></data>
+  <data name="PveBuffConfiguration_DealtDamageFactor_Description" xml:space="preserve"><value>The factor of the damage of every hit on a monster, after its defense: 1.2 for 20% more. The maximum damage of "Boss damage by resets" still applies.</value></data>
+  <data name="PveBuffConfiguration_TakenDamageFactor_Name" xml:space="preserve"><value>Factor of the taken damage</value></data>
+  <data name="PveBuffConfiguration_TakenDamageFactor_Description" xml:space="preserve"><value>The factor of the damage of every hit of a monster, after the defense of the player: 0.8 for 20% less.</value></data>
+  <data name="FarmReturnPlugIn_Name" xml:space="preserve">
+    <value>Return to the hunting ground</value>
+  </data>
+  <data name="FarmReturnPlugIn_Description" xml:space="preserve">
+    <value>Saves hunting grounds with /spot. Players send their characters back there by a button of the message in Telegram, or a character goes back by itself after a death. The account needs the attribute 'Farm Return' for it.</value>
+  </data>
+  <data name="FarmReturnConfiguration_DirectoryPath_Name" xml:space="preserve">
+    <value>Directory</value>
+  </data>
+  <data name="FarmReturnConfiguration_DirectoryPath_Description" xml:space="preserve">
+    <value>The path of the directory where the places are saved.</value>
+  </data>
+  <data name="FarmReturnConfiguration_MaximumPlaces_Name" xml:space="preserve">
+    <value>Saved places</value>
+  </data>
+  <data name="FarmReturnConfiguration_MaximumPlaces_Description" xml:space="preserve">
+    <value>The number of places which a player can save for each character. The last hunting ground is always remembered and does not count.</value>
+  </data>
+  <data name="FarmReturnConfiguration_FreeReturns_Name" xml:space="preserve">
+    <value>Free returns</value>
+  </data>
+  <data name="FarmReturnConfiguration_FreeReturns_Description" xml:space="preserve">
+    <value>The number of returns which an account without the attribute 'Farm Return' can try out.</value>
+  </data>
+  <data name="FarmReturnConfiguration_SecondsBeforeReturn_Name" xml:space="preserve">
+    <value>Seconds before the automatic return</value>
+  </data>
+  <data name="FarmReturnConfiguration_SecondsBeforeReturn_Description" xml:space="preserve">
+    <value>The seconds between a death and the automatic return.</value>
+  </data>
+  <data name="FarmReturnConfiguration_SecondsAfterPlayerKill_Name" xml:space="preserve">
+    <value>Seconds after a kill by a player</value>
+  </data>
+  <data name="FarmReturnConfiguration_SecondsAfterPlayerKill_Description" xml:space="preserve">
+    <value>The seconds in which a character can not go back after it was killed by another player.</value>
+  </data>
+  <data name="FarmReturnConfiguration_AutomaticReturnsPerHour_Name" xml:space="preserve">
+    <value>Automatic returns per hour</value>
+  </data>
+  <data name="FarmReturnConfiguration_AutomaticReturnsPerHour_Description" xml:space="preserve">
+    <value>The number of automatic returns of a character within one hour. After that, its player has to send it back.</value>
+  </data>
+  <data name="FarmReturnConfiguration_MinimumBossDistance_Name" xml:space="preserve">
+    <value>Distance to bosses</value>
+  </data>
+  <data name="FarmReturnConfiguration_MinimumBossDistance_Description" xml:space="preserve">
+    <value>A character can not be sent to a place which is closer than this many tiles to the place where a boss appears.</value>
+  </data>
+  <data name="FarmReturnConfiguration_ShowHint_Name" xml:space="preserve">
+    <value>Hint about Telegram</value>
+  </data>
+  <data name="FarmReturnConfiguration_ShowHint_Description" xml:space="preserve">
+    <value>If active, players who get no messages in Telegram are told about them after a death, at most once a day.</value>
+  </data>
 </root>

@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Tests;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.FarmReturn;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns;
@@ -81,7 +82,7 @@ public static class GameContextTestHelper
     /// The <see cref="OlympiadPlugIn"/> is disabled by default. If it was active, the periodic tasks of all game contexts
     /// of the tests, which run in parallel, would write the same files. For the same reason, the
     /// <see cref="BossMapMarkersPlugIn"/> doesn't save the respawn times of killed bosses, and there's no trade log
-    /// and no <see cref="OfflineStorePlugIn"/>.
+    /// and neither an <see cref="OfflineStorePlugIn"/> nor a <see cref="FarmReturnPlugIn"/>.
     /// </remarks>
     /// <param name="plugInConfigurations">The plugin configurations which should be applied, e.g. to deactivate specific plugins.</param>
     /// <returns>The plugin manager.</returns>
@@ -96,6 +97,7 @@ public static class GameContextTestHelper
         };
         var tradeLog = new PlugInConfiguration { TypeId = typeof(TradeLogPlugIn).GUID, IsActive = false };
         var offlineStore = new PlugInConfiguration { TypeId = typeof(OfflineStorePlugIn).GUID, IsActive = false };
-        return new PlugInManager([olympiad, bosses, tradeLog, offlineStore, .. plugInConfigurations], new NullLoggerFactory(), null, null);
+        var farmReturn = new PlugInConfiguration { TypeId = typeof(FarmReturnPlugIn).GUID, IsActive = false };
+        return new PlugInManager([olympiad, bosses, tradeLog, offlineStore, farmReturn, .. plugInConfigurations], new NullLoggerFactory(), null, null);
     }
 }

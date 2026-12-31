@@ -166,7 +166,8 @@ public sealed class PveWatcher
 
     private static void Count(Hunt hunt, Monster monster, HitInfo hit, Skill? skill, int key, int health, bool killed, DateTimeOffset now)
     {
-        var damage = hit.TotalDamage;
+        // Without the bonus of a paid buff, which would make the class of its owner look stronger than it is.
+        var damage = hit.OwnDamage ?? hit.TotalDamage;
         var dealt = Math.Min(damage, (uint)Math.Max(health, 0));
         if (!hunt.Skills.TryGetValue(key, out var totals))
         {

@@ -114,6 +114,21 @@ public sealed partial class GameServerClient : ManageableServerClient, IGameServ
         => ValueTask.FromResult(TownMoveResult.Busy);
 
     /// <inheritdoc />
+    /// <returns>Always empty: a published request has no result.</returns>
+    public ValueTask<IReadOnlyList<FarmReturnInfo>> GetFarmReturnInfosAsync(string accountName)
+        => ValueTask.FromResult<IReadOnlyList<FarmReturnInfo>>([]);
+
+    /// <inheritdoc />
+    /// <returns>Always <see cref="FarmReturnResult.Failed"/>: a published request has no result.</returns>
+    public ValueTask<FarmReturnAnswer> ReturnToFarmAsync(string accountName, string characterName, int placeNumber, bool evenIfHunting)
+        => ValueTask.FromResult(new FarmReturnAnswer(FarmReturnResult.Failed));
+
+    /// <inheritdoc />
+    /// <returns>Always <c>false</c>: a published request has no result.</returns>
+    public ValueTask<bool> SetAutomaticFarmReturnAsync(string accountName, string characterName, bool isOn)
+        => ValueTask.FromResult(false);
+
+    /// <inheritdoc />
     /// <returns><c>true</c>, when the request got published. The result of the game server which hosts the player is unknown.</returns>
     public async ValueTask<bool> BanPlayerAsync(string playerName)
     {

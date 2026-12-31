@@ -331,6 +331,23 @@ public class GameMap
     }
 
     /// <summary>
+    /// Removes the living monsters which respawned during the specified spawn wave.
+    /// The killed ones are not touched, they remove themselves instead of respawning when their wave is over.
+    /// </summary>
+    /// <param name="waveNumber">The number of the ended wave.</param>
+    public async ValueTask RemoveMonstersOfWaveAsync(byte waveNumber)
+    {
+        var monsters = this._objectsInMap.Values
+            .OfType<AttackableNpcBase>()
+            .Where(n => n.IsAlive && n.SpawnArea.SpawnTrigger == SpawnTrigger.AutomaticDuringWave && n.SpawnArea.WaveNumber == waveNumber)
+            .ToList();
+        foreach (var monster in monsters)
+        {
+            await monster.RemoveFromMapAndDisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
     /// Ties a registration to the lifetime of this map instance: it's released when the map is torn down.
     /// </summary>
     /// <param name="registration">The registration, e.g. of a configuration change handler.</param>

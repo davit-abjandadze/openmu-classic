@@ -124,13 +124,14 @@ public sealed class OfflinePlayerManager
     /// <param name="gameContext">The game context.</param>
     /// <param name="session">The saved session.</param>
     /// <param name="onlyStore">If set to <c>true</c>, the character only keeps its personal store open.</param>
+    /// <param name="isStartedFromOutside">See <see cref="OfflinePlayer.IsStartedFromOutside"/>.</param>
     /// <returns><c>true</c> if the character is in the game again.</returns>
     /// <remarks>The start of the session was paid already, so it costs nothing again.</remarks>
-    internal async ValueTask<bool> RestoreAsync(IGameContext gameContext, SavedOfflineSession session, bool onlyStore)
+    internal async ValueTask<bool> RestoreAsync(IGameContext gameContext, SavedOfflineSession session, bool onlyStore, bool isStartedFromOutside = false)
     {
         var player = onlyStore
             ? new OfflineStorePlayer(gameContext) { ClientIpAddress = session.ClientIpAddress }
-            : new OfflinePlayer(gameContext) { ClientIpAddress = session.ClientIpAddress };
+            : new OfflinePlayer(gameContext) { ClientIpAddress = session.ClientIpAddress, IsStartedFromOutside = isStartedFromOutside };
         if (!this._activePlayers.TryAdd(session.LoginName, player))
         {
             await player.DisposeAsync().ConfigureAwait(false);

@@ -77,6 +77,13 @@ public class DeActivateMagicEffectPlugIn : IActivateMagicEffectPlugIn, IDeactiva
                     effectWasSent = true;
                 }
             }
+
+            if (duration > TimeSpan.Zero && effect.Definition.PowerUpDefinitions.Count == 0)
+            {
+                // An effect which only shows a status of the player, e.g. a donated one. The client ignores the effect type.
+                await this._player.Connection.SendEffectItemConsumptionAsync(EffectItemConsumption.EffectOrigin.CashShopItem, EffectItemConsumption.EffectType.Damage, EffectItemConsumption.EffectAction.Add, (uint)duration.TotalSeconds, (byte)effect.Definition.Number).ConfigureAwait(false);
+                effectWasSent = true;
+            }
         }
 
         if (!effectWasSent)

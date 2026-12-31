@@ -89,6 +89,10 @@ and the Chaos Castle at 2:00, 5:00, ..., 23:00. The Devil Square and the Blood C
 because the seventh Devil Square came after Season 1, so its sixth tier covers
 the levels 301–400.
 
+When a wave of the Devil Square ends, its remaining monsters leave the square, so that only the
+monsters of the running wave are in it. In the classic data, these are 60 for one player, 80 for two and
+100 for three or more.
+
 :::note
 The daily entries are stored as stat attributes of the characters
 (*Devil Square Entry Day*, *Blood Castle Entry Day*). A character class without

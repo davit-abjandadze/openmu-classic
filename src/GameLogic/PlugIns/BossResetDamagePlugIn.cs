@@ -113,17 +113,33 @@ public class BossResetDamagePlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     /// <param name="damage">The damage of the hit, after the defense of the defender.</param>
     /// <returns>The damage; unchanged, if the plugin isn't active or the defender isn't one of its bosses.</returns>
     public static int GetDamage(Player attacker, IAttackable defender, int damage)
+        => GetDamage(attacker, defender, damage, damage).Damage;
+
+    /// <summary>
+    /// Gets the damage which the attacker deals to the defender with one hit, and the part of it which counts for the drop.
+    /// </summary>
+    /// <param name="attacker">The attacking player.</param>
+    /// <param name="defender">The defender.</param>
+    /// <param name="damage">The damage of the hit, after the defense of the defender.</param>
+    /// <param name="ownDamage">The same damage without the bonus of the <see cref="PveBuffPlugIn"/>.</param>
+    /// <returns>
+    /// The damage, and the damage which the hit would deal without the bonus; both unchanged, if the plugin isn't active
+    /// or the defender isn't one of its bosses.
+    /// </returns>
+    public static (int Damage, int OwnDamage) GetDamage(Player attacker, IAttackable defender, int damage, int ownDamage)
     {
         if (defender is not Monster monster
             || attacker.GameContext.FeaturePlugIns.GetPlugIn<BossResetDamagePlugIn>() is not { } plugIn
             || !plugIn.IsBoss(monster.Definition.Number, monster.CurrentMap.Definition.Number))
         {
-            return damage;
+            return (damage, ownDamage);
         }
 
         var classFactor = attacker.SelectedCharacter?.CharacterClass is { } characterClass ? plugIn._classFactors.GetValueOrDefault(characterClass.Number, 1) : 1;
-        damage = plugIn.GetDamage(damage, attacker.Attributes?[Stats.Resets] ?? 0, classFactor);
-        return CurrentSkillUse.Value is { } skillUse && damage > 0 ? skillUse.Take(monster.Id, damage) : damage;
+        var resets = attacker.Attributes?[Stats.Resets] ?? 0;
+        damage = plugIn.GetDamage(damage, resets, classFactor);
+        ownDamage = plugIn.GetDamage(ownDamage, resets, classFactor);
+        return CurrentSkillUse.Value is { } skillUse && damage > 0 ? skillUse.Take(monster.Id, damage, ownDamage) : (damage, ownDamage);
     }
 
     /// <summary>

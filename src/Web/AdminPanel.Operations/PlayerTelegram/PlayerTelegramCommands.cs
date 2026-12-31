@@ -21,7 +21,7 @@ internal sealed class PlayerTelegramCommands(AccountLinkService links, PlayerTel
     public const AccountNotificationTypes AllTypes = AccountNotificationTypes.CharacterDied | AccountNotificationTypes.ServerRestart;
 
     /// <summary>The commands which Telegram offers in the menu of the chat; each has a text <c>Command_...</c>.</summary>
-    public static readonly IReadOnlyList<string> Commands = ["status", "death", "restart", "stop", "help"];
+    public static readonly IReadOnlyList<string> Commands = [PlayerTelegramFarm.Command, "status", "death", "restart", "stop", "help"];
 
     /// <summary>The wrong codes per chat, so that nobody tries out all of them.</summary>
     private readonly PartitionedRateLimiter<string> _codeLimiter = PartitionedRateLimiter.Create<string, string>(
@@ -38,6 +38,12 @@ internal sealed class PlayerTelegramCommands(AccountLinkService links, PlayerTel
     /// <returns>The language, which is the first part of the identifier; the rest is random.</returns>
     public static string GetLanguage(AccountExternalLink link) => PlayerTelegramTexts.GetLanguage(link.ExternalUserId);
 
+    /// <summary>Gets the command of a message.</summary>
+    /// <param name="message">The message.</param>
+    /// <returns>The command, without the slash and the name of the bot.</returns>
+    public static string GetCommand(string message)
+        => message.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Split('@')[0].TrimStart('/').ToLowerInvariant() ?? string.Empty;
+
     /// <summary>Answers a message.</summary>
     /// <param name="chatId">The identifier of the chat.</param>
     /// <param name="userLanguage">The language of Telegram.</param>
@@ -46,7 +52,7 @@ internal sealed class PlayerTelegramCommands(AccountLinkService links, PlayerTel
     public async ValueTask<string> ExecuteAsync(string chatId, string? userLanguage, string message)
     {
         var parts = message.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var command = parts.Length == 0 ? string.Empty : parts[0].Split('@')[0].TrimStart('/').ToLowerInvariant();
+        var command = GetCommand(message);
         if (command is "start" or "link" && parts.Length == 2)
         {
             return await this.LinkAsync(chatId, userLanguage, parts[1]).ConfigureAwait(false);

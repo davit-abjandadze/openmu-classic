@@ -83,6 +83,7 @@ public class ClassicDataInitialization : DataInitialization
         await ClassicMerchantStores.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         await ClassicBoxes.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
         ClassicJewelryDrops.Apply(this.Context, this.GameConfiguration);
+        ClassicJewelOfChaosDrop.Apply(this.GameConfiguration);
         ClassicBosses.Apply(this.Context, this.GameConfiguration);
         ClassicGoldenInvasion.ApplyStrength(this.Context, this.GameConfiguration);
         await ClassicAida.ApplyAsync(this.Context, this.GameConfiguration).ConfigureAwait(false);
@@ -102,6 +103,8 @@ public class ClassicDataInitialization : DataInitialization
         ClassicSpeedLimit.Apply(this.GameConfiguration);
         ClassicHitShock.Apply(this.Context, this.GameConfiguration);
         ClassicLegend.Apply(this.Context, this.GameConfiguration);
+        ClassicPveBuff.Apply(this.Context, this.GameConfiguration);
+        ClassicFarmReturn.Apply(this.Context, this.GameConfiguration);
         this.AddCharacterStatAttributes(PvpStats.All.Concat(HuntingJewelStats.All).Concat(MedalStats.All).Concat(HuntingPointStats.All).Concat(TeamVsTeamStats.All).Concat(MiniGameEntryStats.All).Append(OlympiadPlugIn.Coins));
     }
 

@@ -92,6 +92,43 @@ public class ChatCommandPacketTest
     }
 
     /// <summary>
+    /// Tests that the texts of every command fit into the packet in each language. Otherwise, the client gets no commands at all from there on.
+    /// </summary>
+    /// <param name="language">The language of the player.</param>
+    [TestCase("en")]
+    [TestCase("de")]
+    [TestCase("zh-CN")]
+    public void TextsOfEveryCommandFitIntoThePacket(string language)
+    {
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(language);
+        var commands = typeof(GameLogic.PlugIns.ChatCommands.IChatCommandPlugIn).Assembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(GameLogic.PlugIns.ChatCommands.IChatCommandPlugIn).IsAssignableFrom(type))
+            .Select(type => GameLogic.PlugIns.ChatCommands.ChatCommandTypeExtensions.TryCreateChatCommandInfo(type, culture))
+            .OfType<GameLogic.PlugIns.ChatCommands.ChatCommandInfo>()
+            .ToList();
+        Assert.That(commands, Has.Count.GreaterThan(50));
+
+        var data = new byte[AvailableChatCommandRef.GetRequiredSize(0)];
+        var tooLong = commands.Where(command =>
+        {
+            var packet = new AvailableChatCommandRef(data);
+            try
+            {
+                packet.Command = command.Command;
+                packet.Name = command.Name;
+                packet.Description = command.Description;
+                return false;
+            }
+            catch (ArgumentException)
+            {
+                return true;
+            }
+        });
+
+        Assert.That(tooLong.Select(command => command.Command), Is.Empty);
+    }
+
+    /// <summary>
     /// Tests that the size grows by exactly one parameter entry, so that the parameters
     /// don't overlap the fields before them.
     /// </summary>

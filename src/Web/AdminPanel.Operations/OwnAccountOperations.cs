@@ -13,7 +13,9 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.AccountLinking;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.FarmReturn;
 using MUnique.OpenMU.GameLogic.Legend;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlayerActions;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
@@ -84,7 +86,9 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
             eMail = new { address = account.EMail, confirmed = AccountMailOperations.IsConfirmed(account, eMailLink), canConfirm = mailSettings.IsConfigured },
             vip = await GetStatusAsync(context, account, Stats.IsVip.Id, now, cancellationToken).ConfigureAwait(false),
             legend = await GetStatusAsync(context, account, LegendPlugIn.Status.Id, now, cancellationToken).ConfigureAwait(false),
+            pveBuff = await GetStatusAsync(context, account, PveBuffPlugIn.Status.Id, now, cancellationToken).ConfigureAwait(false),
             isVaultExtended = account.IsVaultExtended,
+            hasFarmReturn = await GetStatusAsync(context, account, FarmReturnPlugIn.Status.Id, now, cancellationToken).ConfigureAwait(false) is not null,
             discord = link?.ExternalUserId is null ? null : new { userName = link.ExternalUserName, characterName = link.CharacterName, notifications = GetNotifications(link) },
             telegram = new { available = telegramBot.UserName is not null, notifications = telegramLink?.ExternalUserId is null ? null : GetNotifications(telegramLink) },
             characters = OrderByStrength(account.Characters).Take(AdminReadResult.MaximumRows).Select(c => new
@@ -208,7 +212,10 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
     /// <param name="language">The language of the website, which becomes the one of the messages.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The link, the message with which it also works by hand, and the minutes in which it has to be used.</returns>
-    /// <remarks>The stamp is enough: unlike a Discord user, a Telegram chat only gets messages and can't change anything.</remarks>
+    /// <remarks>
+    /// The stamp is enough: unlike a Discord user, a Telegram chat only gets messages and can send the characters back to their
+    /// hunting grounds. It can't change anything else.
+    /// </remarks>
     [AdminOperation("Registration", ReadOnly = false)]
     [NotExposedToAgents(NotExposedReason)]
     public async ValueTask<JsonObject> CreateTelegramLinkAsync(string loginName, string stamp, string? language, CancellationToken cancellationToken)
