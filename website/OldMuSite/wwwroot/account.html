@@ -39,10 +39,11 @@
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=pack1">
+  <link rel="stylesheet" href="/css/donate.css?v=catalog1">
+  <link rel="stylesheet" href="/css/account.css?v=groups1">
   <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=pack1" defer></script>
-  <script src="/js/account.js?v=pack1" defer></script>
+  <script src="/js/account.js?v=groups1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -141,14 +142,72 @@
             <h2>Mu Coin</h2>
             <p>On your balance: <b data-coins></b></p>
           </div>
-          <a class="btn btn-red btn-small" href="/donate">Buy Mu Coins</a>
+          <a class="catalog-topup" href="/donate">Buy Mu Coins</a>
         </div>
         <div class="coin-purchases" role="status" data-purchases hidden></div>
         <button class="mini-btn" type="button" data-purchases-kick hidden>Disconnect from the game</button>
         <p class="account-notice" role="alert" data-shop-notice hidden></p>
         <form id="shop-form" novalidate autocomplete="off">
           <p class="ranking-note" data-shop-lead>Choose what you want to buy. You get it when your account is out of the game; if you are playing now, buy first and leave the game after that.</p>
+          <div class="catalog" data-unlocked="Unlocked">
+            <div class="catalog-filters">
+            <button type="button" aria-pressed="true">All</button>
+          </div>
+          <div class="catalog-grid">
+            <section data-kinds="vip legend" hidden><h2>Statuses</h2>
+              <button class="catalog-row" type="button" data-kind="vip" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-gold.png" alt="">
+                <span class="catalog-info"><strong>VIP</strong><span>150× EXP and offline leveling</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="legend" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-legend.png" alt="">
+                <span class="catalog-info"><strong>Legend</strong><span>Golden aura and global chat</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="pve farm" hidden><h2>Combat and farming</h2>
+              <button class="catalog-row" type="button" data-kind="pve" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-pve.png" alt="">
+                <span class="catalog-info"><strong>PvE buff</strong><span>More damage against monsters</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="farm" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-farm.png" alt="">
+                <span class="catalog-info"><strong>Farm Return</strong><span>Return to your farming spot</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="backpack vault" hidden><h2>Inventory and vault</h2>
+              <button class="catalog-row" type="button" data-kind="backpack" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-backpack.png" alt="">
+                <span class="catalog-info"><strong>Magic Backpack</strong><span>Extra inventory rows</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="vault" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-vault.png" alt="">
+                <span class="catalog-info"><strong>Vault expansion</strong><span>120 → 240 slots</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="name class" hidden><h2>Character</h2>
+              <button class="catalog-row" type="button" data-kind="name" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-rename.png" alt="">
+                <span class="catalog-info"><strong>Name change</strong><span>A new name for your character</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="class" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-class.png" alt="">
+                <span class="catalog-info"><strong>Class change</strong><span>Switch to a different class</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+          </div>
+          </div>
+          <div id="offers" hidden>
+            <div class="offer-head"><h3 data-offer-title></h3><a data-offer-info>More details ›</a></div>
           <div class="choice-grid" role="radiogroup" aria-label="What do you want to buy?" data-services></div>
+          </div>
           <div class="coin-checkout" data-checkout hidden>
             <div class="field" data-field="character">
               <label for="shop-character">Character</label>
@@ -173,7 +232,9 @@
         <p class="ranking-note" data-shop-empty hidden>Nothing is for sale right now. Your Mu Coins stay on the balance.</p>
       </section>
 
-      <div class="account-cards">
+      <h2 class="active-heading">Active services</h2>
+      <p data-no-active hidden>No active services yet.</p>
+      <div class="active-cards">
         <section class="account-card" data-status-card="vip">
           <h2>VIP</h2>
           <p class="account-value" data-status-value></p>
@@ -189,6 +250,34 @@
           <p class="account-value" data-status-value></p>
           <a href="#shop">Get it with Mu Coins</a>
         </section>
+        <section class="account-card" data-status-card="vault">
+          <h2>Vault expansion</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="/donate#service-vault">How it works</a>
+        </section>
+        <section class="account-card" data-status-card="farm">
+          <h2>Farm Return</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="#farm-return">How it works</a>
+        </section>
+      </div>
+
+      <section class="account-card farm-guide" id="farm-return">
+        <div class="offer-head">
+          <h2><img src="/img/frost-farm.png" width="46" height="42" alt="">Farm Return</h2>
+          <a href="/guide#farm-return">Full guide ›</a>
+        </div>
+        <p class="account-value on" data-farm-on hidden>✓ Unlocked</p>
+        <p data-farm-trial>The first 3 returns are free. Unlock once for all characters. <a href="#shop" data-farm-offer>View offer ›</a></p>
+        <ol>
+          <li><span data-farm-setup>Link Telegram below and enable death notifications.</span><span data-farm-ready hidden>Death notifications are on in Telegram.</span> <a href="#telegram-settings" data-farm-settings>Telegram ›</a></li>
+          <li>Hunt with MU Helper. It remembers your last spot.</li>
+          <li>After a death, choose a spot in Telegram. Send <code>/farm</code> to see the list again. Your character walks back and resumes hunting.</li>
+        </ol>
+        <p>After unlocking, use <code>/spot auto</code> in the game or the Telegram button for automatic returns, up to 3 per hour.</p>
+      </section>
+
+      <div class="account-cards">
         <section class="account-card account-wide">
           <h2>E-mail</h2>
           <p class="account-value account-email" data-email-address></p>
@@ -235,10 +324,9 @@
         <section class="account-card account-messages">
           <h2>Messages about my character</h2>
           <p>We write to you in Telegram or Discord when your character dies, and after a restart of the server: whether it came back and goes on hunting, or dropped out of the game. <a href="/guide#notifications">How to turn it on, step by step</a></p>
-          <p>With a button in Telegram you also send it back to hunt: <a href="/donate#service-farm">Farm Return</a>, the first 3 times for free. <b class="account-value on" data-farm-on hidden>Unlocked for your account ✓</b></p>
           <p class="account-notice" role="status" data-messages-notice hidden></p>
           <div class="account-services">
-            <div data-tg hidden>
+            <div id="telegram-settings" data-tg hidden>
               <h3 class="service-title"><img src="/img/pay/telegram.svg" width="24" height="24" alt="">Telegram</h3>
               <div data-tg-unlinked>
                 <button class="mini-btn" type="button" data-tg-link>Link Telegram</button>

@@ -132,3 +132,59 @@
   .account-characters td:last-child { grid-column: 1 / -1; padding-block: 0 12px; text-align: left; }
   .account-characters .mini-btn { padding: 9px 14px; font-size: 13.5px; }
 }
+
+/* The service rows use the same catalog styles as the donation page. */
+.account-shop .catalog { margin-top: 20px; }
+.account-shop .catalog-grid h2 { color: var(--tone); font-size: 17px; }
+.coin-head .catalog-topup { margin-left: auto; font-size: 14px; }
+.catalog-row[aria-expanded="true"] { background: #1a324a; box-shadow: inset 3px 0 var(--tone); }
+.catalog-row[aria-expanded="true"]::after { transform: rotate(90deg); }
+.catalog-row[data-owned="true"] .catalog-price { color: var(--ok); }
+.catalog-row[data-owned="true"] .catalog-price img { display: none; }
+#offers, .farm-guide { scroll-margin-block: 90px 28px; }
+#offers { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.offer-head, .farm-guide h2 { display: flex; align-items: center; gap: 10px; }
+.offer-head { justify-content: space-between; flex-wrap: wrap; }
+.offer-head h3, .active-heading { font: 700 21px/1.4 var(--sans); letter-spacing: normal; }
+.offer-head a { font-size: 14px; }
+.active-heading { margin: 26px 0 14px; }
+.active-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
+.active-cards [data-status-card] { grid-column: auto; border-radius: 12px; padding: 16px; }
+.active-cards [data-status-card="farm"] { --status-icon: url("../img/frost-farm.png"); }
+.active-cards [data-status-card="vault"] { --status-icon: url("../img/frost-vault.png"); }
+.active-cards h2 { font: 700 17px/1.4 var(--sans); letter-spacing: normal; }
+.farm-guide { margin: 18px 0; border-radius: 12px; background: linear-gradient(120deg, #12243c, #0b1523); }
+.farm-guide h2 { font-family: var(--sans); letter-spacing: normal; }
+.farm-guide ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0; list-style: none; counter-reset: step; }
+.farm-guide li { border-top: 1px solid var(--line); padding: 14px 0 0 36px; position: relative; }
+.farm-guide li::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  width: 26px;
+  text-align: center;
+  border-radius: 50%;
+  color: #97deff;
+  background: #20405b;
+}
+.farm-guide code { color: #ffda89; white-space: nowrap; }
+@media (max-width: 850px) {
+  .farm-guide ol { grid-template-columns: 1fr; }
+  .coin-head .catalog-topup { width: 100%; }
+  .account-shop .catalog-row[data-owned="true"] .catalog-price { font-size: 11px; }
+}
+@media (max-width: 440px) {
+  .account-shop .catalog-row { display: grid; grid-template-columns: 46px 1fr 10px; }
+  .account-shop .catalog-row > img { width: 46px; grid-row: span 2; }
+  .account-shop .catalog-price { grid-column: 2; }
+  .account-shop .catalog-row::after { grid-column: 3; grid-row: 1 / 3; }
+}
+#telegram-settings { scroll-margin-top: 96px; }
+.farm-guide [data-farm-ready] { color: var(--ok); }
+@media (max-width: 440px) {
+  .coin-head { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; }
+  .coin-head img { width: 42px; height: 42px; }
+  .coin-head p b { font-size: 17px; }
+  .coin-head .catalog-topup { grid-column: 1 / -1; }
+}

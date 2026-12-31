@@ -39,10 +39,11 @@
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=pack1">
+  <link rel="stylesheet" href="/css/donate.css?v=catalog1">
+  <link rel="stylesheet" href="/css/account.css?v=groups1">
   <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=pack1" defer></script>
-  <script src="/js/account.js?v=pack1" defer></script>
+  <script src="/js/account.js?v=groups1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -141,14 +142,72 @@
             <h2>Mu Coin</h2>
             <p>თქვენს ბალანსზეა: <b data-coins></b></p>
           </div>
-          <a class="btn btn-red btn-small" href="/ka/donate">Mu Coin-ის ყიდვა</a>
+          <a class="catalog-topup" href="/ka/donate">Mu Coin-ის ყიდვა</a>
         </div>
         <div class="coin-purchases" role="status" data-purchases hidden></div>
         <button class="mini-btn" type="button" data-purchases-kick hidden>თამაშიდან გამოგდება</button>
         <p class="account-notice" role="alert" data-shop-notice hidden></p>
         <form id="shop-form" novalidate autocomplete="off">
-          <p class="ranking-note" data-shop-lead>აირჩიეთ, რისი ყიდვა გინდათ. მიიღებთ მაშინ, როცა ანგარიში თამაშში არ არის; თუ ახლა თამაშობთ, ჯერ იყიდეთ და მერე გამოდით თამაშიდან.</p>
+          <p class="ranking-note" data-shop-lead>აირჩიეთ სერვისი და პაკეტი. თუ თამაშში ხართ, შეძენის შემდეგ გამოდით, რომ სერვისი გააქტიურდეს.</p>
+          <div class="catalog" data-unlocked="გახსნილია">
+            <div class="catalog-filters">
+            <button type="button" aria-pressed="true">ყველა</button>
+          </div>
+          <div class="catalog-grid">
+            <section data-kinds="vip legend" hidden><h2>სტატუსები</h2>
+              <button class="catalog-row" type="button" data-kind="vip" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-gold.png" alt="">
+                <span class="catalog-info"><strong>VIP</strong><span>150× EXP და ოფლაინ განვითარება</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="legend" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-legend.png" alt="">
+                <span class="catalog-info"><strong>Legend</strong><span>ოქროს აურა და საერთო ჩატი</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="pve farm" hidden><h2>ბრძოლა და ფარმი</h2>
+              <button class="catalog-row" type="button" data-kind="pve" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-pve.png" alt="">
+                <span class="catalog-info"><strong>PvE ბუფი</strong><span>მეტი ზიანი მონსტრების წინააღმდეგ</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="farm" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-farm.png" alt="">
+                <span class="catalog-info"><strong>ფარმზე დაბრუნება</strong><span>ფარმის ადგილზე დაბრუნება</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="backpack vault" hidden><h2>ინვენტარი და საწყობი</h2>
+              <button class="catalog-row" type="button" data-kind="backpack" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-backpack.png" alt="">
+                <span class="catalog-info"><strong>Magic Backpack</strong><span>ინვენტარის დამატებითი რიგები</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="vault" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-vault.png" alt="">
+                <span class="catalog-info"><strong>საწყობის გაფართოება</strong><span>120 → 240 უჯრა</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="name class" hidden><h2>პერსონაჟი</h2>
+              <button class="catalog-row" type="button" data-kind="name" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-rename.png" alt="">
+                <span class="catalog-info"><strong>სახელის შეცვლა</strong><span>ახალი სახელი იმავე პერსონაჟისთვის</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="class" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-class.png" alt="">
+                <span class="catalog-info"><strong>კლასის ცვლილება</strong><span>სხვა კლასზე გადასვლა</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+          </div>
+          </div>
+          <div id="offers" hidden>
+            <div class="offer-head"><h3 data-offer-title></h3><a data-offer-info>დეტალები ›</a></div>
           <div class="choice-grid" role="radiogroup" aria-label="რისი ყიდვა გინდათ?" data-services></div>
+          </div>
           <div class="coin-checkout" data-checkout hidden>
             <div class="field" data-field="character">
               <label for="shop-character">პერსონაჟი</label>
@@ -173,7 +232,9 @@
         <p class="ranking-note" data-shop-empty hidden>ახლა გასაყიდი არაფერია. თქვენი Mu Coin ბალანსზე რჩება.</p>
       </section>
 
-      <div class="account-cards">
+      <h2 class="active-heading">აქტიური სერვისები</h2>
+      <p data-no-active hidden>ჯერ არ გაქვთ აქტიური სერვისები.</p>
+      <div class="active-cards">
         <section class="account-card" data-status-card="vip">
           <h2>VIP</h2>
           <p class="account-value" data-status-value></p>
@@ -189,6 +250,34 @@
           <p class="account-value" data-status-value></p>
           <a href="#shop">იყიდეთ Mu Coin-ით</a>
         </section>
+        <section class="account-card" data-status-card="vault">
+          <h2>საწყობის გაფართოება</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="/ka/donate#service-vault">როგორ მუშაობს</a>
+        </section>
+        <section class="account-card" data-status-card="farm">
+          <h2>ფარმზე დაბრუნება</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="#farm-return">როგორ მუშაობს</a>
+        </section>
+      </div>
+
+      <section class="account-card farm-guide" id="farm-return">
+        <div class="offer-head">
+          <h2><img src="/img/frost-farm.png" width="46" height="42" alt="">Farm Return</h2>
+          <a href="/ka/guide#farm-return">სრული ინსტრუქცია ›</a>
+        </div>
+        <p class="account-value on" data-farm-on hidden>✓ გახსნილია</p>
+        <p data-farm-trial>პირველი 3 დაბრუნება უფასოა. სერვისს ერთხელ ხსნით ანგარიშის ყველა პერსონაჟისთვის. <a href="#shop" data-farm-offer>შეთავაზების ნახვა ›</a></p>
+        <ol>
+          <li><span data-farm-setup>დააკავშირეთ Telegram და ჩართეთ შეტყობინებები პერსონაჟის სიკვდილის შესახებ.</span><span data-farm-ready hidden>Telegram-ში სიკვდილის შეტყობინებები ჩართულია.</span> <a href="#telegram-settings" data-farm-settings>Telegram ›</a></li>
+          <li>იფარმეთ MU Helper-ით. ბოლო ადგილი ავტომატურად ინახება.</li>
+          <li>სიკვდილის შემდეგ Telegram-ში აირჩიეთ ადგილი. სიის ხელახლა სანახავად ბოტს გაუგზავნეთ <code>/farm</code>. პერსონაჟი ადგილზე დაბრუნდება და ფარმს გააგრძელებს.</li>
+        </ol>
+        <p>გახსნის შემდეგ ავტომატური დაბრუნება ჩართეთ თამაშში ბრძანებით <code>/spot auto</code> ან Telegram-ის ღილაკით. ლიმიტია საათში 3 დაბრუნება.</p>
+      </section>
+
+      <div class="account-cards">
         <section class="account-card account-wide">
           <h2>ელფოსტა</h2>
           <p class="account-value account-email" data-email-address></p>
@@ -235,10 +324,9 @@
         <section class="account-card account-messages">
           <h2>შეტყობინებები პერსონაჟზე</h2>
           <p>მოგწერთ Telegram-ზე ან Discord-ზე, თუ თქვენი პერსონაჟი მოკვდა, ასევე სერვერის გადატვირთვის შემდეგ: დაბრუნდა და ფარმს აგრძელებს, თუ თამაშიდან გავარდა. <a href="/ka/guide#notifications">როგორ ჩართოთ – ნაბიჯ-ნაბიჯ</a></p>
-          <p>Telegram-ის ღილაკით მას ფარმზეც დააბრუნებთ: <a href="/ka/donate#service-farm">ფარმზე დაბრუნება</a>, პირველი 3-ჯერ უფასოდ. <b class="account-value on" data-farm-on hidden>თქვენს ანგარიშზე გახსნილია ✓</b></p>
           <p class="account-notice" role="status" data-messages-notice hidden></p>
           <div class="account-services">
-            <div data-tg hidden>
+            <div id="telegram-settings" data-tg hidden>
               <h3 class="service-title"><img src="/img/pay/telegram.svg" width="24" height="24" alt="">Telegram</h3>
               <div data-tg-unlinked>
                 <button class="mini-btn" type="button" data-tg-link>Telegram-ის დაკავშირება</button>

@@ -94,6 +94,7 @@
 
   function showStatus(name, status) {
     const value = account.querySelector(`[data-status-card="${name}"] [data-status-value]`);
+    value.closest('[data-status-card]').hidden = !status;
     value.classList.toggle('on', !!status);
     if (!status) value.textContent = t('Not active');
     else if (status.permanent) value.textContent = t('Active without an end');
@@ -165,6 +166,13 @@
   }
 
   // The messages about the characters. Without a bot, the server says that Telegram isn't available.
+  function showFarmSetup() {
+    const enabled = account.querySelector('[data-service="telegram"][data-type="death"]').checked;
+    find('farm-ready').hidden = !enabled;
+    find('farm-setup').hidden = enabled;
+    find('farm-settings').hidden = find('tg').hidden;
+  }
+
   function showMessages({ telegram, discord: discordLink }) {
     hideTelegramSteps();
     showMessagesNotice('');
@@ -177,6 +185,7 @@
       const notifications = box.dataset.service === 'telegram' ? telegram?.notifications : discordLink?.notifications;
       box.checked = !!notifications?.[box.dataset.type];
     });
+    showFarmSetup();
     linked = linkState({ telegram, discord: discordLink });
   }
 
@@ -236,6 +245,110 @@
     return label;
   }
 
+  const catalog = shop.querySelector('.catalog');
+  const filters = catalog.querySelector('.catalog-filters');
+  const groups = [...catalog.querySelectorAll('[data-kinds]')];
+  const offers = document.getElementById('offers');
+  let openKind = '';
+
+  function offersFor(key) {
+    const days = { vip: 'vipDays', legend: 'legendDays', pve: 'pveDays' };
+    return services.filter((item) => kind(item) === key || (kind(item) === 'both' && item[days[key]]));
+  }
+
+  function selectGroup(selected) {
+    for (const button of filters.children) button.setAttribute('aria-pressed', String(button === selected));
+    for (const group of groups) {
+      group.hidden = !group.querySelector('[data-kind]:not([hidden])')
+        || (!!selected.dataset.filter && selected.dataset.filter !== group.dataset.kinds);
+    }
+  }
+
+  // Only the visible offers belong to the purchase form. Switching services clears the previous purchase.
+  function openOffers(key, chosen) {
+    const items = offersFor(key);
+    openKind = items.length ? key : '';
+    for (const row of catalog.querySelectorAll('[data-kind]')) {
+      const expanded = row.dataset.kind === openKind;
+      row.setAttribute('aria-expanded', String(expanded));
+      if (expanded) find('offer-title').textContent = row.querySelector('strong').textContent;
+    }
+    offers.hidden = !openKind;
+    find('offer-info').href = page('/donate#service-' + openKind);
+    find('services').replaceChildren(...items.map(serviceChoice));
+    const input = [...shop.querySelectorAll('input[name="service"]')].find((i) => i.value === chosen);
+    if (input) input.checked = true;
+    updateCheckout();
+  }
+
+  function chooseKind(key) {
+    requestId = null;
+    showShopNotice('');
+    openOffers(key);
+    if (openKind) offers.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  for (const group of groups) {
+    const filter = element('button', '', group.querySelector('h2').textContent);
+    filter.type = 'button';
+    filter.dataset.filter = group.dataset.kinds;
+    filters.append(filter);
+  }
+
+  filters.addEventListener('click', (event) => {
+    const filter = event.target.closest('button');
+    if (!filter) return;
+    selectGroup(filter);
+    if (openKind && filter.dataset.filter && !filter.dataset.filter.split(' ').includes(openKind)) chooseKind('');
+  });
+
+  catalog.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-kind]');
+    if (!row) return;
+    const key = row.dataset.kind;
+    if (row.dataset.owned === 'true') {
+      if (key === 'farm') document.getElementById('farm-return').scrollIntoView();
+      else location.href = page('/donate#service-' + key);
+      return;
+    }
+    chooseKind(key === openKind ? '' : key);
+  });
+
+  for (const link of account.querySelectorAll('[data-status-card] a[href="#shop"], [data-farm-offer]')) {
+    link.addEventListener('click', (event) => {
+      const key = link.closest('[data-status-card]')?.dataset.statusCard || 'farm';
+      if (!offersFor(key).length) return;
+      event.preventDefault();
+      selectGroup(filters.firstElementChild);
+      chooseKind(key);
+      offers.scrollIntoView({ block: 'center' });
+    });
+  }
+
+  function renderCatalog(data) {
+    const owned = { vault: data.isVaultExtended, farm: data.hasFarmReturn };
+    for (const row of catalog.querySelectorAll('[data-kind]')) {
+      const key = row.dataset.kind;
+      const items = offersFor(key);
+      row.hidden = !items.length && !owned[key];
+      row.dataset.owned = String(!!owned[key]);
+      if (row.hidden) continue;
+      const min = items.length ? Math.min(...items.map((item) => item.price)) : 0;
+      const price = number(min);
+      row.querySelector('.catalog-price span').textContent = owned[key] ? catalog.dataset.unlocked
+        : items.some((item) => item.price > min)
+          ? window.OldMuLocale.pick({ en: 'From ' + price, ka: price + '-დან', ru: 'От ' + price, es: 'Desde ' + price })
+          : price;
+    }
+    for (const filter of filters.querySelectorAll('[data-filter]')) {
+      filter.hidden = !groups.find((group) => group.dataset.kinds === filter.dataset.filter).querySelector('[data-kind]:not([hidden])');
+    }
+    selectGroup(filters.querySelector('[aria-pressed="true"]:not([hidden])') || filters.firstElementChild);
+    find('farm-on').hidden = !data.hasFarmReturn;
+    find('farm-trial').hidden = !!data.hasFarmReturn;
+    find('farm-offer').hidden = !offersFor('farm').length;
+  }
+
   function showBalance(value) {
     balance = value;
     find('coins').textContent = coins(balance);
@@ -248,11 +361,9 @@
     const character = shop.character.value;
     // An account needs these only once.
     services = data.services.filter((service) => !(service.vaultExpansion && data.account.isVaultExtended) && !(service.farmReturn && data.account.hasFarmReturn));
-    find('farm-on').hidden = !data.account.hasFarmReturn;
     characters = data.account.characters;
-    find('services').replaceChildren(...services.map(serviceChoice));
-    const input = [...shop.querySelectorAll('input[name="service"]')].find((i) => i.value === chosen);
-    if (input) input.checked = true;
+    renderCatalog(data.account);
+    openOffers(openKind, chosen);
     shop.character.replaceChildren(...characters.map(({ name }) => new Option(name)));
     if (characters.some(({ name }) => name === character)) shop.character.value = character;
     shop.hidden = !services.length;
@@ -358,6 +469,9 @@
     showStatus('vip', data.vip);
     showStatus('legend', data.legend);
     showStatus('pve', data.pveBuff);
+    showStatus('vault', data.isVaultExtended && { permanent: true });
+    showStatus('farm', data.hasFarmReturn && { permanent: true });
+    find('no-active').hidden = !!account.querySelector('[data-status-card]:not([hidden])');
 
     hideCode();
     find('discord-linked').hidden = !data.discord;
@@ -390,6 +504,7 @@
     openOrders.clear();
     showOpenOrders();
     shop.reset();
+    selectGroup(filters.firstElementChild);
     showShopNotice('');
     showShop({ account: { characters: [] }, services: [], coins: 0 });
     discord.reset();
@@ -733,6 +848,7 @@
       const { service, type } = box.dataset;
       const answer = await send('notifications', { service, type, enabled: box.checked });
       box.disabled = false;
+      if (answer?.ok) showFarmSetup();
       if (!answer || answer.ok) return;
 
       // It may have been unlinked in the meantime, e.g. in Telegram, so the page asks again what is on.

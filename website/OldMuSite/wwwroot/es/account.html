@@ -39,10 +39,11 @@
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=pack1">
+  <link rel="stylesheet" href="/css/donate.css?v=catalog1">
+  <link rel="stylesheet" href="/css/account.css?v=groups1">
   <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=pack1" defer></script>
-  <script src="/js/account.js?v=pack1" defer></script>
+  <script src="/js/account.js?v=groups1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -141,14 +142,72 @@
             <h2>Mu Coin</h2>
             <p>En tu saldo: <b data-coins></b></p>
           </div>
-          <a class="btn btn-red btn-small" href="/es/donate">Comprar Mu Coin</a>
+          <a class="catalog-topup" href="/es/donate">Comprar Mu Coin</a>
         </div>
         <div class="coin-purchases" role="status" data-purchases hidden></div>
         <button class="mini-btn" type="button" data-purchases-kick hidden>Desconectar del juego</button>
         <p class="account-notice" role="alert" data-shop-notice hidden></p>
         <form id="shop-form" novalidate autocomplete="off">
           <p class="ranking-note" data-shop-lead>Elige lo que quieres comprar. Lo recibes cuando tu cuenta está fuera del juego; si estás jugando ahora, compra primero y sal del juego después.</p>
+          <div class="catalog" data-unlocked="Desbloqueado">
+            <div class="catalog-filters">
+            <button type="button" aria-pressed="true">Todos</button>
+          </div>
+          <div class="catalog-grid">
+            <section data-kinds="vip legend" hidden><h2>Estados</h2>
+              <button class="catalog-row" type="button" data-kind="vip" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-gold.png" alt="">
+                <span class="catalog-info"><strong>VIP</strong><span>150× EXP y progreso sin conexión</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="legend" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-legend.png" alt="">
+                <span class="catalog-info"><strong>Legend</strong><span>Aura dorada y chat global</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="pve farm" hidden><h2>Combate y farmeo</h2>
+              <button class="catalog-row" type="button" data-kind="pve" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-pve.png" alt="">
+                <span class="catalog-info"><strong>Buff PvE</strong><span>Más daño contra monstruos</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="farm" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-farm.png" alt="">
+                <span class="catalog-info"><strong>Volver al farmeo</strong><span>Regresa a tu zona de farmeo</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="backpack vault" hidden><h2>Inventario y baúl</h2>
+              <button class="catalog-row" type="button" data-kind="backpack" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-backpack.png" alt="">
+                <span class="catalog-info"><strong>Magic Backpack</strong><span>Filas adicionales de inventario</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="vault" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-vault.png" alt="">
+                <span class="catalog-info"><strong>Ampliación del almacén</strong><span>120 → 240 espacios</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="name class" hidden><h2>Personaje</h2>
+              <button class="catalog-row" type="button" data-kind="name" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-rename.png" alt="">
+                <span class="catalog-info"><strong>Cambio de nombre</strong><span>Un nuevo nombre para tu personaje</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="class" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-class.png" alt="">
+                <span class="catalog-info"><strong>Cambio de clase</strong><span>Cambia a otra clase</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+          </div>
+          </div>
+          <div id="offers" hidden>
+            <div class="offer-head"><h3 data-offer-title></h3><a data-offer-info>Detalles ›</a></div>
           <div class="choice-grid" role="radiogroup" aria-label="¿Qué quieres comprar?" data-services></div>
+          </div>
           <div class="coin-checkout" data-checkout hidden>
             <div class="field" data-field="character">
               <label for="shop-character">Personaje</label>
@@ -173,7 +232,9 @@
         <p class="ranking-note" data-shop-empty hidden>Ahora mismo no hay nada a la venta. Tus Mu Coin siguen en el saldo.</p>
       </section>
 
-      <div class="account-cards">
+      <h2 class="active-heading">Servicios activos</h2>
+      <p data-no-active hidden>Aún no hay servicios activos.</p>
+      <div class="active-cards">
         <section class="account-card" data-status-card="vip">
           <h2>VIP</h2>
           <p class="account-value" data-status-value></p>
@@ -189,6 +250,34 @@
           <p class="account-value" data-status-value></p>
           <a href="#shop">Comprar con Mu Coin</a>
         </section>
+        <section class="account-card" data-status-card="vault">
+          <h2>Ampliación del almacén</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="/es/donate#service-vault">Cómo funciona</a>
+        </section>
+        <section class="account-card" data-status-card="farm">
+          <h2>Volver al farmeo</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="#farm-return">Cómo funciona</a>
+        </section>
+      </div>
+
+      <section class="account-card farm-guide" id="farm-return">
+        <div class="offer-head">
+          <h2><img src="/img/frost-farm.png" width="46" height="42" alt="">Farm Return</h2>
+          <a href="/es/guide#farm-return">Guía completa ›</a>
+        </div>
+        <p class="account-value on" data-farm-on hidden>✓ Desbloqueado</p>
+        <p data-farm-trial>Los 3 primeros regresos son gratis. Se desbloquea una vez para todos los personajes. <a href="#shop" data-farm-offer>Ver oferta ›</a></p>
+        <ol>
+          <li><span data-farm-setup>Vincula Telegram abajo y activa los avisos de muerte.</span><span data-farm-ready hidden>Los avisos de muerte están activos en Telegram.</span> <a href="#telegram-settings" data-farm-settings>Telegram ›</a></li>
+          <li>Caza con MU Helper. Se guarda el último lugar automáticamente.</li>
+          <li>Al morir, elige un lugar en Telegram. Envía <code>/farm</code> para volver a ver la lista. El personaje regresará y seguirá cazando.</li>
+        </ol>
+        <p>Tras desbloquearlo, activa el regreso automático con <code>/spot auto</code> en el juego o con el botón de Telegram. Hasta 3 veces por hora.</p>
+      </section>
+
+      <div class="account-cards">
         <section class="account-card account-wide">
           <h2>Correo electrónico</h2>
           <p class="account-value account-email" data-email-address></p>
@@ -235,10 +324,9 @@
         <section class="account-card account-messages">
           <h2>Mensajes sobre mi personaje</h2>
           <p>Te escribimos por Telegram o Discord cuando tu personaje muere y también después de un reinicio del servidor: si volvió y sigue cazando, o si quedó fuera del juego. <a href="/es/guide#notifications">Cómo activarlo, paso a paso</a></p>
-          <p>Con un botón de Telegram también lo mandas a cazar de nuevo: <a href="/es/donate#service-farm">Volver al farmeo</a>, gratis las primeras 3 veces. <b class="account-value on" data-farm-on hidden>Activado para tu cuenta ✓</b></p>
           <p class="account-notice" role="status" data-messages-notice hidden></p>
           <div class="account-services">
-            <div data-tg hidden>
+            <div id="telegram-settings" data-tg hidden>
               <h3 class="service-title"><img src="/img/pay/telegram.svg" width="24" height="24" alt="">Telegram</h3>
               <div data-tg-unlinked>
                 <button class="mini-btn" type="button" data-tg-link>Vincular Telegram</button>

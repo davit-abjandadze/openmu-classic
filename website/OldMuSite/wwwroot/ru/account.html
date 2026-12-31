@@ -39,10 +39,11 @@
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=pack1">
+  <link rel="stylesheet" href="/css/donate.css?v=catalog1">
+  <link rel="stylesheet" href="/css/account.css?v=groups1">
   <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=pack1" defer></script>
-  <script src="/js/account.js?v=pack1" defer></script>
+  <script src="/js/account.js?v=groups1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -141,14 +142,72 @@
             <h2>Mu Coin</h2>
             <p>На вашем балансе: <b data-coins></b></p>
           </div>
-          <a class="btn btn-red btn-small" href="/ru/donate">Купить Mu Coin</a>
+          <a class="catalog-topup" href="/ru/donate">Купить Mu Coin</a>
         </div>
         <div class="coin-purchases" role="status" data-purchases hidden></div>
         <button class="mini-btn" type="button" data-purchases-kick hidden>Отключить от игры</button>
         <p class="account-notice" role="alert" data-shop-notice hidden></p>
         <form id="shop-form" novalidate autocomplete="off">
           <p class="ranking-note" data-shop-lead>Выберите, что хотите купить. Вы получите это, когда аккаунт не в игре; если вы сейчас играете, сначала купите, а потом выйдите из игры.</p>
+          <div class="catalog" data-unlocked="Открыто">
+            <div class="catalog-filters">
+            <button type="button" aria-pressed="true">Все</button>
+          </div>
+          <div class="catalog-grid">
+            <section data-kinds="vip legend" hidden><h2>Статусы</h2>
+              <button class="catalog-row" type="button" data-kind="vip" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-gold.png" alt="">
+                <span class="catalog-info"><strong>VIP</strong><span>150× EXP и офлайн-прокачка</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="legend" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-legend.png" alt="">
+                <span class="catalog-info"><strong>Legend</strong><span>Золотая аура и общий чат</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="pve farm" hidden><h2>Бой и фарм</h2>
+              <button class="catalog-row" type="button" data-kind="pve" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-pve.png" alt="">
+                <span class="catalog-info"><strong>PvE-бафф</strong><span>Больше урона по монстрам</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="farm" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-farm.png" alt="">
+                <span class="catalog-info"><strong>Возврат на фарм</strong><span>Возврат на место фарма</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="backpack vault" hidden><h2>Инвентарь и склад</h2>
+              <button class="catalog-row" type="button" data-kind="backpack" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-backpack.png" alt="">
+                <span class="catalog-info"><strong>Магический рюкзак</strong><span>Дополнительные ряды инвентаря</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="vault" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-vault.png" alt="">
+                <span class="catalog-info"><strong>Расширение склада</strong><span>120 → 240 ячеек</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+            <section data-kinds="name class" hidden><h2>Персонаж</h2>
+              <button class="catalog-row" type="button" data-kind="name" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-rename.png" alt="">
+                <span class="catalog-info"><strong>Смена имени</strong><span>Новое имя для персонажа</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+              <button class="catalog-row" type="button" data-kind="class" aria-expanded="false" aria-controls="offers" hidden>
+                <img src="/img/frost-class.png" alt="">
+                <span class="catalog-info"><strong>Смена класса</strong><span>Переход на другой класс</span></span>
+                <span class="catalog-price"><img src="/img/mu-coin-frost.png" alt="Mu Coin"><span></span></span>
+              </button>
+            </section>
+          </div>
+          </div>
+          <div id="offers" hidden>
+            <div class="offer-head"><h3 data-offer-title></h3><a data-offer-info>Подробнее ›</a></div>
           <div class="choice-grid" role="radiogroup" aria-label="Что вы хотите купить?" data-services></div>
+          </div>
           <div class="coin-checkout" data-checkout hidden>
             <div class="field" data-field="character">
               <label for="shop-character">Персонаж</label>
@@ -173,7 +232,9 @@
         <p class="ranking-note" data-shop-empty hidden>Сейчас ничего не продаётся. Ваши Mu Coin остаются на балансе.</p>
       </section>
 
-      <div class="account-cards">
+      <h2 class="active-heading">Активные услуги</h2>
+      <p data-no-active hidden>Активных услуг пока нет.</p>
+      <div class="active-cards">
         <section class="account-card" data-status-card="vip">
           <h2>VIP</h2>
           <p class="account-value" data-status-value></p>
@@ -189,6 +250,34 @@
           <p class="account-value" data-status-value></p>
           <a href="#shop">Купить за Mu Coin</a>
         </section>
+        <section class="account-card" data-status-card="vault">
+          <h2>Расширение склада</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="/ru/donate#service-vault">Как это работает</a>
+        </section>
+        <section class="account-card" data-status-card="farm">
+          <h2>Возврат на фарм</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="#farm-return">Как это работает</a>
+        </section>
+      </div>
+
+      <section class="account-card farm-guide" id="farm-return">
+        <div class="offer-head">
+          <h2><img src="/img/frost-farm.png" width="46" height="42" alt="">Farm Return</h2>
+          <a href="/ru/guide#farm-return">Инструкция ›</a>
+        </div>
+        <p class="account-value on" data-farm-on hidden>✓ Открыто</p>
+        <p data-farm-trial>Первые 3 возврата бесплатны. Услуга открывается один раз для всех персонажей. <a href="#shop" data-farm-offer>Смотреть предложение ›</a></p>
+        <ol>
+          <li><span data-farm-setup>Подключите Telegram ниже и включите уведомления о смерти.</span><span data-farm-ready hidden>Уведомления о смерти в Telegram включены.</span> <a href="#telegram-settings" data-farm-settings>Telegram ›</a></li>
+          <li>Используйте MU Helper. Последнее место сохраняется автоматически.</li>
+          <li>После смерти выберите место в Telegram. Команда <code>/farm</code> снова покажет список. Персонаж вернётся и продолжит охоту.</li>
+        </ol>
+        <p>После покупки включите автовозврат командой <code>/spot auto</code> в игре или кнопкой в Telegram. Лимит — 3 раза в час.</p>
+      </section>
+
+      <div class="account-cards">
         <section class="account-card account-wide">
           <h2>Почта</h2>
           <p class="account-value account-email" data-email-address></p>
@@ -235,10 +324,9 @@
         <section class="account-card account-messages">
           <h2>Сообщения о моём персонаже</h2>
           <p>Мы напишем вам в Telegram или Discord, если ваш персонаж погиб, а также после перезапуска сервера: вернулся ли он и продолжил фарм или вылетел из игры. <a href="/ru/guide#notifications">Как включить — шаг за шагом</a></p>
-          <p>Кнопкой в Telegram можно и вернуть его на фарм: <a href="/ru/donate#service-farm">Возврат на фарм</a>, первые 3 раза бесплатно. <b class="account-value on" data-farm-on hidden>Открыто для вашего аккаунта ✓</b></p>
           <p class="account-notice" role="status" data-messages-notice hidden></p>
           <div class="account-services">
-            <div data-tg hidden>
+            <div id="telegram-settings" data-tg hidden>
               <h3 class="service-title"><img src="/img/pay/telegram.svg" width="24" height="24" alt="">Telegram</h3>
               <div data-tg-unlinked>
                 <button class="mini-btn" type="button" data-tg-link>Привязать Telegram</button>
