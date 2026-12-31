@@ -38,9 +38,10 @@
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
+  <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=insignia1" defer></script>
-  <script src="/js/donate.js?v=catalog1" defer></script>
-  <link rel="stylesheet" href="/css/donate.css?v=insignia1">
+  <script src="/js/donate.js?v=inline1" defer></script>
+  <link rel="stylesheet" href="/css/donate.css?v=inline1">
 </head>
 <body>
   <header class="site-header">
@@ -209,7 +210,31 @@
             <li><b>Olympiad:</b> the points of the week start over with the new class.</li>
           </ul>
         </div>
-        <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">Top up balance</a>
+        <form id="service-buy" autocomplete="off" novalidate>
+          <div data-buy-balance></div>
+          <div data-buy-fields hidden>
+            <div class="field" data-field="character">
+              <label for="shop-character">Character</label>
+              <select id="shop-character" name="character"></select>
+              <div class="hint" role="alert" data-hint=""></div>
+            </div>
+            <div class="field" data-field="newName">
+              <label for="shop-name">New name</label>
+              <input id="shop-name" name="newName" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="10">
+              <div class="hint" role="alert" data-hint="3 to 10 letters (a-z) or digits.">3 to 10 letters (a-z) or digits.</div>
+            </div>
+            <div class="field" data-field="newClass">
+              <label for="shop-class">New class</label>
+              <select id="shop-class" name="newClass"></select>
+              <div class="hint" role="alert" data-hint="Take off the equipment before you leave the game. The skills of the old class are lost, and all stat points come back.">Take off the equipment before you leave the game. The skills of the old class are lost, and all stat points come back.</div>
+            </div>
+          </div>
+          <p data-buy-summary aria-live="polite"></p>
+          <p data-buy-error role="alert" hidden></p>
+          <button type="submit" class="catalog-topup" hidden></button>
+          <a href="/account?for=donate" data-buy-signin hidden></a>
+          <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">Top up balance</a>
+        </form>
       </dialog>
 
       <div class="donate-notes">

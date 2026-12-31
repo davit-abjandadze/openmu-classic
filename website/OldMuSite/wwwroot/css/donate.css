@@ -122,3 +122,32 @@ img[src*="service-icons.svg"], [data-status-card] h2::before {
 @media (max-width: 850px) {
   .catalog-row > img { padding: 3px; }
 }
+
+.service-dialog .catalog-rates { display: grid; gap: 6px; }
+.catalog-rates label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: #091523;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+}
+.catalog-rates label:has(input:checked) { border-color: #77dafa; background: #163750; }
+.catalog-rates label:hover { border-color: var(--accent); }
+.catalog-rates input { accent-color: #7de3ff; margin: 0; }
+.catalog-rates b { margin-left: auto; white-space: nowrap; }
+#service-buy { margin: 12px 0 20px; }
+#service-buy [hidden] { display: none; }
+#service-buy [data-buy-balance] { color: #99e2ff; font-weight: 700; overflow-wrap: anywhere; }
+#service-buy [data-buy-fields] { margin-top: 14px; }
+#service-buy select { padding: 11px; background: #071322; border: 1px solid var(--line); color: inherit; font: inherit; width: 100%; }
+#service-buy p { font-size: 14px; color: var(--muted); margin: 6px 0; }
+#service-buy [data-buy-error] { color: #ffb0a6; }
+#service-buy .catalog-topup { font: 700 16px/1.5 var(--sans); width: 100%; margin-top: 12px; border: none; cursor: pointer; }
+#service-buy button:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 480px) {
+  .catalog-rates label { font-size: 13px; padding: 9px 6px; gap: 6px; }
+}

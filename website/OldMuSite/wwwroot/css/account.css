@@ -188,3 +188,49 @@
   .coin-head p b { font-size: 17px; }
   .coin-head .catalog-topup { grid-column: 1 / -1; }
 }
+
+/* One movable checkout stays directly below the selected service. */
+.account-shop .catalog-grid { align-items: start; }
+.account-shop .catalog-row { scroll-margin-top: 88px; }
+.account-shop #offers {
+  padding: 14px 16px 18px;
+  margin: 0;
+  background: linear-gradient(135deg, #122b43, #081322 72%);
+  box-shadow: inset 3px 0 var(--tone);
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 130px;
+}
+#offers .offer-head h3 { color: var(--tone); font-size: 15px; }
+#offers .choice-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 8px; }
+#offers .choice { border-radius: 8px; clip-path: none; padding: 11px 26px 11px 8px; gap: 7px; }
+#offers .choice::after { width: 15px; height: 15px; right: 7px; top: 9px; }
+#offers .choice-img { width: 36px; height: 40px; }
+#offers .choice-pictures img + img { margin-left: -17px; width: 30px; }
+#offers .choice b { font-size: 14px; letter-spacing: 0; }
+#offers .choice .price { font-size: 15px; color: #ffda89; }
+#offers .choice:has(:checked) { background: #143853; border-color: var(--accent); }
+#offers .coin-checkout { max-width: none; margin-top: 14px; scroll-margin-block: 95px 24px; }
+#offers .coin-summary { font-size: 14px; }
+#offers .coin-checkout .buy-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 12px;
+  font: 700 16px/1.5 var(--sans);
+  cursor: pointer;
+  border: 0;
+  text-decoration: none;
+  color: #241709;
+  background: linear-gradient(#ffe5a3, #e5ac53);
+  border-radius: 7px;
+  clip-path: none;
+  font-weight: 700;
+}
+#offers .coin-checkout .buy-action:hover { background: #ffdf97; }
+#offers .coin-checkout .buy-action[hidden] { display: none; }
+#offers .coin-checkout .buy-action:disabled { opacity: .6; cursor: wait; }
+@media (prefers-reduced-motion: no-preference) {
+  #offers:not([hidden]) { animation: reveal-offers .18s ease-out; }
+  @keyframes reveal-offers { from { opacity: 0; transform: translateY(-6px); } }
+}

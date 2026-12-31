@@ -3,7 +3,7 @@
 // The donation page: a signed in player chooses how many Mu Coins and a payment method, and gets an order.
 // A bank transfer, a PayPal or a lava.top payment shows the account and the code for its purpose; a crypto payment
 // opens the CryptoBot or the invoice page of NOWPayments. The order is kept in the address (?order=...), so a reload or a
-// later visit shows its state. The Mu Coins are spent in the shop of the account page (account.js).
+// later visit shows its state. The service dialog uses the same purchase endpoint as the account shop.
 (() => {
   const { page, pick, t } = window.OldMuLocale;
   const { choice, coins, days, element, kind, money, name: packageName, pictures: packagePictures, progress, statusLine } = window.OldMuPackages;
@@ -125,11 +125,165 @@
 
   const submitText = () => options.account ? 'Go to payment' : 'Sign in to continue';
 
+  const buy = document.getElementById('service-buy');
+  const buyButton = buy.querySelector('button');
+  const buyError = buy.querySelector('[data-buy-error]');
+  const buySummary = buy.querySelector('[data-buy-summary]');
+  const buyBalance = buy.querySelector('[data-buy-balance]');
+  const buyFields = buy.querySelector('[data-buy-fields]');
+  const topup = buy.querySelector('a.catalog-topup');
+  const signIn = buy.querySelector('[data-buy-signin]');
+  const closeButton = details.querySelector('.service-close');
+  const pendingRequests = new Map();
+  let currentBox = null;
+  let accountLoad = null;
+  let shopper = null;
+  let buying = false;
+
+  function selectedOffer() {
+    const id = currentBox?.querySelector('input:checked')?.value;
+    return options.services.find((item) => item.id === id);
+  }
+
+  function purchaseError(message) {
+    buyError.textContent = message;
+    buyError.hidden = !message;
+  }
+
+  function purchaseState() {
+    const item = selectedOffer();
+    if (!item || !shopper) return;
+    const { account, coins: balance } = shopper;
+    const enough = balance >= item.price;
+    const owned = (item.farmReturn && account.hasFarmReturn) || (item.vaultExpansion && account.isVaultExtended);
+    const character = account.characters.find((entry) => entry.name === buy.character.value);
+    buyBalance.textContent = account.loginName + ' · ' + coins(balance);
+    buyFields.hidden = !enough || !character || !(item.backpacks || item.nameChange || item.classChange);
+    buy.newName.closest('.field').hidden = !item.nameChange;
+    buy.newClass.closest('.field').hidden = !item.classChange;
+    if (character && item.classChange) {
+      const chosen = buy.newClass.value;
+      const names = window.OldMuClasses.otherClasses(character.characterClass);
+      buy.newClass.replaceChildren(...names.map((name) => new Option(t(name), name)));
+      if (names.includes(chosen)) buy.newClass.value = chosen;
+    }
+    buyButton.hidden = owned || !enough || !character;
+    topup.hidden = owned || enough || form.hidden;
+    buyButton.textContent = t('Buy for {price}').replace('{price}', coins(item.price));
+    buySummary.textContent = owned ? t('Active without an end')
+      : !enough ? t('You need {missing} more for this.').replace('{missing}', coins(item.price - balance))
+      : !character ? t('Create a character in the game first.')
+      : t('After this purchase you still have {rest}.').replace('{rest}', coins(balance - item.price));
+  }
+
+  function showSignIn() {
+    shopper = null;
+    buyBalance.textContent = '';
+    buySummary.textContent = '';
+    buyFields.hidden = buyButton.hidden = true;
+    signIn.textContent = t('Sign in to continue');
+    signIn.hidden = false;
+    topup.hidden = form.hidden;
+  }
+
+  // Recheck the balance and permanent unlocks each time the dialog opens.
+  async function startPurchase(box) {
+    accountLoad?.abort();
+    currentBox = box;
+    shopper = null;
+    buy.reset();
+    box.querySelector('.catalog-rates').after(buy);
+    buyFields.hidden = buyButton.hidden = topup.hidden = signIn.hidden = true;
+    buySummary.textContent = '';
+    purchaseError('');
+    buyBalance.textContent = t('Please wait…');
+    const load = new AbortController();
+    accountLoad = load;
+    try {
+      const response = await fetch('/api/account/me', { cache: 'no-store', signal: load.signal });
+      if (load.signal.aborted) return;
+      if (response.status === 401) return showSignIn();
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (load.signal.aborted) return;
+      shopper = result;
+      buy.character.replaceChildren(...result.account.characters.map(({ name }) => new Option(name)));
+      const radios = [...box.querySelectorAll('input')];
+      const affordable = radios.find((radio) => options.services.some((item) => item.id === radio.value && item.price <= result.coins));
+      if (!selectedOffer()) (affordable || radios[0]).checked = true;
+      purchaseState();
+    } catch {
+      if (load.signal.aborted) return;
+      showSignIn();
+      purchaseError(t('The server could not be reached. Please try again.'));
+    }
+  }
+
+  details.addEventListener('change', () => {
+    purchaseError('');
+    purchaseState();
+  });
+
+  buy.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const item = selectedOffer();
+    if (!shopper || buying || !item || buyButton.hidden || item.price > shopper.coins) return;
+    const name = buy.newName.value.trim();
+    if (item.nameChange && !/^[A-Za-z0-9]{3,10}$/.test(name)) {
+      purchaseError(t('The name must have 3 to 10 letters (a-z) or digits.'));
+      buy.newName.focus();
+      return;
+    }
+    const purchase = {
+      package: item.id, price: item.price, character: buy.character.value,
+      newName: item.nameChange ? name : null, newClass: item.classChange ? buy.newClass.value : null,
+    };
+    // An interrupted response may already have charged the balance. Retry the same purchase with its original id.
+    const key = JSON.stringify([shopper.account.loginName, purchase]);
+    purchase.requestId = pendingRequests.get(key) || crypto.randomUUID();
+    pendingRequests.set(key, purchase.requestId);
+    buying = true;
+    purchaseError('');
+    const controls = [closeButton, ...buy.elements];
+    controls.forEach((control) => { control.disabled = true; });
+    buyButton.textContent = t('Please wait…');
+    try {
+      const response = await fetch('/api/account/purchases', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(purchase),
+      });
+      if (response.status === 401) return showSignIn();
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status < 500) pendingRequests.delete(key);
+        if (result.field === 'coins') await startPurchase(currentBox);
+        purchaseError(t(result.error || 'Something went wrong. Please try again.'));
+        return;
+      }
+      const { order } = result;
+      history.replaceState(null, '', location.pathname + '?order=' + encodeURIComponent(order.id));
+      renderOrder(order);
+      pendingRequests.delete(key);
+      orderBox.scrollIntoView();
+    } catch {
+      purchaseError(t('The server could not be reached. Please try again.'));
+    } finally {
+      buying = false;
+      controls.forEach((control) => { control.disabled = false; });
+      if (details.open) purchaseState();
+    }
+  });
+
   function serviceCard(box, offers) {
     const heading = box.querySelector('h3');
     const rates = element('div', 'catalog-rates');
     for (const offer of offers) {
-      const row = element('div');
+      const row = element('label');
+      const radio = element('input');
+      radio.type = 'radio';
+      radio.name = 'offer';
+      radio.value = offer.id;
+      radio.setAttribute('form', 'service-buy');
+      row.append(radio);
       const duration = offer.vipDays || offer.legendDays || offer.pveDays;
       const label = kind(offer) === 'both' ? packageName(offer)
         : offer.backpacks ? '×' + offer.backpacks
@@ -161,6 +315,7 @@
   function openService(box) {
     for (const service of details.querySelectorAll('[data-service]')) service.hidden = service !== box;
     details.setAttribute('aria-label', box.querySelector('h3').textContent);
+    startPurchase(box);
     details.showModal();
     details.scrollTop = 0;
   }
@@ -207,9 +362,16 @@
     window.addEventListener('hashchange', followLink);
     details.querySelector('.service-close').onclick = () => details.close();
     details.addEventListener('click', (event) => {
-      if (event.target.closest('a')) details.close();
+      if (!event.target.closest('a')) return;
+      if (buying) event.preventDefault();
+      else details.close();
+    });
+    details.addEventListener('cancel', (event) => {
+      if (buying) event.preventDefault();
     });
     details.addEventListener('close', () => {
+      currentBox = null;
+      accountLoad?.abort();
       if (location.hash.startsWith('#service-')) history.replaceState(null, '', location.pathname + location.search);
     });
     followLink();
@@ -254,7 +416,7 @@
     update();
     empty.hidden = true;
     form.hidden = false;
-    for (const link of document.querySelectorAll('.catalog-topup')) link.hidden = false;
+    document.querySelector('.catalog-hero .catalog-topup').hidden = false;
     if (location.hash === '#donate-form' || remembered.package) form.scrollIntoView();
 
     // While the button of the form is out of view, the bar at the bottom shows the choice and leads to it.

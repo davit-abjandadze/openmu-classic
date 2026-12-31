@@ -40,10 +40,10 @@
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
   <link rel="stylesheet" href="/css/donate.css?v=insignia1">
-  <link rel="stylesheet" href="/css/account.css?v=groups1">
+  <link rel="stylesheet" href="/css/account.css?v=inline1">
   <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=insignia1" defer></script>
-  <script src="/js/account.js?v=groups1" defer></script>
+  <script src="/js/account.js?v=inline1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -146,7 +146,6 @@
         </div>
         <div class="coin-purchases" role="status" data-purchases hidden></div>
         <button class="mini-btn" type="button" data-purchases-kick hidden>Desconectar del juego</button>
-        <p class="account-notice" role="alert" data-shop-notice hidden></p>
         <form id="shop-form" novalidate autocomplete="off">
           <p class="ranking-note" data-shop-lead>Elige lo que quieres comprar. Lo recibes cuando tu cuenta está fuera del juego; si estás jugando ahora, compra primero y sal del juego después.</p>
           <div class="catalog" data-unlocked="Desbloqueado">
@@ -206,27 +205,28 @@
           </div>
           <div id="offers" hidden>
             <div class="offer-head"><h3 data-offer-title></h3><a data-offer-info>Detalles ›</a></div>
-          <div class="choice-grid" role="radiogroup" aria-label="¿Qué quieres comprar?" data-services></div>
-          </div>
-          <div class="coin-checkout" data-checkout hidden>
-            <div class="field" data-field="character">
-              <label for="shop-character">Personaje</label>
-              <select id="shop-character" name="character"></select>
-              <div class="hint" role="alert" data-hint=""></div>
+            <div class="choice-grid" role="radiogroup" aria-label="¿Qué quieres comprar?" data-services></div>
+            <div class="coin-checkout" data-checkout hidden>
+              <div class="field" data-field="character">
+                <label for="shop-character">Personaje</label>
+                <select id="shop-character" name="character"></select>
+                <div class="hint" role="alert" data-hint=""></div>
+              </div>
+              <div class="field" data-field="newName">
+                <label for="shop-name">Nombre nuevo</label>
+                <input id="shop-name" name="newName" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="10">
+                <div class="hint" role="alert" data-hint="De 3 a 10 letras (a-z) o números.">De 3 a 10 letras (a-z) o números.</div>
+              </div>
+              <div class="field" data-field="newClass">
+                <label for="shop-class">Clase nueva</label>
+                <select id="shop-class" name="newClass"></select>
+                <div class="hint" role="alert" data-hint="Quítate el equipo antes de salir del juego. Las habilidades de la clase anterior se pierden y todos los puntos de estadísticas vuelven.">Quítate el equipo antes de salir del juego. Las habilidades de la clase anterior se pierden y todos los puntos de estadísticas vuelven.</div>
+              </div>
+              <p class="coin-summary"><b data-summary></b> <span data-summary-coins></span></p>
+              <button class="buy-action" type="submit" data-submit></button>
+              <a class="buy-action" href="/es/donate" data-more hidden>Comprar Mu Coin</a>
             </div>
-            <div class="field" data-field="newName">
-              <label for="shop-name">Nombre nuevo</label>
-              <input id="shop-name" name="newName" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="10">
-              <div class="hint" role="alert" data-hint="De 3 a 10 letras (a-z) o números.">De 3 a 10 letras (a-z) o números.</div>
-            </div>
-            <div class="field" data-field="newClass">
-              <label for="shop-class">Clase nueva</label>
-              <select id="shop-class" name="newClass"></select>
-              <div class="hint" role="alert" data-hint="Quítate el equipo antes de salir del juego. Las habilidades de la clase anterior se pierden y todos los puntos de estadísticas vuelven.">Quítate el equipo antes de salir del juego. Las habilidades de la clase anterior se pierden y todos los puntos de estadísticas vuelven.</div>
-            </div>
-            <p class="coin-summary"><b data-summary></b> <span data-summary-coins></span></p>
-            <button class="btn btn-red" type="submit" data-submit></button>
-            <a class="btn btn-red" href="/es/donate" data-more hidden>Comprar Mu Coin</a>
+            <p class="account-notice" role="alert" data-shop-notice hidden></p>
           </div>
         </form>
         <p class="ranking-note" data-shop-empty hidden>Ahora mismo no hay nada a la venta. Tus Mu Coin siguen en el saldo.</p>

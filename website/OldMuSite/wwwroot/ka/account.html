@@ -40,10 +40,10 @@
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
   <link rel="stylesheet" href="/css/donate.css?v=insignia1">
-  <link rel="stylesheet" href="/css/account.css?v=groups1">
+  <link rel="stylesheet" href="/css/account.css?v=inline1">
   <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=insignia1" defer></script>
-  <script src="/js/account.js?v=groups1" defer></script>
+  <script src="/js/account.js?v=inline1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -146,7 +146,6 @@
         </div>
         <div class="coin-purchases" role="status" data-purchases hidden></div>
         <button class="mini-btn" type="button" data-purchases-kick hidden>თამაშიდან გამოგდება</button>
-        <p class="account-notice" role="alert" data-shop-notice hidden></p>
         <form id="shop-form" novalidate autocomplete="off">
           <p class="ranking-note" data-shop-lead>აირჩიეთ სერვისი და პაკეტი. თუ თამაშში ხართ, შეძენის შემდეგ გამოდით, რომ სერვისი გააქტიურდეს.</p>
           <div class="catalog" data-unlocked="გახსნილია">
@@ -206,27 +205,28 @@
           </div>
           <div id="offers" hidden>
             <div class="offer-head"><h3 data-offer-title></h3><a data-offer-info>დეტალები ›</a></div>
-          <div class="choice-grid" role="radiogroup" aria-label="რისი ყიდვა გინდათ?" data-services></div>
-          </div>
-          <div class="coin-checkout" data-checkout hidden>
-            <div class="field" data-field="character">
-              <label for="shop-character">პერსონაჟი</label>
-              <select id="shop-character" name="character"></select>
-              <div class="hint" role="alert" data-hint=""></div>
+            <div class="choice-grid" role="radiogroup" aria-label="რისი ყიდვა გინდათ?" data-services></div>
+            <div class="coin-checkout" data-checkout hidden>
+              <div class="field" data-field="character">
+                <label for="shop-character">პერსონაჟი</label>
+                <select id="shop-character" name="character"></select>
+                <div class="hint" role="alert" data-hint=""></div>
+              </div>
+              <div class="field" data-field="newName">
+                <label for="shop-name">ახალი სახელი</label>
+                <input id="shop-name" name="newName" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="10">
+                <div class="hint" role="alert" data-hint="3-დან 10-მდე ლათინური ასო (a-z) ან ციფრი.">3-დან 10-მდე ლათინური ასო (a-z) ან ციფრი.</div>
+              </div>
+              <div class="field" data-field="newClass">
+                <label for="shop-class">ახალი კლასი</label>
+                <select id="shop-class" name="newClass"></select>
+                <div class="hint" role="alert" data-hint="თამაშიდან გასვლამდე აღჭურვილობა გაიხადეთ. ძველი კლასის სკილები დაიკარგება, სტატ-ქულები კი სრულად დაგიბრუნდებათ.">თამაშიდან გასვლამდე აღჭურვილობა გაიხადეთ. ძველი კლასის სკილები დაიკარგება, სტატ-ქულები კი სრულად დაგიბრუნდებათ.</div>
+              </div>
+              <p class="coin-summary"><b data-summary></b> <span data-summary-coins></span></p>
+              <button class="buy-action" type="submit" data-submit></button>
+              <a class="buy-action" href="/ka/donate" data-more hidden>Mu Coin-ის ყიდვა</a>
             </div>
-            <div class="field" data-field="newName">
-              <label for="shop-name">ახალი სახელი</label>
-              <input id="shop-name" name="newName" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="10">
-              <div class="hint" role="alert" data-hint="3-დან 10-მდე ლათინური ასო (a-z) ან ციფრი.">3-დან 10-მდე ლათინური ასო (a-z) ან ციფრი.</div>
-            </div>
-            <div class="field" data-field="newClass">
-              <label for="shop-class">ახალი კლასი</label>
-              <select id="shop-class" name="newClass"></select>
-              <div class="hint" role="alert" data-hint="თამაშიდან გასვლამდე აღჭურვილობა გაიხადეთ. ძველი კლასის სკილები დაიკარგება, სტატ-ქულები კი სრულად დაგიბრუნდებათ.">თამაშიდან გასვლამდე აღჭურვილობა გაიხადეთ. ძველი კლასის სკილები დაიკარგება, სტატ-ქულები კი სრულად დაგიბრუნდებათ.</div>
-            </div>
-            <p class="coin-summary"><b data-summary></b> <span data-summary-coins></span></p>
-            <button class="btn btn-red" type="submit" data-submit></button>
-            <a class="btn btn-red" href="/ka/donate" data-more hidden>Mu Coin-ის ყიდვა</a>
+            <p class="account-notice" role="alert" data-shop-notice hidden></p>
           </div>
         </form>
         <p class="ranking-note" data-shop-empty hidden>ახლა გასაყიდი არაფერია. თქვენი Mu Coin ბალანსზე რჩება.</p>

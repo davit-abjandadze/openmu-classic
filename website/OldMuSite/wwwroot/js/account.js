@@ -271,7 +271,10 @@
     for (const row of catalog.querySelectorAll('[data-kind]')) {
       const expanded = row.dataset.kind === openKind;
       row.setAttribute('aria-expanded', String(expanded));
-      if (expanded) find('offer-title').textContent = row.querySelector('strong').textContent;
+      if (expanded) {
+        find('offer-title').textContent = row.querySelector('strong').textContent;
+        if (row.nextElementSibling !== offers) row.after(offers);
+      }
     }
     offers.hidden = !openKind;
     find('offer-info').href = page('/donate#service-' + openKind);
@@ -284,8 +287,11 @@
   function chooseKind(key) {
     requestId = null;
     showShopNotice('');
+    for (const field of ['character', 'newName', 'newClass']) markField(shop, field, null);
     openOffers(key);
-    if (openKind) offers.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (openKind && offers.getBoundingClientRect().bottom > innerHeight) {
+      offers.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   }
 
   for (const group of groups) {
@@ -653,7 +659,7 @@
   shop.addEventListener('change', () => {
     requestId = null;
     updateCheckout();
-    // On a phone the button is far below the first services.
+    // Keep the purchase action in view on small screens.
     find('checkout').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
   shop.addEventListener('input', () => ['character', 'newName', 'newClass'].forEach((name) => markField(shop, name, null)));
