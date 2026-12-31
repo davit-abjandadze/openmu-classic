@@ -39,7 +39,8 @@
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
   <script src="/js/packages.js?v=pack1" defer></script>
-  <script src="/js/donate.js?v=lava1" defer></script>
+  <script src="/js/donate.js?v=catalog1" defer></script>
+  <link rel="stylesheet" href="/css/donate.css?v=catalog1">
 </head>
 <body>
   <header class="site-header">
@@ -71,14 +72,29 @@
   </header>
 
   <main>
-    <section class="page-hero donate-hero">
-      <div class="wrap">
-        <h1>დონაცია</h1>
-        <p class="page-lead">შეიძინეთ Mu Coin და თავად დახარჯეთ, რაშიც გინდათ: VIP, Legend, PvE ბუფი, Magic Backpack, დიდი საწყობი, ფარმზე დაბრუნება, ახალი სახელი ან სხვა კლასი.</p>
-      </div>
-    </section>
-
     <section class="wrap donate-section">
+      <div class="catalog">
+        <div class="catalog-hero">
+          <div>
+            <h1>Mu Coin სერვისები</h1>
+            <p>აირჩიე სერვისი პირობებისა და ფასების სანახავად.</p>
+          </div>
+          <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">ბალანსის შევსება</a>
+        </div>
+        <div data-services hidden>
+          <div class="catalog-filters">
+            <button type="button" aria-pressed="true">ყველა</button>
+          </div>
+          <div class="catalog-grid">
+            <section data-kinds="vip legend" hidden><h2>სტატუსები</h2></section>
+            <section data-kinds="pve farm" hidden><h2>ბრძოლა და ფარმი</h2></section>
+            <section data-kinds="backpack vault" hidden><h2>ინვენტარი და საწყობი</h2></section>
+            <section data-kinds="name class" hidden><h2>პერსონაჟი</h2></section>
+          </div>
+          <p class="catalog-account"><a href="/ka/account#shop">დახარჯე Mu Coin პირად კაბინეტში ›</a></p>
+        </div>
+      </div>
+
       <form id="donate-form" class="shop" novalidate autocomplete="off" hidden>
         <div class="shop-packages" data-packages>
           <h2 class="shop-step"><span>1</span>აირჩიეთ Mu Coin-ის რაოდენობა</h2>
@@ -86,10 +102,6 @@
             <h3>Mu Coin</h3>
             <p>Mu Coin თქვენი ანგარიშის ბალანსზე ირიცხება და ვადა არ აქვს. დახარჯავთ თავად, პირად კაბინეტში.</p>
             <div class="choice-grid" role="radiogroup" aria-label="აირჩიეთ Mu Coin-ის რაოდენობა"></div>
-          </section>
-          <section class="shop-group shop-prices" data-services>
-            <h3>რას იყიდით Mu Coin-ით</h3>
-            <ul data-prices></ul>
           </section>
         </div>
 
@@ -115,18 +127,18 @@
       <div class="donate-card" data-order hidden></div>
       <p class="donate-empty" data-empty>იტვირთება…</p>
 
-      <div class="donate-details" data-details>
-        <h2>რისი ყიდვა შეგიძლიათ</h2>
-        <div class="vip-perks" data-service="vip" id="service-vip" tabindex="-1">
+      <dialog class="service-dialog" data-details>
+        <button type="button" class="service-close" aria-label="დახურვა">×</button>
+        <div class="vip-perks" data-service="vip" data-summary="150× EXP და ოფლაინ განვითარება" hidden id="service-vip" tabindex="-1">
           <h3><img src="/img/frost-gold.png" width="96" height="87" alt="">VIP</h3>
           <ul>
             <li><b>150x EXP</b> 100x-ის ნაცვლად, ანგარიშის ყველა პერსონაჟზე.</li>
             <li><b>ოფლაინ ლეველინგი 24 საათამდე</b> ერთ ჯერზე, 9-ის ნაცვლად. ბრძანება: <span class="cmd">/offlevel</span>.</li>
             <li><b>ნივთები ოფლაინ:</b> <span class="cmd">/offlevel</span>-ის დროს ნივთებს მხოლოდ VIP პერსონაჟი იღებს, VIP-ის გარეშე კი მხოლოდ ზენი აიღება.</li>
-            <li><b>დღეები ემატება:</b> ახალი პაკეტი მიმდინარე VIP-ს აგრძელებს.</li>
+            <li><b>დღეები ემატება:</b> ახალი პაკეტი მიმდინარე VIP-ს აგრძელებს. დარჩენილ დროს თამაშში ოქროს მედალი აჩვენებს.</li>
           </ul>
         </div>
-        <div class="vip-perks legend-perks" data-service="legend" id="service-legend" tabindex="-1">
+        <div class="vip-perks legend-perks" data-service="legend" data-summary="ოქროს აურა და საერთო ჩატი" hidden id="service-legend" tabindex="-1">
           <h3><img src="/img/frost-legend.png" width="96" height="87" alt="">Legend</h3>
           <ul>
             <li><b>Hero-ს აურა,</b> რომელსაც ყველა ხედავს. <span class="cmd">/legend aura</span> მალავს ან აჩენს.</li>
@@ -137,10 +149,10 @@
             <li><b>ძალას არ მატებს:</b> არც დაზიანებას, არც ნივთებს, არც გამოცდილებას. თავად Hero-ს ტიტულს მხოლოდ <a href="/ka/guide#olympiad">ოლიმპიადაზე</a> იგებენ.</li>
           </ul>
         </div>
-        <div class="vip-perks pve-perks" data-service="pve" id="service-pve" tabindex="-1">
+        <div class="vip-perks pve-perks" data-service="pve" data-summary="მეტი ზიანი მონსტრების წინააღმდეგ" hidden id="service-pve" tabindex="-1">
           <h3><img src="/img/frost-pve.png" width="96" height="87" alt="">PvE ბუფი</h3>
           <ul>
-            <li><b>20%-ით მეტი დარტყმა</b> მობებსა და ბოსებზე.</li>
+            <li><b>100%-ით მეტი დარტყმა</b> მობებსა და ბოსებზე.</li>
             <li><b>20%-ით ნაკლები ზიანი</b> მობებისა და ბოსებისგან.</li>
             <li><b>მთელ ანგარიშზე,</b> მაშინაც, როცა <span class="cmd">/offlevel</span>-ით თამაშგარეთ ნადირობთ. დარჩენილ დროს თამაშში ხატულა აჩვენებს.</li>
             <li><b>მოთამაშეებს შორის არაფერი იცვლება:</b> PvP-ში, დუელში, ოლიმპიადასა და ციხის ალყაში არ მოქმედებს.</li>
@@ -149,7 +161,7 @@
             <li><b>დღეები ემატება:</b> ახალი პაკეტი ბუფს აგრძელებს. დრო მაშინაც გადის, როცა თამაშში არ ხართ.</li>
           </ul>
         </div>
-        <div class="vip-perks backpack-perks" data-service="backpack" id="service-backpack" tabindex="-1">
+        <div class="vip-perks backpack-perks" data-service="backpack" data-summary="ინვენტარის დამატებითი რიგები" hidden id="service-backpack" tabindex="-1">
           <h3><img src="/img/frost-backpack.png" width="96" height="87" alt="">Magic Backpack</h3>
           <ul>
             <li><b>ინვენტარის 4 ახალი რიგი</b> თითო Backpack-ზე, ოთხივეთი 16.</li>
@@ -157,7 +169,7 @@
             <li><b>ეს ნივთი არ არის:</b> რიგები თავისით იხსნება. სანახავად თამაშში დააჭირეთ <span class="cmd">K</span>-ს.</li>
           </ul>
         </div>
-        <div class="vip-perks vault-perks" data-service="vault" id="service-vault" tabindex="-1">
+        <div class="vip-perks vault-perks" data-service="vault" data-summary="120 → 240 უჯრა" hidden id="service-vault" tabindex="-1">
           <h3><img src="/img/frost-vault.png" width="96" height="87" alt="">საწყობის გაფართოება</h3>
           <ul>
             <li><b>საწყობის მეორე გვერდი:</b> 120 უჯრის ნაცვლად 240.</li>
@@ -166,18 +178,18 @@
             <li><b>ეს ნივთი არ არის:</b> თავიდან შედით თამაშში და გახსენით საწყობი. მეორე გვერდს ღილაკი <b>+</b> ან <span class="cmd">H</span> აჩვენებს.</li>
           </ul>
         </div>
-        <div class="vip-perks farm-perks" data-service="farm" id="service-farm" tabindex="-1">
+        <div class="vip-perks farm-perks" data-service="farm" data-summary="ფარმის ადგილზე დაბრუნება" hidden id="service-farm" tabindex="-1">
           <h3><img src="/img/frost-farm.png" width="96" height="87" alt="">ფარმზე დაბრუნება</h3>
           <ul>
-            <li><b>პერსონაჟი მოკვდა და კომპიუტერთან არ ხართ?</b> დააჭირეთ ღილაკს Telegram-ის შეტყობინების ქვეშ: ის თვითონ დაბრუნდება და ფარმს გააგრძელებს.</li>
-            <li><b>თქვენი ადგილები:</b> ბოლო ადგილი ყოველთვის არის, <span class="cmd">/spot add</span> კი თითო პერსონაჟზე კიდევ 5-მდე ადგილს ინახავს.</li>
+            <li><b>პერსონაჟი მოკვდა და კომპიუტერთან არ ხართ?</b> დააჭირეთ ღილაკს Telegram-ის შეტყობინების ქვეშ: ის თვითონ მივა ფეხით თქვენს სპოტზე და ფარმს გააგრძელებს, ბოტი კი მოგწერთ, როცა დაიწყებს.</li>
+            <li><b>თქვენი ადგილები:</b> ბოლო ადგილი ყოველთვის არის, <span class="cmd">/addspot სახელი</span> კი თითო პერსონაჟზე კიდევ 5-მდე ადგილს ინახავს.</li>
             <li><b>ან საერთოდ ღილაკის გარეშე:</b> ჩართეთ ავტომატური დაბრუნება და სიკვდილის შემდეგ თვითონ დაბრუნდება, საათში 3-ჯერ მაქსიმუმ.</li>
             <li><b>ჩართული თამაშითაც და ოფლაინ ლეველინგზეც.</b> ოფლაინ ლეველინგის დრო გრძელდება და თავიდან არ იწყება.</li>
             <li><b>ერთხელ და სამუდამოდ,</b> ანგარიშის ყველა პერსონაჟისთვის. პირველი 3 დაბრუნება უფასოა, ამიტომ ჯერ მოსინჯეთ.</li>
             <li><b>საჭიროა ჩვენი Telegram ბოტი,</b> რომელიც უფასოა: <a href="/ka/guide#farm-return">როგორ მუშაობს, ნაბიჯ-ნაბიჯ</a>.</li>
           </ul>
         </div>
-        <div class="vip-perks name-perks" data-service="name" id="service-name" tabindex="-1">
+        <div class="vip-perks name-perks" data-service="name" data-summary="ახალი სახელი იმავე პერსონაჟისთვის" hidden id="service-name" tabindex="-1">
           <h3><img src="/img/frost-rename.png" width="96" height="87" alt="">სახელის შეცვლა</h3>
           <ul>
             <li><b>ახალი სახელი ერთ პერსონაჟს.</b> დონე, ნივთები, გილდია, მეგობრები და სტატუსები უცვლელი რჩება.</li>
@@ -186,7 +198,7 @@
             <li><b>ძველი სახელი თავისუფლდება</b> და სხვა მოთამაშეს შეუძლია მისი აღება.</li>
           </ul>
         </div>
-        <div class="vip-perks class-perks" data-service="class" id="service-class" tabindex="-1">
+        <div class="vip-perks class-perks" data-service="class" data-summary="სხვა კლასზე გადასვლა" hidden id="service-class" tabindex="-1">
           <h3><img src="/img/frost-class.png" width="96" height="87" alt="">კლასის ცვლილება</h3>
           <ul>
             <li><b>სხვა კლასი ერთ პერსონაჟს:</b> Dark Knight, Dark Wizard, Fairy Elf ან Magic Gladiator.</li>
@@ -197,7 +209,8 @@
             <li><b>ოლიმპიადა:</b> კვირის ქულები ახალი კლასით თავიდან იწყება.</li>
           </ul>
         </div>
-      </div>
+        <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">ბალანსის შევსება</a>
+      </dialog>
 
       <div class="donate-notes">
         <h2>რა უნდა იცოდეთ</h2>

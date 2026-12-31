@@ -39,7 +39,8 @@
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
   <script src="/js/packages.js?v=pack1" defer></script>
-  <script src="/js/donate.js?v=lava1" defer></script>
+  <script src="/js/donate.js?v=catalog1" defer></script>
+  <link rel="stylesheet" href="/css/donate.css?v=catalog1">
 </head>
 <body>
   <header class="site-header">
@@ -71,14 +72,29 @@
   </header>
 
   <main>
-    <section class="page-hero donate-hero">
-      <div class="wrap">
-        <h1>Donar</h1>
-        <p class="page-lead">Compra Mu Coin y gástalos en lo que quieras: VIP, Legend, un buff PvE, una Magic Backpack, un almacén más grande, volver al farmeo, un nombre nuevo u otra clase.</p>
-      </div>
-    </section>
-
     <section class="wrap donate-section">
+      <div class="catalog">
+        <div class="catalog-hero">
+          <div>
+            <h1>Servicios de Mu Coin</h1>
+            <p>Elige un servicio para ver los detalles y precios.</p>
+          </div>
+          <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">Recargar saldo</a>
+        </div>
+        <div data-services hidden>
+          <div class="catalog-filters">
+            <button type="button" aria-pressed="true">Todos</button>
+          </div>
+          <div class="catalog-grid">
+            <section data-kinds="vip legend" hidden><h2>Estados</h2></section>
+            <section data-kinds="pve farm" hidden><h2>Combate y farmeo</h2></section>
+            <section data-kinds="backpack vault" hidden><h2>Inventario y baúl</h2></section>
+            <section data-kinds="name class" hidden><h2>Personaje</h2></section>
+          </div>
+          <p class="catalog-account"><a href="/es/account#shop">Gasta Mu Coin en tu cuenta ›</a></p>
+        </div>
+      </div>
+
       <form id="donate-form" class="shop" novalidate autocomplete="off" hidden>
         <div class="shop-packages" data-packages>
           <h2 class="shop-step"><span>1</span>Elige cuántos Mu Coin</h2>
@@ -86,10 +102,6 @@
             <h3>Mu Coin</h3>
             <p>Se añaden al saldo de tu cuenta y no caducan. Los gastas tú mismo en la página de tu cuenta.</p>
             <div class="choice-grid" role="radiogroup" aria-label="Elige cuántos Mu Coin"></div>
-          </section>
-          <section class="shop-group shop-prices" data-services>
-            <h3>Qué puedes comprar con Mu Coin</h3>
-            <ul data-prices></ul>
           </section>
         </div>
 
@@ -115,18 +127,18 @@
       <div class="donate-card" data-order hidden></div>
       <p class="donate-empty" data-empty>Cargando…</p>
 
-      <div class="donate-details" data-details>
-        <h2>Qué puedes comprar</h2>
-        <div class="vip-perks" data-service="vip" id="service-vip" tabindex="-1">
+      <dialog class="service-dialog" data-details>
+        <button type="button" class="service-close" aria-label="Cerrar">×</button>
+        <div class="vip-perks" data-service="vip" data-summary="150× EXP y progreso sin conexión" hidden id="service-vip" tabindex="-1">
           <h3><img src="/img/frost-gold.png" width="96" height="87" alt="">VIP</h3>
           <ul>
             <li><b>150x EXP</b> en lugar de 100x, para todos los personajes de la cuenta.</li>
             <li><b>Offline leveling de hasta 24 horas</b> seguidas en lugar de 9, con <span class="cmd">/offlevel</span>.</li>
             <li><b>Ítems mientras no estás:</b> con <span class="cmd">/offlevel</span>, solo los personajes VIP recogen ítems. Sin VIP solo recogen Zen.</li>
-            <li><b>Los días se suman:</b> otro paquete prolonga tu estado VIP.</li>
+            <li><b>Los días se suman:</b> otro paquete prolonga tu estado VIP. Una medalla dorada en el juego muestra el tiempo restante.</li>
           </ul>
         </div>
-        <div class="vip-perks legend-perks" data-service="legend" id="service-legend" tabindex="-1">
+        <div class="vip-perks legend-perks" data-service="legend" data-summary="Aura dorada y chat global" hidden id="service-legend" tabindex="-1">
           <h3><img src="/img/frost-legend.png" width="96" height="87" alt="">Legend</h3>
           <ul>
             <li><b>El aura de un Héroe,</b> que todos ven. <span class="cmd">/legend aura</span> la oculta o la muestra.</li>
@@ -137,10 +149,10 @@
             <li><b>Sin fuerza adicional:</b> ni daño, ni ítems, ni experiencia. El título de Héroe solo se gana en la <a href="/es/guide#olympiad">Olimpiada</a>.</li>
           </ul>
         </div>
-        <div class="vip-perks pve-perks" data-service="pve" id="service-pve" tabindex="-1">
+        <div class="vip-perks pve-perks" data-service="pve" data-summary="Más daño contra monstruos" hidden id="service-pve" tabindex="-1">
           <h3><img src="/img/frost-pve.png" width="96" height="87" alt="">Buff PvE</h3>
           <ul>
-            <li><b>Un 20 % más de daño</b> a monstruos y jefes.</li>
+            <li><b>Un 100 % más de daño</b> a monstruos y jefes.</li>
             <li><b>Un 20 % menos de daño</b> de monstruos y jefes.</li>
             <li><b>Para toda la cuenta,</b> también mientras cazas sin conexión con <span class="cmd">/offlevel</span>. Un icono en el juego muestra el tiempo restante.</li>
             <li><b>Entre jugadores no cambia nada:</b> no funciona en PvP, duelos, la Olimpiada ni el asedio del castillo.</li>
@@ -149,7 +161,7 @@
             <li><b>Los días se suman:</b> otro paquete prolonga el buff. El tiempo también corre mientras no estás en el juego.</li>
           </ul>
         </div>
-        <div class="vip-perks backpack-perks" data-service="backpack" id="service-backpack" tabindex="-1">
+        <div class="vip-perks backpack-perks" data-service="backpack" data-summary="Filas adicionales de inventario" hidden id="service-backpack" tabindex="-1">
           <h3><img src="/img/frost-backpack.png" width="96" height="87" alt="">Magic Backpack</h3>
           <ul>
             <li><b>4 filas más de inventario</b> por mochila, 16 con las cuatro.</li>
@@ -157,7 +169,7 @@
             <li><b>No es un ítem:</b> las filas se abren solas. Pulsa <span class="cmd">K</span> en el juego para verlas.</li>
           </ul>
         </div>
-        <div class="vip-perks vault-perks" data-service="vault" id="service-vault" tabindex="-1">
+        <div class="vip-perks vault-perks" data-service="vault" data-summary="120 → 240 espacios" hidden id="service-vault" tabindex="-1">
           <h3><img src="/img/frost-vault.png" width="96" height="87" alt="">Ampliación del almacén</h3>
           <ul>
             <li><b>Una segunda página del almacén:</b> 240 casillas en vez de 120.</li>
@@ -166,18 +178,18 @@
             <li><b>No es un ítem:</b> entra de nuevo al juego y abre el almacén. El botón <b>+</b> o <span class="cmd">H</span> muestra la segunda página.</li>
           </ul>
         </div>
-        <div class="vip-perks farm-perks" data-service="farm" id="service-farm" tabindex="-1">
+        <div class="vip-perks farm-perks" data-service="farm" data-summary="Regresa a tu zona de farmeo" hidden id="service-farm" tabindex="-1">
           <h3><img src="/img/frost-farm.png" width="96" height="87" alt="">Volver al farmeo</h3>
           <ul>
-            <li><b>¿Tu personaje murió y no estás frente al ordenador?</b> Pulsa un botón debajo del mensaje de Telegram: vuelve y sigue cazando solo.</li>
-            <li><b>Tus propios lugares:</b> el último está siempre, y <span class="cmd">/spot add</span> guarda hasta 5 más por personaje.</li>
+            <li><b>¿Tu personaje murió y no estás frente al ordenador?</b> Pulsa un botón debajo del mensaje de Telegram: va a pie hasta tu lugar y sigue cazando solo, y el bot te avisa cuando empieza.</li>
+            <li><b>Tus propios lugares:</b> el último está siempre, y <span class="cmd">/addspot nombre</span> guarda hasta 5 más por personaje.</li>
             <li><b>O sin ningún botón:</b> activa el regreso automático y volverá solo después de una muerte, hasta 3 veces por hora.</li>
             <li><b>Con el juego abierto y en offline leveling.</b> El tiempo del offline leveling continúa y no empieza de nuevo.</li>
             <li><b>Una vez y para siempre,</b> para todos los personajes de la cuenta. Los primeros 3 regresos son gratis, así que pruébalo primero.</li>
             <li><b>Necesitas nuestro bot de Telegram,</b> que es gratis: <a href="/es/guide#farm-return">cómo funciona, paso a paso</a>.</li>
           </ul>
         </div>
-        <div class="vip-perks name-perks" data-service="name" id="service-name" tabindex="-1">
+        <div class="vip-perks name-perks" data-service="name" data-summary="Un nuevo nombre para tu personaje" hidden id="service-name" tabindex="-1">
           <h3><img src="/img/frost-rename.png" width="96" height="87" alt="">Cambio de nombre</h3>
           <ul>
             <li><b>Un nombre nuevo para un personaje.</b> El nivel, los ítems, la guild, los amigos y los estados se quedan como están.</li>
@@ -186,7 +198,7 @@
             <li><b>El nombre antiguo queda libre,</b> así que otro jugador puede usarlo.</li>
           </ul>
         </div>
-        <div class="vip-perks class-perks" data-service="class" id="service-class" tabindex="-1">
+        <div class="vip-perks class-perks" data-service="class" data-summary="Cambia a otra clase" hidden id="service-class" tabindex="-1">
           <h3><img src="/img/frost-class.png" width="96" height="87" alt="">Cambio de clase</h3>
           <ul>
             <li><b>Otra clase para un personaje:</b> Dark Knight, Dark Wizard, Fairy Elf o Magic Gladiator.</li>
@@ -197,7 +209,8 @@
             <li><b>Olimpiada:</b> los puntos de la semana empiezan de cero con la nueva clase.</li>
           </ul>
         </div>
-      </div>
+        <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">Recargar saldo</a>
+      </dialog>
 
       <div class="donate-notes">
         <h2>Conviene saberlo</h2>

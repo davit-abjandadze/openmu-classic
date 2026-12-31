@@ -19,6 +19,8 @@
   const signInPage = page('/account?for=donate');
   // What was chosen before the way to the sign-in and back.
   const rememberedChoice = 'oldmu_donation';
+  // The package which is chosen at first costs at least this much.
+  const suggestedDollars = 20;
   let options = null;
   let pollTimer = null;
 
@@ -123,39 +125,94 @@
 
   const submitText = () => options.account ? 'Go to payment' : 'Sign in to continue';
 
-  // What the Mu Coins buy, next to the choice of the amount. Below the form is a description for each kind of service.
-  function renderServices() {
-    const { services } = options;
-    form.querySelector('[data-services]').hidden = !services.length;
-    const cards = [];
-    // A package with two statuses is listed at both of them.
-    const daysOf = { vip: 'vipDays', legend: 'legendDays', pve: 'pveDays' };
-    const combined = services.filter((service) => kind(service) === 'both');
-    for (const box of details.querySelectorAll('[data-service]')) {
-      const key = box.dataset.service;
-      const offers = services.filter((service) => kind(service) === key);
-      offers.push(...combined.filter((service) => service[daysOf[key]]));
-      box.hidden = !offers.length;
-      if (box.hidden) continue;
-
-      const card = element('li', key === 'vip' ? '' : key + '-perks');
-      const link = element('a', 'service-link');
-      link.href = '#' + box.id;
-      const heading = box.querySelector('h3');
-      link.append(heading.querySelector('img').cloneNode(), element('strong', '', heading.textContent));
-      for (const offer of offers) {
-        const row = element('span', 'service-rate');
-        const label = kind(offer) === 'both' ? packageName(offer)
-          : offer.backpacks ? '×' + offer.backpacks
-          : offer.vipDays || offer.legendDays || offer.pveDays ? days(offer.vipDays || offer.legendDays || offer.pveDays) : '';
-        row.append(element('span', '', label), element('b', '', coins(offer.price)));
-        link.append(row);
-      }
-      card.append(link);
-      cards.push(card);
+  function serviceCard(box, offers) {
+    const heading = box.querySelector('h3');
+    const rates = element('div', 'catalog-rates');
+    for (const offer of offers) {
+      const row = element('div');
+      const duration = offer.vipDays || offer.legendDays || offer.pveDays;
+      const label = kind(offer) === 'both' ? packageName(offer)
+        : offer.backpacks ? '×' + offer.backpacks
+        : duration ? days(duration) : heading.textContent;
+      row.append(element('span', '', label), element('b', '', coins(offer.price)));
+      rates.append(row);
     }
-    form.querySelector('[data-prices]').replaceChildren(...cards);
-    details.hidden = !cards.length;
+    heading.after(rates);
+
+    const card = element('button', 'catalog-row');
+    card.type = 'button';
+    card.setAttribute('aria-haspopup', 'dialog');
+    const info = element('span', 'catalog-info');
+    info.append(element('strong', '', heading.textContent), element('span', '', box.dataset.summary));
+    const min = Math.min(...offers.map((item) => item.price));
+    const cost = element('span', 'catalog-price');
+    const icon = element('img');
+    icon.src = '/img/mu-coin-frost.png';
+    icon.alt = 'Mu Coin';
+    const price = offers.some((item) => item.price > min)
+      ? pick({ en: 'From ' + min, ka: min + '-დან', ru: 'От ' + min, es: 'Desde ' + min })
+      : String(min);
+    cost.append(icon, price);
+    card.append(heading.querySelector('img').cloneNode(), info, cost);
+    card.addEventListener('click', () => openService(box));
+    return card;
+  }
+
+  function openService(box) {
+    for (const service of details.querySelectorAll('[data-service]')) service.hidden = service !== box;
+    details.setAttribute('aria-label', box.querySelector('h3').textContent);
+    details.showModal();
+    details.scrollTop = 0;
+  }
+
+  function renderServices() {
+    const catalog = document.querySelector('[data-services]');
+    const filters = catalog.querySelector('.catalog-filters');
+    const available = [];
+    const daysOf = { vip: 'vipDays', legend: 'legendDays', pve: 'pveDays' };
+    for (const group of catalog.querySelectorAll('[data-kinds]')) {
+      for (const key of group.dataset.kinds.split(' ')) {
+        // Keep a bundle discoverable from each included service.
+        const offers = options.services.filter((item) => kind(item) === key
+          || (kind(item) === 'both' && item[daysOf[key]]));
+        if (!offers.length) continue;
+        const box = details.querySelector('[data-service="' + key + '"]');
+        available.push(box);
+        group.append(serviceCard(box, offers));
+      }
+      if (!group.querySelector('button')) continue;
+      group.hidden = false;
+      const filter = element('button', '', group.querySelector('h2').textContent);
+      filter.type = 'button';
+      filter.setAttribute('aria-pressed', 'false');
+      filter.dataset.filter = group.dataset.kinds;
+      filters.append(filter);
+    }
+    catalog.hidden = !available.length;
+    filters.addEventListener('click', (event) => {
+      const selected = event.target.closest('button');
+      if (!selected) return;
+      for (const button of filters.children) button.setAttribute('aria-pressed', String(button === selected));
+      for (const group of catalog.querySelectorAll('[data-kinds]')) {
+        group.hidden = !group.querySelector('button') || (!!selected.dataset.filter && group.dataset.kinds !== selected.dataset.filter);
+      }
+    });
+
+    // Existing links from the guide can point directly to a service.
+    const followLink = () => {
+      const box = available.find((item) => '#' + item.id === location.hash);
+      if (box && orderBox.hidden) openService(box);
+      else details.close();
+    };
+    window.addEventListener('hashchange', followLink);
+    details.querySelector('.service-close').onclick = () => details.close();
+    details.addEventListener('click', (event) => {
+      if (event.target.closest('a')) details.close();
+    });
+    details.addEventListener('close', () => {
+      if (location.hash.startsWith('#service-')) history.replaceState(null, '', location.pathname + location.search);
+    });
+    followLink();
   }
 
   function renderForm() {
@@ -176,7 +233,9 @@
       // Without the storage the choice starts anew.
     }
     wantedMethod = remembered.method;
-    const chosen = options.packages.find((p) => p.id === remembered.package) || options.packages[0];
+    const chosen = options.packages.find((p) => p.id === remembered.package)
+      || options.packages.find((p) => p.priceUsd >= suggestedDollars)
+      || options.packages[0];
     packagesBox.querySelector('.choice-grid').replaceChildren(...options.packages.map((p) => packageChoice(p, p === chosen)));
 
     form.querySelector('[data-signed-in]').hidden = !options.account;
@@ -195,9 +254,19 @@
     update();
     empty.hidden = true;
     form.hidden = false;
+    for (const link of document.querySelectorAll('.catalog-topup')) link.hidden = false;
+    if (location.hash === '#donate-form' || remembered.package) form.scrollIntoView();
 
     // While the button of the form is out of view, the bar at the bottom shows the choice and leads to it.
-    new IntersectionObserver(([entry]) => { bar.hidden = form.hidden || entry.isIntersecting; }).observe(submit);
+    const observer = new IntersectionObserver(() => {
+      const rect = form.getBoundingClientRect();
+      const button = submit.getBoundingClientRect();
+      bar.hidden = form.hidden || rect.top >= innerHeight || document.querySelector('.catalog-hero').getBoundingClientRect().bottom > 0 || rect.bottom <= 0
+        || (button.top < innerHeight && button.bottom > 0);
+    });
+    observer.observe(document.querySelector('.catalog-hero'));
+    observer.observe(form);
+    observer.observe(submit);
   }
 
   function copyButton(value) {
@@ -383,7 +452,8 @@
     orderBox.hidden = false;
     form.hidden = true;
     bar.hidden = true;
-    details.hidden = true;
+    details.close();
+    document.querySelector('.catalog').hidden = true;
     empty.hidden = true;
 
     clearTimeout(pollTimer);

@@ -39,7 +39,8 @@
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
   <script src="/js/packages.js?v=pack1" defer></script>
-  <script src="/js/donate.js?v=lava1" defer></script>
+  <script src="/js/donate.js?v=catalog1" defer></script>
+  <link rel="stylesheet" href="/css/donate.css?v=catalog1">
 </head>
 <body>
   <header class="site-header">
@@ -71,14 +72,29 @@
   </header>
 
   <main>
-    <section class="page-hero donate-hero">
-      <div class="wrap">
-        <h1>Пожертвования</h1>
-        <p class="page-lead">Купите Mu Coin и потратьте их на что хотите: VIP, Legend, PvE-бафф, Магический рюкзак, большой склад, возврат на фарм, новое имя или другой класс.</p>
-      </div>
-    </section>
-
     <section class="wrap donate-section">
+      <div class="catalog">
+        <div class="catalog-hero">
+          <div>
+            <h1>Услуги за Mu Coin</h1>
+            <p>Выберите услугу, чтобы узнать условия и цены.</p>
+          </div>
+          <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">Пополнить баланс</a>
+        </div>
+        <div data-services hidden>
+          <div class="catalog-filters">
+            <button type="button" aria-pressed="true">Все</button>
+          </div>
+          <div class="catalog-grid">
+            <section data-kinds="vip legend" hidden><h2>Статусы</h2></section>
+            <section data-kinds="pve farm" hidden><h2>Бой и фарм</h2></section>
+            <section data-kinds="backpack vault" hidden><h2>Инвентарь и склад</h2></section>
+            <section data-kinds="name class" hidden><h2>Персонаж</h2></section>
+          </div>
+          <p class="catalog-account"><a href="/ru/account#shop">Потратить Mu Coin в личном кабинете ›</a></p>
+        </div>
+      </div>
+
       <form id="donate-form" class="shop" novalidate autocomplete="off" hidden>
         <div class="shop-packages" data-packages>
           <h2 class="shop-step"><span>1</span>Выберите количество Mu Coin</h2>
@@ -86,10 +102,6 @@
             <h3>Mu Coin</h3>
             <p>Они зачисляются на баланс вашего аккаунта и не сгорают. Тратите вы их сами, на странице аккаунта.</p>
             <div class="choice-grid" role="radiogroup" aria-label="Выберите количество Mu Coin"></div>
-          </section>
-          <section class="shop-group shop-prices" data-services>
-            <h3>Что можно купить за Mu Coin</h3>
-            <ul data-prices></ul>
           </section>
         </div>
 
@@ -115,18 +127,18 @@
       <div class="donate-card" data-order hidden></div>
       <p class="donate-empty" data-empty>Загрузка…</p>
 
-      <div class="donate-details" data-details>
-        <h2>Что можно купить</h2>
-        <div class="vip-perks" data-service="vip" id="service-vip" tabindex="-1">
+      <dialog class="service-dialog" data-details>
+        <button type="button" class="service-close" aria-label="Закрыть">×</button>
+        <div class="vip-perks" data-service="vip" data-summary="150× EXP и офлайн-прокачка" hidden id="service-vip" tabindex="-1">
           <h3><img src="/img/frost-gold.png" width="96" height="87" alt="">VIP</h3>
           <ul>
             <li><b>150x EXP</b> вместо 100x для всех персонажей аккаунта.</li>
             <li><b>Офлайн-прокачка до 24 часов</b> за раз вместо 9, команда <span class="cmd">/offlevel</span>.</li>
             <li><b>Предметы офлайн:</b> во время <span class="cmd">/offlevel</span> предметы подбирают только персонажи с VIP, без VIP – только зен.</li>
-            <li><b>Дни суммируются:</b> новый пакет продлевает ваш VIP.</li>
+            <li><b>Дни суммируются:</b> новый пакет продлевает ваш VIP. Оставшееся время показывает золотая медаль в игре.</li>
           </ul>
         </div>
-        <div class="vip-perks legend-perks" data-service="legend" id="service-legend" tabindex="-1">
+        <div class="vip-perks legend-perks" data-service="legend" data-summary="Золотая аура и общий чат" hidden id="service-legend" tabindex="-1">
           <h3><img src="/img/frost-legend.png" width="96" height="87" alt="">Legend</h3>
           <ul>
             <li><b>Аура Героя,</b> которую видят все. <span class="cmd">/legend aura</span> скрывает или показывает её.</li>
@@ -137,10 +149,10 @@
             <li><b>Силы не прибавляет:</b> ни урона, ни предметов, ни опыта. Сам титул Героя можно только выиграть на <a href="/ru/guide#olympiad">Олимпиаде</a>.</li>
           </ul>
         </div>
-        <div class="vip-perks pve-perks" data-service="pve" id="service-pve" tabindex="-1">
+        <div class="vip-perks pve-perks" data-service="pve" data-summary="Больше урона по монстрам" hidden id="service-pve" tabindex="-1">
           <h3><img src="/img/frost-pve.png" width="96" height="87" alt="">PvE-бафф</h3>
           <ul>
-            <li><b>На 20% больше урона</b> монстрам и боссам.</li>
+            <li><b>На 100% больше урона</b> монстрам и боссам.</li>
             <li><b>На 20% меньше урона</b> от монстров и боссов.</li>
             <li><b>На весь аккаунт,</b> в том числе во время офлайн-охоты с <span class="cmd">/offlevel</span>. Оставшееся время показывает значок в игре.</li>
             <li><b>Между игроками ничего не меняется:</b> бафф не действует в PvP, на дуэлях, Олимпиаде и осаде замка.</li>
@@ -149,7 +161,7 @@
             <li><b>Дни суммируются:</b> новый пакет продлевает бафф. Время идёт и тогда, когда вы не в игре.</li>
           </ul>
         </div>
-        <div class="vip-perks backpack-perks" data-service="backpack" id="service-backpack" tabindex="-1">
+        <div class="vip-perks backpack-perks" data-service="backpack" data-summary="Дополнительные ряды инвентаря" hidden id="service-backpack" tabindex="-1">
           <h3><img src="/img/frost-backpack.png" width="96" height="87" alt="">Магический рюкзак</h3>
           <ul>
             <li><b>4 новых ряда инвентаря</b> за каждый рюкзак, 16 за все четыре.</li>
@@ -157,7 +169,7 @@
             <li><b>Это не предмет:</b> ряды открываются сами. Чтобы увидеть их, нажмите в игре <span class="cmd">K</span>.</li>
           </ul>
         </div>
-        <div class="vip-perks vault-perks" data-service="vault" id="service-vault" tabindex="-1">
+        <div class="vip-perks vault-perks" data-service="vault" data-summary="120 → 240 ячеек" hidden id="service-vault" tabindex="-1">
           <h3><img src="/img/frost-vault.png" width="96" height="87" alt="">Расширение склада</h3>
           <ul>
             <li><b>Вторая страница склада:</b> 240 ячеек вместо 120.</li>
@@ -166,18 +178,18 @@
             <li><b>Это не предмет:</b> войдите в игру заново и откройте склад. Вторую страницу показывает кнопка <b>+</b> или <span class="cmd">H</span>.</li>
           </ul>
         </div>
-        <div class="vip-perks farm-perks" data-service="farm" id="service-farm" tabindex="-1">
+        <div class="vip-perks farm-perks" data-service="farm" data-summary="Возврат на место фарма" hidden id="service-farm" tabindex="-1">
           <h3><img src="/img/frost-farm.png" width="96" height="87" alt="">Возврат на фарм</h3>
           <ul>
-            <li><b>Персонаж погиб, а вы не у компьютера?</b> Нажмите кнопку под сообщением в Telegram: он сам вернётся и продолжит фарм.</li>
-            <li><b>Свои места:</b> последнее есть всегда, а <span class="cmd">/spot add</span> сохраняет ещё до 5 для каждого персонажа.</li>
+            <li><b>Персонаж погиб, а вы не у компьютера?</b> Нажмите кнопку под сообщением в Telegram: он сам дойдёт до вашего места и продолжит фарм, а бот напишет, когда он начнёт.</li>
+            <li><b>Свои места:</b> последнее есть всегда, а <span class="cmd">/addspot имя</span> сохраняет ещё до 5 для каждого персонажа.</li>
             <li><b>Или совсем без кнопки:</b> включите автоматический возврат, и после гибели он вернётся сам, до 3 раз в час.</li>
             <li><b>И с открытой игрой, и в офлайн-прокачке.</b> Время офлайн-прокачки идёт дальше и не начинается заново.</li>
             <li><b>Один раз и навсегда</b> для всех персонажей аккаунта. Первые 3 возврата бесплатны, так что сначала попробуйте.</li>
             <li><b>Нужен наш Telegram-бот,</b> он бесплатный: <a href="/ru/guide#farm-return">как это работает, шаг за шагом</a>.</li>
           </ul>
         </div>
-        <div class="vip-perks name-perks" data-service="name" id="service-name" tabindex="-1">
+        <div class="vip-perks name-perks" data-service="name" data-summary="Новое имя для персонажа" hidden id="service-name" tabindex="-1">
           <h3><img src="/img/frost-rename.png" width="96" height="87" alt="">Смена имени</h3>
           <ul>
             <li><b>Новое имя для одного персонажа.</b> Уровень, предметы, гильдия, друзья и статусы остаются прежними.</li>
@@ -186,7 +198,7 @@
             <li><b>Старое имя освобождается,</b> и его сможет взять другой игрок.</li>
           </ul>
         </div>
-        <div class="vip-perks class-perks" data-service="class" id="service-class" tabindex="-1">
+        <div class="vip-perks class-perks" data-service="class" data-summary="Переход на другой класс" hidden id="service-class" tabindex="-1">
           <h3><img src="/img/frost-class.png" width="96" height="87" alt="">Смена класса</h3>
           <ul>
             <li><b>Другой класс для одного персонажа:</b> Тёмный рыцарь, Тёмный маг, Эльфийка или Магический гладиатор.</li>
@@ -197,7 +209,8 @@
             <li><b>Олимпиада:</b> очки недели с новым классом начинаются заново.</li>
           </ul>
         </div>
-      </div>
+        <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">Пополнить баланс</a>
+      </dialog>
 
       <div class="donate-notes">
         <h2>Полезно знать</h2>
