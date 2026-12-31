@@ -27,10 +27,10 @@
     payPal: { title: 'PayPal', text: 'In USD. We check it by hand, usually within 24 hours.', logos: ['paypal'] },
     nowPayments: { title: 'Crypto (any wallet)', text: 'USDT, USDC, BTC, ETH, LTC and more. Confirmed automatically.', logos: ['usdc', 'usdt', 'btc', 'eth', 'ltc'] },
     cryptoBot: { title: 'Crypto (Telegram)', text: 'USDT, TON, BTC and more through @CryptoBot. Confirmed automatically.', logos: ['telegram'] },
-    lavaTop: { title: 'Russian card or SBP', text: 'In RUB through lava.top. We check it by hand, usually within 24 hours.', logos: ['rub'] },
+    lavaTop: { title: 'Russian card or SBP', text: 'In RUB through lava.top. We check it by hand, usually within 24 hours.', logos: ['lava'] },
     bog: { title: 'Georgian bank transfer', text: 'In GEL. We check it by hand, usually within 24 hours.', logos: ['bog'] },
   };
-  const logoNames = { usdc: 'USDC', usdt: 'USDT', btc: 'Bitcoin', eth: 'Ethereum', ltc: 'Litecoin', telegram: 'Telegram', bog: 'Bank of Georgia', paypal: 'PayPal', rub: 'RUB' };
+  const logoNames = { usdc: 'USDC', usdt: 'USDT', btc: 'Bitcoin', eth: 'Ethereum', ltc: 'Litecoin', telegram: 'Telegram', bog: 'Bank of Georgia', paypal: 'PayPal', lava: 'lava.top' };
   const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', payPal: 'USD', lavaTop: 'RUB', bog: 'GEL' };
   // Russian cards only work with lava.top, a bank transfer is common in Georgia; elsewhere PayPal is,
   // so each page shows its usual one first.
@@ -61,8 +61,8 @@
       img.src = `/img/pay/${name}.svg`;
       img.alt = logoNames[name];
       img.title = logoNames[name];
-      // The logo of the bank is wider than high; the coins are round.
-      img.width = name === 'bog' ? 31 : 26;
+      // The logos of the bank and of lava.top are wider than high; the coins are round.
+      img.width = { bog: 31, lava: 52 }[name] ?? 26;
       img.height = 26;
       return img;
     }));
