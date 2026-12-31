@@ -83,7 +83,7 @@ public static class CoinEndpoints
     /// <param name="settings">The settings.</param>
     /// <returns>The services, as the pages show them.</returns>
     public static IEnumerable<object> GetServices(DonationSettings settings)
-        => settings.Packages.Where(IsService).Select(p => new { p.Id, p.VipDays, p.LegendDays, p.Backpacks, p.VaultExpansion, p.NameChange, p.ClassChange, price = p.PriceCoins });
+        => settings.Packages.Where(IsService).Select(p => new { p.Id, p.VipDays, p.LegendDays, p.PveDays, p.Backpacks, p.VaultExpansion, p.FarmReturn, p.NameChange, p.ClassChange, price = p.PriceCoins });
 
     private static bool IsService(DonationPackage package) => package is { Active: true, Coins: 0, PriceCoins: > 0 };
 
@@ -119,7 +119,7 @@ public static class CoinEndpoints
             return await PlayerEndpoints.SessionOverOrProblemAsync(context, result).ConfigureAwait(false);
         }
 
-        // VIP and Legend are for the whole account; the game server finds it by any of its characters.
+        // VIP, Legend and the PvE buff are for the whole account; the game server finds it by any of its characters.
         var characters = (account["characters"] as JsonArray ?? []).Select(c => (Name: (string?)c?["name"], Class: (string?)c?["characterClass"])).Where(c => c.Name is not null).ToList();
         if (characters.Count == 0)
         {
@@ -138,9 +138,14 @@ public static class CoinEndpoints
             return full;
         }
 
-        if (package.VaultExpansion && CheckVaultExpansion(login, account, store) is { } extended)
+        if (package.VaultExpansion && CheckOnce(login, account, "isVaultExtended", "Your vault is already expanded.", o => o.VaultExpansion, store) is { } extended)
         {
             return extended;
+        }
+
+        if (package.FarmReturn && CheckOnce(login, account, "hasFarmReturn", "Your account has Farm Return already.", o => o.FarmReturn, store) is { } unlocked)
+        {
+            return unlocked;
         }
 
         var newName = package.NameChange ? request.NewName?.Trim() ?? string.Empty : null;
@@ -163,8 +168,10 @@ public static class CoinEndpoints
             PackageName = package.Name,
             VipDays = package.VipDays,
             LegendDays = package.LegendDays,
+            PveDays = package.PveDays,
             Backpacks = package.Backpacks,
             VaultExpansion = package.VaultExpansion,
+            FarmReturn = package.FarmReturn,
             NewName = newName,
             NewClass = newClass,
             LoginName = login,
@@ -209,16 +216,16 @@ public static class CoinEndpoints
             });
     }
 
-    /// <summary>Checks whether an account can still get the second page of the vault, also counting an order which waits for the logout.</summary>
+    /// <summary>Checks whether an account can still get something which it needs only once, also counting an order which waits for the logout.</summary>
     /// <returns>The answer which refuses the purchase; <c>null</c> if it can.</returns>
-    private static IResult? CheckVaultExpansion(string login, JsonNode account, DonationStore store)
+    private static IResult? CheckOnce(string login, JsonNode account, string ownedField, string ownedError, Func<DonationOrder, bool> isSame, DonationStore store)
     {
-        if ((bool?)account["isVaultExtended"] == true)
+        if ((bool?)account[ownedField] == true)
         {
-            return Results.BadRequest(new { error = "Your vault is already expanded." });
+            return Results.BadRequest(new { error = ownedError });
         }
 
-        return store.Find(o => o.VaultExpansion && o.LoginName == login && o.Status is OrderStatus.Paid or OrderStatus.Uncertain).Any()
+        return store.Find(o => isSame(o) && o.LoginName == login && o.Status is OrderStatus.Paid or OrderStatus.Uncertain).Any()
             ? Results.BadRequest(new { error = "You have already bought this. You get it when your account is out of the game." })
             : null;
     }

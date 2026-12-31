@@ -152,6 +152,15 @@ window.OldMuLocale = (() => {
     'Waiting for your payment. We check PayPal by hand, usually within 24 hours. Keep this page or the code.':
       'Ждём ваш платёж. Мы проверяем PayPal вручную, обычно в течение 24 часов. Сохраните эту страницу или код.',
     'Pay with PayPal': 'Оплатить через PayPal',
+    'Russian card or SBP': 'Карта РФ или СБП',
+    'In RUB through lava.top. We check it by hand, usually within 24 hours.':
+      'В рублях через lava.top. Проверяем вручную, обычно в течение 24 часов.',
+    'Comment on lava.top': 'Комментарий на lava.top',
+    "On lava.top choose roubles, enter exactly {amount} and write only the code {code} into the comment. Without it we can't match your payment.":
+      'На lava.top выберите рубли, введите ровно {amount} и укажите в комментарии только код {code}. Без него мы не сможем найти ваш платёж.',
+    'Waiting for your payment. We check lava.top by hand, usually within 24 hours. Keep this page or the code.':
+      'Ждём ваш платёж. Мы проверяем lava.top вручную, обычно в течение 24 часов. Сохраните эту страницу или код.',
+    'Pay on lava.top': 'Оплатить на lava.top',
     'Georgian bank transfer': 'Перевод в грузинский банк',
     'In GEL. We check it by hand, usually within 24 hours.': 'В лари. Проверяем вручную, обычно в течение 24 часов.',
     'for the whole account': 'на весь аккаунт',
@@ -209,9 +218,14 @@ window.OldMuLocale = (() => {
     "Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.":
       'Готово! Инвентарь персонажа {character} стал больше: это не предмет, новые ряды уже открыты. В игре нажмите K (или кнопку расширения инвентаря), чтобы их увидеть; если вы были в игре, сначала выберите персонажа заново.',
     'This character already has the largest inventory.': 'У этого персонажа уже самый большой инвентарь.',
+    'PvE buff': 'PvE-бафф',
     'Vault expansion': 'Расширение склада',
     'Done! The vault of your account has a second page now: 120 more cells for all characters. Log in to the game and open the vault; the + button (or the key H) shows the second page.':
       'Готово! У склада вашего аккаунта теперь есть вторая страница: ещё 120 ячеек для всех персонажей. Войдите в игру и откройте склад; кнопка + (или клавиша H) показывает вторую страницу.',
+    'Farm Return': 'Возврат на фарм',
+    'Done! Farm Return is unlocked for all characters of your account, forever. Write /farm to our Telegram bot, or press a button below its next message.':
+      'Готово! «Возврат на фарм» открыт для всех персонажей вашего аккаунта, навсегда. Напишите /farm нашему Telegram-боту или нажмите кнопку под его следующим сообщением.',
+    'Your account has Farm Return already.': 'У вашего аккаунта уже есть «Возврат на фарм».',
     'Your vault is already expanded.': 'Ваш склад уже расширен.',
     'You have already bought this. You get it when your account is out of the game.': 'Вы это уже купили. Вы получите это, когда аккаунт выйдет из игры.',
     "This character can't take that many Magic Backpacks anymore.": 'Этот персонаж не может получить столько Магических рюкзаков.',
@@ -416,6 +430,15 @@ window.OldMuLocale = (() => {
     'Waiting for your payment. We check PayPal by hand, usually within 24 hours. Keep this page or the code.':
       'ველოდებით თქვენს გადახდას. PayPal-ს ხელით ვამოწმებთ, ჩვეულებრივ 24 საათის განმავლობაში. შეინახეთ ეს გვერდი ან კოდი.',
     'Pay with PayPal': 'PayPal-ით გადახდა',
+    'Russian card or SBP': 'რუსული ბარათი ან СБП',
+    'In RUB through lava.top. We check it by hand, usually within 24 hours.':
+      'რუბლებში, lava.top-ით. ხელით ვამოწმებთ, ჩვეულებრივ 24 საათში.',
+    'Comment on lava.top': 'კომენტარი lava.top-ზე',
+    "On lava.top choose roubles, enter exactly {amount} and write only the code {code} into the comment. Without it we can't match your payment.":
+      'lava.top-ზე აირჩიეთ რუბლი, ჩაწერეთ ზუსტად {amount} და კომენტარში მხოლოდ კოდი {code} მიუთითეთ. მის გარეშე თქვენს გადახდას ვერ ვიპოვით.',
+    'Waiting for your payment. We check lava.top by hand, usually within 24 hours. Keep this page or the code.':
+      'ველოდებით თქვენს გადახდას. lava.top-ს ხელით ვამოწმებთ, ჩვეულებრივ 24 საათის განმავლობაში. შეინახეთ ეს გვერდი ან კოდი.',
+    'Pay on lava.top': 'გადახდა lava.top-ზე',
     'Georgian bank transfer': 'საბანკო გადარიცხვა',
     'In GEL. We check it by hand, usually within 24 hours.': 'ლარში. ხელით ვამოწმებთ, ჩვეულებრივ 24 საათში.',
     'for the whole account': 'მთელ ანგარიშზე',
@@ -472,9 +495,14 @@ window.OldMuLocale = (() => {
     "Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.":
       'მზადაა! {character}-ის ინვენტარი ახლა უფრო დიდია: ეს ნივთი არ არის, ახალი რიგები უკვე გახსნილია. სანახავად თამაშში დააჭირეთ K-ს (ან ინვენტარის გაფართოების ღილაკს); თუ თამაშში იყავით, ჯერ პერსონაჟი თავიდან აირჩიეთ.',
     'This character already has the largest inventory.': 'ამ პერსონაჟს უკვე ყველაზე დიდი ინვენტარი აქვს.',
+    'PvE buff': 'PvE ბუფი',
     'Vault expansion': 'საწყობის გაფართოება',
     'Done! The vault of your account has a second page now: 120 more cells for all characters. Log in to the game and open the vault; the + button (or the key H) shows the second page.':
       'მზადაა! თქვენი ანგარიშის საწყობს ახლა მეორე გვერდი აქვს: კიდევ 120 უჯრა ყველა პერსონაჟისთვის. შედით თამაშში და გახსენით საწყობი; მეორე გვერდს ღილაკი + (ან H კლავიში) აჩვენებს.',
+    'Farm Return': 'ფარმზე დაბრუნება',
+    'Done! Farm Return is unlocked for all characters of your account, forever. Write /farm to our Telegram bot, or press a button below its next message.':
+      'მზადაა! „ფარმზე დაბრუნება“ სამუდამოდ გახსნილია თქვენი ანგარიშის ყველა პერსონაჟისთვის. მისწერეთ ჩვენს Telegram ბოტს /farm, ან დააჭირეთ ღილაკს მისი მომდევნო შეტყობინების ქვეშ.',
+    'Your account has Farm Return already.': 'თქვენს ანგარიშს „ფარმზე დაბრუნება“ უკვე აქვს.',
     'Your vault is already expanded.': 'თქვენი საწყობი უკვე გაფართოებულია.',
     'You have already bought this. You get it when your account is out of the game.': 'ეს უკვე ნაყიდი გაქვთ. მიიღებთ მაშინ, როცა ანგარიში თამაშში აღარ იქნება.',
     "This character can't take that many Magic Backpacks anymore.": 'ამ პერსონაჟს ამდენი Magic Backpack აღარ ეტევა.',
@@ -682,6 +710,15 @@ window.OldMuLocale = (() => {
     'Waiting for your payment. We check PayPal by hand, usually within 24 hours. Keep this page or the code.':
       'Esperando tu pago. Comprobamos PayPal a mano, normalmente en menos de 24 horas. Guarda esta página o el código.',
     'Pay with PayPal': 'Pagar con PayPal',
+    'Russian card or SBP': 'Tarjeta rusa o SBP',
+    'In RUB through lava.top. We check it by hand, usually within 24 hours.':
+      'En rublos a través de lava.top. Lo comprobamos a mano, normalmente en menos de 24 horas.',
+    'Comment on lava.top': 'Comentario en lava.top',
+    "On lava.top choose roubles, enter exactly {amount} and write only the code {code} into the comment. Without it we can't match your payment.":
+      'En lava.top elige rublos, escribe exactamente {amount} y pon en el comentario solo el código {code}. Sin él no podemos encontrar tu pago.',
+    'Waiting for your payment. We check lava.top by hand, usually within 24 hours. Keep this page or the code.':
+      'Esperando tu pago. Comprobamos lava.top a mano, normalmente en menos de 24 horas. Guarda esta página o el código.',
+    'Pay on lava.top': 'Pagar en lava.top',
     'Georgian bank transfer': 'Transferencia bancaria en Georgia',
     'In GEL. We check it by hand, usually within 24 hours.': 'En GEL. Lo comprobamos a mano, normalmente en menos de 24 horas.',
     'for the whole account': 'para toda la cuenta',
@@ -741,9 +778,14 @@ window.OldMuLocale = (() => {
     "Done! The inventory of {character} is larger now: it's no item, the new rows are already open. In the game, press K (or the expand button of the inventory) to see them; if you were in the game, select the character again first.":
       '¡Listo! El inventario de {character} ahora es más grande: no es un ítem, las filas nuevas ya están abiertas. En el juego, pulsa K (o el botón de ampliar del inventario) para verlas; si estabas en el juego, vuelve a seleccionar antes el personaje.',
     'This character already has the largest inventory.': 'Este personaje ya tiene el inventario más grande.',
+    'PvE buff': 'Buff PvE',
     'Vault expansion': 'Ampliación del almacén',
     'Done! The vault of your account has a second page now: 120 more cells for all characters. Log in to the game and open the vault; the + button (or the key H) shows the second page.':
       '¡Listo! El almacén de tu cuenta tiene ahora una segunda página: 120 casillas más para todos los personajes. Entra al juego y abre el almacén; el botón + (o la tecla H) muestra la segunda página.',
+    'Farm Return': 'Volver al farmeo',
+    'Done! Farm Return is unlocked for all characters of your account, forever. Write /farm to our Telegram bot, or press a button below its next message.':
+      '¡Listo! «Volver al farmeo» está activado para siempre para todos los personajes de tu cuenta. Escribe /farm a nuestro bot de Telegram o pulsa un botón debajo de su próximo mensaje.',
+    'Your account has Farm Return already.': 'Tu cuenta ya tiene «Volver al farmeo».',
     'Your vault is already expanded.': 'Tu almacén ya está ampliado.',
     'You have already bought this. You get it when your account is out of the game.': 'Ya lo has comprado. Lo recibes cuando tu cuenta esté fuera del juego.',
     "This character can't take that many Magic Backpacks anymore.": 'Este personaje ya no puede recibir tantas Magic Backpacks.',

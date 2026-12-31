@@ -57,6 +57,8 @@ public sealed class TelegramNotifier : BackgroundService
             ? $"🆕 ახალი შეკვეთა (კრიპტო, გადახდას ელოდება)\n{Describe(order)}"
             : order.Method is PaymentMethod.PayPal
                 ? $"🆕 ახალი შეკვეთა — შეამოწმე PayPal!\n{Describe(order)}\nშენიშვნაში (note) უნდა ეწეროს: {order.Code}\n{this.AdminLink()}"
+                : order.Method is PaymentMethod.LavaTop
+                ? $"🆕 ახალი შეკვეთა — შეამოწმე lava.top!\n{Describe(order)}\nკომენტარში უნდა ეწეროს: {order.Code}\n{this.AdminLink()}"
                 : $"🆕 ახალი შეკვეთა — შეამოწმე ბანკი!\n{Describe(order)}\nდანიშნულებაში უნდა ეწეროს: {order.Code}\n{this.AdminLink()}");
 
     /// <summary>Reports a payment which the CryptoBot or NOWPayments confirmed.</summary>
@@ -82,10 +84,13 @@ public sealed class TelegramNotifier : BackgroundService
             ? $"ინვენტარის გაფართოება: {result.InventoryExtensions}/4"
             : order.VaultExpansion
             ? "საწყობს მეორე გვერდი აქვს"
+            : order.FarmReturn
+            ? "ფარმზე დაბრუნება გახსნილია"
             : string.Join(" · ", new[]
             {
                 order.VipDays > 0 ? DescribeStatus("VIP", result.VipUntil) : null,
                 order.LegendDays > 0 ? DescribeStatus("Legend", result.LegendUntil) : null,
+                order.PveDays > 0 ? DescribeStatus("PvE ბუფი", result.PveUntil) : null,
             }.OfType<string>());
         this.Send($"✅ ჩაირიცხა\n{Describe(order)}\nანგარიში: {result.LoginName} · {detail}");
     }
@@ -172,10 +177,13 @@ public sealed class TelegramNotifier : BackgroundService
             ? (order.Backpacks == 1 ? "Magic Backpack" : $"Magic Backpack ×{order.Backpacks}")
             : order.VaultExpansion
             ? "საწყობის გაფართოება"
+            : order.FarmReturn
+            ? "ფარმზე დაბრუნება"
             : string.Join(" + ", new[]
             {
                 order.VipDays > 0 ? $"VIP {order.VipDays} დღე" : null,
                 order.LegendDays > 0 ? $"Legend {order.LegendDays} დღე" : null,
+                order.PveDays > 0 ? $"PvE ბუფი {order.PveDays} დღე" : null,
             }.OfType<string>());
         return $"{order.Code} · {order.Character} · {reward}\n" + (order.Method == PaymentMethod.MuCoin
             ? $"{order.Amount.ToString("0", CultureInfo.InvariantCulture)} Mu Coin"
@@ -187,6 +195,7 @@ public sealed class TelegramNotifier : BackgroundService
         PaymentMethod.Bog => "BOG",
         PaymentMethod.NowPayments => "NOWPayments",
         PaymentMethod.PayPal => "PayPal",
+        PaymentMethod.LavaTop => "lava.top",
         _ => "CryptoBot",
     };
 

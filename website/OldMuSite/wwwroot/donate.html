@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Donate – Old MU</title>
-  <meta name="description" content="Support Old MU with Mu Coins and choose your thank-you yourself: VIP or Legend status, a Magic Backpack, a larger vault, a new name or another class. Pay with PayPal, crypto or a Georgian bank transfer.">
+  <meta name="description" content="Support Old MU with Mu Coins and choose your thank-you yourself: VIP or Legend status, a PvE buff, a Magic Backpack, a larger vault, Farm Return, a new name or another class. Pay with PayPal, crypto or a Georgian bank transfer.">
   <link rel="canonical" href="https://oldmu.evote.ge/donate">
   <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate">
   <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="Donate – Old MU">
-  <meta property="og:description" content="Support Old MU with Mu Coins and choose your thank-you yourself: VIP or Legend status, a Magic Backpack, a larger vault, a new name or another class. Pay with PayPal, crypto or a Georgian bank transfer.">
+  <meta property="og:description" content="Support Old MU with Mu Coins and choose your thank-you yourself: VIP or Legend status, a PvE buff, a Magic Backpack, a larger vault, Farm Return, a new name or another class. Pay with PayPal, crypto or a Georgian bank transfer.">
   <meta property="og:url" content="https://oldmu.evote.ge/donate">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -30,16 +30,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=vault1">
-  <script src="/js/localization.js?v=vault1" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=pack1">
+  <script src="/js/localization.js?v=pack2" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
-  <script src="/js/packages.js?v=vault1" defer></script>
-  <script src="/js/donate.js?v=class1" defer></script>
+  <script src="/js/packages.js?v=pack1" defer></script>
+  <script src="/js/donate.js?v=pack2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -74,7 +74,7 @@
     <section class="page-hero donate-hero">
       <div class="wrap">
         <h1>Donate</h1>
-        <p class="page-lead">Buy Mu Coins and spend them on what you like: VIP, Legend, a Magic Backpack, a larger vault, a new name or another class.</p>
+        <p class="page-lead">Buy Mu Coins and spend them on what you like: VIP, Legend, a PvE buff, a Magic Backpack, a larger vault, Farm Return, a new name or another class.</p>
       </div>
     </section>
 
@@ -137,6 +137,18 @@
             <li><b>No extra strength:</b> no damage, items or experience. The Hero title itself can only be won in the <a href="/guide#olympiad">Olympiad</a>.</li>
           </ul>
         </div>
+        <div class="vip-perks pve-perks" data-service="pve" id="service-pve" tabindex="-1">
+          <h3><img src="/img/frost-pve.png" width="96" height="87" alt="">PvE buff</h3>
+          <ul>
+            <li><b>20% more damage</b> to monsters and bosses.</li>
+            <li><b>20% less damage</b> from monsters and bosses.</li>
+            <li><b>For the whole account,</b> also while you hunt offline with <span class="cmd">/offlevel</span>. An icon in the game shows the remaining time.</li>
+            <li><b>Nothing changes between players:</b> it doesn’t work in PvP, duels, the Olympiad and the Castle Siege.</li>
+            <li><b>Boss drops stay fair:</b> the extra damage doesn’t count when the game decides who gets the drop, and the damage limit on bosses stays.</li>
+            <li><b>Not in Devil Square, Blood Castle and Chaos Castle,</b> where players compete for medals.</li>
+            <li><b>Days add up:</b> another package extends the buff. Its time also runs while you’re out of the game.</li>
+          </ul>
+        </div>
         <div class="vip-perks backpack-perks" data-service="backpack" id="service-backpack" tabindex="-1">
           <h3><img src="/img/frost-backpack.png" width="96" height="87" alt="">Magic Backpack</h3>
           <ul>
@@ -152,6 +164,17 @@
             <li><b>For the whole account:</b> all your characters use it.</li>
             <li><b>Once and forever:</b> it has no end date, and an account needs it only once.</li>
             <li><b>It’s not an item:</b> log in again and open the vault. The <b>+</b> button or <span class="cmd">H</span> shows the second page.</li>
+          </ul>
+        </div>
+        <div class="vip-perks farm-perks" data-service="farm" id="service-farm" tabindex="-1">
+          <h3><img src="/img/frost-farm.png" width="96" height="87" alt="">Farm Return</h3>
+          <ul>
+            <li><b>Your character died and you aren't at the computer?</b> Press a button below the Telegram message: it goes back and hunts on by itself.</li>
+            <li><b>Your own places:</b> the last one is always there, and <span class="cmd">/spot add</span> saves up to 5 more for each character.</li>
+            <li><b>Or without any button:</b> turn on the automatic return, and it goes back by itself after a death, up to 3 times an hour.</li>
+            <li><b>With the game open and in offline leveling.</b> The time of offline leveling goes on and doesn't start over.</li>
+            <li><b>Once and forever,</b> for all characters of the account. The first 3 returns are free, so try it first.</li>
+            <li><b>You need our Telegram bot,</b> which is free: <a href="/guide#farm-return">how it works, step by step</a>.</li>
           </ul>
         </div>
         <div class="vip-perks name-perks" data-service="name" id="service-name" tabindex="-1">
@@ -179,7 +202,7 @@
       <div class="donate-notes">
         <h2>Good to know</h2>
         <dl>
-          <div><dt>When do I get the Mu Coins?</dt><dd>After a crypto payment, automatically. We check PayPal payments and bank transfers by hand, usually within 24 hours. As soon as the payment is confirmed, the Mu Coins are on the balance.</dd></div>
+          <div><dt>When do I get the Mu Coins?</dt><dd>After a crypto payment, automatically. We check PayPal and lava.top payments and bank transfers by hand, usually within 24 hours. As soon as the payment is confirmed, the Mu Coins are on the balance.</dd></div>
           <div><dt>How do I spend them?</dt><dd>On the page of <a href="/account#shop">your account</a>, in the section "Mu Coin". Choose what you want and leave the game: you get it within a few seconds.</dd></div>
           <div><dt>Refunds</dt><dd>A donation is voluntary and can't be refunded once the Mu Coins are on your balance. If something can't be given, its Mu Coins come back to the balance. See the <a href="/terms#refunds">refund rules</a>.</dd></div>
           <div><dt>Something went wrong?</dt><dd>Write to us <a href="#support">right here</a> or on <a href="#" data-discord>Discord</a> with your order code.</dd></div>

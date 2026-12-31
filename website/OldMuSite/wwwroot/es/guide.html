@@ -94,6 +94,7 @@
         <a href="#offline">Offline leveling</a>
         <a href="#offline-store">Tienda offline</a>
         <a href="#notifications">Mensajes por Telegram y Discord</a>
+        <a href="#farm-return">Volver al farmeo</a>
         <a href="#chat">Chat y guilds</a>
         <a href="#rules">Reglas</a>
         <a href="#commands">Todos los comandos</a>
@@ -196,7 +197,7 @@
             <li>Escribe <span class="cmd">/reset</span> desde el <b>nivel 350</b>. Cada reset pide 10 niveles más, hasta el nivel 400.</li>
             <li>El reset es <b>gratis</b>. Tu personaje vuelve al <b>nivel 1</b>, sus stats se reinician y recibes <b>500 puntos por cada reset</b> que tengas (5 resets = 2.500 puntos; el Magic Gladiator recibe 600 puntos por reset). Pasas a la ciudad y se cierra tu sesión.</li>
             <li>Como máximo <b>55 resets</b>. Cuantos más resets tienes, menos experiencia recibes.</li>
-            <li><b>Por debajo de 15 resets</b> recibes experiencia extra, sobre todo por debajo de 5, para que los jugadores nuevos alcancen rápido a los demás.</li>
+            <li><b>Por debajo de 25 resets</b> recibes experiencia extra, sobre todo por debajo de 5, para que los jugadores nuevos alcancen rápido a los demás.</li>
             <li><span class="cmd">/resetinfo</span> muestra qué pide y qué da tu próximo reset.</li>
           </ul>
         </section>
@@ -369,6 +370,7 @@
             <tr><td>Tu personaje murió</td><td>Qué personaje, en qué mapa y quién lo mató. Si estaba en <a href="#offline">offline leveling</a>, también que este ha terminado.</td></tr>
             <tr><td>El servidor se reinició y tu personaje volvió</td><td>Si sigue cazando o está parado porque el MU Helper está desactivado.</td></tr>
             <tr><td>El servidor se reinició y tu personaje quedó fuera</td><td>No ha vuelto después de 5 minutos, así que tienes que entrar otra vez.</td></tr>
+            <tr><td>El offline leveling terminó</td><td>Se acabó el tiempo o al personaje no le queda zen.</td></tr>
           </table>
           <h3>Telegram, paso a paso</h3>
           <ol class="guide-steps">
@@ -381,6 +383,7 @@
           <p>Qué puedes escribirle al bot:</p>
           <table class="cmd-table">
             <tr><td><span class="cmd">/status</span></td><td>Muestra qué está activado.</td></tr>
+            <tr><td><span class="cmd">/farm</span></td><td>Muestra dónde están tus personajes y los botones que <a href="#farm-return">los mandan a cazar de nuevo</a>.</td></tr>
             <tr><td><span class="cmd">/death</span></td><td>Desactiva o activa los mensajes sobre una muerte.</td></tr>
             <tr><td><span class="cmd">/restart</span></td><td>Desactiva o activa los mensajes después de un reinicio.</td></tr>
             <tr><td><span class="cmd">/stop</span></td><td>No más mensajes: el bot olvida tu cuenta.</td></tr>
@@ -398,9 +401,28 @@
           <h3>Conviene saberlo</h3>
           <ul>
             <li>No escribimos sobre muertes en eventos, duelos, la Olimpiada ni el Castle Siege.</li>
-            <li>Si un personaje muere varias veces seguidas, recibes como máximo un mensaje cada 5 minutos.</li>
+            <li>Si un personaje muere varias veces seguidas, recibes como máximo un mensaje cada 5 minutos. Si mientras tanto lo mandaste de vuelta, escribimos enseguida.</li>
             <li>Si saliste del juego por tu cuenta o se cortó tu conexión a internet, no escribimos: solo cuenta un reinicio del servidor.</li>
             <li>El bot nunca pide tu contraseña. No se la escribas a nadie.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="farm-return">
+          <h2>Volver al farmeo</h2>
+          <p>¿Tu personaje murió y no estás frente al ordenador? Debajo del mensaje de Telegram hay botones con tus lugares de caza. Pulsa uno y el personaje irá allí solo y seguirá cazando con los ajustes de tu MU Helper. Funciona con el juego abierto y después del <a href="#offline">offline leveling</a>.</p>
+          <ol class="guide-steps">
+            <li><a href="#notifications">Vincula Telegram</a> en la página <a href="/es/account">Mi cuenta</a>.</li>
+            <li>Caza con el MU Helper. Tu último lugar se recuerda solo.</li>
+            <li>¿Quieres más botones? Ponte en un buen lugar y escribe <span class="cmd">/spot add nombre</span>. Cada personaje puede guardar 5 lugares.</li>
+            <li>Cuando llegue el mensaje de una muerte, pulsa un lugar. El bot te escribe cuando el personaje está allí. <span class="cmd">/farm</span> muestra los botones en cualquier momento.</li>
+          </ol>
+          <p><b>Los primeros 3 regresos son gratis.</b> Después lo activas una vez con Mu Coin, para siempre y para todos los personajes de la cuenta: <a href="/es/donate#service-farm">Volver al farmeo</a>.</p>
+          <p><b>Regreso automático.</b> Cuando lo tengas, actívalo con el botón de Telegram o con <span class="cmd">/spot auto</span>. Después de una muerte el personaje vuelve solo a su último lugar, hasta 3 veces por hora.</p>
+          <ul>
+            <li>El camino cuesta el mismo zen y pide el mismo nivel que la ventana de movimiento (M).</li>
+            <li>El personaje sale 10 segundos después de su muerte; si lo mató otro jugador, después de 60 segundos.</li>
+            <li>El tiempo del offline leveling continúa. Cuando se acabe, entra al juego y actívalo de nuevo.</li>
+            <li>No va a lugares cerca de un jefe ni a eventos, y un asesino (PK) no puede volver.</li>
           </ul>
         </section>
 
@@ -452,6 +474,7 @@
             <tr><td><span class="cmd">/pkclear</span></td><td>Quita el estado de asesino (PK) por 1.000.000.000 de zen.</td></tr>
             <tr><td><span class="cmd">/exchange</span></td><td>Intercambia ítems Excellent; mira <a href="/es/exchange">la lista</a>.</td></tr>
             <tr><td><span class="cmd">/offlevel</span></td><td>Tu personaje sigue cazando con el MU Helper mientras no estás.</td></tr>
+            <tr><td><span class="cmd">/spot</span></td><td>Tus lugares guardados para <a href="#farm-return">volver al farmeo</a>. <span class="cmd">/spot add nombre</span> guarda el lugar donde estás, <span class="cmd">/spot del 2</span> borra uno, <span class="cmd">/spot auto</span> activa o desactiva el regreso automático.</td></tr>
             <tr><td><span class="cmd">/offtrade</span></td><td>Tu tienda abierta sigue vendiendo mientras no estás; mira <a href="#offline-store">Tienda offline</a>.</td></tr>
             <tr><td><span class="cmd">/openware</span></td><td>Abre tu almacén en cualquier lugar.</td></tr>
             <tr><td><span class="cmd">/npc</span></td><td>Abre una tienda en cualquier lugar: pociones, flechas y virotes. Allí también puedes vender tus objetos.</td></tr>

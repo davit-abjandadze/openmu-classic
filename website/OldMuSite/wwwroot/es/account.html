@@ -32,17 +32,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/css/site.css?v=class1">
-  <script src="/js/localization.js?v=vault1" defer></script>
+  <script src="/js/localization.js?v=pack1" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost2">
   <script src="/js/stream.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
-  <link rel="stylesheet" href="/css/account.css?v=vault1">
+  <link rel="stylesheet" href="/css/account.css?v=pack1">
   <script src="/js/classes.js?v=class1" defer></script>
-  <script src="/js/packages.js?v=vault1" defer></script>
-  <script src="/js/account.js?v=vault1" defer></script>
+  <script src="/js/packages.js?v=pack1" defer></script>
+  <script src="/js/account.js?v=pack1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -184,6 +184,11 @@
           <p class="account-value" data-status-value></p>
           <a href="#shop">Comprar con Mu Coin</a>
         </section>
+        <section class="account-card" data-status-card="pve">
+          <h2>Buff PvE</h2>
+          <p class="account-value" data-status-value></p>
+          <a href="#shop">Comprar con Mu Coin</a>
+        </section>
         <section class="account-card account-wide">
           <h2>Correo electrónico</h2>
           <p class="account-value account-email" data-email-address></p>
@@ -230,6 +235,7 @@
         <section class="account-card account-messages">
           <h2>Mensajes sobre mi personaje</h2>
           <p>Te escribimos por Telegram o Discord cuando tu personaje muere y también después de un reinicio del servidor: si volvió y sigue cazando, o si quedó fuera del juego. <a href="/es/guide#notifications">Cómo activarlo, paso a paso</a></p>
+          <p>Con un botón de Telegram también lo mandas a cazar de nuevo: <a href="/es/donate#service-farm">Volver al farmeo</a>, gratis las primeras 3 veces. <b class="account-value on" data-farm-on hidden>Activado para tu cuenta ✓</b></p>
           <p class="account-notice" role="status" data-messages-notice hidden></p>
           <div class="account-services">
             <div data-tg hidden>

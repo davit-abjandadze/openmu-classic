@@ -1,7 +1,7 @@
 'use strict';
 
 // The donation page: a signed in player chooses how many Mu Coins and a payment method, and gets an order.
-// A bank transfer or a PayPal payment shows the account and the code for its purpose; a crypto payment
+// A bank transfer, a PayPal or a lava.top payment shows the account and the code for its purpose; a crypto payment
 // opens the CryptoBot or the invoice page of NOWPayments. The order is kept in the address (?order=...), so a reload or a
 // later visit shows its state. The Mu Coins are spent in the shop of the account page (account.js).
 (() => {
@@ -27,16 +27,17 @@
     payPal: { title: 'PayPal', text: 'In USD. We check it by hand, usually within 24 hours.', logos: ['paypal'] },
     nowPayments: { title: 'Crypto (any wallet)', text: 'USDT, USDC, BTC, ETH, LTC and more. Confirmed automatically.', logos: ['usdc', 'usdt', 'btc', 'eth', 'ltc'] },
     cryptoBot: { title: 'Crypto (Telegram)', text: 'USDT, TON, BTC and more through @CryptoBot. Confirmed automatically.', logos: ['telegram'] },
+    lavaTop: { title: 'Russian card or SBP', text: 'In RUB through lava.top. We check it by hand, usually within 24 hours.', logos: ['rub'] },
     bog: { title: 'Georgian bank transfer', text: 'In GEL. We check it by hand, usually within 24 hours.', logos: ['bog'] },
   };
-  const logoNames = { usdc: 'USDC', usdt: 'USDT', btc: 'Bitcoin', eth: 'Ethereum', ltc: 'Litecoin', telegram: 'Telegram', bog: 'Bank of Georgia', paypal: 'PayPal' };
-  const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', payPal: 'USD', bog: 'GEL' };
-  // Telegram's CryptoBot is common in Russia, a bank transfer in Georgia; elsewhere PayPal is,
+  const logoNames = { usdc: 'USDC', usdt: 'USDT', btc: 'Bitcoin', eth: 'Ethereum', ltc: 'Litecoin', telegram: 'Telegram', bog: 'Bank of Georgia', paypal: 'PayPal', rub: 'RUB' };
+  const currencyOf = { nowPayments: 'USD', cryptoBot: 'USD', payPal: 'USD', lavaTop: 'RUB', bog: 'GEL' };
+  // Russian cards only work with lava.top, a bank transfer is common in Georgia; elsewhere PayPal is,
   // so each page shows its usual one first.
   const methodOrder = pick({
-    en: ['payPal', 'nowPayments', 'cryptoBot', 'bog'],
-    ru: ['cryptoBot', 'nowPayments', 'payPal', 'bog'],
-    ka: ['bog', 'payPal', 'nowPayments', 'cryptoBot'],
+    en: ['payPal', 'nowPayments', 'cryptoBot', 'lavaTop', 'bog'],
+    ru: ['lavaTop', 'cryptoBot', 'nowPayments', 'payPal', 'bog'],
+    ka: ['bog', 'payPal', 'nowPayments', 'cryptoBot', 'lavaTop'],
   });
 
   function showError(text) {
@@ -127,11 +128,13 @@
     const { services } = options;
     form.querySelector('[data-services]').hidden = !services.length;
     const cards = [];
+    // A package with two statuses is listed at both of them.
+    const daysOf = { vip: 'vipDays', legend: 'legendDays', pve: 'pveDays' };
     const combined = services.filter((service) => kind(service) === 'both');
     for (const box of details.querySelectorAll('[data-service]')) {
       const key = box.dataset.service;
       const offers = services.filter((service) => kind(service) === key);
-      if (key === 'vip' || key === 'legend') offers.push(...combined);
+      offers.push(...combined.filter((service) => service[daysOf[key]]));
       box.hidden = !offers.length;
       if (box.hidden) continue;
 
@@ -144,7 +147,7 @@
         const row = element('span', 'service-rate');
         const label = kind(offer) === 'both' ? packageName(offer)
           : offer.backpacks ? '×' + offer.backpacks
-          : offer.vipDays || offer.legendDays ? days(offer.vipDays || offer.legendDays) : '';
+          : offer.vipDays || offer.legendDays || offer.pveDays ? days(offer.vipDays || offer.legendDays || offer.pveDays) : '';
         row.append(element('span', '', label), element('b', '', coins(offer.price)));
         link.append(row);
       }
@@ -315,6 +318,26 @@
         parts.push(pay);
       }
       parts.push(statusLine('', t('Waiting for your payment. We check PayPal by hand, usually within 24 hours. Keep this page or the code.'), true));
+      poll = 5000;
+    } else if (order.status === 'pending' && order.lavaTop) {
+      const amount = money(order.amount, order.currency);
+      const box = element('div', 'pay-box');
+      box.append(
+        payRow('Amount', amount, String(order.amount)),
+        payRow('Comment on lava.top', order.code, order.code, true),
+      );
+      // As with PayPal, the donor has to see the code before the page of lava.top opens.
+      const pay = element('a', 'btn btn-red', t('Pay on lava.top'));
+      pay.href = order.lavaTop.url;
+      pay.target = '_blank';
+      pay.rel = 'noopener noreferrer';
+      parts.push(
+        box,
+        element('div', 'pay-warning', t('On lava.top choose roubles, enter exactly {amount} and write only the code {code} into the comment. Without it we can\'t match your payment.')
+          .replace('{amount}', amount).replace('{code}', order.code)),
+        pay,
+        statusLine('', t('Waiting for your payment. We check lava.top by hand, usually within 24 hours. Keep this page or the code.'), true),
+      );
       poll = 5000;
     } else if (order.status === 'pending') {
       const box = element('div', 'pay-box');

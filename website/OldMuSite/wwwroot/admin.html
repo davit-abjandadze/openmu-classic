@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/css/site.css?v=class1">
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
-  <script src="/js/admin.js?v=vault1" defer></script>
+  <script src="/js/admin.js?v=pack2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -150,6 +150,13 @@
               <p>ერთ-ერთი საკმარისია. რასაც აქ ჩაწერ, შეკვეთის გვერდზე ყველა მყიდველი დაინახავს.</p>
               <p>გადახდას ხელით ადასტურებ, როგორც საბანკო გადარიცხვას: შედი PayPal-ში, ნახე თანხა და კოდი შენიშვნაში, მერე დააჭირე „თანხა ჩამოვიდა“-ს.</p>
             </div>
+            <div class="admin-box">
+              <h2>lava.top (RUB, რუსული ბარათები და СБП)</h2>
+              <label class="check"><input type="checkbox" name="lavaTop.enabled"> ჩართულია</label>
+              <label>გვერდის ბმული</label><input class="admin-input" name="lavaTop.url" placeholder="https://lava.top/...">
+              <p>საიტზე მხოლოდ იმ პაკეტებზე ჩანს, რომლებსაც ქვემოთ ფასი RUB აქვს.</p>
+              <p>გადახდას ხელით ადასტურებ: შედი lava.top-ის კაბინეტში, ნახე თანხა და შეკვეთის კოდი კომენტარში, მერე დააჭირე „თანხა ჩამოვიდა“-ს.</p>
+            </div>
           </div>
 
           <div class="admin-box">
@@ -157,7 +164,7 @@
             <div class="table-scroll">
               <table class="admin-table">
                 <thead>
-                  <tr><th>ID</th><th>სახელი</th><th>Mu Coin</th><th>ფასი GEL</th><th>ფასი USD (კრიპტო, PayPal)</th><th>აქტიური</th><th></th></tr>
+                  <tr><th>ID</th><th>სახელი</th><th>Mu Coin</th><th>ფასი GEL</th><th>ფასი USD (კრიპტო, PayPal)</th><th>ფასი RUB (lava.top)</th><th>აქტიური</th><th></th></tr>
                 </thead>
                 <tbody data-coin-packages></tbody>
               </table>
@@ -171,17 +178,19 @@
             <div class="table-scroll">
               <table class="admin-table">
                 <thead>
-                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>Magic Backpack</th><th>საწყობის გაფართოება</th><th>სახელის შეცვლა</th><th>კლასის ცვლილება</th><th>ფასი Mu Coin</th><th>აქტიური</th><th></th></tr>
+                  <tr><th>ID</th><th>სახელი</th><th>VIP დღე</th><th>Legend დღე</th><th>PvE ბუფი დღე</th><th>Magic Backpack</th><th>საწყობის გაფართოება</th><th>ფარმზე დაბრუნება</th><th>სახელის შეცვლა</th><th>კლასის ცვლილება</th><th>ფასი Mu Coin</th><th>აქტიური</th><th></th></tr>
                 </thead>
                 <tbody data-packages></tbody>
               </table>
             </div>
-            <p class="hint">ამას მოთამაშე თავის კაბინეტში თვითონ ყიდულობს. სერვისი იძლევა ან VIP და Legend დღეებს (ცალკე ან ერთად), ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4), ან საწყობის გაფართოებას (ანგარიშზე ერთხელ), სახელის შეცვლას ან კლასის ცვლილებას (მხოლოდ მონიშვნა). რასაც სერვისი არ იძლევა, იმ ველში 0 უნდა ეწეროს. ახალი ფასი მხოლოდ ახალ შენაძენებზე მოქმედებს.</p>
+            <p class="hint">ამას მოთამაშე თავის კაბინეტში თვითონ ყიდულობს. სერვისი იძლევა ან VIP, Legend ან PvE ბუფის დღეებს (VIP-ს შეიძლება ერთ-ერთი დაემატოს, Legend და PvE ბუფი ერთად არ გამოვა), ან Magic Backpack-ს (1-4; თითო ხსნის პერსონაჟის ინვენტარის ერთ გაფართოებას, მაქს. 4), ან საწყობის გაფართოებას ან ფარმზე დაბრუნებას (ანგარიშზე ერთხელ), სახელის შეცვლას ან კლასის ცვლილებას (მხოლოდ მონიშვნა). რასაც სერვისი არ იძლევა, იმ ველში 0 უნდა ეწეროს. ახალი ფასი მხოლოდ ახალ შენაძენებზე მოქმედებს.</p>
             <p>
               <button class="mini-btn" type="button" data-add-package="vip">+ VIP</button>
               <button class="mini-btn" type="button" data-add-package="legend">+ Legend</button>
+              <button class="mini-btn" type="button" data-add-package="pve">+ PvE ბუფი</button>
               <button class="mini-btn" type="button" data-add-package="backpack">+ Magic Backpack</button>
               <button class="mini-btn" type="button" data-add-package="vault">+ საწყობის გაფართოება</button>
+              <button class="mini-btn" type="button" data-add-package="farm">+ ფარმზე დაბრუნება</button>
               <button class="mini-btn" type="button" data-add-package="name">+ სახელის შეცვლა</button>
               <button class="mini-btn" type="button" data-add-package="class">+ კლასის ცვლილება</button>
             </p>

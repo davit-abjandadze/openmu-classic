@@ -15,7 +15,8 @@ using Microsoft.Extensions.Options;
 /// </summary>
 /// <remarks>
 /// Money only buys Mu Coins: a signed in player chooses how many and a payment method. A bank transfer
-/// gets a short code for its purpose, which an admin finds in the bank statement and confirms on the admin page.
+/// gets a short code for its purpose, which an admin finds in the bank statement and confirms on the admin page; PayPal
+/// and lava.top payments work the same way.
 /// A CryptoBot or NOWPayments invoice is confirmed by the provider itself. With the confirmation, the Mu Coins are on the
 /// balance of the account. What they are spent on is in <see cref="CoinEndpoints"/>.
 /// </remarks>
@@ -317,7 +318,7 @@ public static partial class DonationEndpoints
             return Results.Ok(new
             {
                 total = orders.Count,
-                waiting = store.Find(o => o.Status == OrderStatus.Pending && (o.Method is PaymentMethod.Bog or PaymentMethod.PayPal)).Count,
+                waiting = store.Find(o => o.Status == OrderStatus.Pending && (o.Method is PaymentMethod.Bog or PaymentMethod.PayPal or PaymentMethod.LavaTop)).Count,
                 problems = store.Find(o => o.Status is OrderStatus.Failed or OrderStatus.Uncertain).Count,
                 orders = orders.Take(MaximumListedOrders),
             });
@@ -390,6 +391,7 @@ public static partial class DonationEndpoints
         settings.CryptoBot ??= new();
         settings.NowPayments ??= new();
         settings.PayPal ??= new();
+        settings.LavaTop ??= new();
         foreach (var package in settings.Packages)
         {
             package.Id = package.Id?.Trim() ?? string.Empty;
@@ -404,15 +406,15 @@ public static partial class DonationEndpoints
                 return $"Package {package.Id}: the name must have 1-60 characters.";
             }
 
-            bool[] kinds = [package.Coins > 0, package.VipDays + package.LegendDays > 0, package.Backpacks > 0, package.VaultExpansion, package.NameChange, package.ClassChange];
-            if (package.VipDays is < 0 or > 3650 || package.LegendDays is < 0 or > 3650 || package.Backpacks is < 0 or > MaximumBackpacks
+            bool[] kinds = [package.Coins > 0, package.VipDays + package.LegendDays + package.PveDays > 0, package.Backpacks > 0, package.VaultExpansion, package.FarmReturn, package.NameChange, package.ClassChange];
+            if (package.VipDays is < 0 or > 3650 || package.LegendDays is < 0 or > 3650 || package.PveDays is < 0 or > 3650 || (package.LegendDays > 0 && package.PveDays > 0) || package.Backpacks is < 0 or > MaximumBackpacks
                 || package.Coins is < 0 or > CoinEndpoints.MaximumCoins || package.PriceCoins is < 0 or > CoinEndpoints.MaximumCoins
                 || kinds.Count(isGiven => isGiven) != 1)
             {
-                return $"Package {package.Id}: give either Mu Coins (1-{CoinEndpoints.MaximumCoins}), or VIP and Legend days (1-3650), or Magic Backpacks (1-{MaximumBackpacks}), or a vault expansion, or a name change, or a class change, not more than one of them.";
+                return $"Package {package.Id}: give either Mu Coins (1-{CoinEndpoints.MaximumCoins}), or VIP days (1-3650), also together with either Legend or PvE buff days, or one of these alone, or Magic Backpacks (1-{MaximumBackpacks}), or a vault expansion, or the farm return, or a name change, or a class change, not more than one of them.";
             }
 
-            if (package.PriceGel < 0 || package.PriceUsd < 0)
+            if (package.PriceGel < 0 || package.PriceUsd < 0 || package.PriceRub < 0)
             {
                 return $"Package {package.Id}: a price must not be negative.";
             }
@@ -465,6 +467,24 @@ public static partial class DonationEndpoints
             return "PayPal: enter the PayPal.Me link or the e-mail address, or switch it off.";
         }
 
+        // Only a page of lava.top itself, so that a wrong paste never sends the donors to another site.
+        var lavaTop = settings.LavaTop;
+        lavaTop.Url = lavaTop.Url?.Trim() ?? string.Empty;
+        if (lavaTop.Url.Length > 0 && !IsLavaTopUrl(lavaTop.Url))
+        {
+            return $"lava.top: \"{lavaTop.Url}\" is not a link to lava.top (https://lava.top/...).";
+        }
+
+        if (lavaTop.Enabled && lavaTop.Url.Length == 0)
+        {
+            return "lava.top: enter the link to your page, or switch it off.";
+        }
+
+        if (lavaTop.Enabled && !settings.Packages.Any(p => p.Active && p.Coins > 0 && p.PriceRub > 0))
+        {
+            return "lava.top: enter the price in RUB of at least one Mu Coin package, or switch it off.";
+        }
+
         settings.CryptoBot.Assets = string.Join(',', (settings.CryptoBot.Assets ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => a.ToUpperInvariant()));
         return null;
@@ -495,19 +515,36 @@ public static partial class DonationEndpoints
             methods.Add(PaymentMethod.PayPal);
         }
 
+        if (settings.LavaTop.Enabled && IsLavaTopUrl(settings.LavaTop.Url)
+            && settings.Packages.Any(p => p.Active && p.Coins > 0 && IsOffered(settings, p, PaymentMethod.LavaTop)))
+        {
+            methods.Add(PaymentMethod.LavaTop);
+        }
+
         return methods;
     }
 
     /// <summary>
     /// Gets a value indicating whether a package can be paid with a method: NOWPayments refuses payments below its
     /// minimum amount, so it isn't offered for the packages which are cheaper than the minimum of the settings.
+    /// lava.top is only offered for the packages which have a price in RUB.
     /// </summary>
-    private static bool IsOffered(DonationSettings settings, DonationPackage package, PaymentMethod method)
-        => method != PaymentMethod.NowPayments || package.PriceUsd >= settings.NowPayments.MinimumUsd;
+    private static bool IsOffered(DonationSettings settings, DonationPackage package, PaymentMethod method) => method switch
+    {
+        PaymentMethod.NowPayments => package.PriceUsd >= settings.NowPayments.MinimumUsd,
+        PaymentMethod.LavaTop => package.PriceRub > 0,
+        _ => true,
+    };
+
+    /// <summary>Gets a value indicating whether a text is a link to a page of lava.top.</summary>
+    private static bool IsLavaTopUrl(string text)
+        => Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps && url.UserInfo.Length == 0
+            && (url.Host == "lava.top" || url.Host.EndsWith(".lava.top", StringComparison.Ordinal));
 
     private static (decimal Amount, string Currency) GetPrice(DonationPackage package, PaymentMethod method) => method switch
     {
         PaymentMethod.Bog => (package.PriceGel, "GEL"),
+        PaymentMethod.LavaTop => (package.PriceRub, "RUB"),
         _ => (package.PriceUsd, "USD"),
     };
 
@@ -519,6 +556,7 @@ public static partial class DonationEndpoints
         PaymentMethod.Bog => "bog",
         PaymentMethod.NowPayments => "nowPayments",
         PaymentMethod.PayPal => "payPal",
+        PaymentMethod.LavaTop => "lavaTop",
         PaymentMethod.MuCoin => "muCoin",
         PaymentMethod.Correction => "correction",
         _ => "cryptoBot",
@@ -546,8 +584,10 @@ public static partial class DonationEndpoints
             order.Coins,
             order.VipDays,
             order.LegendDays,
+            order.PveDays,
             order.Backpacks,
             order.VaultExpansion,
+            order.FarmReturn,
             order.NewName,
             order.NewClass,
             needsAnotherName = NeedsAnotherName(order),
@@ -561,12 +601,14 @@ public static partial class DonationEndpoints
             order.DeliveredUtc,
             order.VipUntilUtc,
             order.LegendUntilUtc,
+            order.PveUntilUtc,
             order.InventoryExtensions,
             payUrl = order.Status == OrderStatus.Pending ? order.PayUrl : null,
             order.PaymentStatus,
             waitingForLogout = order.Status == OrderStatus.Paid && order.LastError?.Contains("online", StringComparison.OrdinalIgnoreCase) == true,
             bank = account is null ? null : new { account.Holder, account.Iban, account.Bic, account.Bank },
             payPal = payPal is null ? null : new { payPal.Email, Url = GetPayPalUrl(payPal, order) },
+            lavaTop = order.Method == PaymentMethod.LavaTop && order.Status == OrderStatus.Pending ? new { settings.LavaTop.Url } : null,
         };
 
         // The game server tells the reason only as a text.
@@ -599,7 +641,7 @@ public static partial class DonationEndpoints
 
 /// <summary>An order for Mu Coins.</summary>
 /// <param name="Package">The package id.</param>
-/// <param name="Method">The payment method: <c>bog</c>, <c>cryptoBot</c>, <c>nowPayments</c> or <c>payPal</c>.</param>
+/// <param name="Method">The payment method: <c>bog</c>, <c>cryptoBot</c>, <c>nowPayments</c>, <c>payPal</c> or <c>lavaTop</c>.</param>
 internal sealed record OrderRequest(string? Package, string? Method);
 
 /// <summary>Another name for a paid name change.</summary>

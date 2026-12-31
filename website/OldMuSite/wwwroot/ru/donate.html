@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Пожертвования – Old MU</title>
-  <meta name="description" content="Поддержите Old MU с помощью Mu Coin и сами выберите награду: статус VIP или Legend, Магический рюкзак, большой склад, новое имя или другой класс. Оплата криптовалютой, через PayPal или переводом в грузинский банк.">
+  <meta name="description" content="Поддержите Old MU с помощью Mu Coin и сами выберите награду: статус VIP или Legend, PvE-бафф, Магический рюкзак, большой склад, возврат на фарм, новое имя или другой класс. Оплата криптовалютой, через PayPal или переводом в грузинский банк.">
   <link rel="canonical" href="https://oldmu.evote.ge/ru/donate">
   <link rel="alternate" hreflang="en" href="https://oldmu.evote.ge/donate">
   <link rel="alternate" hreflang="ru" href="https://oldmu.evote.ge/ru/donate">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Old MU">
   <meta property="og:title" content="Пожертвования – Old MU">
-  <meta property="og:description" content="Поддержите Old MU с помощью Mu Coin и сами выберите награду: статус VIP или Legend, Магический рюкзак, большой склад, новое имя или другой класс. Оплата криптовалютой, через PayPal или переводом в грузинский банк.">
+  <meta property="og:description" content="Поддержите Old MU с помощью Mu Coin и сами выберите награду: статус VIP или Legend, PvE-бафф, Магический рюкзак, большой склад, возврат на фарм, новое имя или другой класс. Оплата криптовалютой, через PayPal или переводом в грузинский банк.">
   <meta property="og:url" content="https://oldmu.evote.ge/ru/donate">
   <meta property="og:image" content="https://oldmu.evote.ge/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -30,16 +30,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css?v=vault1">
-  <script src="/js/localization.js?v=vault1" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=pack1">
+  <script src="/js/localization.js?v=pack2" defer></script>
   <script src="/js/site.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/stream.css?v=frost1">
   <script src="/js/stream.js?v=es" defer></script>
   <link rel="stylesheet" href="/css/support.css?v=2">
   <script src="/js/support-files.js?v=1" defer></script>
   <script src="/js/support.js?v=2" defer></script>
-  <script src="/js/packages.js?v=vault1" defer></script>
-  <script src="/js/donate.js?v=class1" defer></script>
+  <script src="/js/packages.js?v=pack1" defer></script>
+  <script src="/js/donate.js?v=pack2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -74,7 +74,7 @@
     <section class="page-hero donate-hero">
       <div class="wrap">
         <h1>Пожертвования</h1>
-        <p class="page-lead">Купите Mu Coin и потратьте их на что хотите: VIP, Legend, Магический рюкзак, большой склад, новое имя или другой класс.</p>
+        <p class="page-lead">Купите Mu Coin и потратьте их на что хотите: VIP, Legend, PvE-бафф, Магический рюкзак, большой склад, возврат на фарм, новое имя или другой класс.</p>
       </div>
     </section>
 
@@ -137,6 +137,18 @@
             <li><b>Силы не прибавляет:</b> ни урона, ни предметов, ни опыта. Сам титул Героя можно только выиграть на <a href="/ru/guide#olympiad">Олимпиаде</a>.</li>
           </ul>
         </div>
+        <div class="vip-perks pve-perks" data-service="pve" id="service-pve" tabindex="-1">
+          <h3><img src="/img/frost-pve.png" width="96" height="87" alt="">PvE-бафф</h3>
+          <ul>
+            <li><b>На 20% больше урона</b> монстрам и боссам.</li>
+            <li><b>На 20% меньше урона</b> от монстров и боссов.</li>
+            <li><b>На весь аккаунт,</b> в том числе во время офлайн-охоты с <span class="cmd">/offlevel</span>. Оставшееся время показывает значок в игре.</li>
+            <li><b>Между игроками ничего не меняется:</b> бафф не действует в PvP, на дуэлях, Олимпиаде и осаде замка.</li>
+            <li><b>Дроп с боссов остаётся честным:</b> дополнительный урон не учитывается, когда игра решает, кому достанется дроп. Предел урона по боссам тоже не меняется.</li>
+            <li><b>Не действует в Devil Square, Blood Castle и Chaos Castle,</b> где игроки соревнуются за медали.</li>
+            <li><b>Дни суммируются:</b> новый пакет продлевает бафф. Время идёт и тогда, когда вы не в игре.</li>
+          </ul>
+        </div>
         <div class="vip-perks backpack-perks" data-service="backpack" id="service-backpack" tabindex="-1">
           <h3><img src="/img/frost-backpack.png" width="96" height="87" alt="">Магический рюкзак</h3>
           <ul>
@@ -152,6 +164,17 @@
             <li><b>Для всего аккаунта:</b> ею пользуются все ваши персонажи.</li>
             <li><b>Один раз и навсегда:</b> срока нет, и аккаунту это нужно только один раз.</li>
             <li><b>Это не предмет:</b> войдите в игру заново и откройте склад. Вторую страницу показывает кнопка <b>+</b> или <span class="cmd">H</span>.</li>
+          </ul>
+        </div>
+        <div class="vip-perks farm-perks" data-service="farm" id="service-farm" tabindex="-1">
+          <h3><img src="/img/frost-farm.png" width="96" height="87" alt="">Возврат на фарм</h3>
+          <ul>
+            <li><b>Персонаж погиб, а вы не у компьютера?</b> Нажмите кнопку под сообщением в Telegram: он сам вернётся и продолжит фарм.</li>
+            <li><b>Свои места:</b> последнее есть всегда, а <span class="cmd">/spot add</span> сохраняет ещё до 5 для каждого персонажа.</li>
+            <li><b>Или совсем без кнопки:</b> включите автоматический возврат, и после гибели он вернётся сам, до 3 раз в час.</li>
+            <li><b>И с открытой игрой, и в офлайн-прокачке.</b> Время офлайн-прокачки идёт дальше и не начинается заново.</li>
+            <li><b>Один раз и навсегда</b> для всех персонажей аккаунта. Первые 3 возврата бесплатны, так что сначала попробуйте.</li>
+            <li><b>Нужен наш Telegram-бот,</b> он бесплатный: <a href="/ru/guide#farm-return">как это работает, шаг за шагом</a>.</li>
           </ul>
         </div>
         <div class="vip-perks name-perks" data-service="name" id="service-name" tabindex="-1">
@@ -179,7 +202,7 @@
       <div class="donate-notes">
         <h2>Полезно знать</h2>
         <dl>
-          <div><dt>Когда я получу Mu Coin?</dt><dd>После оплаты криптовалютой – автоматически. Платежи PayPal и банковские переводы мы проверяем вручную, обычно в течение 24 часов. Как только оплата подтверждена, Mu Coin уже на балансе.</dd></div>
+          <div><dt>Когда я получу Mu Coin?</dt><dd>После оплаты криптовалютой – автоматически. Платежи PayPal и lava.top и банковские переводы мы проверяем вручную, обычно в течение 24 часов. Как только оплата подтверждена, Mu Coin уже на балансе.</dd></div>
           <div><dt>Как их потратить?</dt><dd>На странице <a href="/ru/account#shop">вашего аккаунта</a>, в разделе «Mu Coin». Выберите, что хотите, и выйдите из игры: через несколько секунд вы это получите.</dd></div>
           <div><dt>Возврат</dt><dd>Пожертвование добровольное и не возвращается после зачисления Mu Coin на баланс. Если что-то не удалось выдать, Mu Coin за это вернутся на баланс. См. <a href="/ru/terms#refunds">правила возврата</a>.</dd></div>
           <div><dt>Что-то пошло не так?</dt><dd>Напишите нам <a href="#support">прямо здесь</a> или в <a href="#" data-discord>Discord</a> и укажите код заказа.</dd></div>

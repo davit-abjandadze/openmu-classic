@@ -94,6 +94,7 @@
         <a href="#offline">Offline leveling</a>
         <a href="#offline-store">Offline store</a>
         <a href="#notifications">Telegram &amp; Discord messages</a>
+        <a href="#farm-return">Farm Return</a>
         <a href="#chat">Chat &amp; guilds</a>
         <a href="#rules">Rules</a>
         <a href="#commands">All commands</a>
@@ -196,7 +197,7 @@
             <li>Type <span class="cmd">/reset</span> from <b>level 350</b>. Every reset needs 10 levels more, up to level 400.</li>
             <li>A reset is <b>free</b>. Your character goes back to <b>level 1</b>, its stats are reset, and you get <b>500 points for every reset</b> you have (5 resets = 2,500 points; the Magic Gladiator gets 600 points per reset). You are moved to town and logged out.</li>
             <li>At most <b>55 resets</b>. The more resets you have, the less experience you get.</li>
-            <li>Below <b>15 resets</b> you get extra experience, most of all below 5 resets, so that new players catch up quickly.</li>
+            <li>Below <b>25 resets</b> you get extra experience, most of all below 5 resets, so that new players catch up quickly.</li>
             <li><span class="cmd">/resetinfo</span> shows what your next reset needs and gives.</li>
           </ul>
         </section>
@@ -369,6 +370,7 @@
             <tr><td>Your character died</td><td>Which character, on which map and who killed it. If it was <a href="#offline">offline leveling</a>, also that this has ended.</td></tr>
             <tr><td>The server was restarted and your character came back</td><td>Whether it goes on hunting, or stands there because the MU Helper is off.</td></tr>
             <tr><td>The server was restarted and your character dropped out</td><td>It isn't back after 5 minutes, so you have to log in again.</td></tr>
+            <tr><td>Offline leveling ended</td><td>The time is used up, or the character has no zen left.</td></tr>
           </table>
           <h3>Telegram, step by step</h3>
           <ol class="guide-steps">
@@ -381,6 +383,7 @@
           <p>What you can write to the bot:</p>
           <table class="cmd-table">
             <tr><td><span class="cmd">/status</span></td><td>Shows what is turned on.</td></tr>
+            <tr><td><span class="cmd">/farm</span></td><td>Shows where your characters are, with the buttons which <a href="#farm-return">send them back to hunt</a>.</td></tr>
             <tr><td><span class="cmd">/death</span></td><td>Turns the messages about a death off or on.</td></tr>
             <tr><td><span class="cmd">/restart</span></td><td>Turns the messages after a restart off or on.</td></tr>
             <tr><td><span class="cmd">/stop</span></td><td>No more messages: the bot forgets your account.</td></tr>
@@ -398,9 +401,28 @@
           <h3>Good to know</h3>
           <ul>
             <li>We don't write about deaths in events, duels, the Olympiad and the Castle Siege.</li>
-            <li>If a character dies several times in a row, you get at most one message in 5 minutes.</li>
+            <li>If a character dies several times in a row, you get at most one message in 5 minutes. If you sent it back in the meantime, we write at once.</li>
             <li>If you left the game yourself or your internet connection was lost, we don't write: only a restart of the server counts.</li>
             <li>The bot never asks for your password. Don't write it to anybody.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="farm-return">
+          <h2>Farm Return</h2>
+          <p>Your character died and you aren't at the computer? Below the message in Telegram there are buttons with your hunting places. Press one, and the character goes there by itself and hunts on with its MU Helper settings. It works with the game open and after <a href="#offline">offline leveling</a>.</p>
+          <ol class="guide-steps">
+            <li><a href="#notifications">Link Telegram</a> on the page <a href="/account">My account</a>.</li>
+            <li>Hunt with the MU Helper. Your last place is remembered by itself.</li>
+            <li>Do you want more buttons? Stand on a good place and type <span class="cmd">/spot add name</span>. Each character can save 5 places.</li>
+            <li>When the message about a death comes, press a place. The bot writes when the character is there. <span class="cmd">/farm</span> shows the buttons at any time.</li>
+          </ol>
+          <p><b>The first 3 returns are free.</b> After that you unlock it once with Mu Coins, forever and for all characters of the account: <a href="/donate#service-farm">Farm Return</a>.</p>
+          <p><b>Automatic return.</b> When it's unlocked, turn it on with the button in Telegram or with <span class="cmd">/spot auto</span>. After a death the character goes back to its last place by itself, up to 3 times an hour.</p>
+          <ul>
+            <li>The way costs the same zen and needs the same level as the move window (M).</li>
+            <li>The character leaves 10 seconds after its death; if another player killed it, after 60 seconds.</li>
+            <li>The time of offline leveling goes on. When it's used up, log in and start it again.</li>
+            <li>It doesn't go to places near a boss or into events, and a murderer (PK) can't return.</li>
           </ul>
         </section>
 
@@ -452,6 +474,7 @@
             <tr><td><span class="cmd">/pkclear</span></td><td>Clears the killer status for 1,000,000,000 zen.</td></tr>
             <tr><td><span class="cmd">/exchange</span></td><td>Exchanges excellent items, see <a href="/exchange">the list</a>.</td></tr>
             <tr><td><span class="cmd">/offlevel</span></td><td>Keeps hunting with the MU Helper while you are offline.</td></tr>
+            <tr><td><span class="cmd">/spot</span></td><td>Your saved hunting places for <a href="#farm-return">Farm Return</a>. <span class="cmd">/spot add name</span> saves the place where you stand, <span class="cmd">/spot del 2</span> deletes one, <span class="cmd">/spot auto</span> turns the automatic return on or off.</td></tr>
             <tr><td><span class="cmd">/offtrade</span></td><td>Keeps your open store selling while you are offline, see <a href="#offline-store">Offline store</a>.</td></tr>
             <tr><td><span class="cmd">/openware</span></td><td>Opens your warehouse anywhere.</td></tr>
             <tr><td><span class="cmd">/npc</span></td><td>Opens a shop anywhere: potions, arrows and bolts. You can sell your items there, too.</td></tr>

@@ -65,7 +65,7 @@
     return money(order.amount, order.currency);
   }
 
-  // VIP and Legend are for the whole account, but orders which were paid with money name the character of the donor.
+  // VIP, Legend and the PvE buff are for the whole account, but orders which were paid with money name the character of the donor.
   const isForAccount = (order) => !!order.coins || (order.method === 'muCoin' && !order.backpacks && !order.newName && !order.newClass);
   const orderTitle = (order) => order.newName || order.newClass ? `${packageName(order)}: ${order.newName || t(order.newClass)}` : packageName(order);
 
@@ -246,8 +246,9 @@
   function showShop(data) {
     const chosen = selectedService()?.id;
     const character = shop.character.value;
-    // The vault can be expanded only once.
-    services = data.services.filter((service) => !(service.vaultExpansion && data.account.isVaultExtended));
+    // An account needs these only once.
+    services = data.services.filter((service) => !(service.vaultExpansion && data.account.isVaultExtended) && !(service.farmReturn && data.account.hasFarmReturn));
+    find('farm-on').hidden = !data.account.hasFarmReturn;
     characters = data.account.characters;
     find('services').replaceChildren(...services.map(serviceChoice));
     const input = [...shop.querySelectorAll('input[name="service"]')].find((i) => i.value === chosen);
@@ -356,6 +357,7 @@
     showEmail(data.eMail);
     showStatus('vip', data.vip);
     showStatus('legend', data.legend);
+    showStatus('pve', data.pveBuff);
 
     hideCode();
     find('discord-linked').hidden = !data.discord;

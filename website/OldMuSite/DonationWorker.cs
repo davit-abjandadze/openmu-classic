@@ -262,6 +262,7 @@ public sealed class DonationWorker : BackgroundService
                         o.LoginName ??= result.LoginName;
                         o.VipUntilUtc = result.VipUntil;
                         o.LegendUntilUtc = result.LegendUntil;
+                        o.PveUntilUtc = result.PveUntil;
                         o.InventoryExtensions = result.InventoryExtensions;
                         o.NewClass = result.CharacterClass ?? o.NewClass;
                         break;
@@ -304,9 +305,13 @@ public sealed class DonationWorker : BackgroundService
             {
                 this._logger.LogInformation("Order {Code}: the vault of {Login} is extended now.", order.Code, result.LoginName);
             }
+            else if (result.Status == RewardStatus.Granted && order.FarmReturn)
+            {
+                this._logger.LogInformation("Order {Code}: the farm return of {Login} is unlocked now.", order.Code, result.LoginName);
+            }
             else if (result.Status == RewardStatus.Granted)
             {
-                this._logger.LogInformation("Order {Code}: {Days} VIP days and {LegendDays} Legend days given to {Login} ({Character}).", order.Code, order.VipDays, order.LegendDays, result.LoginName, order.Character);
+                this._logger.LogInformation("Order {Code}: {Days} VIP days, {LegendDays} Legend days and {PveDays} days of the PvE buff given to {Login} ({Character}).", order.Code, order.VipDays, order.LegendDays, order.PveDays, result.LoginName, order.Character);
             }
             else if (result.Status is RewardStatus.Refused or RewardStatus.Uncertain)
             {

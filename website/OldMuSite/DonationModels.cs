@@ -17,6 +17,12 @@ public enum PaymentMethod
     /// <summary>A PayPal payment in USD with the order code as its note; an admin confirms it by hand.</summary>
     PayPal,
 
+    /// <summary>
+    /// A payment in RUB on the page of lava.top (Russian cards and SBP) with the order code as its comment; an admin
+    /// confirms it by hand.
+    /// </summary>
+    LavaTop,
+
     /// <summary>Mu Coins of the balance of the account; they are taken with the order, so it needs no confirmation.</summary>
     MuCoin,
 
@@ -80,7 +86,13 @@ public sealed class DonationPackage
     public int LegendDays { get; set; }
 
     /// <summary>
-    /// Gets or sets the number of Magic Backpacks which the package gives; <c>0</c> for a VIP or Legend package.
+    /// Gets or sets the days of the PvE buff (more damage to monsters and bosses, less from them) which the package gives;
+    /// <c>0</c> for none. A package can give VIP days together with it, but not Legend days.
+    /// </summary>
+    public int PveDays { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of Magic Backpacks which the package gives; <c>0</c> for a package with days.
     /// Each unlocks one inventory extension of the character.
     /// </summary>
     public int Backpacks { get; set; }
@@ -103,6 +115,12 @@ public sealed class DonationPackage
     /// </summary>
     public bool VaultExpansion { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the package unlocks the return to the hunting grounds (the buttons of the
+    /// Telegram bot) for the account. It gives nothing else, and each account can get it once.
+    /// </summary>
+    public bool FarmReturn { get; set; }
+
     /// <summary>Gets or sets the price of a service in Mu Coins; without one, the service isn't for sale.</summary>
     public int PriceCoins { get; set; }
 
@@ -111,6 +129,12 @@ public sealed class DonationPackage
 
     /// <summary>Gets or sets the price of Mu Coins for a crypto invoice (paid in crypto at the rate of its provider) and for a PayPal payment.</summary>
     public decimal PriceUsd { get; set; }
+
+    /// <summary>
+    /// Gets or sets the price of Mu Coins for a payment through lava.top. Without one, the package can't be paid
+    /// this way, but still with the other methods.
+    /// </summary>
+    public decimal PriceRub { get; set; }
 
     /// <summary>Gets or sets a value indicating whether donors can choose the package.</summary>
     public bool Active { get; set; } = true;
@@ -177,6 +201,19 @@ public sealed class PayPalSettings
     public string Email { get; set; } = string.Empty;
 }
 
+/// <summary>
+/// The page at lava.top for payments from Russia. There is no connection to lava.top: the donor opens the page, enters
+/// the amount and writes the order code into the comment, and an admin confirms the payment, as with PayPal.
+/// </summary>
+public sealed class LavaTopSettings
+{
+    /// <summary>Gets or sets a value indicating whether donors can choose this method.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Gets or sets the link to the page, e.g. <c>https://lava.top/...</c>.</summary>
+    public string Url { get; set; } = string.Empty;
+}
+
 /// <summary>The settings of the donation page, which the admin page edits.</summary>
 public sealed class DonationSettings
 {
@@ -195,6 +232,9 @@ public sealed class DonationSettings
     /// <summary>Gets or sets the PayPal account.</summary>
     public PayPalSettings PayPal { get; set; } = new();
 
+    /// <summary>Gets or sets the page at lava.top.</summary>
+    public LavaTopSettings LavaTop { get; set; } = new();
+
     /// <summary>Creates the settings of a new site, with example packages.</summary>
     /// <returns>The settings.</returns>
     public static DonationSettings CreateDefault() => new()
@@ -207,8 +247,12 @@ public sealed class DonationSettings
             new() { Id = "vip7", Name = "VIP 7 days", VipDays = 7, PriceCoins = 100 },
             new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceCoins = 350 },
             new() { Id = "legend30", Name = "Legend 30 days", LegendDays = 30, PriceCoins = 100 },
+            new() { Id = "pve1", Name = "PvE buff 1 day", PveDays = 1, PriceCoins = 20 },
+            new() { Id = "pve7", Name = "PvE buff 7 days", PveDays = 7, PriceCoins = 70 },
+            new() { Id = "vip7pve7", Name = "VIP + PvE buff 7 days", VipDays = 7, PveDays = 7, PriceCoins = 150 },
             new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceCoins = 50 },
             new() { Id = "vault", Name = "Vault expansion", VaultExpansion = true, PriceCoins = 100 },
+            new() { Id = "farm", Name = "Farm Return", FarmReturn = true, PriceCoins = 200 },
             new() { Id = "name", Name = "Name change", NameChange = true, PriceCoins = 100 },
             new() { Id = "class", Name = "Class change", ClassChange = true, PriceCoins = 200 },
         ],
@@ -249,11 +293,17 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the Legend days at the time of the order.</summary>
     public int LegendDays { get; set; }
 
+    /// <summary>Gets or sets the days of the PvE buff at the time of the order.</summary>
+    public int PveDays { get; set; }
+
     /// <summary>Gets or sets the Magic Backpacks at the time of the order.</summary>
     public int Backpacks { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the order is for the second page of the vault.</summary>
     public bool VaultExpansion { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the order is for the return to the hunting grounds.</summary>
+    public bool FarmReturn { get; set; }
 
     /// <summary>Gets or sets the new name for the character; <c>null</c> if the order isn't for a name change.</summary>
     public string? NewName { get; set; }
@@ -270,7 +320,7 @@ public sealed class DonationOrder
     /// <summary>Gets or sets the amount to pay.</summary>
     public decimal Amount { get; set; }
 
-    /// <summary>Gets or sets the currency of the amount: GEL, USD or <see cref="CoinCurrency"/>.</summary>
+    /// <summary>Gets or sets the currency of the amount: GEL, USD, RUB or <see cref="CoinCurrency"/>.</summary>
     public string Currency { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the state.</summary>
@@ -290,6 +340,9 @@ public sealed class DonationOrder
 
     /// <summary>Gets or sets the end of the Legend status after the reward (UTC).</summary>
     public DateTime? LegendUntilUtc { get; set; }
+
+    /// <summary>Gets or sets the end of the PvE buff after the reward (UTC).</summary>
+    public DateTime? PveUntilUtc { get; set; }
 
     /// <summary>Gets or sets the inventory extensions of the character after the reward.</summary>
     public int? InventoryExtensions { get; set; }

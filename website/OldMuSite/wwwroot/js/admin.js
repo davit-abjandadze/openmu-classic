@@ -26,7 +26,7 @@
     Expired: 'ვადაგასული',
     Cancelled: 'გაუქმებული',
   };
-  const methodNames = { Bog: 'BOG', CryptoBot: 'CryptoBot', NowPayments: 'NOWPayments', PayPal: 'PayPal', MuCoin: 'ბალანსიდან', Correction: 'გასწორება' };
+  const methodNames = { Bog: 'BOG', CryptoBot: 'CryptoBot', NowPayments: 'NOWPayments', PayPal: 'PayPal', LavaTop: 'lava.top', MuCoin: 'ბალანსიდან', Correction: 'გასწორება' };
   const isCrypto = (method) => method === 'CryptoBot' || method === 'NowPayments';
   const actions = {
     Pending: [['confirm', 'თანხა ჩამოვიდა', 'ok'], ['cancel', 'გაუქმება', 'bad']],
@@ -93,7 +93,7 @@
     }, 15000);
   }
 
-  // What an order gives: Mu Coins, another name or class, Magic Backpacks, a larger vault, or VIP and Legend days.
+  // What an order gives: Mu Coins, another name or class, Magic Backpacks, a larger vault, the farm return, or days of VIP, Legend and the PvE buff.
   const contents = (order) => order.coins
     ? money(order.coins, 'MUC')
     : order.newName
@@ -104,7 +104,9 @@
     ? `${order.backpacks} Magic Backpack`
     : order.vaultExpansion
     ? 'საწყობის გაფართოება'
-    : [order.vipDays && `${order.vipDays} დღე VIP`, order.legendDays && `${order.legendDays} დღე Legend`].filter(Boolean).join(' + ');
+    : order.farmReturn
+    ? 'ფარმზე დაბრუნება'
+    : [order.vipDays && `${order.vipDays} დღე VIP`, order.legendDays && `${order.legendDays} დღე Legend`, order.pveDays && `${order.pveDays} დღე PvE ბუფი`].filter(Boolean).join(' + ');
 
   async function runAction(order, action) {
     const reward = order.backpacks ? `${order.character}-ს ${contents(order)}` : `${order.character}-ის ანგარიშს ${contents(order)}`;
@@ -113,6 +115,8 @@
       ? `${methodNames[order.method]}-ის კაბინეტში ნამდვილად ჩანს ${money(order.amount, order.currency)}-ის გადახდა შეკვეთაზე ${order.code}?`
       : order.method === 'PayPal'
         ? `PayPal-ში ნამდვილად ჩანს ${money(order.amount, order.currency)} შენიშვნით ${order.code}? წერილს ნუ ენდობი, თვითონ PayPal-ში შედი და ნახე.`
+        : order.method === 'LavaTop'
+        ? `lava.top-ის კაბინეტში ნამდვილად ჩანს ${money(order.amount, order.currency)} კომენტარით ${order.code}?`
         : `ბანკში ნამდვილად ჩანს ${money(order.amount, order.currency)} დანიშნულებით ${order.code}?`;
     if (action === 'confirm' && !confirm(`${seen}\n\nამის შემდეგ ${effect}`)) return;
     const refund = order.method === 'MuCoin' ? ` ${money(order.amount, order.currency)} ანგარიშს ${order.loginName} დაუბრუნდება.` : '';
@@ -148,6 +152,7 @@
       status.append(element('span', `badge ${order.status.toLowerCase()}`, statusNames[order.status] || order.status));
       if (order.vipUntilUtc) status.append(element('small', '', `VIP ${date(order.vipUntilUtc)}-მდე`));
       if (order.legendUntilUtc) status.append(element('small', '', `Legend ${date(order.legendUntilUtc)}-მდე`));
+      if (order.pveUntilUtc) status.append(element('small', '', `PvE ბუფი ${date(order.pveUntilUtc)}-მდე`));
       if (order.inventoryExtensions != null) status.append(element('small', '', `ინვენტარის გაფართოება: ${order.inventoryExtensions}/4`));
       const buttons = element('td');
       const box = element('div', 'actions');
@@ -196,7 +201,7 @@
       field.type = type;
       if (type === 'checkbox') field.checked = value;
       else field.value = value ?? '';
-      if (type === 'number') { field.min = '0'; field.step = ['priceGel', 'priceUsd'].includes(name) ? '0.01' : '1'; }
+      if (type === 'number') { field.min = '0'; field.step = ['priceGel', 'priceUsd', 'priceRub'].includes(name) ? '0.01' : '1'; }
       td.append(field);
       return td;
     };
@@ -228,11 +233,14 @@
         input('coins', p.coins, 'number'),
         input('priceGel', p.priceGel, 'number'),
         input('priceUsd', p.priceUsd, 'number'),
+        input('priceRub', p.priceRub, 'number'),
       ] : [
         input('vipDays', p.vipDays, 'number'),
         input('legendDays', p.legendDays, 'number'),
+        input('pveDays', p.pveDays, 'number'),
         input('backpacks', p.backpacks, 'number'),
         input('vaultExpansion', p.vaultExpansion, 'checkbox'),
+        input('farmReturn', p.farmReturn, 'checkbox'),
         input('nameChange', p.nameChange, 'checkbox'),
         input('classChange', p.classChange, 'checkbox'),
         input('priceCoins', p.priceCoins, 'number'),
@@ -271,7 +279,7 @@
   }
 
   function readSettings() {
-    const settings = { bog: {}, cryptoBot: {}, nowPayments: {}, payPal: {}, packages: [] };
+    const settings = { bog: {}, cryptoBot: {}, nowPayments: {}, payPal: {}, lavaTop: {}, packages: [] };
     for (const field of settingsForm.querySelectorAll('[name*="."]')) {
       const [group, key] = field.name.split('.');
       settings[group][key] = field.type === 'checkbox' ? field.checked
@@ -300,11 +308,13 @@
 
   // A new package starts as the kind of the button, so that a backpack package doesn't keep the name of a VIP one.
   const newPackages = {
-    coins: { id: '', name: '100 Mu Coin', coins: 100, priceGel: 0, priceUsd: 0 },
+    coins: { id: '', name: '100 Mu Coin', coins: 100, priceGel: 0, priceUsd: 0, priceRub: 0 },
     vip: { id: '', name: 'VIP 30 days', vipDays: 30, legendDays: 0, backpacks: 0 },
     legend: { id: '', name: 'Legend 30 days', vipDays: 0, legendDays: 30, backpacks: 0 },
+    pve: { id: '', name: 'PvE buff 7 days', vipDays: 0, legendDays: 0, pveDays: 7, backpacks: 0 },
     backpack: { id: '', name: 'Magic Backpack', vipDays: 0, legendDays: 0, backpacks: 1 },
     vault: { id: 'vault', name: 'Vault expansion', vipDays: 0, legendDays: 0, backpacks: 0, vaultExpansion: true },
+    farm: { id: 'farm', name: 'Farm Return', vipDays: 0, legendDays: 0, backpacks: 0, farmReturn: true },
     name: { id: 'name', name: 'Name change', vipDays: 0, legendDays: 0, backpacks: 0, nameChange: true },
     class: { id: 'class', name: 'Class change', vipDays: 0, legendDays: 0, backpacks: 0, classChange: true },
   };

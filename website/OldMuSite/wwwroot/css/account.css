@@ -28,11 +28,13 @@
 .account-notice p { margin: 0 0 10px; }
 .account-notice a { color: inherit; text-decoration: underline; }
 
-.account-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.account-card { padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); font-size: 15px; }
+.account-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; }
+.account-card { grid-column: span 3; padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); font-size: 15px; }
 .account-card h2, .account-section h2 { font-size: 19px; color: var(--bright); }
+[data-status-card] { grid-column: span 2; }
 [data-status-card="vip"] { --status-icon: url("../img/frost-gold.png"); }
 [data-status-card="legend"] { --status-icon: url("../img/frost-legend.png"); }
+[data-status-card="pve"] { --status-icon: url("../img/frost-pve.png"); }
 [data-status-card] h2 { display: flex; align-items: center; gap: 10px; }
 [data-status-card] h2::before {
   content: ""; width: 42px; height: 40px; background: var(--status-icon) center / contain no-repeat;
@@ -63,7 +65,9 @@
 .account-shop .choice-text { overflow-wrap: anywhere; }
 .account-shop :is(.choice-legend, .choice-both) { --glow: 255 194 96; }
 .account-shop .choice-backpack { --glow: 103 156 255; }
+.account-shop .choice-pve { --glow: 255 128 104; }
 .account-shop .choice-vault { --glow: 122 214 168; }
+.account-shop .choice-farm { --glow: 255 158 92; }
 .account-shop .choice-name { --glow: 87 233 218; }
 .account-shop .choice-class { --glow: 190 150 255; }
 .account-shop .choice .price { font-size: 18px; }
@@ -110,7 +114,8 @@
 .account-table .delivered { color: var(--ok); }
 
 @media (max-width: 760px) {
-  .account-wide { grid-column: 1 / -1; }
+  .account-wide, [data-status-card="pve"] { grid-column: 1 / -1; }
+  [data-status-card]:not([data-status-card="pve"]) { grid-column: span 3; }
   .account { padding-top: 88px; }
   .account-online { display: flex; margin: 10px 0 0; }
   .account-card, .account-section { padding: 16px; }
