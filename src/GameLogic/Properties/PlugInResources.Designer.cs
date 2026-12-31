@@ -6352,6 +6352,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Reminder Interval
+        /// </summary>
+        public static string PeriodicInvasionConfiguration_ReminderInterval_Name {
+            get {
+                return ResourceManager.GetString("PeriodicInvasionConfiguration_ReminderInterval_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The interval in which the players are reminded of the running invasion. With 0, there are no reminders.
+        /// </summary>
+        public static string PeriodicInvasionConfiguration_ReminderInterval_Description {
+            get {
+                return ResourceManager.GetString("PeriodicInvasionConfiguration_ReminderInterval_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reminder Message
+        /// </summary>
+        public static string PeriodicInvasionConfiguration_ReminderMessage_Name {
+            get {
+                return ResourceManager.GetString("PeriodicInvasionConfiguration_ReminderMessage_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The reminder of the running invasion. {mapName} is the announced map, {endTime} the end of the invasion and {remaining} the maps with the number of the remaining monsters. The start message can have {mapName} and {endTime}, too.
+        /// </summary>
+        public static string PeriodicInvasionConfiguration_ReminderMessage_Description {
+            get {
+                return ResourceManager.GetString("PeriodicInvasionConfiguration_ReminderMessage_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Saves the progress of players periodically when their status is &apos;EnteredWorld&apos;..
         /// </summary>
         public static string PeriodicSaveProgressPlugIn_Description {

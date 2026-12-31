@@ -39,6 +39,8 @@ internal class ClassicDataInitializationTest
     [OneTimeSetUp]
     public async Task SetUpAsync()
     {
+        JsonConverterRegistry.ClearConverters();
+        JsonConverterRegistry.RegisterConverter(new MUnique.OpenMU.Interfaces.LocalizedStringJsonConverter()); // As at the start of the server, it's needed for the messages.
         this._contextProvider = new InMemoryPersistenceContextProvider();
         var dataInitialization = new ClassicDataInitialization(this._contextProvider, new NullLoggerFactory());
         await dataInitialization.CreateInitialDataAsync(2, true).ConfigureAwait(false);
@@ -100,6 +102,7 @@ internal class ClassicDataInitializationTest
     [OneTimeTearDown]
     public void TearDown()
     {
+        JsonConverterRegistry.ClearConverters();
         this._context.Dispose();
     }
 
@@ -5416,6 +5419,61 @@ internal class ClassicDataInitializationTest
 
         // The tests share the data, so the limit of the initialization is restored for the other tests.
         ClassicPlugInDefaults.ActivateBossResetDamage(this._gameConfiguration, this._context, handler);
+    }
+
+    /// <summary>
+    /// Tests that the Golden Invasion is announced 5 minutes before its start and that a reminder follows every 30 minutes.
+    /// </summary>
+    [Test]
+    public void GoldenInvasionIsAnnouncedAndReminded() => this.AssertGoldenAnnouncements("The golden invasion is on until {endTime}! Dragons: {mapName}. Strongest: Atlans, Tarkan.");
+
+    /// <summary>
+    /// Tests that the <see cref="ClassicGoldenAnnouncementUpdatePlugIn"/> does the same in an existing database, that it keeps the other settings
+    /// and a start message of the server owner, and that applying it again changes nothing.
+    /// </summary>
+    /// <param name="startMessage">The start message before the update.</param>
+    /// <param name="expected">The start message after the update.</param>
+    [TestCase("[{mapName}] Golden invasion!", "The golden invasion is on until {endTime}! Dragons: {mapName}. Strongest: Atlans, Tarkan.")]
+    [TestCase("Goldens in {mapName}!", "Goldens in {mapName}!")]
+    public async ValueTask UpdateAnnouncesGoldenInvasionAsync(string startMessage, string expected)
+    {
+        var handler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var invasion = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.GoldenInvasionPlugIn).GUID);
+        var original = invasion.CustomConfiguration;
+        try
+        {
+            var former = invasion.GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.PeriodicInvasionConfiguration>(handler)!;
+            former.StartMessage = startMessage;
+            former.AnnouncementLeadTimes = [];
+            former.UpcomingMessage = default;
+            former.ReminderInterval = TimeSpan.Zero;
+            former.ReminderMessage = default;
+            invasion.SetConfiguration(former, handler);
+
+            var update = new ClassicGoldenAnnouncementUpdatePlugIn();
+            await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+            await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+            this.AssertGoldenAnnouncements(expected);
+            this.AssertGoldenInvasion(ClassicBosses.MaxDamage);
+        }
+        finally
+        {
+            // The tests share the data.
+            invasion.CustomConfiguration = original;
+        }
+    }
+
+    private void AssertGoldenAnnouncements(string startMessage)
+    {
+        var configuration = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.GoldenInvasionPlugIn).GUID)
+            .GetConfiguration<MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents.PeriodicInvasionConfiguration>(new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler())!;
+        Assert.That(configuration.StartMessage.Value, Is.EqualTo(startMessage));
+        Assert.That(configuration.EndMessage.Value, Is.EqualTo("[{mapName}] Golden invasion has ended."));
+        Assert.That(configuration.AnnouncementLeadTimes, Is.EqualTo(new[] { TimeSpan.FromMinutes(5) }));
+        Assert.That(configuration.UpcomingMessage.Value, Is.EqualTo("The golden invasion starts in {0} minute(s)! The strongest appear in Atlans and Tarkan."));
+        Assert.That(configuration.ReminderInterval, Is.EqualTo(TimeSpan.FromMinutes(30)));
+        Assert.That(configuration.ReminderMessage.Value, Is.EqualTo("Golden invasion until {endTime}! Strongest ones left: {remaining}."));
     }
 
     private void AssertGoldenInvasion(int maxDamage)

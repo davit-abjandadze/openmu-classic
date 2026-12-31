@@ -1444,6 +1444,10 @@
   <data name="PetExperiencePlugIn_Description" xml:space="preserve"><value>Gives the trainable pets of a player a share of the experience which the player gained for a kill.</value></data>
   <data name="PeriodicInvasionConfiguration_ForceSingleMap_Name" xml:space="preserve"><value>Force Single Map</value></data>
   <data name="PeriodicInvasionConfiguration_Mobs_Name" xml:space="preserve"><value>Monster Spawns</value></data>
+  <data name="PeriodicInvasionConfiguration_ReminderInterval_Name" xml:space="preserve"><value>Reminder Interval</value></data>
+  <data name="PeriodicInvasionConfiguration_ReminderInterval_Description" xml:space="preserve"><value>The interval in which the players are reminded of the running invasion. With 0, there are no reminders.</value></data>
+  <data name="PeriodicInvasionConfiguration_ReminderMessage_Name" xml:space="preserve"><value>Reminder Message</value></data>
+  <data name="PeriodicInvasionConfiguration_ReminderMessage_Description" xml:space="preserve"><value>The reminder of the running invasion. {mapName} is the announced map, {endTime} the end of the invasion and {remaining} the maps with the number of the remaining monsters. The start message can have {mapName} and {endTime}, too.</value></data>
   <data name="WhiteWizardInvasionPlugIn_Name" xml:space="preserve"><value>White Wizard Invasion</value></data>
   <data name="WhiteWizardInvasionPlugIn_Description" xml:space="preserve"><value>Enables the White Wizard Invasion feature.</value></data>
   <data name="ItemRegistrationConfiguration_Rules_Name" xml:space="preserve"><value>NPC Registration Rules</value></data>

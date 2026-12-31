@@ -38,6 +38,24 @@ public static class ClassicGoldenInvasion
     /// </summary>
     public static readonly TimeSpan Duration = TimeSpan.FromHours(2);
 
+    /// <summary>
+    /// Gets the interval in which the players are reminded of the running invasion.
+    /// </summary>
+    public static readonly TimeSpan ReminderInterval = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// Gets the time before the invasion at which it's announced.
+    /// </summary>
+    public static readonly TimeSpan AnnouncementLeadTime = TimeSpan.FromMinutes(5);
+
+    // The client shows a text of this length in two lines and splits it at the last space of the first half.
+    // The texts are written so that this is the space between the two sentences.
+    private const string UpcomingMessage = "The golden invasion starts in {0} minute(s)! The strongest appear in Atlans and Tarkan.";
+
+    private const string StartMessage = "The golden invasion is on until {endTime}! Dragons: {mapName}. Strongest: Atlans, Tarkan.";
+
+    private const string ReminderMessage = "Golden invasion until {endTime}! Strongest ones left: {remaining}.";
+
     private static readonly IReadOnlyList<AttributeDefinition> Resistances = [Stats.PoisonResistance, Stats.IceResistance, Stats.WaterResistance, Stats.FireResistance];
 
     /// <summary>
@@ -105,6 +123,40 @@ public static class ClassicGoldenInvasion
         {
             spawn.Count = Count;
             spawn.AnnounceRemaining = true;
+        }
+    }
+
+    /// <summary>
+    /// Announces the invasion 5 minutes before its start, names all maps of the strong monsters and the end at the start, and reminds of it every 30 minutes.
+    /// A start message which the server owner changed is kept.
+    /// </summary>
+    /// <param name="configuration">The configuration of the <see cref="GoldenInvasionPlugIn"/>.</param>
+    public static void ApplyAnnouncements(PeriodicInvasionConfiguration configuration)
+    {
+        var defaults = (PeriodicInvasionConfiguration)new GoldenInvasionPlugIn().CreateDefaultConfig();
+        if (configuration.StartMessage == defaults.StartMessage)
+        {
+            configuration.StartMessage = StartMessage;
+        }
+
+        configuration.AnnouncementLeadTimes = [AnnouncementLeadTime];
+        configuration.UpcomingMessage = UpcomingMessage;
+        configuration.ReminderInterval = ReminderInterval;
+        configuration.ReminderMessage = ReminderMessage;
+    }
+
+    /// <summary>
+    /// Applies the <see cref="ApplyAnnouncements"/> to the plugin configuration of an existing database. All other settings stay as they are.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void ApplyAnnouncementsToPlugIn(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler)
+    {
+        if (gameConfiguration.PlugInConfigurations.FirstOrDefault(c => c.TypeId == typeof(GoldenInvasionPlugIn).GUID) is { } invasion
+            && invasion.GetConfiguration<PeriodicInvasionConfiguration>(referenceHandler) is { } configuration)
+        {
+            ApplyAnnouncements(configuration);
+            invasion.SetConfiguration(configuration, referenceHandler);
         }
     }
 

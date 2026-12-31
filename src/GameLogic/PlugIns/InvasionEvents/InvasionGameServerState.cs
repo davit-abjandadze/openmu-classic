@@ -53,6 +53,16 @@ public class InvasionGameServerState : PeriodicTaskGameServerState
     public IReadOnlyList<ushort> AnnouncedMapIds => this._announcedMapIds;
 
     /// <summary>
+    /// Gets the announcements before the next invasion.
+    /// </summary>
+    internal UpcomingAnnouncements UpcomingAnnouncements { get; } = new();
+
+    /// <summary>
+    /// Gets or sets the number of the last reminder of the running invasion. The first one after the start has the number 1.
+    /// </summary>
+    internal int LastReminder { get; set; }
+
+    /// <summary>
     /// Sets the maps named in the broadcast message and the single <see cref="MapId"/> used
     /// for the map-event UI state.
     /// </summary>
@@ -88,6 +98,7 @@ public class InvasionGameServerState : PeriodicTaskGameServerState
     internal void Reset()
     {
         this.MapId = null;
+        this.LastReminder = 0;
         this._mapIds.Clear();
         this._selectedMaps.Clear();
         this._announcedMapIds.Clear();
@@ -112,6 +123,19 @@ public class InvasionGameServerState : PeriodicTaskGameServerState
     /// <returns>The number of the living monsters.</returns>
     internal int GetAliveCount(ushort monsterNumber)
         => this._monsters.Keys.Count(monster => monster.IsAlive && monster.Definition.Number == monsterNumber);
+
+    /// <summary>
+    /// Gets the maps on which monsters of this invasion are alive, with their number, ordered by the number of the map.
+    /// </summary>
+    /// <param name="monsterNumbers">The numbers of the monster definitions which are counted.</param>
+    /// <returns>The maps and the number of the living monsters.</returns>
+    internal IReadOnlyList<(GameMapDefinition Map, int Count)> GetAliveCountByMap(IReadOnlySet<ushort> monsterNumbers)
+        => this._monsters.Keys
+            .Where(monster => monster.IsAlive && monsterNumbers.Contains((ushort)monster.Definition.Number))
+            .GroupBy(monster => monster.CurrentMap.Definition)
+            .OrderBy(group => group.Key.Number)
+            .Select(group => (group.Key, group.Count()))
+            .ToList();
 
     /// <summary>
     /// Despawns and disposes all active monsters tracked by this invasion state.

@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents;
 
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
@@ -53,6 +54,67 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
         {
             var state = this.GetStateByGameContext(player.GameContext);
             await this.TrySendMapEventStateUpdateAsync(player, state).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public override async ValueTask ExecuteTaskAsync(GameContext gameContext)
+    {
+        await this.AnnounceUpcomingStartAsync(gameContext, DateTime.UtcNow).ConfigureAwait(false);
+        await base.ExecuteTaskAsync(gameContext).ConfigureAwait(false);
+        await this.AnnounceReminderAsync(gameContext, DateTime.UtcNow).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Announces the upcoming invasion at the configured lead times before it, e.g. 5 minutes before.
+    /// It's internal (rather than private) so that it can be tested deterministically.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <param name="utcNow">The current point in time, in UTC.</param>
+    internal async ValueTask AnnounceUpcomingStartAsync(IGameContext gameContext, DateTime utcNow)
+    {
+        if (this.Configuration is not { } configuration
+            || string.IsNullOrWhiteSpace(configuration.UpcomingMessage.Value)
+            || configuration.AnnouncementLeadTimes is not { Count: > 0 } leadTimes
+            || !this.IsEnabledOnContext(gameContext)
+            || configuration.GetNextStartUtc(utcNow, GetTimeZone(gameContext)) is not { } nextStartUtc)
+        {
+            return;
+        }
+
+        await this.GetStateByGameContext(gameContext).UpcomingAnnouncements
+            .AnnounceAsync(gameContext, nextStartUtc, leadTimes, configuration.UpcomingMessage, utcNow).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Reminds of the running invasion in the configured interval, as long as monsters of it are left. If the numbers of the remaining
+    /// monsters are announced (<see cref="InvasionSpawnConfiguration.AnnounceRemaining"/>), only these monsters count.
+    /// It's internal (rather than private) so that it can be tested deterministically.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <param name="utcNow">The current point in time, in UTC.</param>
+    internal async ValueTask AnnounceReminderAsync(IGameContext gameContext, DateTime utcNow)
+    {
+        var state = this.GetStateByGameContext(gameContext);
+        if (state.State != PeriodicTaskState.Started
+            || this.Configuration is not { } configuration
+            || configuration.ReminderInterval <= TimeSpan.Zero
+            || string.IsNullOrWhiteSpace(configuration.ReminderMessage.Value))
+        {
+            return;
+        }
+
+        // The end of the invasion has its own message.
+        var number = (int)((utcNow - state.LastRunUtc) / configuration.ReminderInterval);
+        if (number <= state.LastReminder || number * configuration.ReminderInterval >= configuration.TaskDuration)
+        {
+            return;
+        }
+
+        state.LastReminder = number;
+        if (this.GetRemainingMonsters(state).Count > 0)
+        {
+            await gameContext.ForEachPlayerAsync(p => this.TrySendMessageAsync(p, state, configuration.ReminderMessage)).ConfigureAwait(false);
         }
     }
 
@@ -193,20 +255,8 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
             return;
         }
 
-        var mapName = BuildAnnouncedMapNames(state, player);
-
-        var message = (configuration.StartMessage.GetTranslation(player.Culture)
-                       ?? PlugInResources.BaseInvasionPlugIn_DefaultStartMessage)
-            .Replace("{mapName}", mapName, StringComparison.InvariantCulture);
-
-        try
-        {
-            await player.InvokeViewPlugInAsync<IShowMessagePlugIn>(p => p.ShowMessageAsync(message, MessageType.GoldenCenter)).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            player.Logger.LogDebug(ex, "Unexpected error sending invasion start message.");
-        }
+        LocalizedString message = configuration.StartMessage.GetTranslation(player.Culture) ?? PlugInResources.BaseInvasionPlugIn_DefaultStartMessage;
+        await this.TrySendMessageAsync(player, state, message).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -222,24 +272,7 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
             return;
         }
 
-        var mapName = BuildAnnouncedMapNames(state, player);
-
-        var message = (configuration.EndMessage.GetTranslation(player.Culture) ?? string.Empty)
-            .Replace("{mapName}", mapName, StringComparison.InvariantCulture);
-
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            return;
-        }
-
-        try
-        {
-            await player.InvokeViewPlugInAsync<IShowMessagePlugIn>(p => p.ShowMessageAsync(message, MessageType.GoldenCenter)).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            player.Logger.LogDebug(ex, "Unexpected error sending invasion end message.");
-        }
+        await this.TrySendMessageAsync(player, state, configuration.EndMessage).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -344,6 +377,13 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
         return string.Join(", ", names);
     }
 
+    /// <summary>
+    /// Gets the time zone in which the timetable is defined. Contexts without one (e.g. in tests) use UTC.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <returns>The time zone.</returns>
+    private static TimeZoneInfo GetTimeZone(IGameContext gameContext) => gameContext.ServerTimeZone ?? TimeZoneInfo.Utc;
+
     private static async Task BroadcastMonsterDeathAsync(Monster monster, GameMapDefinition? mapDefinition, DeathInformation e, IGameContext gameContext)
     {
         if (mapDefinition is null)
@@ -403,6 +443,55 @@ public abstract class BaseInvasionPlugIn<TConfiguration> : PeriodicTaskBasePlugI
         {
             gameContext.LoggerFactory.CreateLogger(typeof(BaseInvasionPlugIn<TConfiguration>)).LogError(ex, "Error during the broadcast of the remaining invasion monsters.");
         }
+    }
+
+    /// <summary>
+    /// Sends a message about the invasion to a single player and fills its placeholders:
+    /// {mapName} for the announced maps, {endTime} for the end in the time of the server and {remaining} for the maps with the number of the remaining monsters.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="state">The server state.</param>
+    /// <param name="template">The message with its placeholders.</param>
+    private async Task TrySendMessageAsync(Player player, InvasionGameServerState state, LocalizedString template)
+    {
+        try
+        {
+            var message = template.GetTranslation(player.Culture);
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                return;
+            }
+
+            var remaining = this.GetRemainingMonsters(state).Select(entry => $"{entry.Map.Name.GetTranslation(player.Culture)} {entry.Count}");
+            message = message
+                .Replace("{mapName}", BuildAnnouncedMapNames(state, player), StringComparison.InvariantCulture)
+                .Replace("{endTime}", this.GetEndTime(state).ToString("HH:mm", CultureInfo.InvariantCulture), StringComparison.InvariantCulture)
+                .Replace("{remaining}", string.Join(", ", remaining), StringComparison.InvariantCulture);
+            await player.InvokeViewPlugInAsync<IShowMessagePlugIn>(p => p.ShowMessageAsync(message, MessageType.GoldenCenter)).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            player.Logger.LogDebug(ex, "Unexpected error sending an invasion message.");
+        }
+    }
+
+    /// <summary>
+    /// Gets the end of the running or prepared invasion, in the time of the server.
+    /// </summary>
+    /// <param name="state">The server state.</param>
+    /// <returns>The end of the invasion.</returns>
+    private DateTime GetEndTime(InvasionGameServerState state)
+    {
+        var configuration = this.Configuration!;
+        var startUtc = state.State == PeriodicTaskState.Prepared ? DateTime.UtcNow + configuration.PreStartMessageDelay : state.LastRunUtc;
+        return TimeZoneInfo.ConvertTimeFromUtc(startUtc + configuration.TaskDuration, GetTimeZone(state.Context));
+    }
+
+    private IReadOnlyList<(GameMapDefinition Map, int Count)> GetRemainingMonsters(InvasionGameServerState state)
+    {
+        var mobs = this.GetActiveMobs(state.Context);
+        var counted = mobs.Where(mob => mob.AnnounceRemaining).ToList();
+        return state.GetAliveCountByMap((counted.Count > 0 ? counted : mobs).Select(mob => mob.MonsterId).ToHashSet());
     }
 
     /// <summary>

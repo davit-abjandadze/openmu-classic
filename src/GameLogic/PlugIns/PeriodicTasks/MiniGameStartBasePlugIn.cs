@@ -18,11 +18,6 @@ public abstract class MiniGameStartBasePlugIn<TConfiguration, TGameState> : Peri
     where TConfiguration : MiniGameStartConfiguration
     where TGameState : PeriodicTaskGameServerState
 {
-    /// <summary>
-    /// The time after an announcement point in which it's still announced, e.g. after a short hiccup of the periodic tick.
-    /// </summary>
-    private static readonly TimeSpan AnnouncementTolerance = TimeSpan.FromSeconds(30);
-
     private static readonly ConcurrentDictionary<(Type PlugInType, IGameContext GameContext), EntranceAnnouncement> Announcements = new();
 
     private static readonly ConcurrentDictionary<(Type PlugInType, IGameContext GameContext), InstancedMiniGameSlot> Slots = new();
@@ -153,18 +148,7 @@ public abstract class MiniGameStartBasePlugIn<TConfiguration, TGameState> : Peri
         }
 
         var announcements = Upcoming.GetOrAdd((this.GetType(), gameContext), _ => new UpcomingAnnouncements());
-        foreach (var leadTime in leadTimes.Where(t => t > TimeSpan.Zero))
-        {
-            var announceAtUtc = nextStartUtc - leadTime;
-            if (utcNow < announceAtUtc || utcNow >= announceAtUtc + AnnouncementTolerance
-                || !announcements.TryMarkAnnounced(nextStartUtc, leadTime))
-            {
-                continue;
-            }
-
-            var minutes = (int)Math.Max(1, Math.Round((nextStartUtc - utcNow).TotalMinutes));
-            await gameContext.SendGlobalNotificationAsync(configuration.UpcomingMessage, minutes).ConfigureAwait(false);
-        }
+        await announcements.AnnounceAsync(gameContext, nextStartUtc, leadTimes, configuration.UpcomingMessage, utcNow).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -379,29 +363,5 @@ public abstract class MiniGameStartBasePlugIn<TConfiguration, TGameState> : Peri
         /// Gets or sets a value indicating whether the closing has been announced.
         /// </summary>
         public bool CloseAnnounced { get; set; }
-    }
-
-    /// <summary>
-    /// Tracks which announcements before the next start have been sent.
-    /// </summary>
-    private sealed class UpcomingAnnouncements
-    {
-        private readonly HashSet<(DateTime StartUtc, TimeSpan LeadTime)> _announced = new();
-
-        /// <summary>
-        /// Marks the announcement as sent, unless it was sent before.
-        /// </summary>
-        /// <param name="startUtc">The start which is announced.</param>
-        /// <param name="leadTime">The lead time of the announcement.</param>
-        /// <returns><c>true</c>, if it wasn't sent before; otherwise, <c>false</c>.</returns>
-        public bool TryMarkAnnounced(DateTime startUtc, TimeSpan leadTime)
-        {
-            lock (this._announced)
-            {
-                // Announcements of past starts are not needed anymore.
-                this._announced.RemoveWhere(a => a.StartUtc < startUtc);
-                return this._announced.Add((startUtc, leadTime));
-            }
-        }
     }
 }

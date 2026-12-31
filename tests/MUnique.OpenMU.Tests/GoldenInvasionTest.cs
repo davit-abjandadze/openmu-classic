@@ -23,7 +23,7 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Runs the Golden Invasion of the classic data: the Golden Lizard Kings and Golden Tantallos are as strong as the Death Beam Knight,
-/// and each kill of one announces how many of them are left.
+/// and each kill of one announces how many of them are left. The invasion is announced before its start, and reminders follow while it's running.
 /// </summary>
 [TestFixture]
 public class GoldenInvasionTest
@@ -38,9 +38,11 @@ public class GoldenInvasionTest
     private GameMap _tarkan = null!;
 
     /// <summary>Creates the classic data, a game context and the invasion with its configuration.</summary>
-    [OneTimeSetUp]
+    [SetUp]
     public async Task CreateGameAsync()
     {
+        JsonConverterRegistry.ClearConverters();
+        JsonConverterRegistry.RegisterConverter(new LocalizedStringJsonConverter()); // As at the start of the server, it's needed for the messages.
         var contextProvider = new InMemoryPersistenceContextProvider();
         await new ClassicDataInitialization(contextProvider, NullLoggerFactory.Instance).CreateInitialDataAsync(1, false).ConfigureAwait(false);
         using var context = contextProvider.CreateNewContext();
@@ -65,8 +67,12 @@ public class GoldenInvasionTest
     }
 
     /// <summary>Stops the timers.</summary>
-    [OneTimeTearDown]
-    public async Task DisposeAsync() => await this._gameContext.DisposeAsync().ConfigureAwait(false);
+    [TearDown]
+    public async Task DisposeAsync()
+    {
+        JsonConverterRegistry.ClearConverters();
+        await this._gameContext.DisposeAsync().ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Four of each golden monster with the Box of Kundun +4 appear, as strong as the Death Beam Knight and with the damage rules of the bosses.
@@ -126,6 +132,83 @@ public class GoldenInvasionTest
     }
 
     /// <summary>
+    /// The invasion is announced once, 5 minutes before 23:00 in the time of the server.
+    /// </summary>
+    [Test]
+    public async Task IsAnnouncedFiveMinutesBeforeAsync()
+    {
+        this._gameContext.ServerTimeZone = TimeZoneInfo.CreateCustomTimeZone("Tbilisi", TimeSpan.FromHours(4), "Tbilisi", "Tbilisi");
+        var messages = await this.AddListeningPlayerAsync().ConfigureAwait(false);
+        var announcement = new DateTime(2026, 12, 31, 18, 55, 0, DateTimeKind.Utc);
+
+        await this._invasion.AnnounceUpcomingStartAsync(this._gameContext, announcement.AddSeconds(-1)).ConfigureAwait(false);
+        Assert.That(messages, Is.Empty);
+        foreach (var second in new[] { 0, 1, 2, 60, 300, 600 })
+        {
+            await this._invasion.AnnounceUpcomingStartAsync(this._gameContext, announcement.AddSeconds(second)).ConfigureAwait(false);
+        }
+
+        Assert.That(messages, Is.EqualTo(new[] { "The golden invasion starts in 5 minute(s)! The strongest appear in Atlans and Tarkan." }));
+
+        await this._invasion.AnnounceUpcomingStartAsync(this._gameContext, announcement.AddDays(1)).ConfigureAwait(false);
+        Assert.That(messages, Has.Count.EqualTo(2), "The invasion of the next day is announced, too.");
+    }
+
+    /// <summary>
+    /// The start names the end of the invasion and the maps. Every 30 minutes a reminder tells where the strong golden monsters are left,
+    /// until none of them is left or the invasion ends.
+    /// </summary>
+    [Test]
+    public async Task RemindersNameTheRemainingStrongGoldensAsync()
+    {
+        this._gameContext.ServerTimeZone = TimeZoneInfo.CreateCustomTimeZone("Tbilisi", TimeSpan.FromHours(4), "Tbilisi", "Tbilisi");
+        var messages = await this.AddListeningPlayerAsync().ConfigureAwait(false);
+        var player = (await this._gameContext.GetPlayersAsync().ConfigureAwait(false)).Single();
+
+        await this._invasion.AnnounceReminderAsync(this._gameContext, DateTime.UtcNow.AddMinutes(30)).ConfigureAwait(false);
+        Assert.That(messages, Is.Empty, "It isn't running yet.");
+
+        var before = DateTime.UtcNow;
+        this._invasion.ForceStart();
+        await this._invasion.ExecuteTaskAsync(this._gameContext).ConfigureAwait(false);
+        await this._invasion.ExecuteTaskAsync(this._gameContext).ConfigureAwait(false);
+        var start = DateTime.UtcNow;
+        var ends = new[] { before, start }.Select(time => time.AddHours(4 + 2).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)).Distinct().ToList();
+        var maps = new[] { "Lorencia", "Noria", "Devias" };
+        Assert.That(messages, Has.Count.EqualTo(1));
+        Assert.That(ends.SelectMany(end => maps.Select(map => $"The golden invasion is on until {end}! Dragons: {map}. Strongest: Atlans, Tarkan.")), Does.Contain(messages[0]));
+
+        async Task<string?> RemindAsync(double minutes)
+        {
+            messages.Clear();
+            await this._invasion.AnnounceReminderAsync(this._gameContext, start.AddMinutes(minutes)).ConfigureAwait(false);
+            await this._invasion.AnnounceReminderAsync(this._gameContext, start.AddMinutes(minutes).AddSeconds(1)).ConfigureAwait(false);
+            return messages.SingleOrDefault();
+        }
+
+        Assert.That(await RemindAsync(29).ConfigureAwait(false), Is.Null);
+        Assert.That(ends.Select(end => $"Golden invasion until {end}! Strongest ones left: Atlans 4, Tarkan 4."), Does.Contain(await RemindAsync(30).ConfigureAwait(false)));
+        Assert.That(await RemindAsync(31).ConfigureAwait(false), Is.Null);
+
+        foreach (var monster in GetMonsters(this._tarkan, TantallosNumber).Append(GetMonsters(this._atlans, LizardKingNumber)[0]))
+        {
+            await KillAsync(monster, player).ConfigureAwait(false);
+        }
+
+        await Task.Delay(500).ConfigureAwait(false); // The kills are announced in the background.
+        Assert.That(ends.Select(end => $"Golden invasion until {end}! Strongest ones left: Atlans 3."), Does.Contain(await RemindAsync(60).ConfigureAwait(false)));
+        Assert.That(await RemindAsync(120).ConfigureAwait(false), Is.Null, "The end has its own message.");
+
+        foreach (var monster in GetMonsters(this._atlans, LizardKingNumber))
+        {
+            await KillAsync(monster, player).ConfigureAwait(false);
+        }
+
+        await Task.Delay(500).ConfigureAwait(false);
+        Assert.That(await RemindAsync(90).ConfigureAwait(false), Is.Null, "None of them is left.");
+    }
+
+    /// <summary>
     /// The golden monsters never appear on the outermost tiles of the map, which are walkable in Devias and Tarkan, but behind the walls.
     /// </summary>
     [Test]
@@ -141,6 +224,20 @@ public class GoldenInvasionTest
 
     private static List<Monster> GetMonsters(GameMap map, short number)
         => map.GetAttackablesInRange(new Pathfinding.Point(128, 128), 255).OfType<Monster>().Where(m => m.Definition.Number == number && m.IsAlive).ToList();
+
+    private async Task<List<string>> AddListeningPlayerAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync(this._gameContext).ConfigureAwait(false);
+        player.Attributes!.AddElement(new ConstantElement(100_000), Stats.AttackRatePvm);
+        player.Attributes.AddElement(new ConstantElement(5_000), Stats.MinimumPhysBaseDmg);
+        player.Attributes.AddElement(new ConstantElement(5_000), Stats.MaximumPhysBaseDmg);
+        await this._gameContext.AddPlayerAsync(player).ConfigureAwait(false);
+        var messages = new List<string>();
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!)
+            .Setup(v => v!.ShowMessageAsync(It.IsAny<string>(), MessageType.GoldenCenter))
+            .Callback<string, MessageType>((message, _) => messages.Add(message));
+        return messages;
+    }
 
     private static async Task KillAsync(Monster monster, Player player)
     {

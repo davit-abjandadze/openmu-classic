@@ -347,6 +347,7 @@ public static class ClassicEvents
             var configuration = (PeriodicInvasionConfiguration)new GoldenInvasionPlugIn().CreateDefaultConfig();
             configuration.Timetable = [GoldenInvasionTime];
             ClassicGoldenInvasion.ApplyToInvasion(configuration);
+            ClassicGoldenInvasion.ApplyAnnouncements(configuration);
             golden.IsActive = true;
             golden.SetConfiguration(configuration, referenceHandler);
         }
