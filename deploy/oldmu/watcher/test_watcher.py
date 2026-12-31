@@ -1,6 +1,7 @@
 """Run with python -B test_watcher.py. Test tables never enter the live schema."""
 import copy
 import json
+import random
 import unittest
 import uuid
 import watcher as w
@@ -35,6 +36,108 @@ def sample():
 
 def flags(f):
     return w.summarize(copy.deepcopy(f))["flags"]
+
+
+# Class line, whether it's an energy build, and the damage compared to the average class.
+HUNTERS = {"SM": (0, True, 0.6), "BK": (4, False, 1.1), "ELF AGI": (8, False, 1), "MG STR": (12, False, 1.15), "MG ENE": (12, True, 1.2)}
+MONSTERS = {304: ("Witch Queen", 94, 1), 60: ("Bloody Wolf", 76, 1.6), 72: ("Phantom Knight", 96, 0.8)}
+
+
+def hunt(name, line, energy, factor, reset, monsters, seconds=600):
+    """A hunt in which the damage follows from the class, the resets and the monster."""
+    p = profile(line, reset)
+    p.update(id=name, build=[100, 200, 100, 5000, 0] if energy else [5000, 4000, 100, 60, 0])
+    prey = {}
+    for number in monsters:
+        title, level, soft = MONSTERS[number]
+        hits = seconds*2 // len(monsters)
+        damage = hits * factor * soft * (400+100*reset)**w.GROWTH
+        prey[str(number)] = dict(name=title, level=level, hits=hits, misses=hits//20, damage=damage, dealt=damage*0.9, kills=hits//10)
+    total = dict(name="Attack", hits=100, misses=5, critical=10, excellent=5, damage=1000, dealt=900)
+    return dict(id=str(uuid.uuid4()), start="2026-12-30T09:00:00Z", end=w.dt.datetime.now(w.dt.timezone.utc).isoformat(), name=name, map=33,
+                party=False, event=False, offline=False, damageBuff=False, seconds=seconds, profile=p, monsters=prey, skills={"0": total})
+
+
+def hunts():
+    """Six hunters of each class with different resets, who don't all hunt the same monsters. One BK is far weaker than the others."""
+    chance_ = random.Random(7)
+    result = []
+    for kind, (line, energy, factor) in HUNTERS.items():
+        for i in range(6):
+            weak = 0.4 if (kind, i) == ("BK", 3) else 1
+            for _ in range(3):
+                result.append(hunt(f"{kind} {i}", line, energy, factor*weak*chance_.uniform(0.95, 1.05), chance_.choice((1, 4, 8, 9)),
+                                   chance_.sample(sorted(MONSTERS), 2)))
+    return result
+
+
+def stored(items, query, repeat=1):
+    """Runs a query on hunts which exist only in temporary tables."""
+    batch = dict(session=str(uuid.uuid4()), items=[dict(seq=i+1, fight=h) for i, h in enumerate(items)], lost=2, errors=1, latest=len(items))
+    insert, _, pos = w.hunt_transaction(batch, w.EMPTY, 0)
+    assert pos == len(items)
+    return SQL("SET search_path=pg_temp;" + w.SCHEMA.replace("CREATE TABLE", "CREATE TEMP TABLE") + insert*repeat + query)
+
+
+SQL = w.sql
+
+
+class TestHunts(unittest.TestCase):
+    def load(self, items, days=7, who=""):
+        w.sql = lambda query: stored(items, query, 2)
+        try:
+            return w.load_hunts(days, who)
+        finally:
+            w.sql = SQL
+
+    def test_weak_class_and_hunter(self):
+        result = w.hunting(self.load(hunts()))
+        classes = {c["kind"]: c for c in result["classes"]}
+        self.assertEqual(sorted(classes), sorted(HUNTERS))
+        self.assertEqual({k: c["verdict"] for k, c in classes.items() if c["verdict"] != "ok"}, {"SM": "weak"})
+        # The average is the geometric one of the five classes; the weak BK doesn't lower his class.
+        middle = w.math.prod(f for *_, f in HUNTERS.values())**0.2
+        for kind in HUNTERS:
+            self.assertAlmostEqual(classes[kind]["dps"], HUNTERS[kind][2]/middle, delta=0.06)
+            self.assertAlmostEqual(classes[kind]["hit"], HUNTERS[kind][2]/middle, delta=0.06)
+        weakest = result["hunters"][0]
+        self.assertEqual(weakest["name"], "BK 3")
+        self.assertAlmostEqual(weakest["share"], 0.4, delta=0.05)
+        self.assertGreater(result["hunters"][1]["share"], 0.85)
+        self.assertEqual((result["hunts"], result["lost"], result["errors"]), (90, 2, 1))
+        self.assertAlmostEqual(sum(c["seconds"] for c in result["classes"]), 90*600, delta=1)
+
+    def test_small_or_no_comparison(self):
+        def verdicts(items):
+            return {c["kind"]: c["verdict"] for c in w.hunting(self.load(items))["classes"]}
+        self.assertEqual(w.hunting(self.load([]))["classes"], [])
+        alone = [hunt(f"SM {i}", 0, True, 1, 5, [304]) for i in range(5)]
+        self.assertEqual(verdicts(alone), {"SM": "none"})
+        # Another monster, and another group of resets.
+        apart = alone + [hunt("BK", 4, False, 3, 5, [60]), hunt("ELF", 8, False, 3, 30, [304])]
+        self.assertEqual(set(verdicts(apart).values()), {"none"})
+        self.assertEqual(verdicts(alone + [hunt("BK", 4, False, 3, 5, [304])])["BK"], "small")
+
+    def test_helper_is_no_measure(self):
+        group = [hunt(f"{k} {i}", *HUNTERS[k], 5, [304]) for k in ("BK", "MG STR") for i in range(4)]
+        before = w.hunting(self.load(group))["classes"]
+        after = {c["kind"]: c for c in w.hunting(self.load(group + [hunt(f"ENE {i}", 8, True, 0.05, 5, [304]) for i in range(4)]))["classes"]}
+        self.assertTrue(after["ELF ENE"]["helper"])
+        self.assertEqual([after[c["kind"]]["dps"] for c in before], [c["dps"] for c in before])
+
+    def test_filters(self):
+        items = hunts()[:4]
+        items[0]["party"] = items[1]["offline"] = items[2]["event"] = True
+        items[3]["profile"]["bot"] = True
+        for who, count in (("", 3), ("solo", 2), ("party", 1), ("online", 2), ("offline", 1), ("event", 1)):
+            self.assertEqual(self.load(items, who=who)["hunts"], count, who)
+        items[0]["end"] = "2026-01-01T00:00:00Z"
+        self.assertEqual(self.load(items)["hunts"], 2)
+
+    def test_archive(self):
+        result = stored(hunts()[:3], "UPDATE hunt SET ended=now()-interval '31 days' WHERE seq=1;" + w.ARCHIVE +
+                        "SELECT count(*) FROM hunt; SELECT count(DISTINCT hunt) FROM prey;")
+        self.assertEqual(result.splitlines(), ["2", "2"])
 
 
 class TestReceiver(unittest.TestCase):

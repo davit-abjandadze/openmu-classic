@@ -269,11 +269,17 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
             return;
         }
 
+        var health = this.Health;
         var killed = this.TryHit(hitInfo.TotalDamage, attacker);
 
         var player = this.GetHitNotificationTarget(attacker);
         if (player is not null)
         {
+            if (this is Monster monster)
+            {
+                PvP.PveWatcher.Current?.Hit(player, monster, hitInfo, skill, health, killed, attacker != player);
+            }
+
             if (isFinalStreakHit.HasValue)
             {
                 hitInfo.Attributes |= DamageAttributes.RageFighterStreakHit;

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ka"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Old MU · PvP Watcher</title>
+<title>Old MU · Watcher</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1370px;padding:32px 4%;background:#101619;color:#eff3ef;font:15px/1.6 "Segoe UI",sans-serif}
 header,.row,.filters{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}
@@ -11,9 +11,28 @@ article{flex:1;min-width:140px;margin:0}strong{display:block;font-size:26px;font
 table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td,th{padding:10px;border-bottom:1px solid #303b40}th{font-size:13px;font-weight:500;color:#afc1c2}td:first-child,th:first-child{text-align:left}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}section,details,pre{overflow:auto}summary{cursor:pointer}pre{font-size:13px;max-height:380px;background:#11181a;padding:14px}
+.tabs{display:flex;gap:8px;margin-top:20px}.tabs button{background:#182125;border:1px solid #2a363c;border-radius:8px;color:#aabdbd;font:inherit;padding:8px 18px;cursor:pointer}.tabs button.on{color:#101619;background:#68e0c2;border-color:#68e0c2}
+.bad{color:#ff8f7d}[hidden]{display:none!important}
 @media(max-width:1150px){.grid{display:block}body{padding:18px}h1{font-size:23px}}
 </style>
-<header><div><b>OLD MU &nbsp; / &nbsp; SEASON 1</b><h1>PvP Watcher</h1></div><div><div id="status" class="warn">კავშირის შემოწმება…</div><small id="seen"></small></div></header>
+<header><div><b>OLD MU &nbsp; / &nbsp; SEASON 1</b><h1>Watcher</h1></div><div><div id="status" class="warn">კავშირის შემოწმება…</div><small id="seen"></small></div></header>
+<nav class="tabs"><button data-view="pvp">PvP · ბრძოლები</button><button data-view="pve">PvE · დამიჯი მობებზე</button></nav>
+<main id="pve" hidden>
+<div class="filters">
+<label>პერიოდი<select id="pvedays"><option value="7">7 დღე</option><option value="1">24 საათი</option><option value="30">30 დღე</option></select></label>
+<label>ვინ<select id="pvewho"><option value="">ყველა</option><option value="solo">მარტო</option><option value="party">ჯგუფში</option><option value="online">თამაშში შესული</option><option value="offline">/offlevel</option><option value="event">ივენთებზე</option></select></label>
+<label>კლასი<select id="pvekind"></select></label>
+</div>
+<p id="pvestatus" class="warn"></p>
+<section><h2>ვინ ურტყავს სუსტად · კლასები</h2><div id="pveclasses"></div>
+<small>100% საშუალო კლასია. DPS-ის წილი ადარებს, რამდენ HP-ს აკლებს კლასი მობებს წამში, დარტყმის წილი კი ერთი მოხვედრის სრულ ზიანს. ორივე ერთსა და იმავე მობებზე და მსგავს Reset-ზე ითვლება. შეფასება DPS-ს ეყრდნობა: 80%-ზე ნაკლები სუსტია, 60%-ზე ნაკლები ძალიან სუსტი. 3 მოთამაშემდე ან 1 საათამდე ბრძოლა მცირე ნიმუშია. „მოთამაშე“ აჩვენებს, რამდენის შედარება მოხერხდა და რამდენი ნადირობდა სულ. ENE ელფი დამხმარეა და საშუალოში არ შედის.</small></section>
+<section><h2>კლასები Reset-ის მიხედვით</h2><div id="pvetiers"></div><small>DPS-ის წილი საშუალო კლასთან. ფრჩხილებში შედარებული მოთამაშეების რაოდენობაა.</small></section>
+<section><h2>მოთამაშეები</h2><div id="pvehunters"></div><small>„თავის კლასთან“ ადარებს მოთამაშის DPS-ს იმავე კლასის სხვებთან, იმავე მობებსა და მსგავს Reset-ზე. სია სუსტებით იწყება. იარაღი: 0 ნიშნავს Kundun-ის ყუთების საუკეთესო იარაღს +0-ზე, −100 კი ხელში იარაღის არქონას.</small></section>
+<section><h2>მობები</h2><div id="pvemonsters"></div><small>უჯრაში: DPS / ერთი დარტყმა · საშუალო Reset. აქ რიცხვები გაუსწორებელია, ამიტომ კლასების შედარებისას Reset-ს დააკვირდით.</small></section>
+<section><h2>უნარები</h2><div id="pveskills"></div></section>
+<footer>აღირიცხება ჩვეულებრივი მობები, ბოსების გარეშე. ერთი ჩანაწერი მაქსიმუმ 15 წუთიანი ნადირობაა და პანელში მისი დასრულების შემდეგ ჩნდება. დრო ითვლება, სანამ დარტყმებს შორის 3 წამზე მეტი არ გადის. DPS-ში შედის შხამი, Summon-ისა და Reflect-ის გარეშე.</footer>
+</main>
+<main id="pvp">
 <div class="filters">
 <label>პერიოდი<select id="days"><option value="30">30 დღე</option><option value="7">7 დღე</option><option value="1">24 საათი</option></select></label>
 <label>რეჟიმი<select id="mode"><option value="">ყველა რეჟიმი</option><option value="open">ღია PvP</option><option value="duel">დუელი</option><option value="olympiad">ოლიმპიადა</option></select></label>
@@ -48,6 +67,7 @@ td,th{padding:10px;border-bottom:1px solid #303b40}th{font-size:13px;font-weight
 <section><h2>ბოლო ბრძოლები</h2><label><input type="checkbox" id="only" style="display:inline;margin:0 6px 0 0">მხოლოდ „შერჩევის“ შესაბამისი</label><p class="muted" id="shown"></p><div id="history"></div></section>
 <footer>მონაცემები · E:\OldMU\PvPWatcher · ბოლო 3 000 ბრძოლა · განახლება ყოველ 30 წამში<br>
 ყველა ბრძოლა ინახება. „შანსი“ ბრძოლამდე ითვლება ნივთებით, Reset-ით, ფრთებით, Pet-ითა და საწყისი HP/SD-ით, კლასის გაუთვალისწინებლად. ზღვრები სიმულატორშია გაზომილი, ამიტომ შეფასება მიახლოებითია. სხვა მოთამაშისგან მიღებული ბაფი ბრძოლას გამორიცხავს, თუ მხოლოდ ერთ მხარეს აქვს. DPS = ზიანის ჯამი / წამების ჯამი, Reflect-ის გარეშე. კლასის სტილი განისაზღვრება ყველაზე მაღალი სტატით. გამორიცხული ბრძოლების მიზეზები ჩანს დეტალებში.</footer>
+</main>
 <script>
 const $=id=>document.getElementById(id), val=id=>$(id).value
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -230,6 +250,46 @@ async function refresh(){
   render()
  }catch{$('status').textContent='პანელი ვერ იღებს მონაცემებს';$('status').className='warn'}
 }
-document.querySelectorAll('select,#only,#latestBuild').forEach(s=>s.onchange=render)
-refresh();setInterval(refresh,30000)
+const verdicts={none:['შესადარებელი არ არის','muted'],small:['მცირე ნიმუში','muted'],very_weak:['🔴 ძალიან სუსტი','bad'],weak:['🟠 სუსტი','warn'],ok:['🟢 ნორმალური','good'],strong:['🟡 ძლიერი','warn'],very_strong:['🔴 ძალიან ძლიერი','bad']}
+const part=x=>x==null?'—':Math.round(100*x)+'%'
+const hours=s=>s>=5400?(s/3600).toFixed(1)+' სთ':Math.round(s/60)+' წთ'
+let pve
+function renderPve(){
+ const chosen=val('pvekind'), shown=x=>!chosen||x.kind===chosen
+ const state={waiting:'ლოკალური რეჟიმი',disabled:'სერვერის ახლანდელი ვერსია მობებზე დამიჯს ჯერ არ აგზავნის.',offline:'SSH კავშირი არ არის',storage:'შეამოწმეთ E: დისკი და ბაზა',invalid:'არასწორი მონაცემები'}[pve.status]
+ $('pvestatus').className=state?'warn':'muted'
+ $('pvestatus').textContent=(state?state+' ':'')+'ნადირობა '+num(pve.hunts)+' · მოთამაშე '+pve.hunters.length+(pve.seen?' · ბოლო მიღება '+new Date(pve.seen).toLocaleString():'')+' · დაკარგული '+pve.lost+' · შეცდომები '+pve.errors
+ $('pveclasses').innerHTML=table(['კლასი','შეფასება','DPS-ის წილი','დარტყმის წილი','DPS','ერთი დარტყმა','დარტყმა/წმ','აცდენა','იარაღი','ELF ბაფი','მოთამაშე','ბრძოლის დრო'],
+  pve.classes.filter(shown).sort((a,b)=>a.helper-b.helper||(a.dps??9)-(b.dps??9)).map(c=>[c.kind,c.helper?'დამხმარე':verdicts[c.verdict][0],part(c.dps),part(c.hit),c.seconds?num(c.dealt/c.seconds):'—',c.hits?num(c.damage/c.hits):'—',c.seconds?((c.hits+c.misses)/c.seconds).toFixed(1):'—',pct(c.misses,c.hits+c.misses),Math.round(c.weapon),part(c.buffed),c.compared+' / '+c.players,hours(c.seconds)]))
+ $('pvetiers').innerHTML=table(['კლასი',...pve.tiers.map((t,i)=>'R'+t+(pve.tiers[i+1]?'–'+(pve.tiers[i+1]-1):'+'))],pve.classes.filter(shown).map(c=>[c.kind,...c.tiers.map(t=>t.share==null?'—':part(t.share)+' ('+t.players+')')]))
+ const hunters=pve.hunters.filter(shown)
+ $('pvehunters').innerHTML=table(['მოთამაშე','კლასი','Reset','დონე','თავის კლასთან','შესადარებელი','DPS','ერთი დარტყმა','იარაღი','ELF ბაფი','მთავარი მობი','ბრძოლის დრო'],hunters.slice(0,100).map(h=>[h.name,h.kind,h.reset,h.level,(h.share!=null&&h.peers>=2?(h.share<.6?'🔴 ':h.share<.8?'🟠 ':''):'')+part(h.share),h.peers,num(h.dps),num(h.hit),Math.round(h.weapon),part(h.seconds?h.buffed/h.seconds:null),h.main,hours(h.seconds)]))+(hunters.length>100?'<p class="muted">ნაჩვენებია 100, სულ '+hunters.length+'</p>':'')
+ const kinds=pve.classes.filter(shown).map(c=>c.kind)
+ $('pvemonsters').innerHTML=table(['მობი','დონე',...kinds],pve.monsters.map(m=>[m.name,m.level,...kinds.map(k=>{const x=m.kinds[k];return x&&x.seconds>=60&&x.hits?num(x.dealt/x.seconds)+' / '+num(x.damage/x.hits)+' · R'+(x.resets/x.seconds).toFixed(0):'—'})]))
+ const all={}
+ for(const s of pve.skills)all[s.kind]=(all[s.kind]||0)+s.dealt
+ $('pveskills').innerHTML=table(['კლასი / Skill','დამიჯის წილი','ერთი დარტყმა','აცდენა','Critical','Excellent','მოთამაშე'],pve.skills.filter(shown).filter(s=>s.dealt>.01*all[s.kind]).sort((a,b)=>a.kind.localeCompare(b.kind)||b.dealt-a.dealt).map(s=>[s.kind+' / '+(s.skill===0?'ჩვეულებრივი':s.name||s.skill),pct(s.dealt,all[s.kind]),s.hits?num(s.damage/s.hits):'—',pct(s.misses,s.hits+s.misses),pct(s.critical,s.hits),pct(s.excellent,s.hits),s.players]))
+}
+async function refreshPve(){
+ if(!pve)$('pvestatus').textContent='იტვირთება…'
+ try{
+  const answer=await fetch('/pve?days='+val('pvedays')+'&who='+val('pvewho'),{cache:'no-store'})
+  pve=await answer.json()
+  options('pvekind',pve.classes.map(c=>c.kind))
+  renderPve()
+ }catch(error){console.error(error);$('pvestatus').textContent='პანელი ვერ იღებს მონაცემებს';$('pvestatus').className='warn'}
+}
+const view=()=>location.hash==='#pve'?'pve':'pvp'
+function show(){
+ for(const id of ['pvp','pve'])$(id).hidden=id!==view()
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view()))
+ if(view()==='pve')refreshPve()
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.view})
+window.onhashchange=show
+document.querySelectorAll('#pvp select,#only,#latestBuild').forEach(s=>s.onchange=render)
+$('pvedays').onchange=$('pvewho').onchange=refreshPve
+$('pvekind').onchange=renderPve
+show()
+refresh();setInterval(refresh,30000);setInterval(()=>{if(view()==='pve')refreshPve()},60000)
 </script></html>

@@ -10,7 +10,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Channels;
-using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.PlugIns;
 
@@ -277,42 +276,11 @@ public sealed class PvpWatcher
         return x.CompareTo(y) < 0 ? (x, y) : (y, x);
     }
 
-    private static Profile Snapshot(Player player, float? hp, float? sd)
-    {
-        var attr = player.Attributes!;
-        var character = player.SelectedCharacter!;
-        return new Profile
-        {
-            Character = character.Id,
-            Id = Convert.ToHexString(SHA256.HashData(character.Id.ToByteArray()))[..24],
-            Line = character.CharacterClass!.Number & ~3,
-            Bot = player.Account?.IsBot == true || player.IsTemplatePlayer,
-            Level = attr[Stats.Level],
-            Reset = attr[Stats.Resets],
-            Build = [attr[Stats.TotalStrength], attr[Stats.TotalAgility], attr[Stats.TotalVitality], attr[Stats.TotalEnergy], attr[Stats.TotalLeadership]],
-            Hp = hp ?? attr[Stats.CurrentHealth],
-            Sd = sd ?? attr[Stats.CurrentShield],
-            MaxHp = attr[Stats.MaximumHealth],
-            MaxSd = attr[Stats.MaximumShield],
-            Defense = attr[Stats.DefensePvp],
-            Speed = attr[Stats.AttackSpeedAny],
-            CanCombo = attr[Stats.IsSkillComboAvailable] > 0,
-            EffectIds = player.MagicEffectList.GetActiveEffectsSnapshot().Select(e => e.Id).ToArray(),
-            Gear = player.Inventory?.Items.Where(i => i.ItemSlot <= InventoryConstants.LastEquippableItemSlotIndex).Select(i => new GearItem(
-                i.ItemSlot,
-                i.Definition?.Group,
-                i.Definition?.Number,
-                i.Level,
-                i.ItemOptions.Where(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent).Select(o => o.ItemOption!.Number).ToArray(),
-                i.ItemSetGroups.Any(g => g.AncientSetDiscriminator != 0))).ToArray() ?? [],
-        };
-    }
-
-    private (Profile A, Profile B)? Capture(Player a, Player b, float? hp, float? sd)
+    private (WatcherProfile A, WatcherProfile B)? Capture(Player a, Player b, float? hp, float? sd)
     {
         try
         {
-            return (Snapshot(a, null, null), Snapshot(b, hp, sd));
+            return (WatcherProfile.Take(a, null, null), WatcherProfile.Take(b, hp, sd));
         }
         catch (Exception)
         {
@@ -339,7 +307,7 @@ public sealed class PvpWatcher
         }
     }
 
-    private HitResult Record(Player source, Player target, HitInfo hit, Skill? skill, float sd, float hp, bool killed, DateTimeOffset now, (Profile A, Profile B)? opening)
+    private HitResult Record(Player source, Player target, HitInfo hit, Skill? skill, float sd, float hp, bool killed, DateTimeOffset now, (WatcherProfile A, WatcherProfile B)? opening)
     {
         var key = Key(source, target);
         if (key.Low == key.High || (this._ended.TryGetValue(key, out var ended) && now - ended < AfterEnd))
@@ -428,7 +396,7 @@ public sealed class PvpWatcher
         }
     }
 
-    private Fight Open(Player a, Player b, (Profile A, Profile B) profiles, string mode, DateTimeOffset now)
+    private Fight Open(Player a, Player b, (WatcherProfile A, WatcherProfile B) profiles, string mode, DateTimeOffset now)
     {
         if (this._active.Count >= 2048)
         {
@@ -458,10 +426,10 @@ public sealed class PvpWatcher
         return fight;
     }
 
-    private void MarkExternalEffects(Profile profile, DateTimeOffset now)
+    private void MarkExternalEffects(WatcherProfile profile, DateTimeOffset now)
     {
         profile.Buffs = profile.EffectIds
-            .Select(id => new BuffInfo(id, this._externalBuffs.TryGetValue((profile.Character, id), out var given) && now - given < BuffMemory))
+            .Select(id => new WatcherProfile.BuffInfo(id, this._externalBuffs.TryGetValue((profile.Character, id), out var given) && now - given < BuffMemory))
             .ToArray();
     }
 
@@ -554,10 +522,6 @@ public sealed class PvpWatcher
 
     private sealed record Round(DateTimeOffset At, int Winner);
 
-    private sealed record GearItem(byte Slot, byte? Group, short? Number, byte Level, int[] Excellent, bool Ancient);
-
-    private sealed record BuffInfo(short Id, bool External);
-
     private sealed record Fight(Guid First, Guid Second, string Mode, DateTimeOffset Start, Side[] Sides, int Server, int? Map, PvpClassBalanceConfiguration? Configuration)
     {
         public DateTimeOffset Last { get; set; } = Start;
@@ -576,7 +540,7 @@ public sealed class PvpWatcher
             (Configuration is null ? "off" : Versions.GetValue(Configuration, static config => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)))[..16]));
     }
 
-    private sealed record Side(Profile Profile)
+    private sealed record Side(WatcherProfile Profile)
     {
         public Dictionary<int, SkillTotals> Skills { get; } = new();
 
@@ -596,45 +560,6 @@ public sealed class PvpWatcher
 
         [JsonIgnore]
         public bool NewRound { get; set; }
-    }
-
-    private sealed class Profile
-    {
-        [JsonIgnore]
-        public Guid Character { get; init; }
-
-        [JsonIgnore]
-        public short[] EffectIds { get; init; } = [];
-
-        public string Id { get; init; } = string.Empty;
-
-        public int Line { get; init; }
-
-        public bool Bot { get; init; }
-
-        public float Level { get; init; }
-
-        public float Reset { get; init; }
-
-        public float[] Build { get; init; } = [];
-
-        public float Hp { get; init; }
-
-        public float Sd { get; init; }
-
-        public float MaxHp { get; init; }
-
-        public float MaxSd { get; init; }
-
-        public float Defense { get; init; }
-
-        public float Speed { get; init; }
-
-        public bool CanCombo { get; init; }
-
-        public BuffInfo[] Buffs { get; set; } = [];
-
-        public GearItem[] Gear { get; init; } = [];
     }
 
     private sealed class ComboTotals

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import uuid
 
 ROOT = Path(r"E:\OldMU\PvPWatcher")
@@ -17,6 +18,7 @@ PG = Path(r"C:\Program Files\PostgreSQL\18\bin")
 APP = Path(__file__).resolve().parent
 PORT = 17862
 STATUS = "waiting"
+HUNT_STATUS = "waiting"
 EMPTY = str(uuid.UUID(int=0))
 # Per item and class: base damage, staff rise or defense compared to the best item of the Kundun boxes the class can wear;
 # for wings their generation. Exported from the game configuration of the server.
@@ -35,11 +37,23 @@ WORTH = dict(progress=15, damage=5, start=5, weapon=(0.018, 0), armor=(0.03, 0),
 FAIR = 0.6
 # An advantage which would give a larger chance on its own is a big one.
 BIG = 0.75
+# A class which hits monsters with less than these shares of the average class is weak or very weak; the reverse is strong.
+WEAK, VERY_WEAK = 0.8, 0.6
+# Fewer characters or less fighting time say little about a class.
+ENOUGH_PLAYERS, ENOUGH_SECONDS = 3, 3600
+# An energy elf helps others, so it's no measure for the damage of a class.
+HELPER = "ELF ENE"
+# The first reset count of each group in which hunters are compared.
+TIERS = (0, 3, 6, 11, 21)
+# How the damage grows with level + 100 * resets, measured with one class at 1 to 20 resets (2026-12-30). It only evens out the
+# differences within a group of resets.
+GROWTH = 1.15
+WHO = {"": "true", "solo": "NOT party", "party": "party", "online": "NOT offline", "offline": "offline", "event": "event"}
 CLASSES = {0: "SM", 4: "BK", 8: "ELF", 12: "MG", 16: "DL", 20: "SUM", 24: "RF"}
 # Only cursor bytes traverse stdin to the socket. Nothing is stored on the game host.
 RELAY = """
 import glob, os, socket, struct, sys, uuid
-paths = sorted(glob.glob('openmu/deploy/oldmu/control/pvp-*.sock'), key=os.path.getmtime, reverse=True)
+paths = sorted(glob.glob('openmu/deploy/oldmu/control/' + sys.argv[3] + '-*.sock'), key=os.path.getmtime, reverse=True)
 for path in paths[:4]:
     with socket.socket(socket.AF_UNIX) as sock:
         sock.settimeout(6)
@@ -72,6 +86,21 @@ CREATE TABLE IF NOT EXISTS interruption (
  at timestamptz DEFAULT now(), reason text NOT NULL
 );
 ALTER TABLE stream ADD COLUMN IF NOT EXISTS errors bigint NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS hunt (
+ id uuid PRIMARY KEY, session uuid NOT NULL, seq bigint NOT NULL, ended timestamptz NOT NULL,
+ player text NOT NULL, name text NOT NULL, kind text NOT NULL, reset int NOT NULL, level int NOT NULL,
+ weapon real NOT NULL, map int, party boolean NOT NULL, event boolean NOT NULL, offline boolean NOT NULL,
+ buffed boolean NOT NULL, seconds real NOT NULL, skills jsonb NOT NULL, UNIQUE(session,seq)
+);
+CREATE INDEX IF NOT EXISTS hunt_end ON hunt(ended);
+CREATE TABLE IF NOT EXISTS prey (
+ hunt uuid REFERENCES hunt ON DELETE CASCADE, monster int, name text NOT NULL, level int NOT NULL,
+ hits int NOT NULL, misses int NOT NULL, damage float8 NOT NULL, dealt float8 NOT NULL, kills int NOT NULL,
+ PRIMARY KEY(hunt,monster)
+);
+CREATE TABLE IF NOT EXISTS hunt_stream (
+ session uuid PRIMARY KEY, pos bigint NOT NULL, lost bigint NOT NULL, errors bigint NOT NULL, seen timestamptz NOT NULL
+);
 """
 LIMIT = 3000
 # Older records retain only daily counts per version, matchup, outcome and mode.
@@ -87,9 +116,11 @@ FROM retired GROUP BY 1,2,3,4,5,6
 ON CONFLICT (day,version,mode,line_a,line_b,result) DO UPDATE SET n=daily.n+excluded.n;
 DELETE FROM daily WHERE day < current_date-180;
 DELETE FROM interruption WHERE at < now()-interval '180 days';
+DELETE FROM hunt WHERE ended < now()-interval '30 days';
 COMMIT;
 """
 CURSOR = "SELECT session, pos FROM stream ORDER BY seen DESC LIMIT 1"
+HUNT_CURSOR = CURSOR.replace("stream", "hunt_stream")
 
 
 def sql(query):
@@ -111,20 +142,20 @@ def sql(query):
     return proc.stdout.decode().strip()
 
 
-def cursor():
-    row = sql(CURSOR)
+def cursor(query=CURSOR):
+    row = sql(query)
     if not row:
         return EMPTY, 0
     session, seq = row.split("|")
     return str(uuid.UUID(session)), int(seq)
 
 
-def pull(session, pos):
+def pull(session, pos, channel="pvp"):
     key = Path.home() / ".ssh" / "claudent_ed25519"
     server = os.environ.get("WATCHER_HOST", "admini@192.168.0.114")
     proc = subprocess.run(["ssh.exe", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
                            "-o", "ConnectTimeout=6", "-o", "IdentitiesOnly=yes", "-i", key,
-                           "--", server, "python3", "-B", "-", str(uuid.UUID(session)), str(int(pos))],
+                           "--", server, "python3", "-B", "-", str(uuid.UUID(session)), str(int(pos)), channel],
                           input=RELAY.encode(), capture_output=True, timeout=18,
                           creationflags=subprocess.CREATE_NO_WINDOW)
     if proc.returncode == 44:
@@ -207,6 +238,86 @@ def collect():
         except (ValueError, KeyError, TypeError, IndexError, AttributeError):
             STATUS = "invalid"
         outage = STATUS != "online" and session != EMPTY
+        time.sleep(delay)
+
+
+def kind(p):
+    """The class of a hunter. A MG and an elf are two very different ones, depending on their stats."""
+    strength, agility, _, energy, _ = p["build"]
+    name = CLASSES.get(p["line"], str(p["line"]))
+    if p["line"] == 12:
+        name += " ENE" if energy > strength else " STR"
+    if p["line"] == 8:
+        name += " ENE" if energy > agility else " AGI"
+    return name
+
+
+def hunt_transaction(batch, previous, pos):
+    session = str(uuid.UUID(batch["session"]))
+    if previous != session:
+        pos = 0
+    hunts, prey = [], []
+    for row in batch["items"]:
+        seq = int(row["seq"])
+        if seq <= pos or seq > int(batch["latest"]):
+            raise ValueError("Sequence")
+        pos = seq
+        h = row["fight"]
+        p = h["profile"]
+        if p["bot"]:
+            continue
+        hunts.append(dict(id=str(uuid.UUID(h["id"])), session=session, seq=seq, ended=h["end"], player=p["id"], name=h["name"],
+                          kind=kind(p), reset=int(p["reset"]), level=int(p["level"]), weapon=equipment(p)["weapon"], map=h["map"],
+                          party=h["party"], event=h["event"], offline=h["offline"], buffed=h["damageBuff"],
+                          seconds=h["seconds"], skills=h["skills"]))
+        prey += [dict(hunt=h["id"], monster=int(number), name=m["name"], level=int(m["level"]), hits=m["hits"], misses=m["misses"],
+                      damage=m["damage"], dealt=m["dealt"], kills=m["kills"]) for number, m in h["monsters"].items()]
+
+    def rows(table, values):
+        payload = base64.b64encode(json.dumps(values, allow_nan=False).encode()).decode()
+        return (f"INSERT INTO {table} SELECT * FROM jsonb_populate_recordset(null::{table}, "
+                f"convert_from(decode('{payload}','base64'),'UTF8')::jsonb) ON CONFLICT DO NOTHING;")
+    query = f"""
+    BEGIN;
+    {rows("hunt", hunts)}
+    {rows("prey", prey)}
+    INSERT INTO hunt_stream (session,pos,lost,errors,seen)
+        VALUES ('{session}',{pos},{int(batch['lost'])},{int(batch.get('errors', 0))},now())
+        ON CONFLICT (session) DO UPDATE SET pos=greatest(hunt_stream.pos,excluded.pos),
+          lost=excluded.lost, errors=excluded.errors, seen=now();
+    COMMIT;
+    """
+    return query, session, pos
+
+
+def collect_hunts():
+    """Reads the hunts apart from the fights, so that neither holds up the other. The tables are created by collect()."""
+    global HUNT_STATUS
+    session, pos, initialized = EMPTY, 0, False
+    while True:
+        delay = 60
+        try:
+            if not initialized:
+                session, pos = cursor(HUNT_CURSOR)
+                initialized = True
+            batch = pull(session, pos, "pve")
+            if batch is None:
+                HUNT_STATUS = "disabled"
+            else:
+                query, new_session, new_pos = hunt_transaction(batch, session, pos)
+                sql(query)
+                session, pos = new_session, new_pos
+                HUNT_STATUS = "online"
+                if len(batch["items"]) == 100:
+                    delay = 0.5
+        except (ConnectionError, subprocess.TimeoutExpired):
+            HUNT_STATUS = "offline"
+        except (OSError, RuntimeError):
+            initialized = False
+            HUNT_STATUS = "storage"
+            delay = 10
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+            HUNT_STATUS = "invalid"
         time.sleep(delay)
 
 
@@ -365,16 +476,185 @@ def dashboard():
                 fights=[summarize(json.loads(x)) for x in rows[1:]])
 
 
+def load_hunts(days, who):
+    """
+    One row per hunter, resets and monster. The time of a hunt is split by the attacks on each monster, because the attacks of an
+    area skill on several kinds of monsters happen at the same time.
+    """
+    return json.loads(sql(f"""
+      CREATE TEMP TABLE h AS SELECT * FROM hunt WHERE ended > now()-interval '{int(days)} days' AND {WHO[who]};
+      SELECT json_build_object(
+       'seen',(SELECT max(seen) FROM hunt_stream),'lost',(SELECT coalesce(sum(lost),0) FROM hunt_stream),
+       'errors',(SELECT coalesce(sum(errors),0) FROM hunt_stream),'hunts',(SELECT count(*) FROM h),
+       'rows',(SELECT coalesce(json_agg(r),'[]') FROM (
+         SELECT h.player, h.kind, h.reset, p.monster, max(p.name) monster_name, max(p.level) monster_level,
+           sum(h.seconds*(p.hits+p.misses)/t.attacks) seconds, sum(p.hits) hits, sum(p.misses) misses,
+           sum(p.damage) damage, sum(p.dealt) dealt, sum(p.kills) kills, avg(h.level+100*h.reset) stage
+         FROM h JOIN prey p ON p.hunt=h.id
+         JOIN (SELECT hunt, sum(hits+misses)::float8 attacks FROM prey JOIN h ON h.id=hunt GROUP BY 1) t ON t.hunt=h.id
+         WHERE t.attacks>0 GROUP BY 1,2,3,4) r),
+       'people',(SELECT coalesce(json_agg(r),'[]') FROM (
+         SELECT player, kind, (array_agg(name ORDER BY ended DESC))[1] AS name, (array_agg(reset ORDER BY ended DESC))[1] AS reset,
+           (array_agg(level ORDER BY ended DESC))[1] AS level, (array_agg(weapon ORDER BY ended DESC))[1] AS weapon,
+           sum(seconds) seconds, coalesce(sum(seconds) FILTER (WHERE buffed),0) buffed, coalesce(sum(seconds) FILTER (WHERE party),0) party
+         FROM h GROUP BY 1,2) r),
+       'skills',(SELECT coalesce(json_agg(r),'[]') FROM (
+         SELECT h.kind, s.key::int skill, max(s.value->>'name') AS name, count(DISTINCT h.player) players, sum((s.value->>'hits')::float8) hits,
+           sum((s.value->>'misses')::float8) misses, sum((s.value->>'critical')::float8) critical,
+           sum((s.value->>'excellent')::float8) excellent, sum((s.value->>'damage')::float8) damage, sum((s.value->>'dealt')::float8) dealt
+         FROM h, jsonb_each(h.skills) s GROUP BY 1,2) r));"""))
+
+
+def tier(resets):
+    return max(i for i, first in enumerate(TIERS) if resets >= first)
+
+
+def average(pairs):
+    """The mean of (value, weight) pairs."""
+    total = sum(w for _, w in pairs)
+    return sum(v*w for v, w in pairs) / total
+
+
+def median(pairs):
+    """The weighted median of (value, weight) pairs, so that a single odd hunter doesn't change what is usual."""
+    pairs = sorted(pairs)
+    half, passed = sum(w for _, w in pairs) / 2, 0
+    for i, (v, w) in enumerate(pairs):
+        passed += w
+        if math.isclose(passed, half) and i+1 < len(pairs):
+            return (v + pairs[i+1][0]) / 2
+        if passed > half:
+            break
+    return v
+
+
+def fit(cells):
+    """
+    How strong each class is and how easy each cell, so that value = class + cell. So classes are compared on the same monsters
+    with about the same resets, although not all of them hunt everywhere. In logarithms, 0 is the average class.
+    """
+    values = {(k, c): (median([(v, w) for _, v, w in e]), min(sum(w for *_, w in e), ENOUGH_SECONDS))
+              for c, kinds in cells.items() if len(kinds) > 1 for k, e in kinds.items()}
+    groups = []
+    for c in {c for _, c in values}:
+        # Classes which are linked by common monsters; others can't be compared.
+        linked = {k for k, x in values if x == c}
+        for g in [g for g in groups if g & linked]:
+            groups.remove(g)
+            linked |= g
+        groups.append(linked)
+    if not groups:
+        return {}, {}
+    main = max(groups, key=len)
+    by_kind, by_cell = {}, {}
+    for (k, c), (v, w) in values.items():
+        if k in main:
+            by_kind.setdefault(k, []).append((c, v, w))
+            by_cell.setdefault(c, []).append((k, v, w))
+    strength, ease = dict.fromkeys(main, 0.0), {}
+    measure = [k for k in main if k != HELPER] or list(main)
+    for _ in range(200):
+        ease = {c: average([(v-strength[k], w) for k, v, w in x]) for c, x in by_cell.items()}
+        strength = {k: average([(v-ease[c], w) for c, v, w in x]) for k, x in by_kind.items()}
+        middle = sum(strength[k] for k in measure) / len(measure)
+        strength = {k: v-middle for k, v in strength.items()}
+    return strength, ease
+
+
+def compare(rows, measure, among=None):
+    """The cells (monster and group of resets) with the values of the hunters in them, and what follows for the classes."""
+    cells = {}
+    for r in rows:
+        if r["seconds"] < 60 or r["hits"] < 30 or among not in (None, tier(r["reset"])):
+            continue
+        value = r["dealt"]/r["seconds"] if measure == "dps" else r["damage"]/r["hits"]
+        if value > 0:
+            cells.setdefault((r["monster"], tier(r["reset"])), {}).setdefault(r["kind"], []).append(
+                (r["player"], math.log(value) - GROWTH*math.log(max(r["stage"], 1)), min(r["seconds"], 1800)))
+    return cells, *fit(cells)
+
+
+def verdict(share, players, seconds):
+    if share is None:
+        return "none"
+    if players < ENOUGH_PLAYERS or seconds < ENOUGH_SECONDS:
+        return "small"
+    return "very_weak" if share < VERY_WEAK else "weak" if share < WEAK else \
+        "very_strong" if share > 1/VERY_WEAK else "strong" if share > 1/WEAK else "ok"
+
+
+def hunting(data):
+    """Compares the damage of the classes, and of each hunter with others of the same class."""
+    rows, people = data["rows"], data["people"]
+    cells, strength, _ = compare(rows, "dps")
+    hit = compare(rows, "hit")[1]
+    tiers = [compare(rows, "dps", i) for i in range(len(TIERS))]
+    share = lambda table, k: round(math.exp(table[k]), 3) if k in table else None
+    classes = []
+    for k in sorted({p["kind"] for p in people}):
+        own, group = [r for r in rows if r["kind"] == k], [p for p in people if p["kind"] == k]
+        common = [e for kinds in cells.values() if len(kinds) > 1 for e in kinds.get(k, [])]
+        total = {x: sum(r[x] for r in own) for x in ("seconds", "hits", "misses", "damage", "dealt", "kills")}
+        time_all = sum(p["seconds"] for p in group) or 1
+        classes.append(dict(total, kind=k, helper=k == HELPER, players=len(group), compared=len({e[0] for e in common}),
+                            dps=share(strength, k), hit=share(hit, k), weapon=sum(p["weapon"] for p in group)/len(group),
+                            buffed=sum(p["buffed"] for p in group)/time_all, party=sum(p["party"] for p in group)/time_all,
+                            verdict=verdict(share(strength, k), len({e[0] for e in common}), sum(e[2] for e in common)),
+                            tiers=[dict(share=share(s, k), players=len({e[0] for kinds in c.values() if len(kinds) > 1 for e in kinds.get(k, [])}))
+                                   for c, s, _ in tiers]))
+    # Per hunter and class: the distances to the others of the class in the same cells, and who they are.
+    distances = {}
+    for kinds in cells.values():
+        for k, entries in kinds.items():
+            for player in {e[0] for e in entries}:
+                others = [e for e in entries if e[0] != player]
+                if others:
+                    rest = median([(v, w) for _, v, w in others])
+                    gaps, peers = distances.setdefault((player, k), ([], set()))
+                    gaps += [(v-rest, w) for x, v, w in entries if x == player]
+                    peers |= {e[0] for e in others}
+    owned = {}
+    for r in rows:
+        owned.setdefault((r["player"], r["kind"]), []).append(r)
+    hunters = []
+    for p in people:
+        own = owned.get((p["player"], p["kind"]), [])
+        gaps, peers = distances.get((p["player"], p["kind"]), ([], ()))
+        hits, seconds = sum(r["hits"] for r in own), sum(r["seconds"] for r in own)
+        hunters.append(dict(p, dps=sum(r["dealt"] for r in own)/seconds if seconds else 0,
+                            hit=sum(r["damage"] for r in own)/hits if hits else 0, peers=len(peers),
+                            main=max(own, key=lambda r: r["seconds"])["monster_name"] if own else "",
+                            share=round(math.exp(average(gaps)), 3) if gaps else None))
+    hunters.sort(key=lambda h: (h["share"] is None, h["share"] or 0))
+    monsters = {}
+    for r in rows:
+        m = monsters.setdefault(r["monster"], dict(name=r["monster_name"], level=r["monster_level"], seconds=0, kinds={}))
+        m["seconds"] += r["seconds"]
+        x = m["kinds"].setdefault(r["kind"], dict(seconds=0, hits=0, damage=0, dealt=0, resets=0))
+        for key in ("seconds", "hits", "damage", "dealt"):
+            x[key] += r[key]
+        x["resets"] += r["reset"]*r["seconds"]
+    return dict(status=HUNT_STATUS, seen=data["seen"], lost=data["lost"], errors=data["errors"], hunts=data["hunts"], tiers=TIERS,
+                classes=classes, hunters=hunters, skills=data["skills"],
+                monsters=sorted(monsters.values(), key=lambda m: -m["seconds"])[:25])
+
+
 class Panel(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
     def do_GET(self):
-        if self.headers.get("Host") != f"127.0.0.1:{PORT}" or self.path not in ("/", "/data"):
+        path, _, query = self.path.partition("?")
+        query = dict(urllib.parse.parse_qsl(query))
+        days, who = query.get("days", "7"), query.get("who", "")
+        if self.headers.get("Host") != f"127.0.0.1:{PORT}" or path not in ("/", "/data", "/pve") \
+                or days not in ("1", "7", "30") or who not in WHO:
             self.send_error(404)
             return
         try:
-            if self.path == "/":
+            if path == "/pve":
+                content, kind = json.dumps(hunting(load_hunts(days, who)), ensure_ascii=False).encode(), "application/json"
+            elif path == "/":
                 content, kind = (APP/"panel.html").read_bytes(), "text/html"
             else:
                 content, kind = json.dumps(dashboard(), ensure_ascii=False).encode(), "application/json"
@@ -401,4 +681,5 @@ if __name__ == "__main__":
             sql(SCHEMA)
         else:
             threading.Thread(target=collect, daemon=True).start()
+            threading.Thread(target=collect_hunts, daemon=True).start()
         httpd.serve_forever()
