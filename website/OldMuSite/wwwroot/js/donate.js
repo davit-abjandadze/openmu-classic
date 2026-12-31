@@ -3,7 +3,7 @@
 // The donation page: a signed in player chooses how many Mu Coins and a payment method, and gets an order.
 // A bank transfer, a PayPal or a lava.top payment shows the account and the code for its purpose; a crypto payment
 // opens the CryptoBot or the invoice page of NOWPayments. The order is kept in the address (?order=...), so a reload or a
-// later visit shows its state. The service dialog uses the same purchase endpoint as the account shop.
+// later visit shows its state. The service panel uses the same purchase endpoint as the account shop.
 (() => {
   const { page, pick, t } = window.OldMuLocale;
   const { choice, coins, days, element, kind, money, name: packageName, pictures: packagePictures, progress, statusLine } = window.OldMuPackages;
@@ -133,7 +133,7 @@
   const buyFields = buy.querySelector('[data-buy-fields]');
   const topup = buy.querySelector('a.catalog-topup');
   const signIn = buy.querySelector('[data-buy-signin]');
-  const closeButton = details.querySelector('.service-close');
+  let activeCard = null;
   const pendingRequests = new Map();
   let currentBox = null;
   let accountLoad = null;
@@ -186,7 +186,7 @@
     topup.hidden = form.hidden;
   }
 
-  // Recheck the balance and permanent unlocks each time the dialog opens.
+  // Recheck the balance and permanent unlocks each time the panel opens.
   async function startPurchase(box) {
     accountLoad?.abort();
     currentBox = box;
@@ -244,7 +244,7 @@
     pendingRequests.set(key, purchase.requestId);
     buying = true;
     purchaseError('');
-    const controls = [closeButton, ...buy.elements];
+    const controls = [...document.querySelectorAll('[data-services] button'), ...buy.elements];
     controls.forEach((control) => { control.disabled = true; });
     buyButton.textContent = t('Please wait…');
     try {
@@ -269,7 +269,7 @@
     } finally {
       buying = false;
       controls.forEach((control) => { control.disabled = false; });
-      if (details.open) purchaseState();
+      if (currentBox) purchaseState();
     }
   });
 
@@ -295,7 +295,8 @@
 
     const card = element('button', 'catalog-row');
     card.type = 'button';
-    card.setAttribute('aria-haspopup', 'dialog');
+    card.setAttribute('aria-expanded', 'false');
+    card.setAttribute('aria-controls', box.id);
     const info = element('span', 'catalog-info');
     info.append(element('strong', '', heading.textContent), element('span', '', box.dataset.summary));
     const min = Math.min(...offers.map((item) => item.price));
@@ -308,22 +309,42 @@
       : String(min);
     cost.append(icon, price);
     card.append(heading.querySelector('img').cloneNode(), info, cost);
-    card.addEventListener('click', () => openService(box));
+    card.addEventListener('click', () => {
+      if (buying) return;
+      if (activeCard === card) closeService();
+      else openService(box, card);
+    });
     return card;
   }
 
-  function openService(box) {
-    for (const service of details.querySelectorAll('[data-service]')) service.hidden = service !== box;
-    details.setAttribute('aria-label', box.querySelector('h3').textContent);
-    startPurchase(box);
-    details.showModal();
-    details.scrollTop = 0;
+  function closeService(clearHash = true) {
+    accountLoad?.abort();
+    activeCard?.setAttribute('aria-expanded', 'false');
+    activeCard = null;
+    currentBox = null;
+    details.hidden = true;
+    if (clearHash && location.hash.startsWith('#service-')) history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  function openService(box, card) {
+    if (currentBox !== box) {
+      if (activeCard) closeService(location.hash !== '#' + box.id);
+      activeCard = card;
+      card.setAttribute('aria-expanded', 'true');
+      card.after(details);
+      for (const service of details.querySelectorAll('[data-service]')) service.hidden = service !== box;
+      box.querySelector('.service-info').open = false;
+      details.hidden = false;
+      startPurchase(box);
+    }
+    const rect = card.getBoundingClientRect();
+    if (rect.top < 80 || rect.bottom + 340 > innerHeight) card.scrollIntoView({ block: 'start' });
   }
 
   function renderServices() {
     const catalog = document.querySelector('[data-services]');
     const filters = catalog.querySelector('.catalog-filters');
-    const available = [];
+    const available = new Map();
     const daysOf = { vip: 'vipDays', legend: 'legendDays', pve: 'pveDays' };
     for (const group of catalog.querySelectorAll('[data-kinds]')) {
       for (const key of group.dataset.kinds.split(' ')) {
@@ -332,8 +353,9 @@
           || (kind(item) === 'both' && item[daysOf[key]]));
         if (!offers.length) continue;
         const box = details.querySelector('[data-service="' + key + '"]');
-        available.push(box);
-        group.append(serviceCard(box, offers));
+        const card = serviceCard(box, offers);
+        available.set('#' + box.id, { box, card });
+        group.append(card);
       }
       if (!group.querySelector('button')) continue;
       group.hidden = false;
@@ -343,36 +365,45 @@
       filter.dataset.filter = group.dataset.kinds;
       filters.append(filter);
     }
-    catalog.hidden = !available.length;
-    filters.addEventListener('click', (event) => {
-      const selected = event.target.closest('button');
-      if (!selected) return;
+    catalog.hidden = !available.size;
+    function selectFilter(selected) {
       for (const button of filters.children) button.setAttribute('aria-pressed', String(button === selected));
       for (const group of catalog.querySelectorAll('[data-kinds]')) {
-        group.hidden = !group.querySelector('button') || (!!selected.dataset.filter && group.dataset.kinds !== selected.dataset.filter);
+        group.hidden = !group.querySelector('.catalog-row') || (!!selected.dataset.filter && group.dataset.kinds !== selected.dataset.filter);
       }
+      if (activeCard?.parentElement.hidden) closeService();
+    }
+
+    filters.addEventListener('click', (event) => {
+      const selected = event.target.closest('button');
+      if (selected && !buying) selectFilter(selected);
     });
 
-    // Existing links from the guide can point directly to a service.
+    // Links from the guide and account page open the same inline panel.
     const followLink = () => {
-      const box = available.find((item) => '#' + item.id === location.hash);
-      if (box && orderBox.hidden) openService(box);
-      else details.close();
+      if (buying || !orderBox.hidden) return;
+      const entry = available.get(location.hash);
+      if (!entry) {
+        closeService();
+        return;
+      }
+      if (entry.card.parentElement.hidden) selectFilter(filters.firstElementChild);
+      openService(entry.box, entry.card);
+      entry.card.scrollIntoView({ block: 'start' });
     };
+    // Collapse before the browser measures the anchor, otherwise the form shifts during scrolling.
+    for (const link of document.querySelectorAll('a[href="#donate-form"]')) {
+      link.addEventListener('click', (event) => {
+        if (buying) event.preventDefault();
+        else closeService();
+      });
+    }
     window.addEventListener('hashchange', followLink);
-    details.querySelector('.service-close').onclick = () => details.close();
-    details.addEventListener('click', (event) => {
-      if (!event.target.closest('a')) return;
-      if (buying) event.preventDefault();
-      else details.close();
-    });
-    details.addEventListener('cancel', (event) => {
-      if (buying) event.preventDefault();
-    });
-    details.addEventListener('close', () => {
-      currentBox = null;
-      accountLoad?.abort();
-      if (location.hash.startsWith('#service-')) history.replaceState(null, '', location.pathname + location.search);
+    catalog.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && activeCard && !buying) {
+        activeCard.focus({ preventScroll: true });
+        closeService();
+      }
     });
     followLink();
   }
@@ -423,10 +454,12 @@
     const observer = new IntersectionObserver(() => {
       const rect = form.getBoundingClientRect();
       const button = submit.getBoundingClientRect();
-      bar.hidden = form.hidden || rect.top >= innerHeight || document.querySelector('.catalog-hero').getBoundingClientRect().bottom > 0 || rect.bottom <= 0
+      bar.hidden = form.hidden || (!details.hidden && details.getBoundingClientRect().bottom > 0)
+        || rect.top >= innerHeight || document.querySelector('.catalog-hero').getBoundingClientRect().bottom > 0 || rect.bottom <= 0
         || (button.top < innerHeight && button.bottom > 0);
     });
     observer.observe(document.querySelector('.catalog-hero'));
+    observer.observe(details);
     observer.observe(form);
     observer.observe(submit);
   }
@@ -614,7 +647,7 @@
     orderBox.hidden = false;
     form.hidden = true;
     bar.hidden = true;
-    details.close();
+    closeService();
     document.querySelector('.catalog').hidden = true;
     empty.hidden = true;
 

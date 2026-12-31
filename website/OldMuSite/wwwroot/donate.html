@@ -40,8 +40,8 @@
   <script src="/js/support.js?v=2" defer></script>
   <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=insignia1" defer></script>
-  <script src="/js/donate.js?v=inline1" defer></script>
-  <link rel="stylesheet" href="/css/donate.css?v=inline1">
+  <script src="/js/donate.js?v=expand1" defer></script>
+  <link rel="stylesheet" href="/css/donate.css?v=expand1">
 </head>
 <body>
   <header class="site-header">
@@ -128,88 +128,111 @@
       <div class="donate-card" data-order hidden></div>
       <p class="donate-empty" data-empty>Loading…</p>
 
-      <dialog class="service-dialog" data-details>
-        <button type="button" class="service-close" aria-label="Close">×</button>
+      <div class="service-panel" data-details hidden>
         <div class="vip-perks" data-service="vip" data-summary="150× EXP and offline leveling" hidden id="service-vip" tabindex="-1">
           <h3><img src="/img/service-icons.svg#vip" width="96" height="87" alt="">VIP</h3>
-          <ul>
-            <li><b>150x EXP</b> instead of 100x, for all characters of the account.</li>
-            <li><b>Offline leveling for up to 24 hours</b> at a time instead of 9, with <span class="cmd">/offlevel</span>.</li>
-            <li><b>Items while offline:</b> with <span class="cmd">/offlevel</span>, only VIP characters pick up items. Without VIP they pick up only Zen.</li>
-            <li><b>Days add up:</b> another package extends your VIP status. A golden medal in the game shows the remaining time.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Service details</summary>
+            <ul>
+              <li><b>150x EXP</b> instead of 100x, for all characters of the account.</li>
+              <li><b>Offline leveling for up to 24 hours</b> at a time instead of 9, with <span class="cmd">/offlevel</span>.</li>
+              <li><b>Items while offline:</b> with <span class="cmd">/offlevel</span>, only VIP characters pick up items. Without VIP they pick up only Zen.</li>
+              <li><b>Days add up:</b> another package extends your VIP status. A golden medal in the game shows the remaining time.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks legend-perks" data-service="legend" data-summary="Golden aura and global chat" hidden id="service-legend" tabindex="-1">
           <h3><img src="/img/service-icons.svg#legend" width="96" height="87" alt="">Legend</h3>
-          <ul>
-            <li><b>The aura of a Hero,</b> which everybody sees. <span class="cmd">/legend aura</span> hides or shows it.</li>
-            <li><b>Your own chat:</b> <span class="cmd">/legend text</span> writes to the players of all servers, once every 30 seconds.</li>
-            <li><b>Fireworks</b> in a safe zone with <span class="cmd">/legend fire</span>, once every 5 minutes.</li>
-            <li><b>Your name stands out:</b> an announcement when you enter the game and a badge in the <a href="/ranking">ranking</a>.</li>
-            <li><b>Days add up:</b> another package extends your Legend status.</li>
-            <li><b>No extra strength:</b> no damage, items or experience. The Hero title itself can only be won in the <a href="/guide#olympiad">Olympiad</a>.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Service details</summary>
+            <ul>
+              <li><b>The aura of a Hero,</b> which everybody sees. <span class="cmd">/legend aura</span> hides or shows it.</li>
+              <li><b>Your own chat:</b> <span class="cmd">/legend text</span> writes to the players of all servers, once every 30 seconds.</li>
+              <li><b>Fireworks</b> in a safe zone with <span class="cmd">/legend fire</span>, once every 5 minutes.</li>
+              <li><b>Your name stands out:</b> an announcement when you enter the game and a badge in the <a href="/ranking">ranking</a>.</li>
+              <li><b>Days add up:</b> another package extends your Legend status.</li>
+              <li><b>No extra strength:</b> no damage, items or experience. The Hero title itself can only be won in the <a href="/guide#olympiad">Olympiad</a>.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks pve-perks" data-service="pve" data-summary="More damage against monsters" hidden id="service-pve" tabindex="-1">
           <h3><img src="/img/service-icons.svg#pve" width="96" height="87" alt="">PvE buff</h3>
-          <ul>
-            <li><b>100% more damage</b> to monsters and bosses.</li>
-            <li><b>100% more defense</b> against monsters and bosses.</li>
-            <li><b>20% less damage</b> from monsters and bosses.</li>
-            <li><b>For the whole account,</b> also while you hunt offline with <span class="cmd">/offlevel</span>. An icon in the game shows the remaining time.</li>
-            <li><b>Nothing changes between players:</b> it doesn’t work in PvP, duels, the Olympiad and the Castle Siege.</li>
-            <li><b>Boss drops stay fair:</b> the extra damage doesn’t count when the game decides who gets the drop, and the damage limit on bosses stays.</li>
-            <li><b>Not in Devil Square, Blood Castle and Chaos Castle,</b> where players compete for medals.</li>
-            <li><b>Days add up:</b> another package extends the buff. Its time also runs while you’re out of the game.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Service details</summary>
+            <ul>
+              <li><b>100% more damage</b> to monsters and bosses.</li>
+              <li><b>100% more defense</b> against monsters and bosses.</li>
+              <li><b>20% less damage</b> from monsters and bosses.</li>
+              <li><b>For the whole account,</b> also while you hunt offline with <span class="cmd">/offlevel</span>. An icon in the game shows the remaining time.</li>
+              <li><b>Nothing changes between players:</b> it doesn’t work in PvP, duels, the Olympiad and the Castle Siege.</li>
+              <li><b>Boss drops stay fair:</b> the extra damage doesn’t count when the game decides who gets the drop, and the damage limit on bosses stays.</li>
+              <li><b>Not in Devil Square, Blood Castle and Chaos Castle,</b> where players compete for medals.</li>
+              <li><b>Days add up:</b> another package extends the buff. Its time also runs while you’re out of the game.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks backpack-perks" data-service="backpack" data-summary="Extra inventory rows" hidden id="service-backpack" tabindex="-1">
           <h3><img src="/img/service-icons.svg#backpack" width="96" height="87" alt="">Magic Backpack</h3>
-          <ul>
-            <li><b>4 more inventory rows</b> per backpack, 16 with all four.</li>
-            <li><b>Only for one character,</b> the one you choose.</li>
-            <li><b>It's not an item:</b> the rows open by themselves. Press <span class="cmd">K</span> in the game to see them.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Service details</summary>
+            <ul>
+              <li><b>4 more inventory rows</b> per backpack, 16 with all four.</li>
+              <li><b>Only for one character,</b> the one you choose.</li>
+              <li><b>It's not an item:</b> the rows open by themselves. Press <span class="cmd">K</span> in the game to see them.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks vault-perks" data-service="vault" data-summary="120 → 240 slots" hidden id="service-vault" tabindex="-1">
           <h3><img src="/img/service-icons.svg#vault" width="96" height="87" alt="">Vault expansion</h3>
-          <ul>
-            <li><b>A second page of the vault:</b> 240 cells instead of 120.</li>
-            <li><b>For the whole account:</b> all your characters use it.</li>
-            <li><b>Once and forever:</b> it has no end date, and an account needs it only once.</li>
-            <li><b>It’s not an item:</b> log in again and open the vault. The <b>+</b> button or <span class="cmd">H</span> shows the second page.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Service details</summary>
+            <ul>
+              <li><b>A second page of the vault:</b> 240 cells instead of 120.</li>
+              <li><b>For the whole account:</b> all your characters use it.</li>
+              <li><b>Once and forever:</b> it has no end date, and an account needs it only once.</li>
+              <li><b>It’s not an item:</b> log in again and open the vault. The <b>+</b> button or <span class="cmd">H</span> shows the second page.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks farm-perks" data-service="farm" data-summary="Return to your farming spot" hidden id="service-farm" tabindex="-1">
           <h3><img src="/img/service-icons.svg#farm" width="96" height="87" alt="">Farm Return</h3>
-          <ul>
-            <li><b>Your character died and you aren't at the computer?</b> Press a button below the Telegram message: it walks back to your spot and hunts on by itself, and the bot tells you when it does.</li>
-            <li><b>Your own places:</b> the last one is always there, and <span class="cmd">/addspot name</span> saves up to 5 more for each character.</li>
-            <li><b>Or without any button:</b> turn on the automatic return, and it goes back by itself after a death, up to 3 times an hour.</li>
-            <li><b>With the game open and in offline leveling.</b> The time of offline leveling goes on and doesn't start over.</li>
-            <li><b>Once and forever,</b> for all characters of the account. The first 3 returns are free, so try it first.</li>
-            <li><b>You need our Telegram bot,</b> which is free: <a href="/guide#farm-return">how it works, step by step</a>.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Service details</summary>
+            <ul>
+              <li><b>Your character died and you aren't at the computer?</b> Press a button below the Telegram message: it walks back to your spot and hunts on by itself, and the bot tells you when it does.</li>
+              <li><b>Your own places:</b> the last one is always there, and <span class="cmd">/addspot name</span> saves up to 5 more for each character.</li>
+              <li><b>Or without any button:</b> turn on the automatic return, and it goes back by itself after a death, up to 3 times an hour.</li>
+              <li><b>With the game open and in offline leveling.</b> The time of offline leveling goes on and doesn't start over.</li>
+              <li><b>Once and forever,</b> for all characters of the account. The first 3 returns are free, so try it first.</li>
+              <li><b>You need our Telegram bot,</b> which is free: <a href="/guide#farm-return">how it works, step by step</a>.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks name-perks" data-service="name" data-summary="A new name for your character" hidden id="service-name" tabindex="-1">
           <h3><img src="/img/service-icons.svg#rename" width="96" height="87" alt="">Name change</h3>
-          <ul>
-            <li><b>A new name for one character.</b> Level, items, guild, friends and statuses stay as they are.</li>
-            <li><b>Only for your own character:</b> you choose it on the page of your account.</li>
-            <li><b>We check the name before you buy.</b> If somebody takes it in the meantime, your Mu Coins come back to the balance.</li>
-            <li><b>The old name becomes free,</b> so another player can take it.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Service details</summary>
+            <ul>
+              <li><b>A new name for one character.</b> Level, items, guild, friends and statuses stay as they are.</li>
+              <li><b>Only for your own character:</b> you choose it on the page of your account.</li>
+              <li><b>We check the name before you buy.</b> If somebody takes it in the meantime, your Mu Coins come back to the balance.</li>
+              <li><b>The old name becomes free,</b> so another player can take it.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks class-perks" data-service="class" data-summary="Switch to a different class" hidden id="service-class" tabindex="-1">
           <h3><img src="/img/service-icons.svg#class" width="96" height="87" alt="">Class change</h3>
-          <ul>
-            <li><b>Another class for one character:</b> Dark Knight, Dark Wizard, Fairy Elf or Magic Gladiator.</li>
-            <li><b>Level, resets and items stay.</b> You get all stat points back and spend them again.</li>
-            <li><b>Finished class quests count.</b> A Blade Knight becomes a Soul Master or a Muse Elf right away. A Magic Gladiator has no class quests, so it starts as the first class.</li>
-            <li><b>Skills of the old class are lost,</b> and the shortcut keys and the MU Helper start over.</li>
-            <li><b>Take off the equipment first.</b> If the new class can't wear it, nothing changes and your Mu Coins come back to the balance.</li>
-            <li><b>Olympiad:</b> the points of the week start over with the new class.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Service details</summary>
+            <ul>
+              <li><b>Another class for one character:</b> Dark Knight, Dark Wizard, Fairy Elf or Magic Gladiator.</li>
+              <li><b>Level, resets and items stay.</b> You get all stat points back and spend them again.</li>
+              <li><b>Finished class quests count.</b> A Blade Knight becomes a Soul Master or a Muse Elf right away. A Magic Gladiator has no class quests, so it starts as the first class.</li>
+              <li><b>Skills of the old class are lost,</b> and the shortcut keys and the MU Helper start over.</li>
+              <li><b>Take off the equipment first.</b> If the new class can't wear it, nothing changes and your Mu Coins come back to the balance.</li>
+              <li><b>Olympiad:</b> the points of the week start over with the new class.</li>
+            </ul>
+          </details>
         </div>
         <form id="service-buy" autocomplete="off" novalidate>
           <div data-buy-balance></div>
@@ -236,7 +259,7 @@
           <a href="/account?for=donate" data-buy-signin hidden></a>
           <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">Top up balance</a>
         </form>
-      </dialog>
+      </div>
 
       <div class="donate-notes">
         <h2>Good to know</h2>

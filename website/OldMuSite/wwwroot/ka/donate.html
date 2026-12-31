@@ -40,8 +40,8 @@
   <script src="/js/support.js?v=2" defer></script>
   <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=insignia1" defer></script>
-  <script src="/js/donate.js?v=inline1" defer></script>
-  <link rel="stylesheet" href="/css/donate.css?v=inline1">
+  <script src="/js/donate.js?v=expand1" defer></script>
+  <link rel="stylesheet" href="/css/donate.css?v=expand1">
 </head>
 <body>
   <header class="site-header">
@@ -128,88 +128,111 @@
       <div class="donate-card" data-order hidden></div>
       <p class="donate-empty" data-empty>იტვირთება…</p>
 
-      <dialog class="service-dialog" data-details>
-        <button type="button" class="service-close" aria-label="დახურვა">×</button>
+      <div class="service-panel" data-details hidden>
         <div class="vip-perks" data-service="vip" data-summary="150× EXP და ოფლაინ განვითარება" hidden id="service-vip" tabindex="-1">
           <h3><img src="/img/service-icons.svg#vip" width="96" height="87" alt="">VIP</h3>
-          <ul>
-            <li><b>150x EXP</b> 100x-ის ნაცვლად, ანგარიშის ყველა პერსონაჟზე.</li>
-            <li><b>ოფლაინ ლეველინგი 24 საათამდე</b> ერთ ჯერზე, 9-ის ნაცვლად. ბრძანება: <span class="cmd">/offlevel</span>.</li>
-            <li><b>ნივთები ოფლაინ:</b> <span class="cmd">/offlevel</span>-ის დროს ნივთებს მხოლოდ VIP პერსონაჟი იღებს, VIP-ის გარეშე კი მხოლოდ ზენი აიღება.</li>
-            <li><b>დღეები ემატება:</b> ახალი პაკეტი მიმდინარე VIP-ს აგრძელებს. დარჩენილ დროს თამაშში ოქროს მედალი აჩვენებს.</li>
-          </ul>
+          <details class="service-info">
+            <summary>სერვისის დეტალები</summary>
+            <ul>
+              <li><b>150x EXP</b> 100x-ის ნაცვლად, ანგარიშის ყველა პერსონაჟზე.</li>
+              <li><b>ოფლაინ ლეველინგი 24 საათამდე</b> ერთ ჯერზე, 9-ის ნაცვლად. ბრძანება: <span class="cmd">/offlevel</span>.</li>
+              <li><b>ნივთები ოფლაინ:</b> <span class="cmd">/offlevel</span>-ის დროს ნივთებს მხოლოდ VIP პერსონაჟი იღებს, VIP-ის გარეშე კი მხოლოდ ზენი აიღება.</li>
+              <li><b>დღეები ემატება:</b> ახალი პაკეტი მიმდინარე VIP-ს აგრძელებს. დარჩენილ დროს თამაშში ოქროს მედალი აჩვენებს.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks legend-perks" data-service="legend" data-summary="ოქროს აურა და საერთო ჩატი" hidden id="service-legend" tabindex="-1">
           <h3><img src="/img/service-icons.svg#legend" width="96" height="87" alt="">Legend</h3>
-          <ul>
-            <li><b>Hero-ს აურა,</b> რომელსაც ყველა ხედავს. <span class="cmd">/legend aura</span> მალავს ან აჩენს.</li>
-            <li><b>საკუთარი ჩატი:</b> <span class="cmd">/legend ტექსტი</span> ყველა სერვერის მოთამაშეებს წერს, 30 წამში ერთხელ.</li>
-            <li><b>ფეიერვერკი</b> უსაფრთხო ზონაში, 5 წუთში ერთხელ: <span class="cmd">/legend fire</span>.</li>
-            <li><b>თქვენი სახელი გამოირჩევა:</b> თამაშში შესვლისას სერვერი აცხადებს, <a href="/ka/ranking">რეიტინგში</a> კი ნიშანი გაქვთ.</li>
-            <li><b>დღეები ემატება:</b> ახალი პაკეტი მიმდინარე Legend-ს აგრძელებს.</li>
-            <li><b>ძალას არ მატებს:</b> არც დაზიანებას, არც ნივთებს, არც გამოცდილებას. თავად Hero-ს ტიტულს მხოლოდ <a href="/ka/guide#olympiad">ოლიმპიადაზე</a> იგებენ.</li>
-          </ul>
+          <details class="service-info">
+            <summary>სერვისის დეტალები</summary>
+            <ul>
+              <li><b>Hero-ს აურა,</b> რომელსაც ყველა ხედავს. <span class="cmd">/legend aura</span> მალავს ან აჩენს.</li>
+              <li><b>საკუთარი ჩატი:</b> <span class="cmd">/legend ტექსტი</span> ყველა სერვერის მოთამაშეებს წერს, 30 წამში ერთხელ.</li>
+              <li><b>ფეიერვერკი</b> უსაფრთხო ზონაში, 5 წუთში ერთხელ: <span class="cmd">/legend fire</span>.</li>
+              <li><b>თქვენი სახელი გამოირჩევა:</b> თამაშში შესვლისას სერვერი აცხადებს, <a href="/ka/ranking">რეიტინგში</a> კი ნიშანი გაქვთ.</li>
+              <li><b>დღეები ემატება:</b> ახალი პაკეტი მიმდინარე Legend-ს აგრძელებს.</li>
+              <li><b>ძალას არ მატებს:</b> არც დაზიანებას, არც ნივთებს, არც გამოცდილებას. თავად Hero-ს ტიტულს მხოლოდ <a href="/ka/guide#olympiad">ოლიმპიადაზე</a> იგებენ.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks pve-perks" data-service="pve" data-summary="მეტი ზიანი მონსტრების წინააღმდეგ" hidden id="service-pve" tabindex="-1">
           <h3><img src="/img/service-icons.svg#pve" width="96" height="87" alt="">PvE ბუფი</h3>
-          <ul>
-            <li><b>100%-ით მეტი დარტყმა</b> მობებსა და ბოსებზე.</li>
-            <li><b>100%-ით მეტი დაცვა</b> მობებსა და ბოსებთან.</li>
-            <li><b>20%-ით ნაკლები ზიანი</b> მობებისა და ბოსებისგან.</li>
-            <li><b>მთელ ანგარიშზე,</b> მაშინაც, როცა <span class="cmd">/offlevel</span>-ით თამაშგარეთ ნადირობთ. დარჩენილ დროს თამაშში ხატულა აჩვენებს.</li>
-            <li><b>მოთამაშეებს შორის არაფერი იცვლება:</b> PvP-ში, დუელში, ოლიმპიადასა და ციხის ალყაში არ მოქმედებს.</li>
-            <li><b>ბოსის დროპი სამართლიანი რჩება:</b> დამატებითი დარტყმა არ ითვლება, როცა თამაში წყვეტს, ვის ერგება დროპი. ბოსზე დარტყმის ზღვარიც იგივეა.</li>
-            <li><b>არ მოქმედებს Devil Square-ში, Blood Castle-სა და Chaos Castle-ში,</b> სადაც მოთამაშეები მედლებისთვის ეჯიბრებიან.</li>
-            <li><b>დღეები ემატება:</b> ახალი პაკეტი ბუფს აგრძელებს. დრო მაშინაც გადის, როცა თამაშში არ ხართ.</li>
-          </ul>
+          <details class="service-info">
+            <summary>სერვისის დეტალები</summary>
+            <ul>
+              <li><b>100%-ით მეტი დარტყმა</b> მობებსა და ბოსებზე.</li>
+              <li><b>100%-ით მეტი დაცვა</b> მობებსა და ბოსებთან.</li>
+              <li><b>20%-ით ნაკლები ზიანი</b> მობებისა და ბოსებისგან.</li>
+              <li><b>მთელ ანგარიშზე,</b> მაშინაც, როცა <span class="cmd">/offlevel</span>-ით თამაშგარეთ ნადირობთ. დარჩენილ დროს თამაშში ხატულა აჩვენებს.</li>
+              <li><b>მოთამაშეებს შორის არაფერი იცვლება:</b> PvP-ში, დუელში, ოლიმპიადასა და ციხის ალყაში არ მოქმედებს.</li>
+              <li><b>ბოსის დროპი სამართლიანი რჩება:</b> დამატებითი დარტყმა არ ითვლება, როცა თამაში წყვეტს, ვის ერგება დროპი. ბოსზე დარტყმის ზღვარიც იგივეა.</li>
+              <li><b>არ მოქმედებს Devil Square-ში, Blood Castle-სა და Chaos Castle-ში,</b> სადაც მოთამაშეები მედლებისთვის ეჯიბრებიან.</li>
+              <li><b>დღეები ემატება:</b> ახალი პაკეტი ბუფს აგრძელებს. დრო მაშინაც გადის, როცა თამაშში არ ხართ.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks backpack-perks" data-service="backpack" data-summary="ინვენტარის დამატებითი რიგები" hidden id="service-backpack" tabindex="-1">
           <h3><img src="/img/service-icons.svg#backpack" width="96" height="87" alt="">Magic Backpack</h3>
-          <ul>
-            <li><b>ინვენტარის 4 ახალი რიგი</b> თითო Backpack-ზე, ოთხივეთი 16.</li>
-            <li><b>მხოლოდ ერთ პერსონაჟზე,</b> რომელსაც თავად აირჩევთ.</li>
-            <li><b>ეს ნივთი არ არის:</b> რიგები თავისით იხსნება. სანახავად თამაშში დააჭირეთ <span class="cmd">K</span>-ს.</li>
-          </ul>
+          <details class="service-info">
+            <summary>სერვისის დეტალები</summary>
+            <ul>
+              <li><b>ინვენტარის 4 ახალი რიგი</b> თითო Backpack-ზე, ოთხივეთი 16.</li>
+              <li><b>მხოლოდ ერთ პერსონაჟზე,</b> რომელსაც თავად აირჩევთ.</li>
+              <li><b>ეს ნივთი არ არის:</b> რიგები თავისით იხსნება. სანახავად თამაშში დააჭირეთ <span class="cmd">K</span>-ს.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks vault-perks" data-service="vault" data-summary="120 → 240 უჯრა" hidden id="service-vault" tabindex="-1">
           <h3><img src="/img/service-icons.svg#vault" width="96" height="87" alt="">საწყობის გაფართოება</h3>
-          <ul>
-            <li><b>საწყობის მეორე გვერდი:</b> 120 უჯრის ნაცვლად 240.</li>
-            <li><b>მთელ ანგარიშზე:</b> მას თქვენი ყველა პერსონაჟი იყენებს.</li>
-            <li><b>ერთხელ და სამუდამოდ:</b> ვადა არ აქვს და ანგარიშს მხოლოდ ერთხელ სჭირდება.</li>
-            <li><b>ეს ნივთი არ არის:</b> თავიდან შედით თამაშში და გახსენით საწყობი. მეორე გვერდს ღილაკი <b>+</b> ან <span class="cmd">H</span> აჩვენებს.</li>
-          </ul>
+          <details class="service-info">
+            <summary>სერვისის დეტალები</summary>
+            <ul>
+              <li><b>საწყობის მეორე გვერდი:</b> 120 უჯრის ნაცვლად 240.</li>
+              <li><b>მთელ ანგარიშზე:</b> მას თქვენი ყველა პერსონაჟი იყენებს.</li>
+              <li><b>ერთხელ და სამუდამოდ:</b> ვადა არ აქვს და ანგარიშს მხოლოდ ერთხელ სჭირდება.</li>
+              <li><b>ეს ნივთი არ არის:</b> თავიდან შედით თამაშში და გახსენით საწყობი. მეორე გვერდს ღილაკი <b>+</b> ან <span class="cmd">H</span> აჩვენებს.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks farm-perks" data-service="farm" data-summary="ფარმის ადგილზე დაბრუნება" hidden id="service-farm" tabindex="-1">
           <h3><img src="/img/service-icons.svg#farm" width="96" height="87" alt="">ფარმზე დაბრუნება</h3>
-          <ul>
-            <li><b>პერსონაჟი მოკვდა და კომპიუტერთან არ ხართ?</b> დააჭირეთ ღილაკს Telegram-ის შეტყობინების ქვეშ: ის თვითონ მივა ფეხით თქვენს სპოტზე და ფარმს გააგრძელებს, ბოტი კი მოგწერთ, როცა დაიწყებს.</li>
-            <li><b>თქვენი ადგილები:</b> ბოლო ადგილი ყოველთვის არის, <span class="cmd">/addspot სახელი</span> კი თითო პერსონაჟზე კიდევ 5-მდე ადგილს ინახავს.</li>
-            <li><b>ან საერთოდ ღილაკის გარეშე:</b> ჩართეთ ავტომატური დაბრუნება და სიკვდილის შემდეგ თვითონ დაბრუნდება, საათში 3-ჯერ მაქსიმუმ.</li>
-            <li><b>ჩართული თამაშითაც და ოფლაინ ლეველინგზეც.</b> ოფლაინ ლეველინგის დრო გრძელდება და თავიდან არ იწყება.</li>
-            <li><b>ერთხელ და სამუდამოდ,</b> ანგარიშის ყველა პერსონაჟისთვის. პირველი 3 დაბრუნება უფასოა, ამიტომ ჯერ მოსინჯეთ.</li>
-            <li><b>საჭიროა ჩვენი Telegram ბოტი,</b> რომელიც უფასოა: <a href="/ka/guide#farm-return">როგორ მუშაობს, ნაბიჯ-ნაბიჯ</a>.</li>
-          </ul>
+          <details class="service-info">
+            <summary>სერვისის დეტალები</summary>
+            <ul>
+              <li><b>პერსონაჟი მოკვდა და კომპიუტერთან არ ხართ?</b> დააჭირეთ ღილაკს Telegram-ის შეტყობინების ქვეშ: ის თვითონ მივა ფეხით თქვენს სპოტზე და ფარმს გააგრძელებს, ბოტი კი მოგწერთ, როცა დაიწყებს.</li>
+              <li><b>თქვენი ადგილები:</b> ბოლო ადგილი ყოველთვის არის, <span class="cmd">/addspot სახელი</span> კი თითო პერსონაჟზე კიდევ 5-მდე ადგილს ინახავს.</li>
+              <li><b>ან საერთოდ ღილაკის გარეშე:</b> ჩართეთ ავტომატური დაბრუნება და სიკვდილის შემდეგ თვითონ დაბრუნდება, საათში 3-ჯერ მაქსიმუმ.</li>
+              <li><b>ჩართული თამაშითაც და ოფლაინ ლეველინგზეც.</b> ოფლაინ ლეველინგის დრო გრძელდება და თავიდან არ იწყება.</li>
+              <li><b>ერთხელ და სამუდამოდ,</b> ანგარიშის ყველა პერსონაჟისთვის. პირველი 3 დაბრუნება უფასოა, ამიტომ ჯერ მოსინჯეთ.</li>
+              <li><b>საჭიროა ჩვენი Telegram ბოტი,</b> რომელიც უფასოა: <a href="/ka/guide#farm-return">როგორ მუშაობს, ნაბიჯ-ნაბიჯ</a>.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks name-perks" data-service="name" data-summary="ახალი სახელი იმავე პერსონაჟისთვის" hidden id="service-name" tabindex="-1">
           <h3><img src="/img/service-icons.svg#rename" width="96" height="87" alt="">სახელის შეცვლა</h3>
-          <ul>
-            <li><b>ახალი სახელი ერთ პერსონაჟს.</b> დონე, ნივთები, გილდია, მეგობრები და სტატუსები უცვლელი რჩება.</li>
-            <li><b>მხოლოდ საკუთარ პერსონაჟზე:</b> მას პირად კაბინეტში აირჩევთ.</li>
-            <li><b>სახელს ყიდვამდე ვამოწმებთ.</b> თუ ამასობაში ვინმემ დაიკავა, Mu Coin ბალანსზე დაგიბრუნდებათ.</li>
-            <li><b>ძველი სახელი თავისუფლდება</b> და სხვა მოთამაშეს შეუძლია მისი აღება.</li>
-          </ul>
+          <details class="service-info">
+            <summary>სერვისის დეტალები</summary>
+            <ul>
+              <li><b>ახალი სახელი ერთ პერსონაჟს.</b> დონე, ნივთები, გილდია, მეგობრები და სტატუსები უცვლელი რჩება.</li>
+              <li><b>მხოლოდ საკუთარ პერსონაჟზე:</b> მას პირად კაბინეტში აირჩევთ.</li>
+              <li><b>სახელს ყიდვამდე ვამოწმებთ.</b> თუ ამასობაში ვინმემ დაიკავა, Mu Coin ბალანსზე დაგიბრუნდებათ.</li>
+              <li><b>ძველი სახელი თავისუფლდება</b> და სხვა მოთამაშეს შეუძლია მისი აღება.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks class-perks" data-service="class" data-summary="სხვა კლასზე გადასვლა" hidden id="service-class" tabindex="-1">
           <h3><img src="/img/service-icons.svg#class" width="96" height="87" alt="">კლასის ცვლილება</h3>
-          <ul>
-            <li><b>სხვა კლასი ერთ პერსონაჟს:</b> Dark Knight, Dark Wizard, Fairy Elf ან Magic Gladiator.</li>
-            <li><b>დონე, რესეტები და ნივთები რჩება.</b> ყველა სტატ-ქულა გიბრუნდებათ და თავიდან ანაწილებთ.</li>
-            <li><b>შესრულებული კლასის ქვესტები ითვლება.</b> Blade Knight მაშინვე Soul Master ან Muse Elf ხდება. Magic Gladiator-ს კლასის ქვესტები არ აქვს, ამიტომ ის პირველი კლასიდან იწყებს.</li>
-            <li><b>ძველი კლასის სკილები იკარგება,</b> ღილაკების განლაგება და MU Helper კი თავიდან დასაყენებელია.</li>
-            <li><b>ჯერ აღჭურვილობა გაიხადეთ.</b> თუ ახალი კლასი მას ვერ ჩაიცვამს, არაფერი შეიცვლება და Mu Coin ბალანსზე დაგიბრუნდებათ.</li>
-            <li><b>ოლიმპიადა:</b> კვირის ქულები ახალი კლასით თავიდან იწყება.</li>
-          </ul>
+          <details class="service-info">
+            <summary>სერვისის დეტალები</summary>
+            <ul>
+              <li><b>სხვა კლასი ერთ პერსონაჟს:</b> Dark Knight, Dark Wizard, Fairy Elf ან Magic Gladiator.</li>
+              <li><b>დონე, რესეტები და ნივთები რჩება.</b> ყველა სტატ-ქულა გიბრუნდებათ და თავიდან ანაწილებთ.</li>
+              <li><b>შესრულებული კლასის ქვესტები ითვლება.</b> Blade Knight მაშინვე Soul Master ან Muse Elf ხდება. Magic Gladiator-ს კლასის ქვესტები არ აქვს, ამიტომ ის პირველი კლასიდან იწყებს.</li>
+              <li><b>ძველი კლასის სკილები იკარგება,</b> ღილაკების განლაგება და MU Helper კი თავიდან დასაყენებელია.</li>
+              <li><b>ჯერ აღჭურვილობა გაიხადეთ.</b> თუ ახალი კლასი მას ვერ ჩაიცვამს, არაფერი შეიცვლება და Mu Coin ბალანსზე დაგიბრუნდებათ.</li>
+              <li><b>ოლიმპიადა:</b> კვირის ქულები ახალი კლასით თავიდან იწყება.</li>
+            </ul>
+          </details>
         </div>
         <form id="service-buy" autocomplete="off" novalidate>
           <div data-buy-balance></div>
@@ -236,7 +259,7 @@
           <a href="/ka/account?for=donate" data-buy-signin hidden></a>
           <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">ბალანსის შევსება</a>
         </form>
-      </dialog>
+      </div>
 
       <div class="donate-notes">
         <h2>რა უნდა იცოდეთ</h2>

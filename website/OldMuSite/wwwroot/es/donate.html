@@ -40,8 +40,8 @@
   <script src="/js/support.js?v=2" defer></script>
   <script src="/js/classes.js?v=class1" defer></script>
   <script src="/js/packages.js?v=insignia1" defer></script>
-  <script src="/js/donate.js?v=inline1" defer></script>
-  <link rel="stylesheet" href="/css/donate.css?v=inline1">
+  <script src="/js/donate.js?v=expand1" defer></script>
+  <link rel="stylesheet" href="/css/donate.css?v=expand1">
 </head>
 <body>
   <header class="site-header">
@@ -128,88 +128,111 @@
       <div class="donate-card" data-order hidden></div>
       <p class="donate-empty" data-empty>Cargando…</p>
 
-      <dialog class="service-dialog" data-details>
-        <button type="button" class="service-close" aria-label="Cerrar">×</button>
+      <div class="service-panel" data-details hidden>
         <div class="vip-perks" data-service="vip" data-summary="150× EXP y progreso sin conexión" hidden id="service-vip" tabindex="-1">
           <h3><img src="/img/service-icons.svg#vip" width="96" height="87" alt="">VIP</h3>
-          <ul>
-            <li><b>150x EXP</b> en lugar de 100x, para todos los personajes de la cuenta.</li>
-            <li><b>Offline leveling de hasta 24 horas</b> seguidas en lugar de 9, con <span class="cmd">/offlevel</span>.</li>
-            <li><b>Ítems mientras no estás:</b> con <span class="cmd">/offlevel</span>, solo los personajes VIP recogen ítems. Sin VIP solo recogen Zen.</li>
-            <li><b>Los días se suman:</b> otro paquete prolonga tu estado VIP. Una medalla dorada en el juego muestra el tiempo restante.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Detalles del servicio</summary>
+            <ul>
+              <li><b>150x EXP</b> en lugar de 100x, para todos los personajes de la cuenta.</li>
+              <li><b>Offline leveling de hasta 24 horas</b> seguidas en lugar de 9, con <span class="cmd">/offlevel</span>.</li>
+              <li><b>Ítems mientras no estás:</b> con <span class="cmd">/offlevel</span>, solo los personajes VIP recogen ítems. Sin VIP solo recogen Zen.</li>
+              <li><b>Los días se suman:</b> otro paquete prolonga tu estado VIP. Una medalla dorada en el juego muestra el tiempo restante.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks legend-perks" data-service="legend" data-summary="Aura dorada y chat global" hidden id="service-legend" tabindex="-1">
           <h3><img src="/img/service-icons.svg#legend" width="96" height="87" alt="">Legend</h3>
-          <ul>
-            <li><b>El aura de un Héroe,</b> que todos ven. <span class="cmd">/legend aura</span> la oculta o la muestra.</li>
-            <li><b>Tu propio chat:</b> <span class="cmd">/legend texto</span> escribe a los jugadores de todos los servidores, una vez cada 30 segundos.</li>
-            <li><b>Fuegos artificiales</b> en una zona segura con <span class="cmd">/legend fire</span>, una vez cada 5 minutos.</li>
-            <li><b>Tu nombre destaca:</b> un anuncio cuando entras al juego y una insignia en el <a href="/es/ranking">ranking</a>.</li>
-            <li><b>Los días se suman:</b> otro paquete prolonga tu estado Legend.</li>
-            <li><b>Sin fuerza adicional:</b> ni daño, ni ítems, ni experiencia. El título de Héroe solo se gana en la <a href="/es/guide#olympiad">Olimpiada</a>.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Detalles del servicio</summary>
+            <ul>
+              <li><b>El aura de un Héroe,</b> que todos ven. <span class="cmd">/legend aura</span> la oculta o la muestra.</li>
+              <li><b>Tu propio chat:</b> <span class="cmd">/legend texto</span> escribe a los jugadores de todos los servidores, una vez cada 30 segundos.</li>
+              <li><b>Fuegos artificiales</b> en una zona segura con <span class="cmd">/legend fire</span>, una vez cada 5 minutos.</li>
+              <li><b>Tu nombre destaca:</b> un anuncio cuando entras al juego y una insignia en el <a href="/es/ranking">ranking</a>.</li>
+              <li><b>Los días se suman:</b> otro paquete prolonga tu estado Legend.</li>
+              <li><b>Sin fuerza adicional:</b> ni daño, ni ítems, ni experiencia. El título de Héroe solo se gana en la <a href="/es/guide#olympiad">Olimpiada</a>.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks pve-perks" data-service="pve" data-summary="Más daño contra monstruos" hidden id="service-pve" tabindex="-1">
           <h3><img src="/img/service-icons.svg#pve" width="96" height="87" alt="">Buff PvE</h3>
-          <ul>
-            <li><b>Un 100 % más de daño</b> a monstruos y jefes.</li>
-            <li><b>Un 100 % más de defensa</b> contra monstruos y jefes.</li>
-            <li><b>Un 20 % menos de daño</b> de monstruos y jefes.</li>
-            <li><b>Para toda la cuenta,</b> también mientras cazas sin conexión con <span class="cmd">/offlevel</span>. Un icono en el juego muestra el tiempo restante.</li>
-            <li><b>Entre jugadores no cambia nada:</b> no funciona en PvP, duelos, la Olimpiada ni el asedio del castillo.</li>
-            <li><b>El botín de los jefes sigue siendo justo:</b> el daño adicional no cuenta cuando el juego decide quién se lleva el botín, y el límite de daño a los jefes se mantiene.</li>
-            <li><b>No funciona en Devil Square, Blood Castle ni Chaos Castle,</b> donde los jugadores compiten por medallas.</li>
-            <li><b>Los días se suman:</b> otro paquete prolonga el buff. El tiempo también corre mientras no estás en el juego.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Detalles del servicio</summary>
+            <ul>
+              <li><b>Un 100 % más de daño</b> a monstruos y jefes.</li>
+              <li><b>Un 100 % más de defensa</b> contra monstruos y jefes.</li>
+              <li><b>Un 20 % menos de daño</b> de monstruos y jefes.</li>
+              <li><b>Para toda la cuenta,</b> también mientras cazas sin conexión con <span class="cmd">/offlevel</span>. Un icono en el juego muestra el tiempo restante.</li>
+              <li><b>Entre jugadores no cambia nada:</b> no funciona en PvP, duelos, la Olimpiada ni el asedio del castillo.</li>
+              <li><b>El botín de los jefes sigue siendo justo:</b> el daño adicional no cuenta cuando el juego decide quién se lleva el botín, y el límite de daño a los jefes se mantiene.</li>
+              <li><b>No funciona en Devil Square, Blood Castle ni Chaos Castle,</b> donde los jugadores compiten por medallas.</li>
+              <li><b>Los días se suman:</b> otro paquete prolonga el buff. El tiempo también corre mientras no estás en el juego.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks backpack-perks" data-service="backpack" data-summary="Filas adicionales de inventario" hidden id="service-backpack" tabindex="-1">
           <h3><img src="/img/service-icons.svg#backpack" width="96" height="87" alt="">Magic Backpack</h3>
-          <ul>
-            <li><b>4 filas más de inventario</b> por mochila, 16 con las cuatro.</li>
-            <li><b>Solo para un personaje,</b> el que tú elijas.</li>
-            <li><b>No es un ítem:</b> las filas se abren solas. Pulsa <span class="cmd">K</span> en el juego para verlas.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Detalles del servicio</summary>
+            <ul>
+              <li><b>4 filas más de inventario</b> por mochila, 16 con las cuatro.</li>
+              <li><b>Solo para un personaje,</b> el que tú elijas.</li>
+              <li><b>No es un ítem:</b> las filas se abren solas. Pulsa <span class="cmd">K</span> en el juego para verlas.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks vault-perks" data-service="vault" data-summary="120 → 240 espacios" hidden id="service-vault" tabindex="-1">
           <h3><img src="/img/service-icons.svg#vault" width="96" height="87" alt="">Ampliación del almacén</h3>
-          <ul>
-            <li><b>Una segunda página del almacén:</b> 240 casillas en vez de 120.</li>
-            <li><b>Para toda la cuenta:</b> la usan todos tus personajes.</li>
-            <li><b>Una vez y para siempre:</b> no caduca, y una cuenta solo la necesita una vez.</li>
-            <li><b>No es un ítem:</b> entra de nuevo al juego y abre el almacén. El botón <b>+</b> o <span class="cmd">H</span> muestra la segunda página.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Detalles del servicio</summary>
+            <ul>
+              <li><b>Una segunda página del almacén:</b> 240 casillas en vez de 120.</li>
+              <li><b>Para toda la cuenta:</b> la usan todos tus personajes.</li>
+              <li><b>Una vez y para siempre:</b> no caduca, y una cuenta solo la necesita una vez.</li>
+              <li><b>No es un ítem:</b> entra de nuevo al juego y abre el almacén. El botón <b>+</b> o <span class="cmd">H</span> muestra la segunda página.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks farm-perks" data-service="farm" data-summary="Regresa a tu zona de farmeo" hidden id="service-farm" tabindex="-1">
           <h3><img src="/img/service-icons.svg#farm" width="96" height="87" alt="">Volver al farmeo</h3>
-          <ul>
-            <li><b>¿Tu personaje murió y no estás frente al ordenador?</b> Pulsa un botón debajo del mensaje de Telegram: va a pie hasta tu lugar y sigue cazando solo, y el bot te avisa cuando empieza.</li>
-            <li><b>Tus propios lugares:</b> el último está siempre, y <span class="cmd">/addspot nombre</span> guarda hasta 5 más por personaje.</li>
-            <li><b>O sin ningún botón:</b> activa el regreso automático y volverá solo después de una muerte, hasta 3 veces por hora.</li>
-            <li><b>Con el juego abierto y en offline leveling.</b> El tiempo del offline leveling continúa y no empieza de nuevo.</li>
-            <li><b>Una vez y para siempre,</b> para todos los personajes de la cuenta. Los primeros 3 regresos son gratis, así que pruébalo primero.</li>
-            <li><b>Necesitas nuestro bot de Telegram,</b> que es gratis: <a href="/es/guide#farm-return">cómo funciona, paso a paso</a>.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Detalles del servicio</summary>
+            <ul>
+              <li><b>¿Tu personaje murió y no estás frente al ordenador?</b> Pulsa un botón debajo del mensaje de Telegram: va a pie hasta tu lugar y sigue cazando solo, y el bot te avisa cuando empieza.</li>
+              <li><b>Tus propios lugares:</b> el último está siempre, y <span class="cmd">/addspot nombre</span> guarda hasta 5 más por personaje.</li>
+              <li><b>O sin ningún botón:</b> activa el regreso automático y volverá solo después de una muerte, hasta 3 veces por hora.</li>
+              <li><b>Con el juego abierto y en offline leveling.</b> El tiempo del offline leveling continúa y no empieza de nuevo.</li>
+              <li><b>Una vez y para siempre,</b> para todos los personajes de la cuenta. Los primeros 3 regresos son gratis, así que pruébalo primero.</li>
+              <li><b>Necesitas nuestro bot de Telegram,</b> que es gratis: <a href="/es/guide#farm-return">cómo funciona, paso a paso</a>.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks name-perks" data-service="name" data-summary="Un nuevo nombre para tu personaje" hidden id="service-name" tabindex="-1">
           <h3><img src="/img/service-icons.svg#rename" width="96" height="87" alt="">Cambio de nombre</h3>
-          <ul>
-            <li><b>Un nombre nuevo para un personaje.</b> El nivel, los ítems, la guild, los amigos y los estados se quedan como están.</li>
-            <li><b>Solo para tu propio personaje:</b> lo eliges en la página de tu cuenta.</li>
-            <li><b>Comprobamos el nombre antes de la compra.</b> Si alguien lo toma mientras tanto, tus Mu Coin vuelven al saldo.</li>
-            <li><b>El nombre antiguo queda libre,</b> así que otro jugador puede usarlo.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Detalles del servicio</summary>
+            <ul>
+              <li><b>Un nombre nuevo para un personaje.</b> El nivel, los ítems, la guild, los amigos y los estados se quedan como están.</li>
+              <li><b>Solo para tu propio personaje:</b> lo eliges en la página de tu cuenta.</li>
+              <li><b>Comprobamos el nombre antes de la compra.</b> Si alguien lo toma mientras tanto, tus Mu Coin vuelven al saldo.</li>
+              <li><b>El nombre antiguo queda libre,</b> así que otro jugador puede usarlo.</li>
+            </ul>
+          </details>
         </div>
         <div class="vip-perks class-perks" data-service="class" data-summary="Cambia a otra clase" hidden id="service-class" tabindex="-1">
           <h3><img src="/img/service-icons.svg#class" width="96" height="87" alt="">Cambio de clase</h3>
-          <ul>
-            <li><b>Otra clase para un personaje:</b> Dark Knight, Dark Wizard, Fairy Elf o Magic Gladiator.</li>
-            <li><b>El nivel, los resets y los ítems se quedan.</b> Recuperas todos los puntos de estadísticas y los repartes de nuevo.</li>
-            <li><b>Las misiones de clase terminadas cuentan.</b> Un Blade Knight pasa a ser directamente Soul Master o Muse Elf. Un Magic Gladiator no tiene misiones de clase, así que empieza con la primera clase.</li>
-            <li><b>Las habilidades de la clase anterior se pierden,</b> y los atajos de teclado y el MU Helper se configuran de nuevo.</li>
-            <li><b>Quítate primero el equipo.</b> Si la nueva clase no puede llevarlo, no cambia nada y tus Mu Coin vuelven al saldo.</li>
-            <li><b>Olimpiada:</b> los puntos de la semana empiezan de cero con la nueva clase.</li>
-          </ul>
+          <details class="service-info">
+            <summary>Detalles del servicio</summary>
+            <ul>
+              <li><b>Otra clase para un personaje:</b> Dark Knight, Dark Wizard, Fairy Elf o Magic Gladiator.</li>
+              <li><b>El nivel, los resets y los ítems se quedan.</b> Recuperas todos los puntos de estadísticas y los repartes de nuevo.</li>
+              <li><b>Las misiones de clase terminadas cuentan.</b> Un Blade Knight pasa a ser directamente Soul Master o Muse Elf. Un Magic Gladiator no tiene misiones de clase, así que empieza con la primera clase.</li>
+              <li><b>Las habilidades de la clase anterior se pierden,</b> y los atajos de teclado y el MU Helper se configuran de nuevo.</li>
+              <li><b>Quítate primero el equipo.</b> Si la nueva clase no puede llevarlo, no cambia nada y tus Mu Coin vuelven al saldo.</li>
+              <li><b>Olimpiada:</b> los puntos de la semana empiezan de cero con la nueva clase.</li>
+            </ul>
+          </details>
         </div>
         <form id="service-buy" autocomplete="off" novalidate>
           <div data-buy-balance></div>
@@ -236,7 +259,7 @@
           <a href="/es/account?for=donate" data-buy-signin hidden></a>
           <a class="catalog-topup" href="#donate-form" hidden><img src="/img/mu-coin-frost.png" alt="">Recargar saldo</a>
         </form>
-      </dialog>
+      </div>
 
       <div class="donate-notes">
         <h2>Conviene saberlo</h2>
