@@ -5,10 +5,10 @@ namespace OldMu.Launcher;
 /// </summary>
 public sealed class SettingsForm : Form
 {
-    private static readonly Color Back = Color.FromArgb(22, 20, 26);
-    private static readonly Color Field = Color.FromArgb(34, 31, 39);
-    private static readonly Color TextColor = Color.FromArgb(226, 214, 190);
-    private static readonly Color Gold = Color.FromArgb(200, 160, 90);
+    private static readonly Color Back = Color.FromArgb(6, 16, 28);
+    private static readonly Color Field = Color.FromArgb(14, 38, 58);
+    private static readonly Color TextColor = Color.FromArgb(222, 239, 255);
+    private static readonly Color Accent = Color.FromArgb(76, 201, 243);
 
     private readonly ClientConfig config;
     private readonly ComboBox resolution = new() { DropDownStyle = ComboBoxStyle.DropDownList, FormattingEnabled = true, FlatStyle = FlatStyle.Flat, BackColor = Field, ForeColor = TextColor, Width = 200 };
@@ -60,7 +60,7 @@ public sealed class SettingsForm : Form
         var hint = new Label
         {
             Text = "The account is remembered when you log in with it once. The password is never stored.",
-            ForeColor = Color.FromArgb(150, 145, 135),
+            ForeColor = Color.FromArgb(153, 182, 206),
             AutoSize = true,
             MaximumSize = new Size(420, 0),
             Margin = new Padding(3, 10, 3, 3),
@@ -93,7 +93,7 @@ public sealed class SettingsForm : Form
     private static Button CreateButton(string text)
     {
         var button = new Button { Text = text, AutoSize = true, FlatStyle = FlatStyle.Flat, BackColor = Field, ForeColor = TextColor, Padding = new Padding(8, 2, 8, 2) };
-        button.FlatAppearance.BorderColor = Gold;
+        button.FlatAppearance.BorderColor = Accent;
         return button;
     }
 

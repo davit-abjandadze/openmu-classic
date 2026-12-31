@@ -1,0 +1,16 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Website"><value>Website</value></data>
+  <data name="Discord"><value>Discord</value></data>
+  <data name="Facebook"><value>Facebook</value></data>
+  <data name="Settings"><value>Settings</value></data>
+  <data name="Start"><value>START GAME</value></data>
+  <data name="Update"><value>Update</value></data>
+  <data name="Online"><value>Online</value></data>
+  <data name="Offline"><value>Offline</value></data>
+  <data name="Checking"><value>Checking…</value></data>
+  <data name="Season"><value>CLASSIC SEASON 1</value></data>
+</root>
