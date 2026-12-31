@@ -112,3 +112,13 @@ body:has(.service-dialog[open]) { overflow: hidden; }
   .catalog-row::after { margin: 0; }
   .catalog-filters button { font-size: 12px; padding: 7px 11px; }
 }
+/* Service insignia match the server facts on the home page. */
+img[src*="service-icons.svg"], [data-status-card] h2::before {
+  object-fit: contain;
+  filter: drop-shadow(0 0 5px #02caff61);
+}
+.catalog-row > img { padding: 6px; }
+.service-dialog h3 img { padding: 4px; }
+@media (max-width: 850px) {
+  .catalog-row > img { padding: 3px; }
+}

@@ -32,9 +32,9 @@
 .account-card { grid-column: span 3; padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); font-size: 15px; }
 .account-card h2, .account-section h2 { font-size: 19px; color: var(--bright); }
 [data-status-card] { grid-column: span 2; }
-[data-status-card="vip"] { --status-icon: url("../img/frost-gold.png"); }
-[data-status-card="legend"] { --status-icon: url("../img/frost-legend.png"); }
-[data-status-card="pve"] { --status-icon: url("../img/frost-pve.png"); }
+[data-status-card="vip"] { --status-icon: url("../img/service-icons.svg#vip"); }
+[data-status-card="legend"] { --status-icon: url("../img/service-icons.svg#legend"); }
+[data-status-card="pve"] { --status-icon: url("../img/service-icons.svg#pve"); }
 [data-status-card] h2 { display: flex; align-items: center; gap: 10px; }
 [data-status-card] h2::before {
   content: ""; width: 42px; height: 40px; background: var(--status-icon) center / contain no-repeat;
@@ -150,8 +150,8 @@
 .active-heading { margin: 26px 0 14px; }
 .active-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
 .active-cards [data-status-card] { grid-column: auto; border-radius: 12px; padding: 16px; }
-.active-cards [data-status-card="farm"] { --status-icon: url("../img/frost-farm.png"); }
-.active-cards [data-status-card="vault"] { --status-icon: url("../img/frost-vault.png"); }
+.active-cards [data-status-card="farm"] { --status-icon: url("../img/service-icons.svg#farm"); }
+.active-cards [data-status-card="vault"] { --status-icon: url("../img/service-icons.svg#vault"); }
 .active-cards h2 { font: 700 17px/1.4 var(--sans); letter-spacing: normal; }
 .farm-guide { margin: 18px 0; border-radius: 12px; background: linear-gradient(120deg, #12243c, #0b1523); }
 .farm-guide h2 { font-family: var(--sans); letter-spacing: normal; }

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <!-- Select a service with the fragment of the image URL. -->
+  <style>svg > g { display: none } svg > g:target { display: inline }</style>
+  <defs>
+    <linearGradient id="steel" x2=".24" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".33" stop-color="#8adfff"/>
+      <stop offset=".48" stop-color="#397ca5"/>
+      <stop offset=".51" stop-color="#d5ffff"/>
+      <stop offset="1" stop-color="#2586bf"/>
+    </linearGradient>
+    <linearGradient id="frost" x2=".12" y2="1">
+      <stop stop-color="#e3ffff"/>
+      <stop offset=".4" stop-color="#19efff"/>
+      <stop offset="1" stop-color="#0070db"/>
+    </linearGradient>
+    <g id="shard">
+      <path d="M0-25 17 0 0 25-17 0Z" fill="url(#frost)" stroke="#90faff" stroke-width="2"/>
+      <path d="M0-24V0L-16 0Z" fill="white"/>
+      <path d="M0 0 16 0 0 24Z" fill="#0755af"/>
+      <path d="M0-11 6 0 0 13-6 0Z" fill="#ceffff"/>
+    </g>
+    <g id="sword" stroke="#031523" stroke-width="2">
+      <path d="M12 89 9 83 29 63 36 70 17 90Z" fill="#46bce5"/>
+      <path d="M26 62 73 10 92 6 87 26 38 73Z" fill="url(#steel)"/>
+      <path d="M33 66 90 9 81 25 38 71Z" fill="#087bab" stroke="none"/>
+      <path d="M14 47 31 54 46 67 51 85 37 76 35 69 28 63 21 61Z" fill="url(#frost)"/>
+    </g>
+    <path id="turn" d="M11 59V33L35 11H62L58 2 87 17 62 35 65 24H40L24 39V49Z"/>
+  </defs>
+  <g id="vip" fill="url(#steel)">
+      <path d="M5 24 33 45 50 7 67 45 95 24 82 68 50 76 18 68Z"/>
+      <path d="M16 41 35 55 50 25 65 55 84 41 76 62 50 69 24 62Z" fill="#063961"/>
+      <path d="M18 73 50 80 82 73 77 83 50 90 23 83Z" fill="url(#frost)"/>
+      <use href="#shard" transform="translate(50 49) scale(.69)"/>
+  </g>
+  <g id="pve" fill="url(#steel)">
+      <use href="#sword" transform="translate(100) scale(-1 1)"/>
+      <use href="#sword"/>
+      <use href="#shard" transform="translate(50 52) scale(.48)"/>
+  </g>
+  <g id="vault" fill="url(#steel)">
+      <path d="M8 42V30L22 15H78L92 30V42ZM8 48H92V76L84 84H16L8 76Z"/>
+      <path d="M16 36 26 23H74L84 36ZM16 54H84V70L77 77H23L16 70Z" fill="#093354"/>
+      <path d="M21 26 31 17H36L30 33V76H22ZM79 26 69 17H64L70 33V76H78Z"/>
+      <path d="M9 42H91V48H9Z" fill="#4df6ff"/>
+      <path d="M50 20 71 45 50 71 29 45Z" fill="#051929"/>
+      <use href="#shard" transform="translate(50 45) scale(.78)"/>
+  </g>
+  <g id="legend" fill="url(#steel)">
+    <path d="M50 2 62 30 88 12 73 40 98 49 70 60 86 88 60 71 50 98 39 71 13 88 30 60 2 49 27 40 12 12 38 30Z"/>
+    <path fill="#053352" d="M50 13 59 36 74 27 64 44 83 49 63 55 72 72 57 63 50 86 42 63 28 72 37 55 17 49 36 44 26 27 41 36Z"/>
+    <path fill="url(#frost)" d="M50 11 59 40 86 49 59 59 50 88 41 59 14 49 41 40Z"/>
+    <path fill="white" d="M50 11V49H14L41 40ZM50 49H86L59 59 50 88Z"/>
+  </g>
+  <g id="farm" fill="url(#steel)">
+    <path d="M26 29 33 13 50 6 67 13 74 29 70 45 50 72 30 45Z"/>
+    <path fill="#063454" d="M34 30 38 19 50 14 62 19 66 30 63 41 50 59 37 41Z"/>
+    <use href="#shard" transform="translate(50 32) scale(.59)"/>
+    <path d="M25 46 8 58 6 73 24 85 58 88 55 97 84 83 57 68 60 78 28 75 17 68 18 61 30 53ZM74 47 92 57 95 70 85 78 76 72 84 65 70 54Z"/>
+    <path fill="#37efff" d="M8 72 26 80 72 83 55 97 58 88 24 85Z"/>
+  </g>
+  <g id="backpack" fill="url(#steel)">
+    <path d="M30 22 36 6H64L70 22H60L56 14H44L40 22ZM15 32 27 19H73L85 32V81L75 92H25L15 81Z"/>
+    <path fill="#082e51" d="M23 34 30 26H70L77 34V78L71 84H29L23 78Z"/>
+    <path d="M23 31H77V42L60 51H40L23 42ZM6 48H14V81L6 76ZM94 48H86V81L94 76ZM28 57H72V80H28Z"/>
+    <path fill="#065882" d="M34 64H66V75H34Z"/>
+    <use href="#shard" transform="translate(50 48) scale(.6)"/>
+  </g>
+  <g id="rename" fill="url(#steel)">
+    <path d="M8 90 9 76 31 56 36 62 19 83ZM26 67 32 39 49 21 52 32 58 14 92 5 84 32 65 40 79 41 63 58 45 61 55 66 31 72Z"/>
+    <path fill="#074674" d="M29 70 85 12 62 43 45 54Z"/>
+    <path fill="url(#frost)" d="M29 64 37 41 45 34 43 44 59 24 85 12Z"/>
+    <path d="M25 90 35 82H92L84 90Z"/>
+    <use href="#shard" transform="translate(75 69) scale(.48)"/>
+  </g>
+  <g id="class" fill="url(#steel)">
+    <path d="M10 42 22 30 45 35 48 53 41 77 31 68 34 55 19 48 27 59 28 75 13 65Z"/>
+    <path fill="#36cfff" d="M11 42 22 30 45 35 46 44 24 39Z"/>
+    <path d="M53 47 69 21 83 30 95 60 84 71 69 76 58 68 83 59 76 43 59 52 57 62Z"/>
+    <path fill="url(#frost)" d="M61 54 78 48 80 55 63 61Z"/>
+    <path d="M14 29 32 10H53L50 2 74 13 52 27 54 18H35ZM86 73 68 90H47L50 98 26 87 48 73 46 82H65Z"/>
+  </g>
+</svg>

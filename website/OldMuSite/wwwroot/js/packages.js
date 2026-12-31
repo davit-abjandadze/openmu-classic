@@ -52,7 +52,7 @@ window.OldMuPackages = (() => {
   // A service (or an order, which has the same fields) gives Magic Backpacks, a larger vault, the farm return, another name or class, or the VIP status, the Legend status and the PvE buff, also VIP together with another one.
   function pictures(item) {
     const box = element('span', 'choice-pictures');
-    const add = (kind) => box.append(picture(`/img/frost-${kind}.png`));
+    const add = (kind) => box.append(picture(`/img/service-icons.svg#${kind}`));
     if (item.coins) box.append(coinPicture());
     else if (isNameChange(item)) add('rename');
     else if (isClassChange(item)) add('class');
@@ -60,7 +60,7 @@ window.OldMuPackages = (() => {
     else if (item.vaultExpansion) add('vault');
     else if (item.farmReturn) add('farm');
     else {
-      if (item.vipDays) add(item.vipDays >= 30 ? 'gold' : item.vipDays >= 14 ? 'silver' : 'bronze');
+      if (item.vipDays) add('vip');
       if (item.legendDays) add('legend');
       if (item.pveDays) add('pve');
     }
