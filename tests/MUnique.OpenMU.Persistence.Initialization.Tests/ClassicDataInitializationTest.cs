@@ -1258,6 +1258,23 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
+    /// Tests that the waves of the Devil Squares follow each other without an overlap, and that the last wave goes on during the boss wave.
+    /// </summary>
+    [Test]
+    public void DevilSquareWavesDoNotOverlap()
+    {
+        var devilSquares = this._gameConfiguration.MiniGameDefinitions
+            .Where(d => d.Type == MiniGameType.DevilSquare && d.GameLevel <= ClassicEvents.DevilSquareTierLevels.Count)
+            .ToList();
+        Assert.That(devilSquares, Has.Count.EqualTo(6));
+        foreach (var devilSquare in devilSquares)
+        {
+            var waves = devilSquare.SpawnWaves.OrderBy(w => w.WaveNumber).Select(w => (w.WaveNumber, w.StartTime.TotalMinutes, w.EndTime.TotalMinutes));
+            Assert.That(waves, Is.EqualTo(new[] { ((byte)1, 0.0, 5.0), ((byte)2, 5.0, 12.0), ((byte)3, 12.0, 20.0), ((byte)10, 15.0, 20.0) }), $"Devil Square {devilSquare.GameLevel}");
+        }
+    }
+
+    /// <summary>
     /// Tests that the update lets the Golden Archer give jewels on a database with the settings of the live server before it,
     /// like a new database, that it keeps everything else, and that applying it again changes nothing.
     /// </summary>

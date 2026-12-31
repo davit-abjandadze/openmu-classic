@@ -173,6 +173,7 @@ public static class ClassicEvents
         Adapt(gameConfiguration, MiniGameType.DevilSquare, DevilSquareTierLevels);
         Adapt(gameConfiguration, MiniGameType.BloodCastle, BloodCastleTierLevels);
         ApplyDevilSquareMonsterQuantity(gameConfiguration);
+        ApplyDevilSquareWaveTimes(gameConfiguration);
     }
 
     /// <summary>
@@ -192,6 +193,30 @@ public static class ClassicEvents
         foreach (var spawn in spawns)
         {
             spawn.Quantity = DevilSquareMonsterQuantity;
+        }
+    }
+
+    /// <summary>
+    /// Ends every wave of the active Devil Squares when the next one starts. In the original data they overlap for two minutes,
+    /// in which the monsters of both waves respawn, so that there are twice as many as intended.
+    /// The boss wave comes in addition to the last wave, so it doesn't end it.
+    /// It can be applied multiple times with the same result.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static void ApplyDevilSquareWaveTimes(GameConfiguration gameConfiguration)
+    {
+        var devilSquares = gameConfiguration.MiniGameDefinitions
+            .Where(d => d.Type == MiniGameType.DevilSquare && d.GameLevel >= 1 && d.GameLevel <= DevilSquareTierLevels.Count);
+        foreach (var devilSquare in devilSquares)
+        {
+            foreach (var wave in devilSquare.SpawnWaves)
+            {
+                if (devilSquare.SpawnWaves.FirstOrDefault(w => w.WaveNumber == wave.WaveNumber + 1) is { } nextWave
+                    && wave.EndTime > nextWave.StartTime)
+                {
+                    wave.EndTime = nextWave.StartTime;
+                }
+            }
         }
     }
 
