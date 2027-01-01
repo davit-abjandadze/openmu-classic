@@ -74,6 +74,19 @@
 .news-rena small { font-size: 13px; color: var(--muted); }
 .news-rena-jewels { display: flex; gap: 12px; }
 
+/* A wide picture with its words below. */
+.news-wide { margin: 0; padding: 0; overflow: hidden; }
+.news-wide img { display: block; width: 100%; height: auto; }
+.news-wide figcaption { padding: 18px 24px 22px; }
+.news-wide + .news-grid { margin-top: 18px; }
+.news-art-coin { place-items: center; }
+
+/* The Telegram bot, in its own words. */
+.news-chat { align-content: center; gap: 8px; padding: 18px 24px; aspect-ratio: auto; min-height: 312px; background: linear-gradient(160deg, #12324b, #071423 80%); }
+.news-chat > p { justify-self: start; max-width: 88%; padding: 10px 14px; font-size: 14.5px; line-height: 1.5; color: var(--bright); background: #1b3a54; border-radius: 12px 12px 12px 3px; }
+.news-chat ul { display: grid; gap: 5px; width: 88%; margin: 0; padding: 0; list-style: none; }
+.news-chat li { padding: 8px 10px; font-size: 14px; line-height: 1.35; text-align: center; color: var(--bright); background: rgba(92, 198, 255, .14); border: 1px solid rgba(92, 198, 255, .28); border-radius: 8px; }
+
 .news-list-plain { display: grid; gap: 10px; margin: 0; padding-left: 42px; color: #c4d5e5; line-height: 1.6; }
 .news-list-plain li::marker { color: var(--accent); }
 
