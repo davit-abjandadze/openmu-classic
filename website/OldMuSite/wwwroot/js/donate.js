@@ -295,6 +295,9 @@
 
     const card = element('button', 'catalog-row');
     card.type = 'button';
+    // The fragment must land on the toggle, above the expanded content and below the fixed header.
+    card.id = box.id;
+    box.id = card.id + '-panel';
     card.setAttribute('aria-expanded', 'false');
     card.setAttribute('aria-controls', box.id);
     const info = element('span', 'catalog-info');
@@ -328,7 +331,7 @@
 
   function openService(box, card) {
     if (currentBox !== box) {
-      if (activeCard) closeService(location.hash !== '#' + box.id);
+      if (activeCard) closeService(location.hash !== '#' + card.id);
       activeCard = card;
       card.setAttribute('aria-expanded', 'true');
       card.after(details);
@@ -354,7 +357,7 @@
         if (!offers.length) continue;
         const box = details.querySelector('[data-service="' + key + '"]');
         const card = serviceCard(box, offers);
-        available.set('#' + box.id, { box, card });
+        available.set('#' + card.id, { box, card });
         group.append(card);
       }
       if (!group.querySelector('button')) continue;
@@ -389,7 +392,10 @@
       }
       if (entry.card.parentElement.hidden) selectFilter(filters.firstElementChild);
       openService(entry.box, entry.card);
-      entry.card.scrollIntoView({ block: 'start' });
+      // Wait for the catalog and payment form to settle before aligning a deep link.
+      requestAnimationFrame(() => {
+        if (activeCard === entry.card) entry.card.scrollIntoView({ block: 'start', behavior: 'instant' });
+      });
     };
     // Collapse before the browser measures the anchor, otherwise the form shifts during scrolling.
     for (const link of document.querySelectorAll('a[href="#donate-form"]')) {
