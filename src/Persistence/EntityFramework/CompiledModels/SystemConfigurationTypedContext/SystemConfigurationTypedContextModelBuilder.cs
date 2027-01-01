@@ -12,7 +12,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForSystemCon
     public partial class SystemConfigurationTypedContextModel
     {
         private SystemConfigurationTypedContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("e8c68da5-edd6-4064-82af-868034786261"), entityTypeCount: 1)
+            : base(skipDetectChanges: false, modelId: new Guid("28747655-49a4-49e3-9e84-9b25e7731889"), entityTypeCount: 1)
         {
         }
 

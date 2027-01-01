@@ -27,14 +27,14 @@ public class TradeMoneyAction
         }
 
         // Check if the Player got enough Zen/Money. The money which is already in the trade belongs to the player, too.
-        var remainingMoney = (long)player.Money + player.TradingMoney - moneyAmount;
-        if (moneyAmount > int.MaxValue || remainingMoney is < 0 or > int.MaxValue)
+        var remainingMoney = player.Money + player.TradingMoney - moneyAmount;
+        if (moneyAmount > int.MaxValue || remainingMoney < 0)
         {
             return;
         }
 
         // Add the Money to the Trade
-        player.Money = (int)remainingMoney;
+        player.Money = remainingMoney;
         player.TradingMoney = (int)moneyAmount;
         await player.InvokeViewPlugInAsync<IUpdateMoneyPlugIn>(p => p.UpdateMoneyAsync()).ConfigureAwait(false);
         await player.InvokeViewPlugInAsync<IRequestedTradeMoneyHasBeenSetPlugIn>(p => p.RequestedTradeMoneyHasBeenSetAsync()).ConfigureAwait(false);

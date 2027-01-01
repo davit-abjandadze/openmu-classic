@@ -1697,7 +1697,7 @@ Extensões de inventário: {18}</value>
     <value>O seu personagem está a voltar ao local de caça: {0}.</value>
   </data>
   <data name="FarmReturnHelp" xml:space="preserve">
-    <value>/spot add (nome) guarda este local, /spot del (número) apaga um, /spot auto: voltar após a morte.</value>
+    <value>/addspot (nome) guarda este local, /spot del (número) apaga um, /spot auto: voltar após a morte.</value>
   </data>
   <data name="FarmReturnNoPlaces" xml:space="preserve">
     <value>Não tem locais guardados. O último local de caça é sempre lembrado.</value>

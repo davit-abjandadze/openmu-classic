@@ -35,7 +35,7 @@ public class ItemStorageAdapter : ItemStorage
     /// Forwards to <see cref="ActualStorage"/> so money is shared with the wrapped storage,
     /// the same way items are. Without this, trade backup/restore reads and writes 0.
     /// </remarks>
-    public override int Money
+    public override long Money
     {
         get => this.ActualStorage.Money;
         set => this.ActualStorage.Money = value;

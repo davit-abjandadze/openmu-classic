@@ -386,7 +386,7 @@ internal sealed partial class GameConfigurationLoader
             if (!reader.IsDBNull(18)) { entity.MasterExperienceFormula = reader.GetString(18); }
             entity.MasterExperienceRate = reader.GetFloat(19);
             entity.MaximumCharactersPerAccount = (global::System.Byte)reader.GetInt16(20);
-            entity.MaximumInventoryMoney = reader.GetInt32(21);
+            entity.MaximumInventoryMoney = reader.GetInt64(21);
             entity.MaximumItemOptionLevelDrop = (global::System.Byte)reader.GetInt16(22);
             entity.MaximumLetters = reader.GetInt32(23);
             entity.MaximumLevel = reader.GetInt16(24);
@@ -1509,7 +1509,7 @@ internal sealed partial class GameConfigurationLoader
         {
             var entity = new global::MUnique.OpenMU.Persistence.EntityFramework.Model.ItemStorage();
             entity.Id = reader.GetGuid(0);
-            entity.Money = reader.GetInt32(1);
+            entity.Money = reader.GetInt64(1);
             this._ItemStorage[entity.Id] = entity;
             this._ItemStorageRows.Add(entity);
         }

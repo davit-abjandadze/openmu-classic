@@ -12,7 +12,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForCrywolfDa
     public partial class CrywolfDataTypedContextModel
     {
         private CrywolfDataTypedContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("f4ab88ca-b7b4-48c3-ae17-2d178c461cde"), entityTypeCount: 1)
+            : base(skipDetectChanges: false, modelId: new Guid("5f56c3b4-cd8c-4715-bc80-a1a6c62daad7"), entityTypeCount: 1)
         {
         }
 

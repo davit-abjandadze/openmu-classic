@@ -34,8 +34,8 @@ public class PveBuffPlugInTest
     /// <param name="damage">The damage of the hit.</param>
     /// <param name="dealt">The expected damage to the monster.</param>
     /// <param name="taken">The expected damage of the monster.</param>
-    [TestCase(1_000, 1_200, 800)]
-    [TestCase(1, 1, 1)]
+    [TestCase(1_000, 2_000, 800)]
+    [TestCase(1, 2, 1)]
     [TestCase(0, 0, 0)]
     public async Task FactorsApplyAgainstMonstersAsync(int damage, int dealt, int taken)
     {
@@ -45,14 +45,26 @@ public class PveBuffPlugInTest
         Assert.That(PveBuffPlugIn.GetTakenDamage(player, monster, damage), Is.EqualTo(taken));
     }
 
+    /// <summary>The defense of the player against a monster is doubled, but not the one of the monster.</summary>
+    [Test]
+    public async Task DefenseCountsOnlyForThePlayerAsync()
+    {
+        var (player, monster) = await CreateSetupAsync().ConfigureAwait(false);
+
+        Assert.That(PveBuffPlugIn.GetDefense(player, monster, 300), Is.EqualTo(600));
+        Assert.That(PveBuffPlugIn.GetDefense(player, monster, 0), Is.Zero);
+        Assert.That(PveBuffPlugIn.GetDefense(monster, player, 300), Is.EqualTo(300));
+    }
+
     /// <summary>The factors come from the configuration of the plugin.</summary>
     [Test]
     public async Task FactorsAreConfigurableAsync()
     {
-        var (player, monster) = await CreateSetupAsync(configuration: new PveBuffConfiguration { DealtDamageFactor = 1.5f, TakenDamageFactor = 0.5f }).ConfigureAwait(false);
+        var (player, monster) = await CreateSetupAsync(configuration: new PveBuffConfiguration { DealtDamageFactor = 1.5f, TakenDamageFactor = 0.5f, DefenseFactor = 1.2f }).ConfigureAwait(false);
 
         Assert.That(PveBuffPlugIn.GetDealtDamage(player, monster, 1_000), Is.EqualTo(1_500));
         Assert.That(PveBuffPlugIn.GetTakenDamage(player, monster, 1_000), Is.EqualTo(500));
+        Assert.That(PveBuffPlugIn.GetDefense(player, monster, 1_000), Is.EqualTo(1_200));
     }
 
     /// <summary>Nothing changes without the status, without the plugin and in a mini game, whose players compete.</summary>
@@ -72,6 +84,7 @@ public class PveBuffPlugInTest
 
         Assert.That(PveBuffPlugIn.GetDealtDamage(player, monster, 1_000), Is.EqualTo(1_000));
         Assert.That(PveBuffPlugIn.GetTakenDamage(player, monster, 1_000), Is.EqualTo(1_000));
+        Assert.That(PveBuffPlugIn.GetDefense(player, monster, 1_000), Is.EqualTo(1_000));
     }
 
     /// <summary>The buff never changes a fight between players, also not with a summoned monster of one of them.</summary>
@@ -86,6 +99,7 @@ public class PveBuffPlugInTest
         {
             Assert.That(PveBuffPlugIn.GetDealtDamage(player, target, 1_000), Is.EqualTo(1_000));
             Assert.That(PveBuffPlugIn.GetTakenDamage(player, (IAttacker)target, 1_000), Is.EqualTo(1_000));
+            Assert.That(PveBuffPlugIn.GetDefense(player, (IAttacker)target, 1_000), Is.EqualTo(1_000));
         }
 
         var dealt = await AverageHitAsync(player, opponent).ConfigureAwait(false);
@@ -106,11 +120,37 @@ public class PveBuffPlugInTest
         var without = await AverageHitAsync(player, monster).ConfigureAwait(false);
         var takenWithout = await AverageHitAsync(monster, player).ConfigureAwait(false);
 
-        Assert.That(with.Damage / without.Damage, Is.EqualTo(1.2).Within(0.03));
+        Assert.That(with.Damage / without.Damage, Is.EqualTo(2).Within(0.05));
         Assert.That(with.OwnDamage / without.Damage, Is.EqualTo(1).Within(0.03));
         Assert.That(without.OwnDamage, Is.Null);
         Assert.That(takenWith.Damage / takenWithout.Damage, Is.EqualTo(0.8).Within(0.03));
         Assert.That(takenWith.OwnDamage, Is.Null);
+    }
+
+    /// <summary>
+    /// The doubled defense is subtracted from the hits of a monster, before the factor of the taken damage. A fight against another
+    /// player keeps the defense.
+    /// </summary>
+    [Test]
+    public async Task CalculatedHitsWithDefenseAsync()
+    {
+        const int defense = 400;
+        var (player, monster) = await CreateSetupAsync().ConfigureAwait(false);
+        var opponent = await CreateOpponentAsync(player).ConfigureAwait(false);
+        var undefended = (await AverageHitAsync(monster, player).ConfigureAwait(false)).Damage / 0.8;
+        player.Attributes!.AddElement(new ConstantElement(1), Stats.DefenseDecrement);
+        player.Attributes.AddElement(new ConstantElement(defense), Stats.DefensePvm);
+        player.Attributes.AddElement(new ConstantElement(defense), Stats.DefensePvp);
+
+        var with = await AverageHitAsync(monster, player).ConfigureAwait(false);
+        var pvpWith = await AverageHitAsync(opponent, player).ConfigureAwait(false);
+        player.Attributes.RemoveElement(GrantedStatus, PveBuffPlugIn.Status);
+        var without = await AverageHitAsync(monster, player).ConfigureAwait(false);
+        var pvpWithout = await AverageHitAsync(opponent, player).ConfigureAwait(false);
+
+        Assert.That(without.Damage, Is.EqualTo(undefended - defense).Within(5).Percent);
+        Assert.That(with.Damage, Is.EqualTo((undefended - (2 * defense)) * 0.8).Within(5).Percent);
+        Assert.That(pvpWith.Damage, Is.EqualTo(pvpWithout.Damage).Within(3).Percent);
     }
 
     /// <summary>
@@ -122,10 +162,12 @@ public class PveBuffPlugInTest
     {
         var skillUse = new BossSkillUse(8_000, 0.4f);
 
-        Assert.That(skillUse.Take(1, 7_200, 6_000), Is.EqualTo((7_200, 6_000)));
-        Assert.That(skillUse.Take(1, 3_600, 3_000), Is.EqualTo((800, 1_200)));
-        Assert.That(skillUse.Take(1, 3_600, 3_000), Is.EqualTo((0, 800)));
-        Assert.That(skillUse.Take(1, 3_600, 3_000), Is.EqualTo((0, 0)));
+        Assert.That(skillUse.Take(1, 7_200, 3_600), Is.EqualTo((7_200, 3_600)));
+        Assert.That(skillUse.Take(1, 6_000, 3_000), Is.EqualTo((800, 1_200)));
+        Assert.That(skillUse.Take(1, 6_000, 3_000), Is.EqualTo((0, 1_200)));
+        Assert.That(skillUse.Take(1, 6_000, 3_000), Is.EqualTo((0, 1_200)));
+        Assert.That(skillUse.Take(1, 6_000, 3_000), Is.EqualTo((0, 800)));
+        Assert.That(skillUse.Take(1, 6_000, 3_000), Is.EqualTo((0, 0)));
     }
 
     /// <summary>What the buff adds to a hit on a boss takes its health.</summary>
@@ -145,16 +187,17 @@ public class PveBuffPlugInTest
         }
 
         Assert.That(own, Is.GreaterThan(10_000));
-        Assert.That((health - boss.Health) / (double)own, Is.EqualTo(1.2).Within(0.01));
+        Assert.That((health - boss.Health) / (double)own, Is.EqualTo(2).Within(0.01));
     }
 
     /// <summary>The icon lasts as long as the status, has no strength of its own and is only for the owner.</summary>
     /// <param name="days">The days of the status; <c>null</c>, if it doesn't end.</param>
-    /// <param name="shownDays">The days which the timer shows. It can't show more than <see cref="int.MaxValue"/> milliseconds.</param>
-    [TestCase(7, 7)]
-    [TestCase(90, 24.8)]
-    [TestCase(null, 24.8)]
-    public async Task IconAsync(int? days, double shownDays)
+    /// <param name="hasTime">If set to <c>true</c>, the client shows the remaining time. It can't show more than 49 days.</param>
+    [TestCase(7, true)]
+    [TestCase(30, true)]
+    [TestCase(90, false)]
+    [TestCase(null, false)]
+    public async Task IconAsync(int? days, bool hasTime)
     {
         var (player, _) = await CreateSetupAsync().ConfigureAwait(false);
         SetGrant(player, days is { } count ? DateTime.UtcNow.AddDays(count) : null);
@@ -163,7 +206,8 @@ public class PveBuffPlugInTest
         await GetPlugIn(player).ObjectAddedToMapAsync(player.CurrentMap!, player).ConfigureAwait(false);
 
         Assert.That(player.MagicEffectList.TryGetEffect(PveBuffPlugIn.EffectNumber, out var effect), Is.True);
-        Assert.That(effect!.TimeLeft.TotalDays, Is.EqualTo(shownDays).Within(0.1));
+        Assert.That(effect!.TimeLeft.TotalDays, Is.EqualTo(hasTime ? days : 49).Within(0.1));
+        Assert.That(effect.Definition.SendDuration, Is.EqualTo(hasTime));
         Assert.That(effect.PowerUpElements, Is.Empty);
         Assert.That(effect.Definition.InformObservers, Is.False);
         Assert.That(effect.Definition.StopByDeath, Is.False);

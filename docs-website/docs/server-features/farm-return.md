@@ -11,10 +11,16 @@ A character which dies wakes up in the town, and stands there until its player c
 plugin, the [Telegram message](telegram.md) about the death has a button for each hunting ground of the
 character. A press sends the character there, and its MU Helper starts again. It works in both cases:
 
-* The game client is running: the character warps like with the move window.
+* The game client is running: the client walks the character to the place, and the MU Helper starts there.
 * The character hunted with `/offlevel` or its player closed the game: it enters the game without a client
   and goes on hunting. The time of `/offlevel` doesn't start again; the character gets what was left
   of it at its death.
+
+The way is the same as when a player follows a member of the party: on foot, if the place can be reached from where
+the character is. Otherwise, it's warped to the map like with the move window, and walks from there. The message about
+the return comes when the character is at the place and hunts. If it dies on the way, its player gets the message about
+the death with the buttons again; if its player moves it, or something blocks the way, they are told that, too. A game
+client which is too old to walk by itself is put to the place after 15 seconds.
 
 ## Hunting grounds
 
@@ -24,8 +30,8 @@ more places with a command in the game, up to 5 per character:
 | Command | Effect |
 |---|---|
 | `/spot` | Lists the saved places. |
-| `/spot add` | Saves the place where the character stands, with the name of the map. |
-| `/spot add Hydra left` | The same with an own name. |
+| `/addspot` | Saves the place where the character stands, with the name of the map. |
+| `/addspot Hydra left` | The same with an own name. |
 | `/spot del 2` | Deletes the second place of the list. |
 | `/spot auto` | Turns the automatic return on or off. |
 
@@ -35,7 +41,8 @@ A place must be on a map of the move window, outside of the town, and not too cl
 
 The game server decides whether a return is possible, and tells the reason when it isn't:
 
-* The character pays the zen of the move window and needs its level, also the requirements of the map.
+* For a warp, the character pays the zen of the move window and needs its level, also the requirements of the map.
+  A way on foot is free.
 * A murderer can't return, and neither can a character in an event, a duel or an open window.
 * The account must not be in use by another character of it.
 * A character which was killed by another player leaves after 60 seconds, others at once.

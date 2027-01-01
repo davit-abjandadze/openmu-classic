@@ -184,7 +184,7 @@ public class PlayerTelegramFarmTests
 
         this._gameServer.Verify(s => s.ReturnToFarmAsync("hero", "Hero", 3, false), Times.Once);
         this._otherGameServer.Verify(s => s.ReturnToFarmAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>()), Times.Never);
-        Assert.That(result.Notice, Does.StartWith("On the way"));
+        Assert.That(result.Notice, Does.StartWith("It's walking to its spot"));
         Assert.That(result.Buttons, Is.Empty);
 
         this._answer = new(FarmReturnResult.Accepted, 55);
@@ -297,12 +297,12 @@ public class PlayerTelegramFarmTests
         }
 
         var returned = new CharacterReturnedToFarmEvent(1, DateTime.UtcNow, "Hero", "Best", FarmReturnResult.Returned, 0, false);
-        Assert.That((await this._bot.GetMessageAsync(returned).ConfigureAwait(false))!.Text, Does.StartWith("✅ Hero is back").And.Contain("Best").And.Contain("Free returns left: 2"));
+        Assert.That((await this._bot.GetMessageAsync(returned).ConfigureAwait(false))!.Text, Does.StartWith("✅ Hero arrived at its spot and started hunting").And.Contain("Best").And.Contain("Free returns left: 2"));
         Assert.That(await this._bot.GetMessageAsync(returned with { IsAutomatic = true }).ConfigureAwait(false), Is.Null);
         Assert.That(await this._bot.GetMessageAsync(new OfflineSessionEndedEvent(1, DateTime.UtcNow, "Hero", OfflineSessionEndReason.TimeOver)).ConfigureAwait(false), Is.Null);
 
         var failed = (await this._bot.GetMessageAsync(returned with { Result = FarmReturnResult.NotEnoughZen, Value = 12500 }).ConfigureAwait(false))!;
-        Assert.That(failed.Text, Does.Contain("could not go back to Best").And.Contain("12,500"));
+        Assert.That(failed.Text, Does.Contain("didn't get to its spot: Best").And.Contain("12,500"));
         Assert.That(failed.Buttons, Is.Not.Empty, "another place may be possible");
     }
 
@@ -322,11 +322,11 @@ public class PlayerTelegramFarmTests
             new[] { "👤 Second", "⚔️ Hunting. Map: Atlans" },
             ["👤 Hero", "💤 Not in the game"],
         }));
-        Assert.That(messages.Select(message => message.Text.Contains("/spot add")), Is.EqualTo(new[] { true, false }), "the hint is only for those who saved nothing");
+        Assert.That(messages.Select(message => message.Text.Contains("/addspot name")), Is.EqualTo(new[] { true, false }), "the hint is only for those who saved nothing");
         Assert.That(messages.Select(message => message.Buttons!.Count), Is.EqualTo(new[] { 3, 4 }));
 
         this._infos.Clear();
-        Assert.That((await this._farm.GetStatusAsync(Chat).ConfigureAwait(false)).Single().Text, Does.Contain("/spot add"));
+        Assert.That((await this._farm.GetStatusAsync(Chat).ConfigureAwait(false)).Single().Text, Does.Contain("/addspot name"));
         Assert.That(await this._farm.GetStatusAsync("13").ConfigureAwait(false), Is.Empty, "the usual help is shown");
     }
 
@@ -416,7 +416,7 @@ public class PlayerTelegramFarmTests
         Assert.That(edit["reply_markup"]!["inline_keyboard"]!.AsArray(), Is.Empty);
 
         await this._bot.OnGameEventAsync(new CharacterReturnedToFarmEvent(1, DateTime.UtcNow, "Hero", "Dungeon", FarmReturnResult.Returned, 0, false)).ConfigureAwait(false);
-        Assert.That((string?)(await WaitForAsync("sendMessage", 2).ConfigureAwait(false))["text"], Does.StartWith("✅ Hero is back"));
+        Assert.That((string?)(await WaitForAsync("sendMessage", 2).ConfigureAwait(false))["text"], Does.StartWith("✅ Hero arrived at its spot and started hunting"));
 
         updates.Enqueue(new { update_id = 3, message = new { chat = new { id = long.Parse(Chat), type = "private" }, from = new { language_code = "en" }, text = "/farm" } });
         Assert.That((string?)(await WaitForAsync("sendMessage", 3).ConfigureAwait(false))["text"], Does.StartWith("👤 Hero"));

@@ -3407,6 +3407,30 @@
       </Fields>
     </Packet>
     <Packet>
+      <HeaderType>C3HeaderWithSubCode</HeaderType>
+      <Code>22</Code>
+      <SubCode>FE</SubCode>
+      <Name>InventoryMoneyUpdateExtended</Name>
+      <Length>16</Length>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The players money amount of the inventory has been changed and needs an update.</SentWhen>
+      <CausedReaction>The money is updated in the inventory user interface of the open source client.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>IntegerBigEndian</Type>
+          <Name>Money</Name>
+          <Description>The money as in InventoryMoneyUpdate, but never more than 2147483647, for clients which don't know TotalMoney.</Description>
+        </Field>
+        <Field>
+          <Index>8</Index>
+          <Type>LongLittleEndian</Type>
+          <Name>TotalMoney</Name>
+          <Description>The money, which can be more than 2147483647. It's appended after the 8 bytes of InventoryMoneyUpdate, so a client can tell by the packet length whether it was sent.</Description>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
       <HeaderType>C3Header</HeaderType>
       <Code>24</Code>
       <Name>ItemMoved</Name>
@@ -6694,7 +6718,7 @@
       <Code>F3</Code>
       <SubCode>03</SubCode>
       <Name>CharacterInformationExtended</Name>
-      <Length>93</Length>
+      <Length>101</Length>
       <Direction>ServerToClient</Direction>
       <SentWhen>After the character was selected by the player and entered the game.</SentWhen>
       <CausedReaction>The characters enters the game world.</CausedReaction>
@@ -6862,6 +6886,12 @@
           <Type>Byte</Type>
           <Name>MapDiscriminator</Name>
           <Description>The discriminator of the map, which tells maps with the same number apart, e.g. the stage of Devil Square (1 to 7), which a character enters again after losing its connection. It's appended after the 92 bytes the packet had before, so a client can tell by the packet length whether it was sent.</Description>
+        </Field>
+        <Field>
+          <Index>93</Index>
+          <Type>LongLittleEndian</Type>
+          <Name>TotalMoney</Name>
+          <Description>The money, which can be more than 2147483647, while Money is never more than that. It's appended after the 93 bytes the packet had before, so a client can tell by the packet length whether it was sent.</Description>
         </Field>
       </Fields>
     </Packet>
@@ -17084,6 +17114,33 @@
           </Fields>
         </Structure>
       </Structures>
+    </Packet>
+    <Packet>
+      <HeaderType>C1Header</HeaderType>
+      <Code>FA</Code>
+      <Name>AutoWalkExtended</Name>
+      <Length>6</Length>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The character of the player goes back to its hunting ground, e.g. because of a button in Telegram, and is on the right map already.</SentWhen>
+      <CausedReaction>The open source client lets the character walk there by itself, like after a click on the full-screen map (Tab). It ends when the player moves the character. The original client ignores this packet.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>3</Index>
+          <Type>Byte</Type>
+          <Name>MapNumber</Name>
+          <Description>The map of the place. On another one, the character stays where it is.</Description>
+        </Field>
+        <Field>
+          <Index>4</Index>
+          <Type>Byte</Type>
+          <Name>PositionX</Name>
+        </Field>
+        <Field>
+          <Index>5</Index>
+          <Type>Byte</Type>
+          <Name>PositionY</Name>
+        </Field>
+      </Fields>
     </Packet>
     <Packet>
       <HeaderType>C2HeaderWithSubCode</HeaderType>

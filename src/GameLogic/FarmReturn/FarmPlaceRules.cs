@@ -18,8 +18,9 @@ using MUnique.OpenMU.Pathfinding;
 /// The rules for the way to a hunting ground.
 /// </summary>
 /// <remarks>
-/// It's the way which the player could take, too: a warp of the warp list, and then the walk from there. So it has the same
-/// level requirement and costs, and it isn't possible for murderers. Only the walk is left out.
+/// It's the way which the player could take, too, like after a member of the party: on foot, if the place can be reached
+/// that way. Otherwise, it's a warp of the warp list with the same level requirement and costs, and then the walk from there.
+/// It isn't possible for murderers.
 /// </remarks>
 internal static class FarmPlaceRules
 {
@@ -45,8 +46,7 @@ internal static class FarmPlaceRules
         var point = new Point(place.X, place.Y);
         if (await player.GameContext.GetMapAsync(place.MapNumber.ToUnsigned()).ConfigureAwait(false) is not { Definition.IsActive: true } map
             || !map.Terrain.WalkMap[point.X, point.Y]
-            || map.Terrain.SafezoneMap[point.X, point.Y]
-            || FollowPartyMemberAction.SelectWarp(player, map, point) is not { Gate: { } warpGate } warp)
+            || map.Terrain.SafezoneMap[point.X, point.Y])
         {
             return Refuse(FarmReturnResult.PlaceNotAvailable);
         }
@@ -54,6 +54,21 @@ internal static class FarmPlaceRules
         if (IsNearBoss(map, point, configuration.MinimumBossDistance))
         {
             return Refuse(FarmReturnResult.NearBoss);
+        }
+
+        var way = new WalkDistances(map.Terrain.WalkMap, point);
+        var helper = player.GameContext.FeaturePlugIns.GetPlugIn<MuHelperFeaturePlugIn>()?.Configuration ?? new MuHelperConfiguration();
+        var startCosts = MuHelperZenCostCalculator.Calculate(player, helper, DateTime.UtcNow);
+        if (player.CurrentMap == map && way.IsReachable(player.Position))
+        {
+            return player.Money < startCosts
+                ? Refuse(FarmReturnResult.NotEnoughZen, startCosts)
+                : new(new FarmReturnAnswer(FarmReturnResult.Accepted), way, StartCosts: startCosts);
+        }
+
+        if (FollowPartyMemberAction.SelectWarp(player, map, way) is not { Gate: { } warpGate } warp)
+        {
+            return Refuse(FarmReturnResult.PlaceNotAvailable);
         }
 
         var requiredLevel = character.GetEffectiveMoveLevelRequirement(warp.LevelRequirement);
@@ -67,15 +82,12 @@ internal static class FarmPlaceRules
             return Refuse(FarmReturnResult.MapRequirement);
         }
 
-        var helper = player.GameContext.FeaturePlugIns.GetPlugIn<MuHelperFeaturePlugIn>()?.Configuration ?? new MuHelperConfiguration();
-        var startCosts = MuHelperZenCostCalculator.Calculate(player, helper, DateTime.UtcNow);
         if (player.Money < warp.Costs + startCosts)
         {
             return Refuse(FarmReturnResult.NotEnoughZen, warp.Costs + startCosts);
         }
 
-        var gate = new ExitGate { Map = map.Definition, X1 = point.X, X2 = point.X, Y1 = point.Y, Y2 = point.Y };
-        return new(new FarmReturnAnswer(FarmReturnResult.Accepted), gate, warpGate, warp.Costs, startCosts);
+        return new(new FarmReturnAnswer(FarmReturnResult.Accepted), way, warpGate, warp.Costs, startCosts);
     }
 
     /// <summary>
@@ -86,13 +98,14 @@ internal static class FarmPlaceRules
     /// <returns><c>true</c>, if the player may enter it.</returns>
     internal static async ValueTask<bool> MayEnterAsync(Player player, FarmPlaceCheck check)
     {
-        if (player.GameContext.PlugInManager.GetPlugInPoint<IWarpGateEnteringPlugIn>() is not { } plugInPoint)
+        if (check.WarpGate is not { } warpGate
+            || player.GameContext.PlugInManager.GetPlugInPoint<IWarpGateEnteringPlugIn>() is not { } plugInPoint)
         {
             return true;
         }
 
         var eventArgs = new CancelEventArgs();
-        await plugInPoint.WarpGateEnteringAsync(player, check.WarpGate!, eventArgs).ConfigureAwait(false);
+        await plugInPoint.WarpGateEnteringAsync(player, warpGate, eventArgs).ConfigureAwait(false);
         return !eventArgs.Cancel;
     }
 

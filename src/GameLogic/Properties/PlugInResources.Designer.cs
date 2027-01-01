@@ -10007,6 +10007,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to VIP icon
+        /// </summary>
+        public static string VipIconPlugIn_Name {
+            get {
+                return ResourceManager.GetString("VipIconPlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Shows the players of a VIP account an icon next to their effects, a golden medal, with the time until the VIP status ends. If more than 49 days are left, the icon has no time.
+        /// </summary>
+        public static string VipIconPlugIn_Description {
+            get {
+                return ResourceManager.GetString("VipIconPlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to PvE buff
         /// </summary>
         public static string PveBuffPlugIn_Name {
@@ -10016,7 +10034,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Accounts with the PvE buff, which is given for donations, deal more damage to monsters and bosses and take less from them. It never changes the damage between players and rests in Devil Square, Blood Castle, Chaos Castle and the other mini games. What it adds to a hit on a boss does not count for the drop.
+        ///   Looks up a localized string similar to Accounts with the PvE buff, which is given for donations, deal more damage to monsters and bosses, have more defense against them and take less damage. It never changes the damage between players and rests in Devil Square, Blood Castle, Chaos Castle and the other mini games. What it adds to a hit on a boss does not count for the drop.
         /// </summary>
         public static string PveBuffPlugIn_Description {
             get {
@@ -10034,7 +10052,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to The factor of the damage of every hit on a monster, after its defense: 1.2 for 20% more. The maximum damage of "Boss damage by resets" still applies.
+        ///   Looks up a localized string similar to The factor of the damage of every hit on a monster, after its defense: 2 for 100% more. The maximum damage of "Boss damage by resets" still applies.
         /// </summary>
         public static string PveBuffConfiguration_DealtDamageFactor_Description {
             get {
@@ -10061,6 +10079,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Factor of the defense
+        /// </summary>
+        public static string PveBuffConfiguration_DefenseFactor_Name {
+            get {
+                return ResourceManager.GetString("PveBuffConfiguration_DefenseFactor_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The factor of the defense of the player against every hit of a monster: 2 for 100% more. The factor of the taken damage applies to what is left.
+        /// </summary>
+        public static string PveBuffConfiguration_DefenseFactor_Description {
+            get {
+                return ResourceManager.GetString("PveBuffConfiguration_DefenseFactor_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Return to the hunting ground.
         /// </summary>
         public static string FarmReturnPlugIn_Name {
@@ -10070,7 +10106,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Saves hunting grounds with /spot. Players send their characters back there by a button of the message in Telegram, or a character goes back by itself after a death. The account needs the attribute 'Farm Return' for it..
+        ///   Looks up a localized string similar to Shows the hunting grounds which were saved with /addspot. Players send their characters back there by a button in Telegram, or a character goes back by itself after a death. The account needs the attribute 'Farm Return' for it..
         /// </summary>
         public static string FarmReturnPlugIn_Description {
             get {
@@ -10219,6 +10255,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string FarmReturnConfiguration_ShowHint_Description {
             get {
                 return ResourceManager.GetString("FarmReturnConfiguration_ShowHint_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Chat command: /addspot.
+        /// </summary>
+        public static string SaveFarmPlaceChatCommandPlugIn_Name {
+            get {
+                return ResourceManager.GetString("SaveFarmPlaceChatCommandPlugIn_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Saves the hunting place where the character stands, to come back there with Farm Return..
+        /// </summary>
+        public static string SaveFarmPlaceChatCommandPlugIn_Description {
+            get {
+                return ResourceManager.GetString("SaveFarmPlaceChatCommandPlugIn_Description", resourceCulture);
             }
         }
     }

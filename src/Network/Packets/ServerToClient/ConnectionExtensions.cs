@@ -1726,6 +1726,36 @@ public static class ConnectionExtensions
     }
 
     /// <summary>
+    /// Sends a <see cref="InventoryMoneyUpdateExtended" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="money">The money as in InventoryMoneyUpdate, but never more than 2147483647, for clients which don't know TotalMoney.</param>
+    /// <param name="totalMoney">The money, which can be more than 2147483647. It's appended after the 8 bytes of InventoryMoneyUpdate, so a client can tell by the packet length whether it was sent.</param>
+    /// <remarks>
+    /// Is sent by the server when: The players money amount of the inventory has been changed and needs an update.
+    /// Causes reaction on client side: The money is updated in the inventory user interface of the open source client.
+    /// </remarks>
+    public static async ValueTask SendInventoryMoneyUpdateExtendedAsync(this IConnection? connection, uint @money, ulong @totalMoney)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = InventoryMoneyUpdateExtendedRef.Length;
+            var packet = new InventoryMoneyUpdateExtendedRef(connection.Output.GetSpan(length)[..length]);
+            packet.Money = @money;
+            packet.TotalMoney = @totalMoney;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Sends a <see cref="ItemMoved" /> to this connection.
     /// </summary>
     /// <param name="connection">The connection.</param>
@@ -3479,11 +3509,12 @@ public static class ConnectionExtensions
     /// <param name="inventoryExtensions">The inventory extensions.</param>
     /// <param name="resets">The resets.</param>
     /// <param name="mapDiscriminator">The discriminator of the map, which tells maps with the same number apart, e.g. the stage of Devil Square (1 to 7), which a character enters again after losing its connection. It's appended after the 92 bytes the packet had before, so a client can tell by the packet length whether it was sent.</param>
+    /// <param name="totalMoney">The money, which can be more than 2147483647, while Money is never more than that. It's appended after the 93 bytes the packet had before, so a client can tell by the packet length whether it was sent.</param>
     /// <remarks>
     /// Is sent by the server when: After the character was selected by the player and entered the game.
     /// Causes reaction on client side: The characters enters the game world.
     /// </remarks>
-    public static async ValueTask SendCharacterInformationExtendedAsync(this IConnection? connection, byte @x, byte @y, ushort @mapId, ulong @currentExperience, ulong @experienceForNextLevel, ushort @levelUpPoints, ushort @strength, ushort @agility, ushort @vitality, ushort @energy, ushort @leadership, uint @currentHealth, uint @maximumHealth, uint @currentMana, uint @maximumMana, uint @currentShield, uint @maximumShield, uint @currentAbility, uint @maximumAbility, uint @money, CharacterHeroState @heroState, CharacterStatus @status, ushort @usedFruitPoints, ushort @maxFruitPoints, ushort @usedNegativeFruitPoints, ushort @maxNegativeFruitPoints, ushort @attackSpeed, ushort @magicSpeed, ushort @maximumAttackSpeed, byte @inventoryExtensions, ushort @resets, byte @mapDiscriminator)
+    public static async ValueTask SendCharacterInformationExtendedAsync(this IConnection? connection, byte @x, byte @y, ushort @mapId, ulong @currentExperience, ulong @experienceForNextLevel, ushort @levelUpPoints, ushort @strength, ushort @agility, ushort @vitality, ushort @energy, ushort @leadership, uint @currentHealth, uint @maximumHealth, uint @currentMana, uint @maximumMana, uint @currentShield, uint @maximumShield, uint @currentAbility, uint @maximumAbility, uint @money, CharacterHeroState @heroState, CharacterStatus @status, ushort @usedFruitPoints, ushort @maxFruitPoints, ushort @usedNegativeFruitPoints, ushort @maxNegativeFruitPoints, ushort @attackSpeed, ushort @magicSpeed, ushort @maximumAttackSpeed, byte @inventoryExtensions, ushort @resets, byte @mapDiscriminator, ulong @totalMoney)
     {
         if (connection is null)
         {
@@ -3526,6 +3557,7 @@ public static class ConnectionExtensions
             packet.InventoryExtensions = @inventoryExtensions;
             packet.Resets = @resets;
             packet.MapDiscriminator = @mapDiscriminator;
+            packet.TotalMoney = @totalMoney;
 
             return packet.Header.Length;
         }
@@ -10583,6 +10615,38 @@ public static class ConnectionExtensions
         {
             var length = ActiveQuestListReadyRef.Length;
             var packet = new ActiveQuestListReadyRef(connection.Output.GetSpan(length)[..length]);
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="AutoWalkExtended" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="mapNumber">The map of the place. On another one, the character stays where it is.</param>
+    /// <param name="positionX">The position x.</param>
+    /// <param name="positionY">The position y.</param>
+    /// <remarks>
+    /// Is sent by the server when: The character of the player goes back to its hunting ground, e.g. because of a button in Telegram, and is on the right map already.
+    /// Causes reaction on client side: The open source client lets the character walk there by itself, like after a click on the full-screen map (Tab). It ends when the player moves the character. The original client ignores this packet.
+    /// </remarks>
+    public static async ValueTask SendAutoWalkExtendedAsync(this IConnection? connection, byte @mapNumber, byte @positionX, byte @positionY)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = AutoWalkExtendedRef.Length;
+            var packet = new AutoWalkExtendedRef(connection.Output.GetSpan(length)[..length]);
+            packet.MapNumber = @mapNumber;
+            packet.PositionX = @positionX;
+            packet.PositionY = @positionY;
+
             return packet.Header.Length;
         }
 

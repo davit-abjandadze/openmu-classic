@@ -21,7 +21,7 @@ public partial class ItemStorage
     /// <summary>
     /// Gets or sets the money which is stored.
     /// </summary>
-    public virtual int Money { get; set; }
+    public virtual long Money { get; set; }
 
     /// <inheritdoc />
     public override string ToString()

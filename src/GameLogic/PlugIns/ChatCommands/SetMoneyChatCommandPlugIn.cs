@@ -45,7 +45,7 @@ public class SetMoneyChatCommandPlugIn : ChatCommandPlugInBase<SetMoneyChatComma
             return;
         }
 
-        if (targetPlayer.GameContext?.Configuration?.MaximumInventoryMoney is not int maxMoney)
+        if (targetPlayer.GameContext?.Configuration?.MaximumInventoryMoney is not { } maxMoney)
         {
             return;
         }
@@ -56,7 +56,7 @@ public class SetMoneyChatCommandPlugIn : ChatCommandPlugInBase<SetMoneyChatComma
             return;
         }
 
-        targetPlayer.Money = checked(arguments.Amount);
+        targetPlayer.Money = arguments.Amount;
         await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SetMoneyResult), arguments.Amount).ConfigureAwait(false);
     }
 
@@ -68,8 +68,8 @@ public class SetMoneyChatCommandPlugIn : ChatCommandPlugInBase<SetMoneyChatComma
         /// <summary>
         /// Gets or sets the amount of money to set.
         /// </summary>
-        [Range(0, int.MaxValue)]
-        public int Amount { get; set; }
+        [Range(0, long.MaxValue)]
+        public long Amount { get; set; }
 
         /// <summary>
         /// Gets or sets the character name to set money for.

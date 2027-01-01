@@ -49,8 +49,8 @@ public class PlayerLosesMoneyAfterDeathPlugIn : IAttackableGotKilledPlugIn, ISup
 
         this.Configuration ??= CreateDefaultConfiguration();
         var losses = this.GetLossPercentage((int)attributes[Stats.Level], characterClass.IsMasterClass);
-        var inventoryLoss = (int)(player.Money * losses.InventoryLoss / 100.0);
-        var vaultLoss = (int)((player.Account?.Vault?.Money ?? 0) * losses.VaultLoss / 100.0);
+        var inventoryLoss = (long)(player.Money * losses.InventoryLoss / 100.0);
+        var vaultLoss = (long)((player.Account?.Vault?.Money ?? 0) * losses.VaultLoss / 100.0);
 
         inventoryLoss = Math.Min(inventoryLoss, player.Money);
         vaultLoss = Math.Min(vaultLoss, player.Account?.Vault?.Money ?? 0);

@@ -56,9 +56,29 @@ internal sealed class PendingReturn
     public DateTime? LeftAt { get; set; }
 
     /// <summary>
-    /// Gets or sets the timestamp, in UTC, when the character was seen at the place.
+    /// Gets or sets a value indicating whether the session without the game client was started for it.
+    /// </summary>
+    public bool IsNewSession { get; set; }
+
+    /// <summary>
+    /// Gets or sets the timestamp, in UTC, since when the character isn't ready, e.g. because its client loads the map.
+    /// </summary>
+    public DateTime? UnreadySince { get; set; }
+
+    /// <summary>
+    /// Gets or sets the timestamp, in UTC, when the character was seen on the map of the place.
     /// </summary>
     public DateTime? ArrivedAt { get; set; }
+
+    /// <summary>
+    /// Gets or sets the walk to the place; <c>null</c>, as long as it didn't begin.
+    /// </summary>
+    public FarmReturnWalk? Walk { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the character was put to the place, because it didn't walk there.
+    /// </summary>
+    public bool IsPutThere { get; set; }
 
     /// <summary>
     /// Gets or sets where the character waits after its death. When its player moves it, there is no automatic return.

@@ -53,14 +53,14 @@ public interface IStorage
     /// </summary>
     /// <param name="value">The value which should be added.</param>
     /// <returns><c>True</c>, if the money can be add to itemStorage; Otherwise, <c>false</c>.</returns>
-    bool TryAddMoney(int value);
+    bool TryAddMoney(long value);
 
     /// <summary>
     /// Tries to remove money from itemStorage.
     /// </summary>
     /// <param name="value">The value which should be added.</param>
     /// <returns><c>True</c>, if had enought money to be remove; Otherwise, <c>false</c>.</returns>
-    bool TryRemoveMoney(int value);
+    bool TryRemoveMoney(long value);
 
     /// <summary>
     /// Returns the index of a slot in which the item would fit.

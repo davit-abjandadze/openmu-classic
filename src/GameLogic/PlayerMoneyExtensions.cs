@@ -15,7 +15,7 @@ public static class PlayerMoneyExtensions
     /// <param name="player">The player.</param>
     /// <param name="value">The value that should be removed.</param>
     /// <returns><c>True</c>, if the player inventory had enough money to remove; Otherwise, <c>false</c>.</returns>
-    public static bool TryRemoveMoney(this Player player, int value)
+    public static bool TryRemoveMoney(this Player player, long value)
     {
         if (player.Money < value)
         {
@@ -32,7 +32,7 @@ public static class PlayerMoneyExtensions
     /// <param name="player">The player.</param>
     /// <param name="value">The value that should be added.</param>
     /// <returns><c>True</c>, if the player inventory had space to add money; Otherwise, <c>false</c>.</returns>
-    public static bool TryAddMoney(this Player player, int value)
+    public static bool TryAddMoney(this Player player, long value)
     {
         if (!player.CanAddMoney(value))
         {
@@ -49,7 +49,7 @@ public static class PlayerMoneyExtensions
     /// <param name="player">The player.</param>
     /// <param name="value">The value that should be added.</param>
     /// <returns><c>True</c>, if <see cref="TryAddMoney"/> would add the money; Otherwise, <c>false</c>.</returns>
-    public static bool CanAddMoney(this Player player, int value)
+    public static bool CanAddMoney(this Player player, long value)
     {
         if (player.Money + value > player.GameContext?.Configuration?.MaximumInventoryMoney)
         {
@@ -72,16 +72,15 @@ public static class PlayerMoneyExtensions
             return false;
         }
 
-        // The sum is calculated as long and limited to int.MaxValue, so it can't wrap and the value fits into an int.
         var maximum = player.GameContext?.Configuration?.MaximumVaultMoney ?? int.MaxValue;
-        if ((long)player.Vault.ItemStorage.Money + value > maximum)
+        if (player.Vault.ItemStorage.Money + value > maximum)
         {
             return false;
         }
 
-        if (player.TryRemoveMoney((int)value))
+        if (player.TryRemoveMoney(value))
         {
-            return player.Vault.TryAddMoney((int)value);
+            return player.Vault.TryAddMoney(value);
         }
 
         return false;
@@ -100,16 +99,15 @@ public static class PlayerMoneyExtensions
             return false;
         }
 
-        // The sum is calculated as long and limited to int.MaxValue, so it can't wrap and the value fits into an int.
         var maximum = player.GameContext?.Configuration?.MaximumInventoryMoney ?? int.MaxValue;
-        if ((long)player.Money + value > maximum)
+        if (player.Money + value > maximum)
         {
             return false;
         }
 
-        if (player.Vault.TryRemoveMoney((int)value))
+        if (player.Vault.TryRemoveMoney(value))
         {
-            return player.TryAddMoney((int)value);
+            return player.TryAddMoney(value);
         }
 
         return false;

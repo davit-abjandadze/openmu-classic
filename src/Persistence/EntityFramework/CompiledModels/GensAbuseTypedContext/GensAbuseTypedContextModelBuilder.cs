@@ -12,7 +12,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForGensAbuse
     public partial class GensAbuseTypedContextModel
     {
         private GensAbuseTypedContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("88369fa9-1b7c-4544-8591-a2eed192e285"), entityTypeCount: 1)
+            : base(skipDetectChanges: false, modelId: new Guid("c7850c46-3b87-4dfa-9fee-704343d7b7f5"), entityTypeCount: 1)
         {
         }
 

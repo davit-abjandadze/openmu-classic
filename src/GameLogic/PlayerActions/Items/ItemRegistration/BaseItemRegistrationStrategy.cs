@@ -106,7 +106,7 @@ public abstract class BaseItemRegistrationStrategy : IItemRegistrationStrategy
             return available;
         }
 
-        var freeMoney = Math.Max(0L, (long)player.GameContext.Configuration.MaximumInventoryMoney - player.Money);
+        var freeMoney = Math.Max(0L, player.GameContext.Configuration.MaximumInventoryMoney - player.Money);
         var possibleRewards = freeMoney / rule.RewardZen;
         var possibleCount = ((possibleRewards + 1) * requiredCount) - 1 - registered;
         return (int)Math.Clamp(possibleCount, 0, available);

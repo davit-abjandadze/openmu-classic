@@ -56,7 +56,7 @@ public interface ITrader : IWorldObserver
     /// <summary>
     /// Gets or sets the available money.
     /// </summary>
-    int Money { get; set; }
+    long Money { get; set; }
 
     /// <summary>
     /// Gets the state of the player.

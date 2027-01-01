@@ -10,21 +10,29 @@ using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns.CharacterNotifications;
 using MUnique.OpenMU.GameLogic.PvP;
 using MUnique.OpenMU.GameLogic.Views.MuHelper;
+using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.Pathfinding;
 
 /// <summary>
 /// Brings characters back to their hunting grounds and lets them hunt there.
 /// </summary>
 /// <remarks>
-/// A character whose player is in the game is warped, and its MU Helper is started as soon as the game client loaded the map.
-/// A character which hunts without its game client is just put to the other place. Without a session, e.g. because it ended
-/// with the death, a new one is started. It goes on with the time limit of the last one.
+/// It works like following a member of the party: when the place can't be reached on foot, the character is warped to its map
+/// first. Then it walks to the place, and hunts as soon as it's there. The game client lets the character walk when its player
+/// is in the game; otherwise, the session without the game client does it. Without a session, e.g. because it ended with the
+/// death, a new one is started. It goes on with the time limit of the last one.
 /// </remarks>
 /// <param name="plugIn">The plugin.</param>
 internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
 {
     /// <summary>
-    /// The time after the arrival after which the MU Helper is started, so that the client got everything about its character before.
+    /// The maximum distance of a character which stands next to the place.
+    /// </summary>
+    private const int MaximumArrivalDistance = 5;
+
+    /// <summary>
+    /// The time on the map after which the game client gets something to do, so that it got everything about its character before.
     /// </summary>
     internal static readonly TimeSpan StartDelay = TimeSpan.FromSeconds(2);
 
@@ -32,6 +40,21 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
     /// The maximum time for the respawn after a death, and for the game client to load the map.
     /// </summary>
     internal static readonly TimeSpan Timeout = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// The maximum time for the walk. The longest ways take about two minutes.
+    /// </summary>
+    internal static readonly TimeSpan WalkTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// The time without any movement after which the walk is over.
+    /// </summary>
+    internal static readonly TimeSpan MaximumStandstill = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// The time without any movement after which a character next to the place is there. Somebody else may stand on it.
+    /// </summary>
+    private static readonly TimeSpan ArrivalStandstill = TimeSpan.FromSeconds(3);
 
     private readonly ConcurrentDictionary<Guid, PendingReturn> _pending = new();
 
@@ -67,7 +90,8 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
     /// Ends the way of a character without a message, e.g. because it died.
     /// </summary>
     /// <param name="characterId">The identifier of the character.</param>
-    internal void Cancel(Guid characterId) => this._pending.TryRemove(characterId, out _);
+    /// <returns>The way which ended; or <c>null</c>, if there was none.</returns>
+    internal PendingReturn? Cancel(Guid characterId) => this._pending.TryRemove(characterId, out var pending) ? pending : null;
 
     /// <summary>
     /// Does the next step for all characters of a game server.
@@ -107,6 +131,78 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
             || player.CurrentMap is null
             || player.IsClientUnreachable;
 
+    private static bool IsAtPlace(Player player, PendingReturn pending, DateTime now)
+    {
+        var place = new Point(pending.Place.X, pending.Place.Y);
+        return player.Position == place
+            || (player is not OfflinePlayer
+                && player.Position.EuclideanDistanceTo(place) <= MaximumArrivalDistance
+                && pending.Walk is { HasMoved: true } walk
+                && walk.GetStandstill(now) >= ArrivalStandstill);
+    }
+
+    /// <summary>
+    /// Lets the game client walk the character to the place. A character without a game client got its way already.
+    /// </summary>
+    private static async ValueTask StartWalkAsync(Player player, PendingReturn pending)
+    {
+        if (player is OfflinePlayer)
+        {
+            return;
+        }
+
+        // The client may have started it by itself before its character was in the world, and then it doesn't walk.
+        await player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.StopAsync()).ConfigureAwait(false);
+        await player.InvokeViewPlugInAsync<IAutoWalkPlugIn>(p => p.WalkToAsync(pending.Place.MapNumber.ToUnsigned(), new Point(pending.Place.X, pending.Place.Y))).ConfigureAwait(false);
+    }
+
+    private static async ValueTask<bool> StartHuntingAsync(Player player)
+    {
+        if (CharactersAfterRestart.IsHunting(player))
+        {
+            return true;
+        }
+
+        if (player.IsAtSafezone())
+        {
+            return false;
+        }
+
+        await player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.StopAsync()).ConfigureAwait(false);
+        return await player.MuHelper.TryStartAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Puts a character to the place, because it didn't walk there.
+    /// </summary>
+    private static async ValueTask PutThereAsync(Player player, PendingReturn pending)
+    {
+        pending.Walk = null;
+        pending.IsPutThere = true;
+        pending.ArrivedAt = null;
+        var gate = new ExitGate
+        {
+            Map = player.CurrentMap!.Definition,
+            X1 = pending.Place.X,
+            X2 = pending.Place.X,
+            Y1 = pending.Place.Y,
+            Y2 = pending.Place.Y,
+        };
+        if (player is OfflinePlayer offlinePlayer)
+        {
+            await offlinePlayer.RunPersistenceExclusiveAsync(async () =>
+            {
+                await offlinePlayer.WarpToAsync(gate).ConfigureAwait(false);
+                offlinePlayer.WayToHuntingGround = null;
+                offlinePlayer.HuntingOrigin = offlinePlayer.Position;
+            }).ConfigureAwait(false);
+        }
+        else
+        {
+            await player.WarpToAsync(gate).ConfigureAwait(false);
+        }
+    }
+
     private async Task ExecuteAsync(IGameServerContext context, PendingReturn pending, DateTime now)
     {
         try
@@ -114,7 +210,7 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
             var player = FarmReturnPlugIn.FindPlayer(context, pending.Character);
             if (pending.LeftAt is not null)
             {
-                await this.ArriveAsync(context, pending, player, now).ConfigureAwait(false);
+                await this.GoOnAsync(context, pending, player, now).ConfigureAwait(false);
             }
             else if (now >= pending.DueAt)
             {
@@ -183,19 +279,22 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
         }
         else if (player is OfflinePlayer offlinePlayer)
         {
-            var answer = await this.MoveSessionAsync(offlinePlayer, pending, false).ConfigureAwait(false);
-            await this.FinishAsync(context, pending, answer, player).ConfigureAwait(false);
+            var answer = await this.SendSessionAsync(offlinePlayer, pending, now).ConfigureAwait(false);
+            if (answer.Result != FarmReturnResult.Accepted)
+            {
+                await this.FinishAsync(context, pending, answer).ConfigureAwait(false);
+            }
         }
         else
         {
-            await this.WarpAsync(context, pending, player, now).ConfigureAwait(false);
+            await this.SendPlayerAsync(context, pending, player, now).ConfigureAwait(false);
         }
     }
 
     /// <summary>
-    /// Warps a character whose player is in the game. The game client has to load the map before it can hunt.
+    /// Sends a character whose player is in the game. If it's warped, the game client has to load the map before it can walk.
     /// </summary>
-    private async ValueTask WarpAsync(IGameServerContext context, PendingReturn pending, Player player, DateTime now)
+    private async ValueTask SendPlayerAsync(IGameServerContext context, PendingReturn pending, Player player, DateTime now)
     {
         var check = await FarmPlaceRules.CheckAsync(player, pending.Place, plugIn.Settings).ConfigureAwait(false);
         if (!check.IsAccepted)
@@ -215,10 +314,16 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
         pending.LeftAt = now;
         await player.MuHelper.StopAsync().ConfigureAwait(false);
         await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.FarmReturnOnTheWay), FarmReturnPlugIn.GetPlaceName(context, pending.Place)).ConfigureAwait(false);
-        await player.WarpToAsync(check.Gate!).ConfigureAwait(false);
+        if (check.WarpGate is { } warpGate)
+        {
+            await player.WarpToAsync(warpGate).ConfigureAwait(false);
+        }
     }
 
-    private async ValueTask ArriveAsync(IGameServerContext context, PendingReturn pending, Player? player, DateTime now)
+    /// <summary>
+    /// Goes on with a character which left already, until it hunts at the place.
+    /// </summary>
+    private async ValueTask GoOnAsync(IGameServerContext context, PendingReturn pending, Player? player, DateTime now)
     {
         if (player is null)
         {
@@ -228,29 +333,65 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
 
         if (IsUnready(player))
         {
-            if (now - pending.LeftAt >= Timeout)
+            pending.UnreadySince ??= now;
+            if (now - pending.UnreadySince >= Timeout)
             {
-                await this.FinishAsync(context, pending, new(FarmReturnResult.Failed)).ConfigureAwait(false);
+                await this.FinishAsync(context, pending, new(FarmReturnResult.Failed), player).ConfigureAwait(false);
             }
 
             return;
         }
 
+        pending.UnreadySince = null;
         pending.ArrivedAt ??= now;
-        if (now - pending.ArrivedAt < StartDelay)
+        if (player is not OfflinePlayer && now - pending.ArrivedAt < StartDelay)
         {
             return;
         }
 
-        var isHunting = CharactersAfterRestart.IsHunting(player);
-        if (!isHunting && player.CurrentMap?.Definition.Number == pending.Place.MapNumber && !player.IsAtSafezone())
+        if (player.CurrentMap!.MapId.ToSigned() != pending.Place.MapNumber)
         {
-            // The client may have started it by itself before its character was in the world. Then it hunts around a wrong place.
-            await player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.StopAsync()).ConfigureAwait(false);
-            isHunting = await player.MuHelper.TryStartAsync().ConfigureAwait(false);
+            // Its player left the map in the meantime.
+            await this.FinishAsync(context, pending, new(FarmReturnResult.StoppedOnTheWay), player).ConfigureAwait(false);
+            return;
         }
 
-        await this.FinishAsync(context, pending, new(isHunting ? FarmReturnResult.Returned : FarmReturnResult.Failed), player).ConfigureAwait(false);
+        if (pending.Walk is null && !pending.IsPutThere)
+        {
+            pending.Walk = new FarmReturnWalk(now, player.Position);
+            await StartWalkAsync(player, pending).ConfigureAwait(false);
+        }
+
+        pending.Walk?.Update(player.Position, now);
+        if (IsAtPlace(player, pending, now))
+        {
+            var isHunting = player is OfflinePlayer || await StartHuntingAsync(player).ConfigureAwait(false);
+            await this.FinishAsync(context, pending, new(isHunting ? FarmReturnResult.Returned : FarmReturnResult.Failed), player).ConfigureAwait(false);
+        }
+        else if (pending.Walk is not { } walk)
+        {
+            // It was put there, but it isn't there.
+            await this.FinishAsync(context, pending, new(FarmReturnResult.Failed), player).ConfigureAwait(false);
+        }
+        else if (player is not OfflinePlayer && CharactersAfterRestart.IsHunting(player))
+        {
+            // Its player prefers another place.
+            await this.FinishAsync(context, pending, new(FarmReturnResult.StoppedOnTheWay), player).ConfigureAwait(false);
+        }
+        else if (walk.GetStandstill(now) < MaximumStandstill && walk.GetDuration(now) < WalkTimeout)
+        {
+            // It's still walking.
+        }
+        else if (player is OfflinePlayer || !walk.HasMoved)
+        {
+            // An older game client doesn't know that it should walk.
+            await PutThereAsync(player, pending).ConfigureAwait(false);
+        }
+        else
+        {
+            // Its player moves it by hand, or something is in the way.
+            await this.FinishAsync(context, pending, new(FarmReturnResult.StoppedOnTheWay), player).ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -277,29 +418,27 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
             return;
         }
 
+        pending.IsNewSession = true;
         try
         {
-            answer = await this.MoveSessionAsync(player, pending, true).ConfigureAwait(false);
+            answer = await this.SendSessionAsync(player, pending, now).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            player.Logger.LogError(ex, "Couldn't put {Character} to its hunting ground.", characterName);
+            player.Logger.LogError(ex, "Couldn't send {Character} to its hunting ground.", characterName);
             answer = new(FarmReturnResult.Failed);
         }
 
-        if (answer.Result != FarmReturnResult.Returned)
+        if (answer.Result != FarmReturnResult.Accepted)
         {
-            // It would hunt in the town.
-            await context.OfflinePlayerManager.StopAsync(loginName).ConfigureAwait(false);
+            await this.FinishAsync(context, pending, answer, player).ConfigureAwait(false);
         }
-
-        await this.FinishAsync(context, pending, answer, player).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Puts a character which is in the game without its game client to the place.
+    /// Sends a character which is in the game without its game client. It walks by itself.
     /// </summary>
-    private async ValueTask<FarmReturnAnswer> MoveSessionAsync(OfflinePlayer player, PendingReturn pending, bool isStart)
+    private async ValueTask<FarmReturnAnswer> SendSessionAsync(OfflinePlayer player, PendingReturn pending, DateTime now)
     {
         // The session walks and fights by itself, but not as long as this lock is held.
         return await player.RunPersistenceExclusiveAsync(async () =>
@@ -322,15 +461,22 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
 
             await OlympiadLeague.CloseRequestsAsync(player).ConfigureAwait(false);
             if (!await FarmPlaceRules.MayEnterAsync(player, check).ConfigureAwait(false)
-                || !player.TryRemoveMoney(isStart ? check.WarpCosts + check.StartCosts : check.WarpCosts))
+                || !player.TryRemoveMoney(pending.IsNewSession ? check.WarpCosts + check.StartCosts : check.WarpCosts))
             {
                 return new FarmReturnAnswer(FarmReturnResult.PlaceNotAvailable);
             }
 
             plugIn.OnSentBack(pending.Character.CharacterId);
-            await player.WarpToAsync(check.Gate!).ConfigureAwait(false);
-            player.HuntingOrigin = player.Position;
-            return new FarmReturnAnswer(player.CurrentMap?.Definition.Number == pending.Place.MapNumber ? FarmReturnResult.Returned : FarmReturnResult.Failed);
+            if (check.WarpGate is { } warpGate)
+            {
+                await player.WarpToAsync(warpGate).ConfigureAwait(false);
+            }
+
+            // It's also the place where it goes on after a restart of the server.
+            player.HuntingOrigin = check.Way!.Start;
+            player.WayToHuntingGround = check.Way;
+            pending.LeftAt = now;
+            return check.Answer;
         }).ConfigureAwait(false);
     }
 
@@ -343,6 +489,17 @@ internal sealed class FarmReturnProcessor(FarmReturnPlugIn plugIn)
         {
             // It was replaced in the meantime, e.g. because the character died on the way.
             return;
+        }
+
+        if (answer.Result != FarmReturnResult.Returned && player is OfflinePlayer offlinePlayer)
+        {
+            offlinePlayer.WayToHuntingGround = null;
+            offlinePlayer.HuntingOrigin = offlinePlayer.Position;
+            if (pending.IsNewSession)
+            {
+                // It would hunt in the town.
+                await context.OfflinePlayerManager.StopAsync(pending.Character.LoginName).ConfigureAwait(false);
+            }
         }
 
         var placeName = FarmReturnPlugIn.GetPlaceName(context, pending.Place);

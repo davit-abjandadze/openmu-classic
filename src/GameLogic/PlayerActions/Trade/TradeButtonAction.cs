@@ -191,7 +191,6 @@ public class TradeButtonAction : BaseTradeAction
 
     /// <summary>
     /// Checks if the receiver can carry the money which the giver put into the trade.
-    /// Without the check, the sum could exceed the range of an integer and become negative.
     /// </summary>
     /// <param name="receiver">The trader who would get the money.</param>
     /// <param name="giver">The trader who put the money into the trade.</param>
@@ -199,7 +198,7 @@ public class TradeButtonAction : BaseTradeAction
     private async ValueTask<bool> CheckMoneyFitsAsync(ITrader receiver, ITrader giver)
     {
         var maximumMoney = receiver.GameContext.Configuration?.MaximumInventoryMoney ?? int.MaxValue;
-        if (giver.TradingMoney == 0 || (long)receiver.Money + giver.TradingMoney <= maximumMoney)
+        if (giver.TradingMoney == 0 || receiver.Money + giver.TradingMoney <= maximumMoney)
         {
             return true;
         }

@@ -12,7 +12,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForMiniGameR
     public partial class MiniGameRankingEntryTypedContextModel
     {
         private MiniGameRankingEntryTypedContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("0b98dceb-c1f6-4a2e-9cf0-17fe32e4eae4"), entityTypeCount: 3)
+            : base(skipDetectChanges: false, modelId: new Guid("04d6720f-f0b1-4673-a251-c838b6911119"), entityTypeCount: 3)
         {
         }
 

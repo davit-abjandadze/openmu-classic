@@ -1239,6 +1239,12 @@
   <data name="UpdateInventoryListPlugIn_Description" xml:space="preserve">
     <value>The default implementation of the IUpdateInventoryListPlugIn which is forwarding everything to the game client with specific data packets.</value>
   </data>
+  <data name="UpdateMoneyExtendedPlugIn_Name" xml:space="preserve">
+    <value>Update Money (extended)</value>
+  </data>
+  <data name="UpdateMoneyExtendedPlugIn_Description" xml:space="preserve">
+    <value>The implementation of the IUpdateMoneyPlugIn for the open source client, which can show more than 2147483647 zen.</value>
+  </data>
   <data name="UpdateMoneyPlugIn_Name" xml:space="preserve">
     <value>Update Money</value>
   </data>

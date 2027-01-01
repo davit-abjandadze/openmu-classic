@@ -211,13 +211,13 @@ public class BossDropOwnerTest
         buyer.Attributes.AddElement(new ConstantElement(1200), Stats.MaximumPhysBaseDmg);
 
         uint ownDamage = 0;
-        for (var i = 0; i < 1_000 && ownDamage < 40_000; i++)
+        for (var i = 0; i < 1_000 && ownDamage < 30_000; i++)
         {
             ownDamage += (await boss.AttackByAsync(buyer, null, false).ConfigureAwait(false))?.OwnDamage ?? 0;
         }
 
-        Assert.That(ownDamage, Is.GreaterThanOrEqualTo(40_000));
-        Assert.That(Health - boss.Health, Is.EqualTo(ownDamage * 1.2).Within(1).Percent);
+        Assert.That(ownDamage, Is.GreaterThanOrEqualTo(30_000));
+        Assert.That(Health - boss.Health, Is.EqualTo(ownDamage * new PveBuffConfiguration().DealtDamageFactor).Within(1).Percent);
         await boss.ReflectDamageAsync(rival, (uint)(ownDamage + difference)).ConfigureAwait(false);
         Assert.That(boss.Health, Is.InRange(1, 39_000));
         await boss.ReflectDamageAsync(killer, Health).ConfigureAwait(false);

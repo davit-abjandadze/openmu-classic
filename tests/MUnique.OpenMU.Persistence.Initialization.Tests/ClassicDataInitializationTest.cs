@@ -2479,7 +2479,7 @@ internal class ClassicDataInitializationTest
         var initial = configs.Single(c => c.TypeId == key);
         Assert.That(initial.IsActive, Is.True);
         var factors = initial.GetConfiguration<PveBuffConfiguration>(referenceHandler)!;
-        Assert.That((factors.DealtDamageFactor, factors.TakenDamageFactor), Is.EqualTo((1.2f, 0.8f)));
+        Assert.That((factors.DealtDamageFactor, factors.TakenDamageFactor, factors.DefenseFactor), Is.EqualTo((2.0f, 0.8f, 2.0f)));
         Assert.That(this._gameConfiguration.MagicEffects.Any(e => e.Number == PveBuffPlugIn.EffectNumber), Is.False, "The number is free for the icon.");
         this._gameConfiguration.Attributes.Remove(this._gameConfiguration.Attributes.Single(a => a.Id == statusId));
         configs.Remove(initial);
@@ -2496,6 +2496,40 @@ internal class ClassicDataInitializationTest
         Assert.That(configs.Single(c => c.TypeId == key), Is.SameAs(repaired));
         Assert.That(repaired.CustomConfiguration, Is.EqualTo(changed));
         Assert.That(this._gameConfiguration.Attributes.Count(a => a.Id == statusId), Is.EqualTo(1));
+    }
+
+    /// <summary>The update raises the previous factor of the dealt damage, and keeps one which was changed by hand.</summary>
+    /// <param name="dealt">The factor before the update.</param>
+    /// <param name="expected">The factor after it.</param>
+    [TestCase(1.2f, 2.0f)]
+    [TestCase(1.3f, 1.3f)]
+    public async Task PveBuffDamageUpdateAsync(float dealt, float expected)
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(PveBuffPlugIn).GUID);
+        plugIn.SetConfiguration(new PveBuffConfiguration { DealtDamageFactor = dealt, TakenDamageFactor = 0.7f }, referenceHandler);
+
+        await new ClassicPveBuffDamageUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        var factors = plugIn.GetConfiguration<PveBuffConfiguration>(referenceHandler)!;
+        Assert.That((factors.DealtDamageFactor, factors.TakenDamageFactor), Is.EqualTo((expected, 0.7f)));
+    }
+
+    /// <summary>A character can carry 10 billion zen in fresh classic data, existing data gets the limit by the update, and a changed one is kept.</summary>
+    /// <param name="limit">The limit before the update.</param>
+    /// <param name="expected">The limit after it.</param>
+    [TestCase(int.MaxValue, 10_000_000_000)]
+    [TestCase(2_000_000_000, 2_000_000_000)]
+    public async Task MoneyLimitAsync(long limit, long expected)
+    {
+        Assert.That(this._gameConfiguration.MaximumInventoryMoney, Is.EqualTo(10_000_000_000));
+        Assert.That(this._gameConfiguration.MaximumVaultMoney, Is.EqualTo(int.MaxValue));
+
+        this._gameConfiguration.MaximumInventoryMoney = limit;
+        await new ClassicMoneyLimitUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+        Assert.That(this._gameConfiguration.MaximumInventoryMoney, Is.EqualTo(expected));
+        this._gameConfiguration.MaximumInventoryMoney = 10_000_000_000;
     }
 
     /// <summary>The return to the hunting grounds exists in fresh classic data, tells players about it, and existing data gets it by the update.</summary>

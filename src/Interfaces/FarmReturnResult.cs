@@ -88,4 +88,14 @@ public enum FarmReturnResult
     /// It didn't work for another reason, e.g. because the game client didn't answer.
     /// </summary>
     Failed,
+
+    /// <summary>
+    /// The character is still on its way to a place.
+    /// </summary>
+    OnTheWay,
+
+    /// <summary>
+    /// The character left, but it stopped on the way, e.g. because its player moved it.
+    /// </summary>
+    StoppedOnTheWay,
 }

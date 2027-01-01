@@ -9213,6 +9213,101 @@ public readonly struct InventoryMoneyUpdate
 
 
 /// <summary>
+/// Is sent by the server when: The players money amount of the inventory has been changed and needs an update.
+/// Causes reaction on client side: The money is updated in the inventory user interface of the open source client.
+/// </summary>
+public readonly struct InventoryMoneyUpdateExtended
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="InventoryMoneyUpdateExtended"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public InventoryMoneyUpdateExtended(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="InventoryMoneyUpdateExtended"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private InventoryMoneyUpdateExtended(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC3;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0x22;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0xFE;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 16;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C3HeaderWithSubCode Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the money as in InventoryMoneyUpdate, but never more than 2147483647, for clients which don't know TotalMoney.
+    /// </summary>
+    public uint Money
+    {
+        get => ReadUInt32BigEndian(this._data.Span[4..]);
+        set => WriteUInt32BigEndian(this._data.Span[4..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the money, which can be more than 2147483647. It's appended after the 8 bytes of InventoryMoneyUpdate, so a client can tell by the packet length whether it was sent.
+    /// </summary>
+    public ulong TotalMoney
+    {
+        get => ReadUInt64LittleEndian(this._data.Span[8..]);
+        set => WriteUInt64LittleEndian(this._data.Span[8..], value);
+    }
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="InventoryMoneyUpdateExtended"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator InventoryMoneyUpdateExtended(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="InventoryMoneyUpdateExtended"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(InventoryMoneyUpdateExtended packet) => packet._data; 
+}
+
+
+/// <summary>
 /// Is sent by the server when: An item in the inventory or vault of the player has been moved.
 /// Causes reaction on client side: The client updates the position of item in the user interface.
 /// </summary>
@@ -17918,7 +18013,7 @@ public readonly struct CharacterInformationExtended
     /// <summary>
     /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
     /// </summary>
-    public static int Length => 93;
+    public static int Length => 101;
 
     /// <summary>
     /// Gets the header of this packet.
@@ -18211,6 +18306,15 @@ public readonly struct CharacterInformationExtended
     {
         get => this._data.Span[92];
         set => this._data.Span[92] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the money, which can be more than 2147483647, while Money is never more than that. It's appended after the 93 bytes the packet had before, so a client can tell by the packet length whether it was sent.
+    /// </summary>
+    public ulong TotalMoney
+    {
+        get => ReadUInt64LittleEndian(this._data.Span[93..]);
+        set => WriteUInt64LittleEndian(this._data.Span[93..], value);
     }
 
     /// <summary>
@@ -48383,6 +48487,103 @@ public readonly struct PartyMemberPosition
         set => this._data.Span[12] = value;
     }
 }
+}
+
+
+/// <summary>
+/// Is sent by the server when: The character of the player goes back to its hunting ground, e.g. because of a button in Telegram, and is on the right map already.
+/// Causes reaction on client side: The open source client lets the character walk there by itself, like after a click on the full-screen map (Tab). It ends when the player moves the character. The original client ignores this packet.
+/// </summary>
+public readonly struct AutoWalkExtended
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AutoWalkExtended"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public AutoWalkExtended(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AutoWalkExtended"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private AutoWalkExtended(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (byte)Math.Min(data.Length, Length);
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC1;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xFA;
+
+    /// <summary>
+    /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
+    /// </summary>
+    public static int Length => 6;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C1Header Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the map of the place. On another one, the character stays where it is.
+    /// </summary>
+    public byte MapNumber
+    {
+        get => this._data.Span[3];
+        set => this._data.Span[3] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the position x.
+    /// </summary>
+    public byte PositionX
+    {
+        get => this._data.Span[4];
+        set => this._data.Span[4] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the position y.
+    /// </summary>
+    public byte PositionY
+    {
+        get => this._data.Span[5];
+        set => this._data.Span[5] = value;
+    }
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="AutoWalkExtended"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator AutoWalkExtended(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="AutoWalkExtended"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(AutoWalkExtended packet) => packet._data; 
 }
 
 

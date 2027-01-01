@@ -7738,6 +7738,24 @@ namespace MUnique.OpenMU.GameServer.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The implementation of the IUpdateMoneyPlugIn for the open source client, which can show more than 2147483647 zen..
+        /// </summary>
+        public static string UpdateMoneyExtendedPlugIn_Description {
+            get {
+                return ResourceManager.GetString("UpdateMoneyExtendedPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update Money (extended).
+        /// </summary>
+        public static string UpdateMoneyExtendedPlugIn_Name {
+            get {
+                return ResourceManager.GetString("UpdateMoneyExtendedPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The default implementation of the IUpdateMoneyPlugIn which is forwarding everything to the game client with specific data packets..
         /// </summary>
         public static string UpdateMoneyPlugIn_Description {

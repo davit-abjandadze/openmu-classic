@@ -75,6 +75,50 @@ public class VaultMoneyTest
         AssertBalances(player, VaultMoney, int.MaxValue - 10);
     }
 
+    /// <summary>
+    /// Tests that an inventory with a higher limit takes money beyond <see cref="int.MaxValue"/> from the vault and other sources,
+    /// but not more than its limit, while the vault keeps its own limit.
+    /// </summary>
+    [Test]
+    public async Task InventoryWithHigherLimitAsync()
+    {
+        const long limit = 10_000_000_000;
+        var player = await CreatePlayerWithVaultAsync().ConfigureAwait(false);
+        player.IsVaultLocked = false;
+        player.GameContext.Configuration.MaximumInventoryMoney = limit;
+        player.Vault!.ItemStorage.Money = int.MaxValue;
+        player.Money = 7_000_000_000;
+
+        await HandleAsync(player, VaultMoveMoneyRequest.VaultMoneyMoveDirection.VaultToInventory, int.MaxValue).ConfigureAwait(false);
+        AssertBalances(player, 0, 9_147_483_647);
+
+        Assert.That(player.TryAddMoney(limit - player.Money + 1), Is.False);
+        Assert.That(player.TryAddMoney(limit - player.Money), Is.True);
+        AssertBalances(player, 0, limit);
+
+        await HandleAsync(player, VaultMoveMoneyRequest.VaultMoneyMoveDirection.InventoryToVault, uint.MaxValue).ConfigureAwait(false);
+        AssertBalances(player, 0, limit);
+
+        await HandleAsync(player, VaultMoveMoneyRequest.VaultMoneyMoveDirection.InventoryToVault, int.MaxValue).ConfigureAwait(false);
+        AssertBalances(player, int.MaxValue, limit - int.MaxValue);
+    }
+
+    /// <summary>
+    /// Tests that amounts above <see cref="int.MaxValue"/>, which became negative as an integer, take nothing from an almost empty
+    /// vault, although the inventory has enough space for them.
+    /// </summary>
+    [Test]
+    public async Task OversizedTakeWithHigherLimitAsync()
+    {
+        var player = await CreatePlayerWithVaultAsync().ConfigureAwait(false);
+        player.IsVaultLocked = false;
+        player.GameContext.Configuration.MaximumInventoryMoney = 10_000_000_000;
+
+        await HandleAsync(player, VaultMoveMoneyRequest.VaultMoneyMoveDirection.VaultToInventory, uint.MaxValue).ConfigureAwait(false);
+
+        AssertBalances(player, VaultMoney, PlayerMoney);
+    }
+
     private static async ValueTask HandleAsync(Player player, VaultMoveMoneyRequest.VaultMoneyMoveDirection direction, uint amount)
     {
         var packet = new byte[VaultMoveMoneyRequest.Length];
@@ -82,7 +126,7 @@ public class VaultMoneyTest
         await new VaultMoneyHandlerPlugIn().HandlePacketAsync(player, packet).ConfigureAwait(false);
     }
 
-    private static void AssertBalances(Player player, int vaultMoney, int playerMoney)
+    private static void AssertBalances(Player player, long vaultMoney, long playerMoney)
     {
         Assert.That(player.Vault!.ItemStorage.Money, Is.EqualTo(vaultMoney));
         Assert.That(player.Money, Is.EqualTo(playerMoney));

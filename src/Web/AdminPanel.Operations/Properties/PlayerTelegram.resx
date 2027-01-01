@@ -139,16 +139,16 @@ Killed by: {2}</value>
     <value>{0} is hunting already (map: {1}). Move it anyway?</value>
   </data>
   <data name="OnTheWay" xml:space="preserve">
-    <value>On the way. I'll write when it's there.</value>
+    <value>It's walking to its spot. I'll write when it's there and hunts.</value>
   </data>
   <data name="LeavesIn" xml:space="preserve">
-    <value>It leaves in {0} seconds. I'll write when it's there.</value>
+    <value>It leaves in {0} seconds. I'll write when it's there and hunts.</value>
   </data>
   <data name="Returned" xml:space="preserve">
-    <value>✅ {0} is back and hunting: {1}.</value>
+    <value>✅ {0} arrived at its spot and started hunting: {1}.</value>
   </data>
   <data name="NotReturned" xml:space="preserve">
-    <value>⚠️ {0} could not go back to {1}.
+    <value>⚠️ {0} didn't get to its spot: {1}.
 {2}</value>
   </data>
   <data name="AutomaticIsOn" xml:space="preserve">
@@ -166,10 +166,10 @@ Killed by: {2}</value>
   <data name="NoPlaces" xml:space="preserve">
     <value>None of your characters has hunted with the MU Helper yet. Its last place is remembered as soon as it does.
 
-In the game, /spot add saves the place where you stand.</value>
+In the game, /addspot name saves the place where you stand.</value>
   </data>
   <data name="SaveHint" xml:space="preserve">
-    <value>💡 In the game, /spot add saves the place where you stand as a button.</value>
+    <value>💡 In the game, /addspot name saves the place where you stand as a button.</value>
   </data>
   <data name="State_NotInGame" xml:space="preserve">
     <value>💤 Not in the game</value>
@@ -233,6 +233,12 @@ In the game, /spot add saves the place where you stand.</value>
   </data>
   <data name="Reason_Failed" xml:space="preserve">
     <value>It didn't work. Try again in a minute.</value>
+  </data>
+  <data name="Reason_OnTheWay" xml:space="preserve">
+    <value>The character is still on its way. I'll write when it's there.</value>
+  </data>
+  <data name="Reason_StoppedOnTheWay" xml:space="preserve">
+    <value>It stopped on the way: somebody moved it in the game, or something blocks the way.</value>
   </data>
   <data name="Command_farm" xml:space="preserve">
     <value>Where my characters are, back to farm</value>

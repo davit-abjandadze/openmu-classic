@@ -28,6 +28,6 @@ public class ItemSoldToNpcPlugIn : IItemSoldToNpcPlugIn
     /// <inheritdoc/>
     public async ValueTask ItemSoldToNpcAsync(bool success)
     {
-        await this._player.Connection.SendNpcItemSellResultAsync(success, (uint)this._player.Money).ConfigureAwait(false);
+        await this._player.Connection.SendNpcItemSellResultAsync(success, this._player.Money.ToPacketMoney()).ConfigureAwait(false);
     }
 }

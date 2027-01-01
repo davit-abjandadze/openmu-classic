@@ -30,8 +30,8 @@ public class UpdateVaultMoneyPlugIn : IUpdateVaultMoneyPlugIn
     {
         await this._player.Connection.SendVaultMoneyUpdateAsync(
             success,
-            success ? (uint)this._player.Account!.Vault!.Money : 0,
-            success ? (uint)this._player.Money : 0)
+            success ? this._player.Account!.Vault!.Money.ToPacketMoney() : 0,
+            success ? this._player.Money.ToPacketMoney() : 0)
             .ConfigureAwait(false);
     }
 }

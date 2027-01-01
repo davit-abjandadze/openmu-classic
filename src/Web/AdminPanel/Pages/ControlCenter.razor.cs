@@ -536,7 +536,7 @@ public partial class ControlCenter : ComponentBase, IDisposable
 
         public byte MaximumCharactersPerAccount { get; set; }
 
-        public int MaximumInventoryMoney { get; set; }
+        public long MaximumInventoryMoney { get; set; }
 
         public int MaximumVaultMoney { get; set; }
 

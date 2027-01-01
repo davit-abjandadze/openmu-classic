@@ -160,6 +160,11 @@ attribute, so you don't have to edit them by hand:
 * The account has to be offline, for the reason above. Disconnect the player
   first if needed.
 
+While the plugin **VIP icon** is active, the players of a VIP account see a golden
+medal next to their effects in the game, with the time until the VIP status ends.
+It appears when the character enters the game the next time. If more than 49 days
+are left, the medal has no time.
+
 VIP accounts can gain more experience: activate the plugin **VIP Experience** and
 set its **Multiplier** (1.5 by default). The bonus applies to all characters of
 the account on every game server, on top of the experience rate of the server.
@@ -185,9 +190,10 @@ of such accounts with `legend`. To end the status early, change the end of the
 **Is Legend** grant of the account.
 
 `POST /api/donations/pve-buff` takes the same values and gives the PvE buff: the
-characters of the account deal 20% more damage to monsters and bosses, and take
-20% less from them. It changes nothing between players and rests in Devil
-Square, Blood Castle, Chaos Castle and the other mini games. The maximum damage
+characters of the account deal 100% more damage to monsters and bosses, have
+100% more defense against them and take 20% less damage from them. It changes
+nothing between players and rests in Devil Square, Blood Castle, Chaos Castle
+and the other mini games. The maximum damage
 of **Boss damage by resets** still applies, and what the buff adds to a hit on a
 boss doesn't count for its drop. The character sees an icon with the remaining
 time. The factors are in the configuration of the plugin **PvE buff**, and the

@@ -1845,8 +1845,8 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.Migrations
                     b.Property<byte>("MaximumCharactersPerAccount")
                         .HasColumnType("smallint");
 
-                    b.Property<int>("MaximumInventoryMoney")
-                        .HasColumnType("integer");
+                    b.Property<long>("MaximumInventoryMoney")
+                        .HasColumnType("bigint");
 
                     b.Property<byte>("MaximumItemOptionLevelDrop")
                         .HasColumnType("smallint");
@@ -3286,8 +3286,8 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Money")
-                        .HasColumnType("integer");
+                    b.Property<long>("Money")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 

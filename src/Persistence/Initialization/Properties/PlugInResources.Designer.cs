@@ -1762,5 +1762,17 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
 
         /// <summary>Gets the localized ClassicExperienceUntil25ResetsUpdatePlugIn_Description text.</summary>
         public static string ClassicExperienceUntil25ResetsUpdatePlugIn_Description => ResourceManager.GetString("ClassicExperienceUntil25ResetsUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicPveBuffDamageUpdatePlugIn_Name text.</summary>
+        public static string ClassicPveBuffDamageUpdatePlugIn_Name => ResourceManager.GetString("ClassicPveBuffDamageUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicPveBuffDamageUpdatePlugIn_Description text.</summary>
+        public static string ClassicPveBuffDamageUpdatePlugIn_Description => ResourceManager.GetString("ClassicPveBuffDamageUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicMoneyLimitUpdatePlugIn_Name text.</summary>
+        public static string ClassicMoneyLimitUpdatePlugIn_Name => ResourceManager.GetString("ClassicMoneyLimitUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicMoneyLimitUpdatePlugIn_Description text.</summary>
+        public static string ClassicMoneyLimitUpdatePlugIn_Description => ResourceManager.GetString("ClassicMoneyLimitUpdatePlugIn_Description", resourceCulture)!;
     }
 }

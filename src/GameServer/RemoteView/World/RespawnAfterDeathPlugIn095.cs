@@ -48,7 +48,7 @@ public class RespawnAfterDeathPlugIn095 : IRespawnAfterDeathPlugIn
                 this._player.Attributes[Stats.CurrentMana].ToUInt16Clamped(),
                 this._player.Attributes[Stats.CurrentAbility].ToUInt16Clamped(),
                 (uint)this._player.SelectedCharacter.Experience,
-                (uint)this._player.Money)
+                this._player.Money.ToPacketMoney())
             .ConfigureAwait(false);
     }
 }

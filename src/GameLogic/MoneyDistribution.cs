@@ -196,7 +196,7 @@ internal static class MoneyDistribution
             return player.Money >= maximumMoney;
         }
 
-        return (long)player.Money + scaled > maximumMoney;
+        return player.Money + scaled > maximumMoney;
     }
 
     /// <summary>

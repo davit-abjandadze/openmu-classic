@@ -72,6 +72,16 @@ public class FollowPartyMemberAction
     /// <param name="target">The place on the map.</param>
     /// <returns>The entry with the shortest way, like for a party member; <see langword="null"/>, if there is no way to the place.</returns>
     internal static WarpInfo? SelectWarp(Player player, GameMap map, Point target)
+        => SelectWarp(player, map, new WalkDistances(map.Terrain.WalkMap, target));
+
+    /// <summary>
+    /// Selects the entry of the warp list from which a place is reached on foot.
+    /// </summary>
+    /// <param name="player">The player who wants to go there.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="distances">The distances to the place on the map.</param>
+    /// <returns>The entry with the shortest way, like for a party member; <see langword="null"/>, if there is no way to the place.</returns>
+    internal static WarpInfo? SelectWarp(Player player, GameMap map, WalkDistances distances)
     {
         var warps = player.GameContext.Configuration.WarpList
             .Where(warp => warp.IsWarpable && warp.Gate?.Map?.Number == map.MapId)
@@ -81,7 +91,6 @@ public class FollowPartyMemberAction
             return null;
         }
 
-        var distances = new WalkDistances(map.Terrain.WalkMap, target);
         var level = player.Attributes?[Stats.Level] ?? 0;
         return warps
             .Select(warp => (Warp: warp, Distance: distances.GetDistance(warp.Gate!)))

@@ -139,16 +139,16 @@
     <value>{0} უკვე ფარმავს (რუკა: {1}). მაინც გადავიყვანო?</value>
   </data>
   <data name="OnTheWay" xml:space="preserve">
-    <value>გზაშია. მოგწერთ, როცა მივა.</value>
+    <value>სპოტისკენ მიდის. მოგწერთ, როცა მივა და ფარმს დაიწყებს.</value>
   </data>
   <data name="LeavesIn" xml:space="preserve">
-    <value>{0} წამში გავა. მოგწერთ, როცა მივა.</value>
+    <value>{0} წამში გავა. მოგწერთ, როცა მივა და ფარმს დაიწყებს.</value>
   </data>
   <data name="Returned" xml:space="preserve">
-    <value>✅ {0} დაბრუნდა და ფარმავს: {1}.</value>
+    <value>✅ {0} მივიდა სპოტზე და დაიწყო ფარმი: {1}.</value>
   </data>
   <data name="NotReturned" xml:space="preserve">
-    <value>⚠️ {0} ვერ დაბრუნდა ადგილზე „{1}“.
+    <value>⚠️ {0} ვერ მივიდა სპოტზე: {1}.
 {2}</value>
   </data>
   <data name="AutomaticIsOn" xml:space="preserve">
@@ -166,10 +166,10 @@
   <data name="NoPlaces" xml:space="preserve">
     <value>თქვენს პერსონაჟებს MU Helper-ით ჯერ არ უფარმიათ. როგორც კი დაიწყებენ, ბოლო ადგილს დავიმახსოვრებ.
 
-თამაშში ბრძანება /spot add ინახავს ადგილს, სადაც დგახართ.</value>
+თამაშში ბრძანება /addspot სახელი ინახავს ადგილს, სადაც დგახართ.</value>
   </data>
   <data name="SaveHint" xml:space="preserve">
-    <value>💡 თამაშში ბრძანება /spot add ღილაკად ინახავს ადგილს, სადაც დგახართ.</value>
+    <value>💡 თამაშში ბრძანება /addspot სახელი ღილაკად ინახავს ადგილს, სადაც დგახართ.</value>
   </data>
   <data name="State_NotInGame" xml:space="preserve">
     <value>💤 თამაშში არ არის</value>
@@ -233,6 +233,12 @@
   </data>
   <data name="Reason_Failed" xml:space="preserve">
     <value>არ გამოვიდა. სცადეთ ერთ წუთში.</value>
+  </data>
+  <data name="Reason_OnTheWay" xml:space="preserve">
+    <value>პერსონაჟი უკვე გზაშია. მოგწერთ, როცა მივა.</value>
+  </data>
+  <data name="Reason_StoppedOnTheWay" xml:space="preserve">
+    <value>გზაში გაჩერდა: თამაშში ვიღაცამ ხელით გადააადგილა, ან გზა გადაკეტილია.</value>
   </data>
   <data name="Command_farm" xml:space="preserve">
     <value>სად არიან ჩემი პერსონაჟები, ფარმზე დაბრუნება</value>

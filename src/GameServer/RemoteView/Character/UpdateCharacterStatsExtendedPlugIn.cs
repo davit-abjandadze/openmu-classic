@@ -73,7 +73,7 @@ public class UpdateCharacterStatsExtendedPlugIn : IUpdateCharacterStatsPlugIn
                 MaximumShield = (uint)attributes[Stats.MaximumShield],
                 CurrentAbility = (uint)attributes[Stats.CurrentAbility],
                 MaximumAbility = (uint)attributes[Stats.MaximumAbility],
-                Money = (uint)this._player.Money,
+                Money = this._player.Money.ToPacketMoney(),
                 HeroState = character.State.GetDisplayedState(this._player),
                 Status = character.CharacterStatus.Convert(),
                 UsedFruitPoints = (ushort)character.UsedFruitPoints,
@@ -86,6 +86,7 @@ public class UpdateCharacterStatsExtendedPlugIn : IUpdateCharacterStatsPlugIn
                 InventoryExtensions = (byte)character.InventoryExtensions,
                 Resets = (ushort)attributes[Stats.Resets],
                 MapDiscriminator = map.GetDiscriminatorForClient(),
+                TotalMoney = (ulong)this._player.Money,
             };
 
             return length;

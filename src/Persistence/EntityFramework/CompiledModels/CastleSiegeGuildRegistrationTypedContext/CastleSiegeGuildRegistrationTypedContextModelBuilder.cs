@@ -12,7 +12,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForCastleSie
     public partial class CastleSiegeGuildRegistrationTypedContextModel
     {
         private CastleSiegeGuildRegistrationTypedContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("1a4a5ef5-8393-479a-9a40-db33ae7f8892"), entityTypeCount: 1)
+            : base(skipDetectChanges: false, modelId: new Guid("a4d2c913-9cdb-4ada-b6cf-37f02b151866"), entityTypeCount: 1)
         {
         }
 

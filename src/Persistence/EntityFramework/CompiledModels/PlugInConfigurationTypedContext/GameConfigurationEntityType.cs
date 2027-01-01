@@ -206,10 +206,10 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForPlugInCon
 
             var maximumInventoryMoney = runtimeEntityType.AddProperty(
                 "MaximumInventoryMoney",
-                typeof(int),
+                typeof(long),
                 propertyInfo: typeof(MUnique.OpenMU.DataModel.Configuration.GameConfiguration).GetProperty("MaximumInventoryMoney", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(MUnique.OpenMU.DataModel.Configuration.GameConfiguration).GetField("<MaximumInventoryMoney>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                sentinel: 0);
+                sentinel: 0L);
             maximumInventoryMoney.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
 
             var maximumItemOptionLevelDrop = runtimeEntityType.AddProperty(

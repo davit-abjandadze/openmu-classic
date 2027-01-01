@@ -2532,17 +2532,21 @@
   <data name="AutoStatChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/autostat (str) (agi) (vit) (ene) (cmd)'. The level up points of the character are spent by these percentages automatically: at once, with every new level and after every reset. '/autostat off' stops it.</value>
   </data>
+  <data name="VipIconPlugIn_Name" xml:space="preserve"><value>VIP icon</value></data>
+  <data name="VipIconPlugIn_Description" xml:space="preserve"><value>Shows the players of a VIP account an icon next to their effects, a golden medal, with the time until the VIP status ends. If more than 49 days are left, the icon has no time.</value></data>
   <data name="PveBuffPlugIn_Name" xml:space="preserve"><value>PvE buff</value></data>
-  <data name="PveBuffPlugIn_Description" xml:space="preserve"><value>Accounts with the PvE buff, which is given for donations, deal more damage to monsters and bosses and take less from them. It never changes the damage between players and rests in Devil Square, Blood Castle, Chaos Castle and the other mini games. What it adds to a hit on a boss does not count for the drop.</value></data>
+  <data name="PveBuffPlugIn_Description" xml:space="preserve"><value>Accounts with the PvE buff, which is given for donations, deal more damage to monsters and bosses, have more defense against them and take less damage. It never changes the damage between players and rests in Devil Square, Blood Castle, Chaos Castle and the other mini games. What it adds to a hit on a boss does not count for the drop.</value></data>
   <data name="PveBuffConfiguration_DealtDamageFactor_Name" xml:space="preserve"><value>Factor of the dealt damage</value></data>
-  <data name="PveBuffConfiguration_DealtDamageFactor_Description" xml:space="preserve"><value>The factor of the damage of every hit on a monster, after its defense: 1.2 for 20% more. The maximum damage of "Boss damage by resets" still applies.</value></data>
+  <data name="PveBuffConfiguration_DealtDamageFactor_Description" xml:space="preserve"><value>The factor of the damage of every hit on a monster, after its defense: 2 for 100% more. The maximum damage of "Boss damage by resets" still applies.</value></data>
   <data name="PveBuffConfiguration_TakenDamageFactor_Name" xml:space="preserve"><value>Factor of the taken damage</value></data>
   <data name="PveBuffConfiguration_TakenDamageFactor_Description" xml:space="preserve"><value>The factor of the damage of every hit of a monster, after the defense of the player: 0.8 for 20% less.</value></data>
+  <data name="PveBuffConfiguration_DefenseFactor_Name" xml:space="preserve"><value>Factor of the defense</value></data>
+  <data name="PveBuffConfiguration_DefenseFactor_Description" xml:space="preserve"><value>The factor of the defense of the player against every hit of a monster: 2 for 100% more. The factor of the taken damage applies to what is left.</value></data>
   <data name="FarmReturnPlugIn_Name" xml:space="preserve">
     <value>Return to the hunting ground</value>
   </data>
   <data name="FarmReturnPlugIn_Description" xml:space="preserve">
-    <value>Saves hunting grounds with /spot. Players send their characters back there by a button of the message in Telegram, or a character goes back by itself after a death. The account needs the attribute 'Farm Return' for it.</value>
+    <value>Shows the hunting grounds which were saved with /addspot. Players send their characters back there by a button in Telegram, or a character goes back by itself after a death. The account needs the attribute 'Farm Return' for it.</value>
   </data>
   <data name="FarmReturnConfiguration_DirectoryPath_Name" xml:space="preserve">
     <value>Directory</value>
@@ -2591,5 +2595,11 @@
   </data>
   <data name="FarmReturnConfiguration_ShowHint_Description" xml:space="preserve">
     <value>If active, players who get no messages in Telegram are told about them after a death, at most once a day.</value>
+  </data>
+  <data name="SaveFarmPlaceChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Chat command: /addspot</value>
+  </data>
+  <data name="SaveFarmPlaceChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Saves the hunting place where the character stands, to come back there with Farm Return.</value>
   </data>
 </root>

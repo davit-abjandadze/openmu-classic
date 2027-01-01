@@ -862,6 +862,23 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
+    /// Raises the damage which players with the PvE buff deal to monsters from the previous default of 20% more to the current one,
+    /// see <see cref="PveBuffConfiguration.DealtDamageFactor"/>. A factor which was already changed in the admin panel is kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    public static void RaisePveBuffDamage(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler)
+    {
+        const float previousFactor = 1.2f;
+        if (Find<PveBuffPlugIn>(gameConfiguration) is { } plugInConfiguration
+            && plugInConfiguration.GetConfiguration<PveBuffConfiguration>(referenceHandler) is { DealtDamageFactor: previousFactor } factors)
+        {
+            factors.DealtDamageFactor = new PveBuffConfiguration().DealtDamageFactor;
+            plugInConfiguration.SetConfiguration(factors, referenceHandler);
+        }
+    }
+
+    /// <summary>
     /// Activates the <see cref="MonsterDamageByClassPlugIn"/> with the factors of the <see cref="ClassicClassBalance"/>,
     /// and creates its plugin configuration if it doesn't exist yet.
     /// </summary>

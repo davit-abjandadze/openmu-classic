@@ -16,6 +16,7 @@ using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns.CharacterNotifications;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.GameServer.RemoteView.MuHelper;
 using MUnique.OpenMU.Interfaces;
@@ -33,7 +34,13 @@ public class FarmReturnPlugInTest
     private const int Money = 1_000_000;
     private const int WarpCosts = 2000;
 
+    /// <summary>
+    /// There is no way on foot over this column of the map.
+    /// </summary>
+    private const byte WallX = 50;
+
     private static readonly Point Town = new(10, 10);
+    private static readonly Point WarpTarget = new(97, 50);
     private static readonly Point HuntingGround = new(100, 50);
 
     private readonly List<GameEvent> _events = [];
@@ -44,7 +51,8 @@ public class FarmReturnPlugInTest
     private FarmReturnPlugIn _plugIn = null!;
 
     /// <summary>
-    /// Creates a game server with one map, which can be reached by the warp list, and the plugin with an own directory.
+    /// Creates a game server with one map, and the plugin with an own directory. The way from the town to the hunting ground
+    /// begins with the warp list.
     /// </summary>
     [SetUp]
     public void SetUp()
@@ -56,7 +64,12 @@ public class FarmReturnPlugInTest
         var map = this._game.Configuration.Maps.Single();
         map.Name = "Dungeon";
         map.IsActive = true;
-        var gate = new Persistence.BasicModel.ExitGate { Map = map, X1 = Town.X, X2 = Town.X, Y1 = Town.Y, Y2 = Town.Y };
+        for (var y = 0; y <= byte.MaxValue; y++)
+        {
+            map.TerrainData![3 + (y * 256) + WallX] = 4;
+        }
+
+        var gate = new Persistence.BasicModel.ExitGate { Map = map, X1 = WarpTarget.X, X2 = WarpTarget.X, Y1 = WarpTarget.Y, Y2 = WarpTarget.Y };
         this._game.Configuration.WarpList.Add(new Persistence.BasicModel.WarpInfo { Name = "Dungeon", Gate = gate, Costs = WarpCosts, LevelRequirement = 50, IsWarpable = true });
         Mock.Get(this._game.EventPublisher)
             .Setup(p => p.GameEventAsync(It.IsAny<GameEvent>()))
@@ -64,6 +77,7 @@ public class FarmReturnPlugInTest
             .Returns(ValueTask.CompletedTask);
         this._plugIn = this.CreatePlugIn();
         this._game.PlugInManager.RegisterPlugInAtPlugInPoint<IChatCommandPlugIn>(this._plugIn);
+        this._game.PlugInManager.RegisterPlugInAtPlugInPoint<IChatCommandPlugIn>(new SaveFarmPlaceChatCommandPlugIn());
     }
 
     /// <summary>
@@ -80,7 +94,7 @@ public class FarmReturnPlugInTest
     }
 
     /// <summary>
-    /// Tests that a character whose player is in the game goes back to its last place, pays for the way and hunts there.
+    /// Tests that a character whose player is in the game is warped to the map, pays for it, walks to its last place and hunts there.
     /// </summary>
     [Test]
     public async Task OnlineCharacterHuntsAtLastPlaceAgainAsync()
@@ -96,14 +110,141 @@ public class FarmReturnPlugInTest
         await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
         await this.RunAsync(1).ConfigureAwait(false);
         Assert.That(player.MuHelper.StartedAtUtc, Is.Null, "the client may not know everything about its character yet");
+        Assert.That(GetWalks(player), Is.Empty);
         await this.RunAsync(2).ConfigureAwait(false);
+        Assert.That(player.Position, Is.EqualTo(WarpTarget));
+        Assert.That(GetWalks(player), Is.EqualTo(new[] { HuntingGround }));
 
-        Assert.That(player.Position, Is.EqualTo(HuntingGround));
+        player.Position = new Point(99, 50);
+        await this.RunAsync(2).ConfigureAwait(false);
+        Assert.That(player.MuHelper.StartedAtUtc, Is.Null, "it's not there yet");
+        Assert.That(this.GetReturns(), Is.Empty);
+
+        player.Position = HuntingGround;
+        await this.RunAsync(1).ConfigureAwait(false);
         Assert.That(player.Attributes![Stats.IsMuHelperActive], Is.EqualTo(1));
         Assert.That(player.Money, Is.LessThanOrEqualTo(money - WarpCosts));
         Assert.That(this.GetReturns(), Is.EqualTo(new[] { new CharacterReturnedToFarmEvent(0, this._time.UtcNow, CharacterName, "Dungeon", FarmReturnResult.Returned, 0, false) }));
         var info = await this.GetInfoAsync().ConfigureAwait(false);
         Assert.That((info.State, info.IsUnlocked, info.FreeReturnsLeft), Is.EqualTo((FarmCharacterState.Hunting, false, 2)));
+    }
+
+    /// <summary>
+    /// Tests that a character which can reach the place on foot isn't warped, so that neither zen nor a level is needed.
+    /// </summary>
+    [Test]
+    public async Task ReachablePlaceIsReachedOnFootAsync()
+    {
+        var player = await this.CreateDeadHunterAsync().ConfigureAwait(false);
+        player.Position = new Point(180, 90);
+        var warp = this._game.Configuration.WarpList.Single();
+        (warp.Costs, warp.LevelRequirement) = (Money * 2, 300);
+
+        Assert.That((await this.RequestAsync().ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.Accepted));
+        await this.RunAsync(5).ConfigureAwait(false);
+
+        Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.EnteredWorld));
+        Assert.That(player.Position, Is.EqualTo(new Point(180, 90)), "the client walks");
+        Assert.That(GetWalks(player), Is.EqualTo(new[] { HuntingGround }));
+        Assert.That(player.Money, Is.EqualTo(Money));
+        Assert.That((await this.RequestAsync().ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.OnTheWay));
+
+        player.Position = HuntingGround;
+        await this.RunAsync(1).ConfigureAwait(false);
+        Assert.That(this.GetReturns().Single().Result, Is.EqualTo(FarmReturnResult.Returned));
+    }
+
+    /// <summary>
+    /// Tests that somebody else on the place doesn't matter: the character hunts next to it.
+    /// </summary>
+    [Test]
+    public async Task CharacterHuntsNextToTakenPlaceAsync()
+    {
+        var player = await this.CreateDeadHunterAsync().ConfigureAwait(false);
+        await this.RequestAsync().ConfigureAwait(false);
+        await this.ArriveAsync(player, new Point(99, 51)).ConfigureAwait(false);
+        Assert.That(this.GetReturns(), Is.Empty, "it may still walk on");
+
+        await this.RunAsync(3).ConfigureAwait(false);
+
+        Assert.That(this.GetReturns().Single().Result, Is.EqualTo(FarmReturnResult.Returned));
+        Assert.That(player.Position, Is.EqualTo(new Point(99, 51)));
+    }
+
+    /// <summary>
+    /// Tests that a game client which doesn't know how to walk by itself gets its character put to the place.
+    /// </summary>
+    [Test]
+    public async Task OldClientIsPutToPlaceAsync()
+    {
+        var player = await this.CreateDeadHunterAsync().ConfigureAwait(false);
+        await this.RequestAsync().ConfigureAwait(false);
+        await this.ArriveAsync(player, WarpTarget).ConfigureAwait(false);
+        await this.RunAsync(13).ConfigureAwait(false);
+        Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.EnteredWorld), "it may still begin");
+
+        await this.RunAsync(3).ConfigureAwait(false);
+        Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.ChangingMap));
+        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        await this.RunAsync(3).ConfigureAwait(false);
+
+        Assert.That(player.Position, Is.EqualTo(HuntingGround));
+        Assert.That(this.GetReturns().Single().Result, Is.EqualTo(FarmReturnResult.Returned));
+        Assert.That(GetWalks(player), Has.Count.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that the player gets told when the character stops on the way, because it was moved by hand, and that it doesn't
+    /// hunt then.
+    /// </summary>
+    /// <param name="startsHelper">If set to <c>true</c>, the player turned the MU Helper on; otherwise, the character just stands there.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task StoppedCharacterIsReportedAsync(bool startsHelper)
+    {
+        var player = await this.CreateDeadHunterAsync().ConfigureAwait(false);
+        await this.RequestAsync().ConfigureAwait(false);
+        await this.ArriveAsync(player, new Point(80, 80)).ConfigureAwait(false);
+        if (startsHelper)
+        {
+            await player.MuHelper.TryStartAsync().ConfigureAwait(false);
+            await this.RunAsync(1).ConfigureAwait(false);
+        }
+        else
+        {
+            await this.RunAsync(13).ConfigureAwait(false);
+            Assert.That(this.GetReturns(), Is.Empty);
+            await this.RunAsync(2).ConfigureAwait(false);
+        }
+
+        Assert.That(this.GetReturns().Single().Result, Is.EqualTo(FarmReturnResult.StoppedOnTheWay));
+        Assert.That(player.Position, Is.EqualTo(new Point(80, 80)));
+        Assert.That(player.MuHelper.StartedAtUtc is not null, Is.EqualTo(startsHelper));
+        Assert.That((await this.GetInfoAsync().ConfigureAwait(false)).FreeReturnsLeft, Is.EqualTo(3));
+    }
+
+    /// <summary>
+    /// Tests that a character which dies on the way still gets to the same place, and that its death is always reported.
+    /// </summary>
+    [Test]
+    public async Task DeathOnTheWayKeepsPlaceAsync()
+    {
+        var player = await this.CreateAutomaticHunterAsync().ConfigureAwait(false);
+        player.Position = new Point(110, 50);
+        await this._plugIn.SavePlaceAsync(player, "Other").ConfigureAwait(false);
+        player.Position = HuntingGround;
+        await this.DieAsync(player).ConfigureAwait(false);
+        Assert.That((await this.RequestAsync(1).ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.Accepted));
+        await this.ArriveAsync(player, new Point(104, 50)).ConfigureAwait(false);
+        await this.RunAsync(8).ConfigureAwait(false);
+
+        Assert.That(await this.DieAsync(player).ConfigureAwait(false), Is.EqualTo(new FarmDeathOutcome(10, true)));
+        Assert.That(this.GetReturns(), Is.Empty, "the message about the death is enough");
+        Assert.That((await this.GetInfoAsync().ConfigureAwait(false)).Places[0] is { X: 100, Y: 50 }, Is.True, "the last place is where it hunted");
+        await this.RunAsync(9).ConfigureAwait(false);
+        await this.ArriveAsync(player, new Point(110, 50)).ConfigureAwait(false);
+
+        Assert.That(this.GetReturns().Single() is { Result: FarmReturnResult.Returned, PlaceName: "Other" }, Is.True);
     }
 
     /// <summary>
@@ -118,9 +259,12 @@ public class FarmReturnPlugInTest
 
         Assert.That((await this.RequestAsync().ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.Accepted));
         await this.RunAsync(1).ConfigureAwait(false);
+        Assert.That(this._game.OfflinePlayerManager.TryGetPlayer(LoginName, out var session), Is.True);
+        Assert.That(this.GetReturns(), Is.Empty, "it has to walk");
+        Assert.That((await this.GetInfoAsync().ConfigureAwait(false)).State, Is.EqualTo(FarmCharacterState.Returning));
+        await this.WaitForReturnsAsync(1).ConfigureAwait(false);
 
         Assert.That(this.GetReturns().Single().Result, Is.EqualTo(FarmReturnResult.Returned));
-        Assert.That(this._game.OfflinePlayerManager.TryGetPlayer(LoginName, out var session), Is.True);
         Assert.That(session!.Position, Is.EqualTo(HuntingGround));
         Assert.That(session.HuntingOrigin, Is.EqualTo(HuntingGround));
         Assert.That(DateTime.UtcNow - session.StartTimestamp, Is.EqualTo(TimeSpan.FromHours(3)).Within(TimeSpan.FromMinutes(1)));
@@ -128,12 +272,14 @@ public class FarmReturnPlugInTest
         Assert.That(await this._loginServer.TryLoginAsync(LoginName, 1).ConfigureAwait(false), Is.False, "the session holds the account");
         Assert.That((await this.GetInfoAsync().ConfigureAwait(false)).State, Is.EqualTo(FarmCharacterState.HuntingOffline));
 
-        // It hunts already, so it's only moved when the player wants it anyway. It keeps its session.
-        session.Position = new Point(105, 55);
+        // It hunts already, so it's only moved when the player wants it anyway. It keeps its session, and walks without a warp.
+        var money = session.Money;
+        session.Position = new Point(102, 52);
         Assert.That((await this.RequestAsync().ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.AlreadyHunting));
         Assert.That((await this.RequestAsync(evenIfHunting: true).ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.Accepted));
-        await this.RunAsync(1).ConfigureAwait(false);
+        await this.WaitForReturnsAsync(2).ConfigureAwait(false);
         Assert.That(this.GetReturns().Select(e => e.Result), Is.EqualTo(new[] { FarmReturnResult.Returned, FarmReturnResult.Returned }));
+        Assert.That(session.Money, Is.GreaterThan(money - WarpCosts));
         Assert.That(session.Position, Is.EqualTo(HuntingGround));
         Assert.That(this._game.OfflinePlayerManager.TryGetPlayer(LoginName, out var sameSession) && sameSession == session, Is.True);
     }
@@ -283,12 +429,14 @@ public class FarmReturnPlugInTest
         var player = await this.CreateDeadHunterAsync().ConfigureAwait(false);
         for (var i = 0; i < 3; i++)
         {
+            await this.DieAsync(player).ConfigureAwait(false);
             Assert.That((await this.RequestAsync(evenIfHunting: true).ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.Accepted));
             await this.ArriveAsync(player).ConfigureAwait(false);
         }
 
         Assert.That((await this.RequestAsync(evenIfHunting: true).ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.NotUnlocked));
 
+        await this.DieAsync(player).ConfigureAwait(false);
         await this.UnlockAsync(player).ConfigureAwait(false);
         Assert.That((await this.RequestAsync(evenIfHunting: true).ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.Accepted));
         await this.ArriveAsync(player).ConfigureAwait(false);
@@ -367,7 +515,7 @@ public class FarmReturnPlugInTest
         {
             await this.LeaveAsync(TimeSpan.FromHours(1)).ConfigureAwait(false);
             Assert.That((await this.RequestAsync().ConfigureAwait(false)).Result, Is.EqualTo(FarmReturnResult.Accepted));
-            await this.RunAsync(1).ConfigureAwait(false);
+            await this.WaitForReturnsAsync(1).ConfigureAwait(false);
             Assert.That(this._game.OfflinePlayerManager.TryGetPlayer(LoginName, out var offlinePlayer), Is.True);
             Assert.That(this._plugIn.OnDeath(offlinePlayer!, false).ReturnsInSeconds, Is.EqualTo(10));
             await this._game.OfflinePlayerManager.StopAsync(LoginName).ConfigureAwait(false);
@@ -379,7 +527,11 @@ public class FarmReturnPlugInTest
         }
 
         this._events.Clear();
-        await this.RunAsync(15).ConfigureAwait(false);
+        await this.RunAsync(10).ConfigureAwait(false);
+        if (isOffline)
+        {
+            await this.WaitForReturnsAsync(1).ConfigureAwait(false);
+        }
 
         Assert.That(this._game.OfflinePlayerManager.TryGetPlayer(LoginName, out _), Is.EqualTo(isOffline));
         Assert.That(this.GetReturns().Select(e => e.Result), Is.EqualTo(isOffline ? [FarmReturnResult.Returned] : Array.Empty<FarmReturnResult>()));
@@ -424,6 +576,7 @@ public class FarmReturnPlugInTest
         Assert.That(this.GetReturns(), Is.Empty);
 
         player.IsAlive = true;
+        player.Position = Town;
         player.LastPartyRequester = Mock.Of<IPartyMember>();
         await player.PlayerState.TryAdvanceToAsync(PlayerState.PartyRequest).ConfigureAwait(false);
         await this.ArriveAsync(player).ConfigureAwait(false);
@@ -455,13 +608,13 @@ public class FarmReturnPlugInTest
         for (byte i = 1; i <= 6; i++)
         {
             player.Position = new Point((byte)(HuntingGround.X + i), HuntingGround.Y);
-            await this._plugIn.HandleCommandAsync(player, i == 1 ? "/spot add" : $"/spot add Good place {i}").ConfigureAwait(false);
+            await this.SendCommandAsync(player, i switch { 1 => "/addspot", 2 => "/spot add Good place 2", _ => $"/addspot  Good place {i}" }).ConfigureAwait(false);
         }
 
         await this._plugIn.HandleCommandAsync(player, "/spot del 2").ConfigureAwait(false);
         await this._plugIn.HandleCommandAsync(player, "/spot del 9").ConfigureAwait(false);
-        await this._plugIn.HandleCommandAsync(player, "/spot add New").ConfigureAwait(false);
-        await this._plugIn.HandleCommandAsync(player, "/spot").ConfigureAwait(false);
+        await this.SendCommandAsync(player, "/addspot New").ConfigureAwait(false);
+        await this.SendCommandAsync(player, "/spot").ConfigureAwait(false);
 
         var places = (await this.GetInfoAsync().ConfigureAwait(false)).Places;
         Assert.That(places.Select(place => (place.Number, place.Name)), Is.EqualTo(new[]
@@ -500,7 +653,7 @@ public class FarmReturnPlugInTest
             this._game.Configuration.WarpList.Single().IsWarpable = false;
         }
 
-        await this._plugIn.HandleCommandAsync(player, "/spot add").ConfigureAwait(false);
+        await this.SendCommandAsync(player, "/addspot").ConfigureAwait(false);
 
         Assert.That((await this.GetInfoAsync().ConfigureAwait(false)).Places.Select(place => place.Number), Is.EqualTo(new[] { 0 }));
         Assert.That(GetMessages(player).Last(), Does.StartWith("You can only save a place outside of towns"));
@@ -533,7 +686,7 @@ public class FarmReturnPlugInTest
         var player = await this.CreateDeadHunterAsync().ConfigureAwait(false);
         await this.RequestAsync().ConfigureAwait(false);
         await this.ArriveAsync(player).ConfigureAwait(false);
-        await this._plugIn.HandleCommandAsync(player, "/spot add Mine").ConfigureAwait(false);
+        await this.SendCommandAsync(player, "/addspot Mine").ConfigureAwait(false);
         var before = await this.GetInfoAsync().ConfigureAwait(false);
 
         var restarted = this.CreatePlugIn();
@@ -553,7 +706,7 @@ public class FarmReturnPlugInTest
         await File.WriteAllTextAsync(Path.Combine(this._directory, "farm-return.json"), "{\"Characters\":[").ConfigureAwait(false);
 
         var player = await this.CreateHunterAsync().ConfigureAwait(false);
-        await this._plugIn.HandleCommandAsync(player, "/spot add").ConfigureAwait(false);
+        await this.SendCommandAsync(player, "/addspot").ConfigureAwait(false);
 
         Assert.That(Directory.GetFiles(this._directory).Select(Path.GetFileName), Has.Some.Contains("damaged"));
         Assert.That((await this.CreatePlugIn().GetInfosAsync(this._game, LoginName).ConfigureAwait(false)).Single().Places, Has.Count.EqualTo(2));
@@ -633,6 +786,12 @@ public class FarmReturnPlugInTest
     private static IReadOnlyList<string> GetMessages(Player player)
         => Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Invocations.Select(invocation => (string)invocation.Arguments[0]).ToList();
 
+    /// <summary>
+    /// Gets the places to which the game client had to walk.
+    /// </summary>
+    private static IReadOnlyList<Point> GetWalks(Player player)
+        => Mock.Get(player.ViewPlugIns.GetPlugIn<IAutoWalkPlugIn>()!).Invocations.Select(invocation => (Point)invocation.Arguments[1]).ToList();
+
     private FarmReturnPlugIn CreatePlugIn() => new()
     {
         Configuration = new FarmReturnConfiguration { DirectoryPath = this._directory },
@@ -640,6 +799,9 @@ public class FarmReturnPlugInTest
     };
 
     private IEnumerable<CharacterReturnedToFarmEvent> GetReturns() => this._events.OfType<CharacterReturnedToFarmEvent>();
+
+    private ValueTask SendCommandAsync(Player player, string command)
+        => this._game.PlugInManager.GetStrategy<IChatCommandPlugIn>(command.Split(' ')[0])!.HandleCommandAsync(player, command);
 
     private ValueTask<FarmReturnAnswer> RequestAsync(int placeNumber = FarmReturnPlace.LastPlaceNumber, bool evenIfHunting = false)
         => this._plugIn.RequestReturnAsync(this._game, LoginName, CharacterName, placeNumber, evenIfHunting);
@@ -720,14 +882,30 @@ public class FarmReturnPlugInTest
     }
 
     /// <summary>
-    /// Lets the character leave, the client load the map, and the MU Helper start.
+    /// Lets the character leave, and the client load the map and walk to the hunting ground or another place.
     /// </summary>
-    private async Task ArriveAsync(Player player)
+    private async Task ArriveAsync(Player player, Point? place = null)
     {
         await this.RunAsync(1).ConfigureAwait(false);
         Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.ChangingMap));
         await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
         await this.RunAsync(3).ConfigureAwait(false);
+        player.Position = place ?? HuntingGround;
+        await this.RunAsync(1).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Waits for characters without a game client, which really walk. The time of the plugin stands still.
+    /// </summary>
+    private async Task WaitForReturnsAsync(int count)
+    {
+        for (var i = 0; i < 200 && this.GetReturns().Count() < count; i++)
+        {
+            await Task.Delay(50).ConfigureAwait(false);
+            await this._plugIn.ExecuteTaskAsync(this._game).ConfigureAwait(false);
+        }
+
+        Assert.That(this.GetReturns().Count(), Is.EqualTo(count));
     }
 
     /// <summary>

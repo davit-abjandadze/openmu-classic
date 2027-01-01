@@ -53,7 +53,7 @@ public class UpdateCharacterStatsPlugIn075 : IUpdateCharacterStatsPlugIn
             this._player.Attributes[Stats.MaximumHealth].ToUInt16Clamped(),
             this._player.Attributes[Stats.CurrentMana].ToUInt16Clamped(),
             this._player.Attributes[Stats.MaximumMana].ToUInt16Clamped(),
-            (uint)this._player.Money,
+            this._player.Money.ToPacketMoney(),
             this._player.SelectedCharacter.State.Convert(),
             this._player.SelectedCharacter.CharacterStatus.Convert())
             .ConfigureAwait(false);

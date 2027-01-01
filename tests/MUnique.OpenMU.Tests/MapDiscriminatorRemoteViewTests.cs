@@ -18,6 +18,7 @@ using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.GameServer.RemoteView;
 using MUnique.OpenMU.GameServer.RemoteView.Character;
+using MUnique.OpenMU.GameServer.RemoteView.Inventory;
 using MUnique.OpenMU.GameServer.RemoteView.World;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Network;
@@ -137,6 +138,36 @@ public class MapDiscriminatorRemoteViewTests
     }
 
     /// <summary>
+    /// The extended client gets the whole money when it enters the world and when the money changes, also if it's more than
+    /// the original fields can hold, which say <see cref="int.MaxValue"/> then. Other clients only get these.
+    /// </summary>
+    /// <param name="isExtended">If set to <c>true</c>, it's the extended client.</param>
+    /// <param name="money">The money of the player.</param>
+    /// <param name="expected">The expected value of the original fields.</param>
+    [TestCase(true, 10_000_000_000, int.MaxValue)]
+    [TestCase(true, 1_500, 1_500)]
+    [TestCase(false, 10_000_000_000, int.MaxValue)]
+    [TestCase(false, 1_500, 1_500)]
+    public async Task MoneyAsync(bool isExtended, long money, int expected)
+    {
+        var (player, output, _) = await CreatePlayerInWorldAsync(isExtended ? ExtendedClient : Season6Client, 0, enterOnStage: false, money - 1).ConfigureAwait(false);
+
+        player.Money = money;
+
+        var packets = ReadPackets(output);
+        var update = packets.Single(p => p[2] == InventoryMoneyUpdate.Code && p[3] == InventoryMoneyUpdate.SubCode);
+        Assert.That(((InventoryMoneyUpdate)update.AsMemory()).Money, Is.EqualTo(expected));
+        Assert.That(update, Has.Length.EqualTo(isExtended ? InventoryMoneyUpdateExtendedRef.Length : InventoryMoneyUpdateRef.Length));
+        if (isExtended)
+        {
+            Assert.That(((InventoryMoneyUpdateExtended)update.AsMemory()).TotalMoney, Is.EqualTo(money));
+            CharacterInformationExtended information = packets.Single(p => p[2] == CharacterInformationCode && p[3] == CharacterInformationSubCode).AsMemory();
+            Assert.That(information.TotalMoney, Is.EqualTo(money - 1));
+            Assert.That(information.Money, Is.EqualTo(Math.Min(money - 1, int.MaxValue)));
+        }
+    }
+
+    /// <summary>
     /// Other clients get the original map change packet, which doesn't carry the discriminator.
     /// </summary>
     [Test]
@@ -157,7 +188,7 @@ public class MapDiscriminatorRemoteViewTests
     /// Creates a remote player, which entered the world on map 0 or on a map with the number of Devil Square and
     /// the specified discriminator, with the plugins of the original and the extended client.
     /// </summary>
-    private static async ValueTask<(RemotePlayer Player, MemoryStream Output, GameMapDefinition Stage)> CreatePlayerInWorldAsync(ClientVersion clientVersion, int discriminator, bool enterOnStage)
+    private static async ValueTask<(RemotePlayer Player, MemoryStream Output, GameMapDefinition Stage)> CreatePlayerInWorldAsync(ClientVersion clientVersion, int discriminator, bool enterOnStage, long money = 0)
     {
         var configuration = PlayerTestHelper.CreateGameConfiguration();
 
@@ -173,6 +204,8 @@ public class MapDiscriminatorRemoteViewTests
         plugInManager.RegisterPlugIn<IViewPlugIn, TeleportPlugIn>();
         plugInManager.RegisterPlugIn<IViewPlugIn, TeleportExtendedPlugIn>();
         plugInManager.RegisterPlugIn<IViewPlugIn, UpdateCharacterStatsExtendedPlugIn>();
+        plugInManager.RegisterPlugIn<IViewPlugIn, UpdateMoneyPlugIn>();
+        plugInManager.RegisterPlugIn<IViewPlugIn, UpdateMoneyExtendedPlugIn>();
 
         var mapInitializer = new MapInitializer(configuration, new NullLogger<MapInitializer>(), NullDropGenerator.Instance, null);
         var gameServerContext = new GameServerContext(
@@ -198,6 +231,7 @@ public class MapDiscriminatorRemoteViewTests
 
         // The fruit points of the character information are looked up by the level, which starts at 1.
         character.Attributes.First(a => a.Definition == Stats.Level).Value = 1;
+        character.Inventory!.Money = money;
         if (enterOnStage)
         {
             character.CurrentMap = stage;

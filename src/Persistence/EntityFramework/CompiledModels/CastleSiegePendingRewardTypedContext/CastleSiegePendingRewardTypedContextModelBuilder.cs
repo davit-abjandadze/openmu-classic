@@ -12,7 +12,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.CompiledModels.ForCastleSie
     public partial class CastleSiegePendingRewardTypedContextModel
     {
         private CastleSiegePendingRewardTypedContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("665d015e-784e-463e-83b5-0626ef63126a"), entityTypeCount: 1)
+            : base(skipDetectChanges: false, modelId: new Guid("d25058d9-b93e-4ec2-90d7-295b6c45c5c4"), entityTypeCount: 1)
         {
         }
 

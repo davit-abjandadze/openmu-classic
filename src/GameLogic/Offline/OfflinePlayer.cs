@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.Offline;
 
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.MuHelper;
+using MUnique.OpenMU.GameLogic.PlayerActions.Party;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.PlugIns;
@@ -109,6 +110,12 @@ public class OfflinePlayer : Player
     /// the spawn position and never changes. Bots update it to roam between hunting grounds.
     /// </summary>
     public Point HuntingOrigin { get; set; }
+
+    /// <summary>
+    /// Gets or sets the way to the hunting ground, as long as the character didn't arrive there yet. It leads to its start.
+    /// Until then, the character doesn't hunt.
+    /// </summary>
+    internal WalkDistances? WayToHuntingGround { get; set; }
 
     /// <summary>
     /// Gets a value indicating whether the player should keep playing after dying and respawning.

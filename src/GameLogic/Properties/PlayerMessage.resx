@@ -1697,7 +1697,7 @@ Inventory Extensions: {18}</value>
     <value>Your character goes back to its spot: {0}.</value>
   </data>
   <data name="FarmReturnHelp" xml:space="preserve">
-    <value>/spot add (name) saves this place, /spot del (number) deletes one, /spot auto: go back after a death.</value>
+    <value>/addspot (name) saves this place, /spot del (number) deletes one, /spot auto: go back after a death.</value>
   </data>
   <data name="FarmReturnNoPlaces" xml:space="preserve">
     <value>You have no saved spots. Your last hunting place is always remembered.</value>

@@ -105,6 +105,7 @@ public class ClassicDataInitialization : DataInitialization
         ClassicLegend.Apply(this.Context, this.GameConfiguration);
         ClassicPveBuff.Apply(this.Context, this.GameConfiguration);
         ClassicFarmReturn.Apply(this.Context, this.GameConfiguration);
+        ClassicMoneyLimit.Apply(this.GameConfiguration);
         this.AddCharacterStatAttributes(PvpStats.All.Concat(HuntingJewelStats.All).Concat(MedalStats.All).Concat(HuntingPointStats.All).Concat(TeamVsTeamStats.All).Concat(MiniGameEntryStats.All).Append(OlympiadPlugIn.Coins));
     }
 

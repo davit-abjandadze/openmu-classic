@@ -245,7 +245,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         configuration: this.GameContext.FeaturePlugIns.GetPlugIn<SpeedHackDetectPlugIn>()?.Configuration);
 
     /// <inheritdoc/>
-    public int Money
+    public long Money
     {
         get
         {

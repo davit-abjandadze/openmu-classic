@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Tests.Offline;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.GameLogic.PlayerActions.Party;
 using MUnique.OpenMU.GameServer.RemoteView.MuHelper;
 using MUnique.OpenMU.Pathfinding;
 
@@ -53,6 +54,37 @@ public class MovementHandlerTests
         // Assert
         Assert.That(result, Is.True);
         Assert.That(player.IsWalking, Is.False);
+    }
+
+    /// <summary>
+    /// Tests that a character walks around an obstacle to its hunting ground, and hunts as soon as it's there.
+    /// </summary>
+    [Test]
+    public async ValueTask WalksToHuntingGroundAsync()
+    {
+        var player = await this.CreateOfflinePlayerAsync().ConfigureAwait(false);
+        var terrain = player.CurrentMap!.Terrain;
+        for (byte y = 98; y <= 101; y++)
+        {
+            terrain.WalkMap[101, y] = false;
+        }
+
+        player.Position = new Point(100, 100);
+        var way = new WalkDistances(terrain.WalkMap, new Point(102, 100));
+        Assert.That(way.GetWayToStart(player.Position, 16), Is.EqualTo(new Point[] { new(100, 101), new(101, 102), new(102, 101), new(102, 100) }));
+        Assert.That(way.GetWayToStart(player.Position, 2), Has.Count.EqualTo(2));
+        Assert.That(way.GetWayToStart(way.Start, 16), Is.Empty);
+        Assert.That((way.IsReachable(new Point(200, 200)), way.IsReachable(new Point(101, 100))), Is.EqualTo((true, false)));
+
+        player.WayToHuntingGround = way;
+        var handler = new MovementHandler(player, null);
+        for (var i = 0; i < 200 && await handler.WalkToHuntingGroundAsync().ConfigureAwait(false); i++)
+        {
+            await Task.Delay(50).ConfigureAwait(false);
+        }
+
+        Assert.That(player.Position, Is.EqualTo(way.Start));
+        Assert.That(player.WayToHuntingGround, Is.Null);
     }
 
     private async ValueTask<OfflinePlayer> CreateOfflinePlayerAsync()

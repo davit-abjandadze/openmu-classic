@@ -77,8 +77,10 @@ public partial class GameConfiguration
     /// <summary>
     /// Gets or sets the maximum inventory money value.
     /// </summary>
-    /// <remarks>Default value is 2147483647.</remarks>
-    public int MaximumInventoryMoney { get; set; }
+    /// <remarks>
+    /// Default value is 2147483647. The original clients can't show more, so a higher value is only useful with the open source client.
+    /// </remarks>
+    public long MaximumInventoryMoney { get; set; }
 
     /// <summary>
     /// Gets or sets the maximum vault money value.

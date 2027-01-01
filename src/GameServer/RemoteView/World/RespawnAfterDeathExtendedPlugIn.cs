@@ -50,7 +50,7 @@ public class RespawnAfterDeathExtendedPlugIn : IRespawnAfterDeathPlugIn
                 (uint)this._player.Attributes[Stats.CurrentShield],
                 (uint)this._player.Attributes[Stats.CurrentAbility],
                 (ulong)(isMaster ? this._player.SelectedCharacter.MasterExperience : this._player.SelectedCharacter.Experience),
-                (uint)this._player.Money)
+                this._player.Money.ToPacketMoney())
             .ConfigureAwait(false);
     }
 }

@@ -1927,6 +1927,28 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the packet size calculation for InventoryMoneyUpdateExtended.
+    /// </summary>
+    [Test]
+    public void InventoryMoneyUpdateExtended_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 16;
+        var actualLength = InventoryMoneyUpdateExtendedRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'Money' boundary
+        Assert.That(4 + 4, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Money' exceeds packet boundary");
+        
+        // Validate field 'TotalMoney' boundary
+        Assert.That(8 + 8, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'TotalMoney' exceeds packet boundary");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for ItemMoved.
     /// </summary>
     [Test]
@@ -3653,7 +3675,7 @@ public class PacketStructureTests
     public void CharacterInformationExtended_PacketSizeValidation()
     {
         // Fixed-length packet validation
-        const int expectedLength = 93;
+        const int expectedLength = 101;
         var actualLength = CharacterInformationExtendedRef.Length;
         
         Assert.That(actualLength, Is.EqualTo(expectedLength), 
@@ -3786,6 +3808,10 @@ public class PacketStructureTests
         // Validate field 'MapDiscriminator' boundary
         Assert.That(92 + 1, Is.LessThanOrEqualTo(expectedLength), 
             "Field 'MapDiscriminator' exceeds packet boundary");
+        
+        // Validate field 'TotalMoney' boundary
+        Assert.That(93 + 8, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'TotalMoney' exceeds packet boundary");
     }
 
     /// <summary>
@@ -10146,6 +10172,32 @@ public class PacketStructureTests
         // Field 'Count' starts at index 4 with size 1
         Assert.That(4, Is.GreaterThanOrEqualTo(0), 
             "Field 'Count' has invalid negative index");
+    }
+
+    /// <summary>
+    /// Tests the packet size calculation for AutoWalkExtended.
+    /// </summary>
+    [Test]
+    public void AutoWalkExtended_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 6;
+        var actualLength = AutoWalkExtendedRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'MapNumber' boundary
+        Assert.That(3 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'MapNumber' exceeds packet boundary");
+        
+        // Validate field 'PositionX' boundary
+        Assert.That(4 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'PositionX' exceeds packet boundary");
+        
+        // Validate field 'PositionY' boundary
+        Assert.That(5 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'PositionY' exceeds packet boundary");
     }
 
     /// <summary>

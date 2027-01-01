@@ -10,7 +10,8 @@ using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Lets the characters of an account with the <see cref="Status"/> deal more damage to monsters and bosses and take less from them.
+/// Lets the characters of an account with the <see cref="Status"/> deal more damage to monsters and bosses, and have more
+/// defense against them and take less damage.
 /// </summary>
 /// <remarks>
 /// The status is sold for donations, so it must not decide a contest between players: it never changes the damage between players
@@ -30,11 +31,6 @@ public sealed class PveBuffPlugIn : IFeaturePlugIn, IObjectAddedToMapPlugIn, ISu
     /// </summary>
     public const byte EffectNumber = 112;
 
-    private static readonly PveBuffDefinition Effect = new();
-
-    /// <summary>The longest duration of the timer of an effect. It's renewed when the character enters the game.</summary>
-    private static readonly TimeSpan MaximumEffectDuration = TimeSpan.FromMilliseconds(int.MaxValue);
-
     /// <summary>Gets the attribute which is granted to an account with the buff.</summary>
     public static AttributeDefinition Status { get; } = new(new Guid("5E0C3B7A-91D4-4F26-8A6B-D7F2140C9E35"), "Has PvE Buff", "The flag, if an account deals more damage to monsters and takes less from them.");
 
@@ -43,6 +39,9 @@ public sealed class PveBuffPlugIn : IFeaturePlugIn, IObjectAddedToMapPlugIn, ISu
 
     /// <summary>Gets or sets the clock; tests replace it.</summary>
     internal TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    /// <summary>Gets the icon. It only shows the status: the factors apply to the hits, because they depend on the opponent.</summary>
+    private static AccountStatusIcon Icon { get; } = new(EffectNumber, "PvE Buff", Status);
 
     private PveBuffConfiguration Factors => this.Configuration ??= new PveBuffConfiguration();
 
@@ -57,6 +56,18 @@ public sealed class PveBuffPlugIn : IFeaturePlugIn, IObjectAddedToMapPlugIn, ISu
         => damage > 0 && defender is Monster { SummonedBy: null } && GetActive(attacker) is { } plugIn
             ? Math.Max(1, (int)(damage * plugIn.Factors.DealtDamageFactor))
             : damage;
+
+    /// <summary>
+    /// Gets the defense of the defender against one hit of the attacker.
+    /// </summary>
+    /// <param name="defender">The defender.</param>
+    /// <param name="attacker">The attacker.</param>
+    /// <param name="defense">The defense without the buff.</param>
+    /// <returns>The defense; unchanged, if the defender isn't a player with an active buff or the attacker isn't a monster.</returns>
+    public static int GetDefense(IAttackable defender, IAttacker attacker, int defense)
+        => defense > 0 && attacker is Monster { SummonedBy: null } && defender is Player player && GetActive(player) is { } plugIn
+            ? (int)(defense * plugIn.Factors.DefenseFactor)
+            : defense;
 
     /// <summary>
     /// Gets the damage which the defender takes from one hit of the attacker.
@@ -74,54 +85,14 @@ public sealed class PveBuffPlugIn : IFeaturePlugIn, IObjectAddedToMapPlugIn, ISu
     public object CreateDefaultConfig() => new PveBuffConfiguration();
 
     /// <inheritdoc />
-    public async ValueTask ObjectAddedToMapAsync(GameMap map, ILocateable addedObject)
-    {
-        if (addedObject is not Player player
-            || this.GetRemainingTime(player) is not { } remaining
-            || player.GameContext.Configuration.MagicEffects?.Any(e => e.Number == EffectNumber) is true)
-        {
-            return;
-        }
-
-        if (player.MagicEffectList.TryGetEffect(EffectNumber, out var existing))
-        {
-            // The client forgets its icons when the character revives after a death, so it's shown again with the time which is left.
-            await existing.DisposeAsync().ConfigureAwait(false);
-        }
-
-        await player.MagicEffectList.AddEffectAsync(new MagicEffect(remaining < MaximumEffectDuration ? remaining : MaximumEffectDuration, Effect)).ConfigureAwait(false);
-    }
+    public ValueTask ObjectAddedToMapAsync(GameMap map, ILocateable addedObject)
+        => addedObject is Player player && player.GameContext.Configuration.MagicEffects?.Any(e => e.Number == EffectNumber) is not true
+            ? Icon.ShowAsync(player, this.Clock.GetUtcNow().UtcDateTime)
+            : ValueTask.CompletedTask;
 
     /// <summary>Gets the plugin, if the buff of the player works right now.</summary>
     private static PveBuffPlugIn? GetActive(Player player)
         => player.CurrentMiniGame is null && player.Attributes?[Status] > 0
             ? player.GameContext.FeaturePlugIns.GetPlugIn<PveBuffPlugIn>()
             : null;
-
-    /// <summary>Gets the time until the buff of the account of a player ends; <c>null</c>, if it has none.</summary>
-    private TimeSpan? GetRemainingTime(Player player)
-    {
-        if (player.IsTemplatePlayer || player.Account?.AttributeGrants is not { } grants)
-        {
-            return null;
-        }
-
-        var now = this.Clock.GetUtcNow().UtcDateTime;
-        var ends = grants.Where(grant => grant.Attribute == Status && grant.IsValidAt(now)).Select(grant => grant.ValidUntil ?? DateTime.MaxValue).ToList();
-        return ends.Count > 0 ? ends.Max() - now : null;
-    }
-
-    /// <summary>The effect only shows the status: the factors apply to the hits, because they depend on the opponent.</summary>
-    private sealed class PveBuffDefinition : MagicEffectDefinition
-    {
-        internal PveBuffDefinition()
-        {
-            this.Number = EffectNumber;
-            this.Name = "PvE Buff";
-            this.InformObservers = false;
-            this.StopByDeath = false;
-            this.SendDuration = true;
-            this.PowerUpDefinitions = [];
-        }
-    }
 }

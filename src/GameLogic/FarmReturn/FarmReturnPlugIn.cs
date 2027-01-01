@@ -22,7 +22,8 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Remembers where the characters hunt, and brings them back there: when their player asks for it outside of the game,
-/// e.g. by a button in Telegram, or by itself after a death. The command <c>/spot</c> saves more places.
+/// e.g. by a button in Telegram, or by itself after a death. The command <c>/addspot</c> saves more places, see
+/// <see cref="SaveFarmPlaceChatCommandPlugIn"/>, and <c>/spot</c> shows and deletes them.
 /// </summary>
 /// <remarks>
 /// It's sold for donations, see <see cref="Status"/>. It gives neither experience nor time: the way costs the same as by the
@@ -185,6 +186,23 @@ public sealed class FarmReturnPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, 
     }
 
     /// <summary>
+    /// Saves the place where the character of the player stands.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="name">The name of the place. Without one, it's called like the map.</param>
+    public async ValueTask SavePlaceAsync(Player player, string? name)
+    {
+        if (player.GameContext is not IGameServerContext context || player.Account is null || CreateCharacter(player) is not { } character)
+        {
+            return;
+        }
+
+        var store = this.GetStore(context);
+        await this.AddPlaceAsync(context, player, store.Find(character.CharacterId) ?? character, name).ConfigureAwait(false);
+        await store.SaveAsync(this.UtcNow).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Gets where the characters of an account are, and where their player can send them.
     /// </summary>
     /// <param name="context">The game server.</param>
@@ -231,7 +249,7 @@ public sealed class FarmReturnPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, 
 
         if (this._processor.Find(character.CharacterId) is { LeftAt: not null })
         {
-            return new(FarmReturnResult.Busy);
+            return new(FarmReturnResult.OnTheWay);
         }
 
         var now = this.UtcNow;
@@ -349,10 +367,13 @@ public sealed class FarmReturnPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, 
         var store = this.GetStore(context);
         Track(context, store, player, now, true);
         var id = character.CharacterId;
-        this._processor.Cancel(id);
+        var way = this._processor.Cancel(id) is { LeftAt: not null } pending ? pending : null;
         this._deaths[id] = (now, byPlayer);
         var wasSentBack = this._sentBack.TryRemove(id, out _);
-        if (store.Find(id) is not { LastPlace: { } place } known || now - known.HuntedAtUtc > HuntingMemory)
+        var known = store.Find(id);
+
+        // If it died on the way, it still wants to get to the same place.
+        if (known is null || (way?.Place ?? known.LastPlace) is not { } place || (way is null && now - known.HuntedAtUtc > HuntingMemory))
         {
             // Its player played by hand.
             return new(null, wasSentBack);
@@ -470,6 +491,7 @@ public sealed class FarmReturnPlugIn : IChatCommandPlugIn, IPeriodicTaskPlugIn, 
         }
 
         if (!isHunting
+            || offlinePlayer is { WayToHuntingGround: not null }
             || (!isDying && (!player.IsAlive || player.PlayerState.CurrentState != PlayerState.EnteredWorld))
             || player is not { CurrentMiniGame: null, DuelRoom: null, OlympiadReturn: null, CurrentMap: { } map }
             || player.IsAtSafezone())

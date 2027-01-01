@@ -392,12 +392,34 @@ public class TradeTest
         Assert.That(receiver.PlayerState.CurrentState, Is.EqualTo(PlayerState.EnteredWorld));
     }
 
-    private async ValueTask<(Player Giver, Player Receiver)> OpenMoneyTradeAsync(int giverMoney, int receiverMoney)
+    /// <summary>
+    /// Tests that players with more money than <see cref="int.MaxValue"/> can trade: the receiver gets it up to the limit of
+    /// the inventory, and a cancelled trade gives everything back.
+    /// </summary>
+    /// <param name="receiverMoney">The money of the receiver.</param>
+    /// <param name="fits">If set to <c>true</c>, the receiver can carry the money.</param>
+    [TestCase(8_000_000_000, true)]
+    [TestCase(9_000_000_001, false)]
+    public async ValueTask TradeOfMoneyWithHigherLimitAsync(long receiverMoney, bool fits)
+    {
+        const int billion = 1_000_000_000;
+        const long limit = 10_000_000_000;
+        var (giver, receiver) = await this.OpenMoneyTradeAsync(limit, receiverMoney, limit).ConfigureAwait(false);
+        await new TradeMoneyAction().TradeMoneyAsync(giver, billion).ConfigureAwait(false);
+        Assert.That(giver.Money, Is.EqualTo(9_000_000_000));
+
+        await this.ConfirmTradeAsync(giver, receiver).ConfigureAwait(false);
+
+        Assert.That(giver.Money, Is.EqualTo(fits ? 9_000_000_000 : limit));
+        Assert.That(receiver.Money, Is.EqualTo(fits ? receiverMoney + billion : receiverMoney));
+    }
+
+    private async ValueTask<(Player Giver, Player Receiver)> OpenMoneyTradeAsync(long giverMoney, long receiverMoney, long limit = int.MaxValue)
     {
         var giver = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var receiver = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        giver.GameContext.Configuration.MaximumInventoryMoney = int.MaxValue;
-        receiver.GameContext.Configuration.MaximumInventoryMoney = int.MaxValue;
+        giver.GameContext.Configuration.MaximumInventoryMoney = limit;
+        receiver.GameContext.Configuration.MaximumInventoryMoney = limit;
         giver.Money = giverMoney;
         receiver.Money = receiverMoney;
         await new TradeRequestAction().RequestTradeAsync(giver, receiver).ConfigureAwait(false);

@@ -14,6 +14,11 @@ public sealed class MovementHandler
 {
     private const byte RegroupDistanceThreshold = 1;
 
+    /// <summary>
+    /// The maximum number of steps of one walk.
+    /// </summary>
+    private const int MaximumStepsPerWalk = 16;
+
     private readonly OfflinePlayer _player;
     private readonly IMuHelperSettings? _config;
 
@@ -39,6 +44,31 @@ public sealed class MovementHandler
     /// Gets the hunting range in tiles.
     /// </summary>
     private byte HuntingRange => CombatHandler.CalculateHuntingRange(this._config);
+
+    /// <summary>
+    /// Walks on to the hunting ground, if the character isn't there yet.
+    /// </summary>
+    /// <returns>True, if the character is still on its way; False, if it can hunt.</returns>
+    public async ValueTask<bool> WalkToHuntingGroundAsync()
+    {
+        if (this._player.WayToHuntingGround is not { } way)
+        {
+            return false;
+        }
+
+        if (this._player.Position == way.Start)
+        {
+            this._player.WayToHuntingGround = null;
+            return false;
+        }
+
+        if (!this._player.IsWalking && way.GetWayToStart(this._player.Position, MaximumStepsPerWalk) is { Count: > 0 } points)
+        {
+            await this.WalkAsync(points).ConfigureAwait(false);
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Returns the character to the original position if configured and distance/time thresholds are met.
@@ -142,22 +172,25 @@ public sealed class MovementHandler
                 return false;
             }
 
-            var stepsCount = Math.Min(path.Count, 16);
-            var steps = new WalkingStep[stepsCount];
-            for (int i = 0; i < stepsCount; i++)
-            {
-                var node = path[i];
-                var prevPos = i == 0 ? this._player.Position : steps[i - 1].To;
-                steps[i] = new WalkingStep(prevPos, node.Point, prevPos.GetDirectionTo(node.Point));
-            }
-
-            await this._player.WalkToAsync(target, steps).ConfigureAwait(false);
+            await this.WalkAsync(path.Take(MaximumStepsPerWalk).Select(node => node.Point).ToList(), target).ConfigureAwait(false);
             return true;
         }
         finally
         {
             this._player.GameContext.PathFinderPool.Return(pathFinder);
         }
+    }
+
+    private ValueTask WalkAsync(IReadOnlyList<Point> points, Point? target = null)
+    {
+        var steps = new WalkingStep[points.Count];
+        for (int i = 0; i < steps.Length; i++)
+        {
+            var previous = i == 0 ? this._player.Position : points[i - 1];
+            steps[i] = new WalkingStep(previous, points[i], previous.GetDirectionTo(points[i]));
+        }
+
+        return this._player.WalkToAsync(target ?? points[^1], steps);
     }
 
     private bool ShouldRegroup(out double distance)

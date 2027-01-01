@@ -22,8 +22,39 @@ internal sealed class WalkDistances
     /// <param name="start">The place from which the distances are measured.</param>
     public WalkDistances(bool[,] walkMap, Point start)
     {
+        this.Start = start;
         this._distances = new int[walkMap.GetLength(0), walkMap.GetLength(1)];
         this.Measure(walkMap, start);
+    }
+
+    /// <summary>
+    /// Gets the place from which the distances are measured.
+    /// </summary>
+    public Point Start { get; }
+
+    /// <summary>
+    /// Determines whether there is a way on foot between a place and the start.
+    /// </summary>
+    /// <param name="point">The place.</param>
+    /// <returns><c>true</c>, if there is one.</returns>
+    public bool IsReachable(Point point) => this._distances[point.X, point.Y] != Unreachable;
+
+    /// <summary>
+    /// Gets the next steps of a shortest way from a place back to the start.
+    /// </summary>
+    /// <param name="from">The place.</param>
+    /// <param name="maximumSteps">The maximum number of steps.</param>
+    /// <returns>The coordinates of the steps, without the place itself. It's empty at the start, and when there is no way.</returns>
+    public IReadOnlyList<Point> GetWayToStart(Point from, int maximumSteps)
+    {
+        var result = new List<Point>(maximumSteps);
+        while (result.Count < maximumSteps && this._distances[from.X, from.Y] > 0)
+        {
+            from = this.GetNextStep(from);
+            result.Add(from);
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -47,6 +78,30 @@ internal sealed class WalkDistances
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Gets the neighbour which is one step closer to the start. Of several ones, it's the one in the direction of the start,
+    /// so that the way isn't a zigzag.
+    /// </summary>
+    private Point GetNextStep(Point from)
+    {
+        var closerDistance = this._distances[from.X, from.Y] - 1;
+        Point? result = null;
+        for (int x = Math.Max(from.X - 1, 0); x <= Math.Min(from.X + 1, this._distances.GetLength(0) - 1); x++)
+        {
+            for (int y = Math.Max(from.Y - 1, 0); y <= Math.Min(from.Y + 1, this._distances.GetLength(1) - 1); y++)
+            {
+                var point = new Point((byte)x, (byte)y);
+                if (this._distances[x, y] == closerDistance
+                    && (result is not { } other || point.EuclideanDistanceTo(this.Start) < other.EuclideanDistanceTo(this.Start)))
+                {
+                    result = point;
+                }
+            }
+        }
+
+        return result ?? throw new InvalidOperationException($"There is no way from {from} to {this.Start}.");
     }
 
     private void Measure(bool[,] walkMap, Point start)

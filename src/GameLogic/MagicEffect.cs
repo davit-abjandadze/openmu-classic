@@ -47,7 +47,7 @@ public class MagicEffect : AsyncDisposable
         this.Definition = definition;
         this.Duration = duration;
         this._finishAtTimestamp = GetTimestampAfter(duration);
-        this._finishTimer = new Timer(this.OnTimerTimeout, null, (int)this.Duration.TotalMilliseconds, Timeout.Infinite);
+        this._finishTimer = new Timer(this.OnTimerTimeout, null, GetDueTime(duration), Timeout.Infinite);
     }
 
     /// <summary>
@@ -155,6 +155,9 @@ public class MagicEffect : AsyncDisposable
         await base.DisposeAsyncCore().ConfigureAwait(false);
     }
 
+    /// <summary>Gets the milliseconds for the timer, which can't run longer than about 49.7 days.</summary>
+    private static long GetDueTime(TimeSpan duration) => (long)Math.Min(duration.TotalMilliseconds, uint.MaxValue - 1);
+
     private static long GetTimestampAfter(TimeSpan duration)
     {
         return Stopwatch.GetTimestamp() + (long)(duration.TotalSeconds * Stopwatch.Frequency);
@@ -196,7 +199,7 @@ public class MagicEffect : AsyncDisposable
     private void ChangeTimer(TimeSpan duration)
     {
         Interlocked.Exchange(ref this._finishAtTimestamp, GetTimestampAfter(duration));
-        this._finishTimer.Change((int)duration.TotalMilliseconds, Timeout.Infinite);
+        this._finishTimer.Change(GetDueTime(duration), Timeout.Infinite);
     }
 
     /// <summary>

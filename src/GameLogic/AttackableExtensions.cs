@@ -97,10 +97,7 @@ public static class AttackableExtensions
         {
             var defenseAttribute = defender.GetDefenseAttribute(attacker);
             defense = (int)((defender.Attributes[defenseAttribute] + defender.Attributes[Stats.GreaterDefenseBonus]) * defender.Attributes[Stats.DefenseDecrement]);
-            if (defense < 0)
-            {
-                defense = 0;
-            }
+            defense = defense < 0 ? 0 : PveBuffPlugIn.GetDefense(defender, attacker, defense);
         }
 
         // The high defense of the bosses must not absorb the whole hit of a player.

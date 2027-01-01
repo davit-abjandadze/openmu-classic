@@ -16,6 +16,7 @@ using MUnique.OpenMU.Interfaces;
 ///   <item>Basic / conditional / combo skill attack selection</item>
 ///   <item>Buff application (up to 3 configured buff skills)</item>
 ///   <item>Heal / drain-life based on HP %</item>
+///   <item>The way to the hunting ground, before the first attack</item>
 ///   <item>Return-to-origin regrouping</item>
 ///   <item>Item pickup (Zen, Jewels, Excellent, Ancient, and named extra items)</item>
 ///   <item>Skill and movement animations broadcast to nearby observers</item>
@@ -258,6 +259,11 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         }
 
         await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false);
+        if (await this._movementHandler.WalkToHuntingGroundAsync().ConfigureAwait(false))
+        {
+            return;
+        }
+
         await this._combatHandler.PerformDrainLifeRecoveryAsync().ConfigureAwait(false);
         await this._itemPickupHandler.PickupItemsAsync().ConfigureAwait(false);
 

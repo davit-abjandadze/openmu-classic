@@ -139,16 +139,16 @@
     <value>{0}: персонаж уже фармит (карта: {1}). Всё равно переместить?</value>
   </data>
   <data name="OnTheWay" xml:space="preserve">
-    <value>Уже в пути. Напишу, когда дойдёт.</value>
+    <value>Идёт к своему месту. Напишу, когда дойдёт и начнёт фармить.</value>
   </data>
   <data name="LeavesIn" xml:space="preserve">
-    <value>Отправится через {0} сек. Напишу, когда дойдёт.</value>
+    <value>Отправится через {0} сек. Напишу, когда дойдёт и начнёт фармить.</value>
   </data>
   <data name="Returned" xml:space="preserve">
-    <value>✅ {0}: персонаж вернулся и фармит: {1}.</value>
+    <value>✅ {0}: персонаж дошёл до места и начал фармить: {1}.</value>
   </data>
   <data name="NotReturned" xml:space="preserve">
-    <value>⚠️ {0}: не удалось вернуться на место «{1}».
+    <value>⚠️ {0}: персонаж не дошёл до места: {1}.
 {2}</value>
   </data>
   <data name="AutomaticIsOn" xml:space="preserve">
@@ -166,10 +166,10 @@
   <data name="NoPlaces" xml:space="preserve">
     <value>Ни один персонаж ещё не фармил с MU Helper. Как только начнёт, я запомню последнее место.
 
-В игре команда /spot add сохраняет место, где вы стоите.</value>
+В игре команда /addspot имя сохраняет место, где вы стоите.</value>
   </data>
   <data name="SaveHint" xml:space="preserve">
-    <value>💡 В игре команда /spot add сохраняет место, где вы стоите, как кнопку.</value>
+    <value>💡 В игре команда /addspot имя сохраняет место, где вы стоите, как кнопку.</value>
   </data>
   <data name="State_NotInGame" xml:space="preserve">
     <value>💤 Не в игре</value>
@@ -233,6 +233,12 @@
   </data>
   <data name="Reason_Failed" xml:space="preserve">
     <value>Не получилось. Попробуйте ещё раз через минуту.</value>
+  </data>
+  <data name="Reason_OnTheWay" xml:space="preserve">
+    <value>Персонаж ещё в пути. Напишу, когда дойдёт.</value>
+  </data>
+  <data name="Reason_StoppedOnTheWay" xml:space="preserve">
+    <value>Он остановился по дороге: кто-то передвинул его в игре, или путь закрыт.</value>
   </data>
   <data name="Command_farm" xml:space="preserve">
     <value>Где мои персонажи, вернуть на фарм</value>

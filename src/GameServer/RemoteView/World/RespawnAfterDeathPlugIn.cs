@@ -49,7 +49,7 @@ public class RespawnAfterDeathPlugIn : IRespawnAfterDeathPlugIn
                 this._player.Attributes[Stats.CurrentShield].ToUInt16Clamped(),
                 this._player.Attributes[Stats.CurrentAbility].ToUInt16Clamped(),
                 (ulong)(isMaster ? this._player.SelectedCharacter.MasterExperience : this._player.SelectedCharacter.Experience),
-                (uint)this._player.Money)
+                this._player.Money.ToPacketMoney())
             .ConfigureAwait(false);
     }
 }

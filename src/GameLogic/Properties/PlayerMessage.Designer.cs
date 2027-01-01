@@ -4766,7 +4766,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to /spot add (name) saves this place, /spot del (number) deletes one, /spot auto: go back after a death..
+        ///   Looks up a localized string similar to /addspot (name) saves this place, /spot del (number) deletes one, /spot auto: go back after a death..
         /// </summary>
         public static string FarmReturnHelp {
             get {

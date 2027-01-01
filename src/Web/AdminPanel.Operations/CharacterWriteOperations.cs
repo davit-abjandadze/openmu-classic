@@ -81,10 +81,17 @@ public sealed class CharacterWriteOperations(IPersistenceContextProvider persist
                     throw new AdminOperationException("A stat is missing or outside its configured range. Use characters_get to inspect it.", AdminOperationErrorKind.InvalidInput);
                 }
             }
-            else if (field is "money" or "mapNumber" or "x" or "y")
+            else if (field == "money")
+            {
+                if (value is not JsonValue scalar || !scalar.TryGetValue<long>(out var money) || money < 0 || money > config.MaximumInventoryMoney)
+                {
+                    throw new AdminOperationException("Money or position is outside its configured range.", AdminOperationErrorKind.InvalidInput);
+                }
+            }
+            else if (field is "mapNumber" or "x" or "y")
             {
                 if (value is not JsonValue scalar || !scalar.TryGetValue<int>(out var number) || number < 0
-                    || (field is "x" or "y" && number > byte.MaxValue) || (field == "money" && number > config.MaximumInventoryMoney)
+                    || (field is "x" or "y" && number > byte.MaxValue)
                     || (field == "mapNumber" && config.Maps.All(m => m.Number != number)))
                 {
                     throw new AdminOperationException("Money or position is outside its configured range.", AdminOperationErrorKind.InvalidInput);
@@ -201,6 +208,12 @@ public sealed class CharacterWriteOperations(IPersistenceContextProvider persist
                 {
                     foreach (var (field, value) in changes)
                     {
+                        if (field == "money")
+                        {
+                            (character.Inventory ?? throw new AdminOperationException("Inventory is missing.")).Money = value!.GetValue<long>();
+                            continue;
+                        }
+
                         var number = value!.GetValue<int>();
                         if (EditableStats.TryGetValue(field, out var stat))
                         {
@@ -210,9 +223,6 @@ public sealed class CharacterWriteOperations(IPersistenceContextProvider persist
                         {
                             switch (field)
                             {
-                                case "money":
-                                    (character.Inventory ?? throw new AdminOperationException("Inventory is missing.")).Money = number;
-                                    break;
                                 case "mapNumber":
                                     character.CurrentMap = config.Maps.Single(m => m.Number == number);
                                     break;
