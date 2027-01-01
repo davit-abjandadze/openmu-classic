@@ -247,9 +247,10 @@ public sealed class DonationSettings
             new() { Id = "vip7", Name = "VIP 7 days", VipDays = 7, PriceCoins = 100 },
             new() { Id = "vip30", Name = "VIP 30 days", VipDays = 30, PriceCoins = 350 },
             new() { Id = "legend30", Name = "Legend 30 days", LegendDays = 30, PriceCoins = 100 },
-            new() { Id = "pve1", Name = "PvE buff 1 day", PveDays = 1, PriceCoins = 20 },
-            new() { Id = "pve7", Name = "PvE buff 7 days", PveDays = 7, PriceCoins = 70 },
-            new() { Id = "vip7pve7", Name = "VIP + PvE buff 7 days", VipDays = 7, PveDays = 7, PriceCoins = 150 },
+            // The PvE buff is off sale since 2027-01-01; its parts of donate.html and account.html (in all languages) and its button in admin.html are commented out, too:
+            // new() { Id = "pve1", Name = "PvE buff 1 day", PveDays = 1, PriceCoins = 20 },
+            // new() { Id = "pve7", Name = "PvE buff 7 days", PveDays = 7, PriceCoins = 70 },
+            // new() { Id = "vip7pve7", Name = "VIP + PvE buff 7 days", VipDays = 7, PveDays = 7, PriceCoins = 150 },
             new() { Id = "backpack", Name = "Magic Backpack", Backpacks = 1, PriceCoins = 50 },
             new() { Id = "vault", Name = "Vault expansion", VaultExpansion = true, PriceCoins = 100 },
             new() { Id = "farm", Name = "Farm Return", FarmReturn = true, PriceCoins = 200 },

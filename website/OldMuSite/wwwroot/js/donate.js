@@ -354,8 +354,9 @@
         // Keep a bundle discoverable from each included service.
         const offers = options.services.filter((item) => kind(item) === key
           || (kind(item) === 'both' && item[daysOf[key]]));
-        if (!offers.length) continue;
         const box = details.querySelector('[data-service="' + key + '"]');
+        // A service whose description is commented out on the page (now the PvE buff) isn't shown.
+        if (!offers.length || !box) continue;
         const card = serviceCard(box, offers);
         available.set('#' + card.id, { box, card });
         group.append(card);
