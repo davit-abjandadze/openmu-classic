@@ -71,11 +71,19 @@ public sealed class TelegramNotifier : BackgroundService
     public void PaymentProblem(DonationOrder order)
         => this.Send($"⚠️ შესამოწმებელი გადახდა\n{Describe(order)}\n{order.LastError}\n{this.AdminLink()}");
 
-    /// <summary>Reports a reward which was given.</summary>
+    /// <summary>
+    /// Reports a reward which was given. When a player spends Mu Coins, nothing is reported: they were reported when they were bought,
+    /// and a second message would look like another payment.
+    /// </summary>
     /// <param name="order">The order, as it was before the reward.</param>
     /// <param name="result">The result of the reward.</param>
     public void OrderDelivered(DonationOrder order, RewardResult result)
     {
+        if (order.Method == PaymentMethod.MuCoin)
+        {
+            return;
+        }
+
         var detail = order.NewName is not null
             ? $"ახალი სახელი: {order.NewName}"
             : order.NewClass is not null
@@ -95,13 +103,27 @@ public sealed class TelegramNotifier : BackgroundService
         this.Send($"✅ ჩაირიცხა\n{Describe(order)}\nანგარიში: {result.LoginName} · {detail}");
     }
 
-    /// <summary>Reports an order whose reward failed or may not have been given.</summary>
+    /// <summary>
+    /// Reports an order whose reward failed or may not have been given. Refused Mu Coins go back to the player by themselves, so only
+    /// the ones which somebody has to check are reported, and not like a payment.
+    /// </summary>
     /// <param name="order">The order.</param>
     /// <param name="result">The result of the reward.</param>
     public void OrderProblem(DonationOrder order, RewardResult result)
-        => this.Send(result.Status == RewardStatus.Refused && order.Method == PaymentMethod.MuCoin
-            ? $"↩️ ვერ ჩაირიცხა, Mu Coin მოთამაშეს დაუბრუნდა\n{Describe(order)}\n{result.Error}"
-            : $"⚠️ {(result.Status == RewardStatus.Uncertain ? "შესამოწმებელია" : "ვერ ჩაირიცხა")}\n{Describe(order)}\n{result.Error}\n{this.AdminLink()}");
+    {
+        if (order.Method != PaymentMethod.MuCoin)
+        {
+            this.Send($"⚠️ {(result.Status == RewardStatus.Uncertain ? "შესამოწმებელია" : "ვერ ჩაირიცხა")}\n{Describe(order)}\n{result.Error}\n{this.AdminLink()}");
+        }
+        else if (result.Status == RewardStatus.Uncertain)
+        {
+            this.Send($"🛠 სერვისი შესამოწმებელია (ეს გადახდა არ არის)\n{Describe(order)}\n{result.Error}\n{this.AdminLink()}");
+        }
+        else
+        {
+            // The player got the Mu Coins back and can choose again.
+        }
+    }
 
     /// <summary>Passes on a message of a visitor. The <see cref="SupportTelegramBot"/> finds the chat of a reply by the first line.</summary>
     /// <param name="chat">The chat with the message.</param>

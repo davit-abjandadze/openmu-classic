@@ -46,6 +46,7 @@ public static partial class DonationEndpoints
                 {
                     p.Id,
                     p.Coins,
+                    p.PriceUsd,
                     prices = methods.Where(m => IsOffered(settings, p, m)).ToDictionary(ToName, m => GetPrice(p, m).Amount),
                 }),
                 services = CoinEndpoints.GetServices(settings),

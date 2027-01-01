@@ -413,13 +413,14 @@
           <ol class="guide-steps">
             <li><a href="#notifications">Vincula Telegram</a> en la página <a href="/es/account">Mi cuenta</a>.</li>
             <li>Caza con el MU Helper. Tu último lugar se recuerda solo.</li>
-            <li>¿Quieres más botones? Ponte en un buen lugar y escribe <span class="cmd">/spot add nombre</span>. Cada personaje puede guardar 5 lugares.</li>
-            <li>Cuando llegue el mensaje de una muerte, pulsa un lugar. El bot te escribe cuando el personaje está allí. <span class="cmd">/farm</span> muestra los botones en cualquier momento.</li>
+            <li>¿Quieres más botones? Ponte en un buen lugar y escribe <span class="cmd">/addspot nombre</span>. Cada personaje puede guardar 5 lugares.</li>
+            <li>Cuando llegue el mensaje de una muerte, pulsa un lugar. El personaje va hasta allí como cuando sigues a un miembro del grupo: si hace falta, primero se mueve al mapa y el resto lo hace a pie. El bot te escribe cuando llega y empieza a cazar. <span class="cmd">/farm</span> muestra los botones en cualquier momento.</li>
           </ol>
           <p><b>Los primeros 3 regresos son gratis.</b> Después lo activas una vez con Mu Coin, para siempre y para todos los personajes de la cuenta: <a href="/es/donate#service-farm">Volver al farmeo</a>.</p>
           <p><b>Regreso automático.</b> Cuando lo tengas, actívalo con el botón de Telegram o con <span class="cmd">/spot auto</span>. Después de una muerte el personaje vuelve solo a su último lugar, hasta 3 veces por hora.</p>
           <ul>
-            <li>El camino cuesta el mismo zen y pide el mismo nivel que la ventana de movimiento (M).</li>
+            <li>Moverse al mapa cuesta el mismo zen y pide el mismo nivel que la ventana de movimiento (M). Ir a pie es gratis.</li>
+            <li>El personaje también puede morir por el camino. Entonces recibes un mensaje nuevo con los botones.</li>
             <li>El personaje sale 10 segundos después de su muerte; si lo mató otro jugador, después de 60 segundos.</li>
             <li>El tiempo del offline leveling continúa. Cuando se acabe, entra al juego y actívalo de nuevo.</li>
             <li>No va a lugares cerca de un jefe ni a eventos, y un asesino (PK) no puede volver.</li>
@@ -474,7 +475,8 @@
             <tr><td><span class="cmd">/pkclear</span></td><td>Quita el estado de asesino (PK) por 1.000.000.000 de zen.</td></tr>
             <tr><td><span class="cmd">/exchange</span></td><td>Intercambia ítems Excellent; mira <a href="/es/exchange">la lista</a>.</td></tr>
             <tr><td><span class="cmd">/offlevel</span></td><td>Tu personaje sigue cazando con el MU Helper mientras no estás.</td></tr>
-            <tr><td><span class="cmd">/spot</span></td><td>Tus lugares guardados para <a href="#farm-return">volver al farmeo</a>. <span class="cmd">/spot add nombre</span> guarda el lugar donde estás, <span class="cmd">/spot del 2</span> borra uno, <span class="cmd">/spot auto</span> activa o desactiva el regreso automático.</td></tr>
+            <tr><td><span class="cmd">/addspot nombre</span></td><td>Guarda el lugar donde estás para <a href="#farm-return">volver al farmeo</a>.</td></tr>
+            <tr><td><span class="cmd">/spot</span></td><td>Tus lugares guardados. <span class="cmd">/spot del 2</span> borra uno, <span class="cmd">/spot auto</span> activa o desactiva el regreso automático.</td></tr>
             <tr><td><span class="cmd">/offtrade</span></td><td>Tu tienda abierta sigue vendiendo mientras no estás; mira <a href="#offline-store">Tienda offline</a>.</td></tr>
             <tr><td><span class="cmd">/openware</span></td><td>Abre tu almacén en cualquier lugar.</td></tr>
             <tr><td><span class="cmd">/npc</span></td><td>Abre una tienda en cualquier lugar: pociones, flechas y virotes. Allí también puedes vender tus objetos.</td></tr>

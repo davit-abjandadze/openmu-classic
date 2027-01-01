@@ -413,13 +413,14 @@
           <ol class="guide-steps">
             <li><a href="#notifications">Link Telegram</a> on the page <a href="/account">My account</a>.</li>
             <li>Hunt with the MU Helper. Your last place is remembered by itself.</li>
-            <li>Do you want more buttons? Stand on a good place and type <span class="cmd">/spot add name</span>. Each character can save 5 places.</li>
-            <li>When the message about a death comes, press a place. The bot writes when the character is there. <span class="cmd">/farm</span> shows the buttons at any time.</li>
+            <li>Do you want more buttons? Stand on a good place and type <span class="cmd">/addspot name</span>. Each character can save 5 places.</li>
+            <li>When the message about a death comes, press a place. The character goes there like after a party member you follow: if it has to, it warps to the map first, and it walks the rest. The bot writes when it arrived and hunts. <span class="cmd">/farm</span> shows the buttons at any time.</li>
           </ol>
           <p><b>The first 3 returns are free.</b> After that you unlock it once with Mu Coins, forever and for all characters of the account: <a href="/donate#service-farm">Farm Return</a>.</p>
           <p><b>Automatic return.</b> When it's unlocked, turn it on with the button in Telegram or with <span class="cmd">/spot auto</span>. After a death the character goes back to its last place by itself, up to 3 times an hour.</p>
           <ul>
-            <li>The way costs the same zen and needs the same level as the move window (M).</li>
+            <li>A warp costs the same zen and needs the same level as the move window (M). A way on foot is free.</li>
+            <li>The character can also die on the way. Then you get a new message with the buttons.</li>
             <li>The character leaves 10 seconds after its death; if another player killed it, after 60 seconds.</li>
             <li>The time of offline leveling goes on. When it's used up, log in and start it again.</li>
             <li>It doesn't go to places near a boss or into events, and a murderer (PK) can't return.</li>
@@ -474,7 +475,8 @@
             <tr><td><span class="cmd">/pkclear</span></td><td>Clears the killer status for 1,000,000,000 zen.</td></tr>
             <tr><td><span class="cmd">/exchange</span></td><td>Exchanges excellent items, see <a href="/exchange">the list</a>.</td></tr>
             <tr><td><span class="cmd">/offlevel</span></td><td>Keeps hunting with the MU Helper while you are offline.</td></tr>
-            <tr><td><span class="cmd">/spot</span></td><td>Your saved hunting places for <a href="#farm-return">Farm Return</a>. <span class="cmd">/spot add name</span> saves the place where you stand, <span class="cmd">/spot del 2</span> deletes one, <span class="cmd">/spot auto</span> turns the automatic return on or off.</td></tr>
+            <tr><td><span class="cmd">/addspot name</span></td><td>Saves the place where you stand for <a href="#farm-return">Farm Return</a>.</td></tr>
+            <tr><td><span class="cmd">/spot</span></td><td>Your saved hunting places. <span class="cmd">/spot del 2</span> deletes one, <span class="cmd">/spot auto</span> turns the automatic return on or off.</td></tr>
             <tr><td><span class="cmd">/offtrade</span></td><td>Keeps your open store selling while you are offline, see <a href="#offline-store">Offline store</a>.</td></tr>
             <tr><td><span class="cmd">/openware</span></td><td>Opens your warehouse anywhere.</td></tr>
             <tr><td><span class="cmd">/npc</span></td><td>Opens a shop anywhere: potions, arrows and bolts. You can sell your items there, too.</td></tr>
