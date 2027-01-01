@@ -92,7 +92,20 @@ body { background: #070e19; }
 .donate-section .catalog-grid { align-items: start; }
 .donate-section .catalog-row { scroll-margin-top: 88px; }
 .donate-section .catalog-row[aria-expanded="true"] { background: #1a324a; box-shadow: inset 3px 0 var(--tone); }
-.catalog-row[aria-expanded="true"]::after { transform: rotate(90deg); }
+/* The whole row toggles the panel. Center both strokes independently of font metrics. */
+.donate-section .catalog-row[aria-expanded="true"]::after {
+  content: "";
+  flex: 0 0 32px;
+  height: 32px;
+  margin-left: 0;
+  border-radius: 50%;
+  background:
+    linear-gradient(#edf6ff, #edf6ff) center / 16px 2px no-repeat,
+    linear-gradient(#edf6ff, #edf6ff) center / 2px 16px no-repeat,
+    #0c2034;
+  transform: rotate(45deg);
+}
+.donate-section .catalog-row[aria-expanded="true"]:hover::after { background-color: #285476; }
 .service-panel {
   padding: 14px 16px;
   background: linear-gradient(135deg, #122b43, #081322 72%);
