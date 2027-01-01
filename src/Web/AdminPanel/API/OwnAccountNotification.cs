@@ -17,7 +17,7 @@ public sealed class OwnAccountNotification
     [Required]
     public string Service { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the type of the messages: <c>death</c> or <c>restart</c>.</summary>
+    /// <summary>Gets or sets the type of the messages: <c>death</c>, <c>restart</c> or, only in Telegram, <c>level</c>.</summary>
     [Required]
     public string Type { get; set; } = string.Empty;
 

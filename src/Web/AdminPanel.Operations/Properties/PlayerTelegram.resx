@@ -17,10 +17,11 @@
 
 You get a message here:
 ☠️ when a character of the account dies
+🎉 when it reaches level 400
 🔄 when the server was restarted: whether the character came back and goes on hunting, or dropped out of the game
 
 /farm – where the character is, and send it back to hunt
-/status – what is turned on
+/status – turn the messages on or off
 /stop – no more messages</value>
   </data>
   <data name="InvalidCode" xml:space="preserve">
@@ -30,33 +31,27 @@ Open "My account" on the site and press "Link Telegram" again:
 {1}</value>
   </data>
   <data name="NotLinked" xml:space="preserve">
-    <value>Hello! I tell you when your character dies and what became of it after a restart of the server.
+    <value>Hello! I tell you when your character dies, when it reaches level 400, and what became of it after a restart of the server.
 
 How to turn it on:
 1. Open {0}
 2. Sign in with the login and password of the game.
 3. In "Messages about my character" press "Link Telegram", and then "Start" here.
 
+Several accounts? Do the same with each one: all of them fit into this chat.
+
 Never write your password here.</value>
   </data>
   <data name="Status" xml:space="preserve">
-    <value>Your accounts:
+    <value>👤 {0}
 
-{0}
+Press a button to turn it on or off.
 
-Turn on or off:
-/death – death of a character
-/restart – after a restart of the server
 /farm – where the character is, and send it back to hunt
 /stop – unlink and no more messages
 
-Another account can be linked in the same way:
+Another account can be linked to this chat in the same way:
 {1}</value>
-  </data>
-  <data name="StatusOfAccount" xml:space="preserve">
-    <value>👤 {0}
-☠️ Death: {1}
-🔄 Restart: {2}</value>
   </data>
   <data name="On" xml:space="preserve">
     <value>on ✅</value>
@@ -91,7 +86,7 @@ Killed by: {2}</value>
     <value>✅ The server was restarted. {0} is back in the game and goes on hunting.</value>
   </data>
   <data name="Command_status" xml:space="preserve">
-    <value>What is turned on</value>
+    <value>My accounts: what is turned on</value>
   </data>
   <data name="Command_death" xml:space="preserve">
     <value>Death of a character: on/off</value>
@@ -100,7 +95,7 @@ Killed by: {2}</value>
     <value>After a server restart: on/off</value>
   </data>
   <data name="Command_stop" xml:space="preserve">
-    <value>Unlink and no more messages</value>
+    <value>Unlink an account</value>
   </data>
   <data name="Command_help" xml:space="preserve">
     <value>Help</value>
@@ -154,6 +149,9 @@ Killed by: {2}</value>
   <data name="AutomaticIsOn" xml:space="preserve">
     <value>{0} now goes back to its last place by itself after a death.</value>
   </data>
+  <data name="AutomaticLocked" xml:space="preserve">
+    <value>🔒 The automatic return isn't unlocked for the account of {0}. Unlock Farm Return once on the page of that account and keep it forever.</value>
+  </data>
   <data name="AutomaticIsOff" xml:space="preserve">
     <value>{0} no longer goes back by itself.</value>
   </data>
@@ -161,7 +159,7 @@ Killed by: {2}</value>
     <value>Too many presses. Wait a minute.</value>
   </data>
   <data name="OldButton" xml:space="preserve">
-    <value>This button is no longer valid. Write /farm for new ones.</value>
+    <value>This button is no longer valid. Write /status or /farm for new ones.</value>
   </data>
   <data name="NoPlaces" xml:space="preserve">
     <value>None of your characters has hunted with the MU Helper yet. Its last place is remembered as soon as it does.
@@ -242,5 +240,85 @@ In the game, /addspot name saves the place where you stand.</value>
   </data>
   <data name="Command_farm" xml:space="preserve">
     <value>Where my characters are, back to farm</value>
+  </data>
+  <data name="LinkedSeveral" xml:space="preserve">
+    <value>👥 This chat now has {0} accounts. Each one has its own settings: /status</value>
+  </data>
+  <data name="StatusOfSeveral" xml:space="preserve">
+    <value>Your accounts:
+
+{0}
+
+{1}
+
+Choose an account below. Each one is turned on and off separately.
+
+/farm – where the characters are, and send them back to hunt
+/stop – unlink an account
+
+Another account can be linked in the same way:
+{2}</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>👤 {0}
+
+These buttons are only for this account.</value>
+  </data>
+  <data name="Type_death" xml:space="preserve">
+    <value>Death</value>
+  </data>
+  <data name="Type_restart" xml:space="preserve">
+    <value>Server restart</value>
+  </data>
+  <data name="Type_level" xml:space="preserve">
+    <value>Level 400</value>
+  </data>
+  <data name="ChooseAccountToSwitch" xml:space="preserve">
+    <value>Press an account to turn it on or off:</value>
+  </data>
+  <data name="ButtonAllOn" xml:space="preserve">
+    <value>Turn on for all</value>
+  </data>
+  <data name="ButtonAllOff" xml:space="preserve">
+    <value>Turn off for all</value>
+  </data>
+  <data name="ButtonFarm" xml:space="preserve">
+    <value>📍 Hunting ground and return</value>
+  </data>
+  <data name="ButtonUnlink" xml:space="preserve">
+    <value>🚫 Unlink this account</value>
+  </data>
+  <data name="AskToUnlink" xml:space="preserve">
+    <value>Unlink the account of {0} from this chat? You get no more messages about it.</value>
+  </data>
+  <data name="ButtonUnlinkYes" xml:space="preserve">
+    <value>Yes, unlink</value>
+  </data>
+  <data name="ChooseAccountToUnlink" xml:space="preserve">
+    <value>Which account should I unlink?</value>
+  </data>
+  <data name="ButtonAllAccounts" xml:space="preserve">
+    <value>All accounts</value>
+  </data>
+  <data name="StoppedAccount" xml:space="preserve">
+    <value>You get no more messages about the account of {0}.
+Still linked: {1}</value>
+  </data>
+  <data name="MaximumLevelReached" xml:space="preserve">
+    <value>🎉 Your character {0} is level {1}!</value>
+  </data>
+  <data name="CanReset" xml:space="preserve">
+    <value>You can make a reset.</value>
+  </data>
+  <data name="ChooseCharacter" xml:space="preserve">
+    <value>Choose a character:
+
+🔁 – returns by itself after a death</value>
+  </data>
+  <data name="UnlockPerAccount" xml:space="preserve">
+    <value>Farm Return is unlocked for each account separately. For this one, sign in on the site with the account of {0}.</value>
+  </data>
+  <data name="Command_level" xml:space="preserve">
+    <value>Level 400 reached: on/off</value>
   </data>
 </root>

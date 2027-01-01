@@ -315,7 +315,7 @@ public sealed partial class GameServerApi
     /// <param name="loginName">The login name.</param>
     /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
     /// <param name="service">The service: <c>discord</c> or <c>telegram</c>.</param>
-    /// <param name="type">The type of the messages: <c>death</c> or <c>restart</c>.</param>
+    /// <param name="type">The type of the messages: <c>death</c>, <c>restart</c> or <c>level</c>.</param>
     /// <param name="enabled">The new state.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The result.</returns>

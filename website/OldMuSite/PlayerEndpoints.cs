@@ -215,7 +215,7 @@ public static class PlayerEndpoints
 
         player.MapPost("/notifications", async (PlayerNotificationRequest request, HttpContext context, GameServerApi api) =>
         {
-            if (request is not { Service: "discord" or "telegram", Type: "death" or "restart" })
+            if (request is not ({ Service: "discord" or "telegram", Type: "death" or "restart" } or { Service: "telegram", Type: "level" }))
             {
                 return Results.BadRequest(new { error = "Something went wrong. Please try again." });
             }
@@ -402,7 +402,7 @@ public sealed record PlayerTelegramRequest(string? Language);
 
 /// <summary>Turns messages about the own characters on or off.</summary>
 /// <param name="Service">The service: <c>discord</c> or <c>telegram</c>.</param>
-/// <param name="Type">The type of the messages: <c>death</c> or <c>restart</c>.</param>
+/// <param name="Type">The type of the messages: <c>death</c>, <c>restart</c> or, only for Telegram, <c>level</c>.</param>
 /// <param name="Enabled">The new state.</param>
 public sealed record PlayerNotificationRequest(string? Service, string? Type, bool Enabled);
 

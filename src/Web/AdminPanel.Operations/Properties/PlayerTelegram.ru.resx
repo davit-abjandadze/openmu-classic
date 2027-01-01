@@ -17,10 +17,11 @@
 
 Сюда придёт сообщение:
 ☠️ если персонаж аккаунта погибнет
+🎉 когда он достигнет 400 уровня
 🔄 после перезапуска сервера: вернулся ли персонаж и продолжил фарм или вылетел из игры
 
 /farm – где персонаж и вернуть его на фарм
-/status – что включено
+/status – включить или выключить сообщения
 /stop – больше не присылать</value>
   </data>
   <data name="InvalidCode" xml:space="preserve">
@@ -30,33 +31,27 @@
 {1}</value>
   </data>
   <data name="NotLinked" xml:space="preserve">
-    <value>Здравствуйте! Я сообщаю, когда ваш персонаж погиб и что с ним стало после перезапуска сервера.
+    <value>Здравствуйте! Я сообщаю, когда ваш персонаж погиб, когда он достиг 400 уровня и что с ним стало после перезапуска сервера.
 
 Как включить:
 1. Откройте {0}
 2. Войдите с логином и паролем от игры.
 3. В разделе «Сообщения о моём персонаже» нажмите «Привязать Telegram», а затем здесь «Старт» (Start).
 
+Несколько аккаунтов? Сделайте то же самое с каждым: все они работают в этом чате.
+
 Никогда не пишите сюда свой пароль.</value>
   </data>
   <data name="Status" xml:space="preserve">
-    <value>Ваши аккаунты:
+    <value>👤 {0}
 
-{0}
+Нажмите на кнопку, чтобы включить или выключить.
 
-Включить или выключить:
-/death – гибель персонажа
-/restart – после перезапуска сервера
 /farm – где персонаж и вернуть его на фарм
 /stop – отвязать и больше не присылать
 
-Так же можно привязать ещё один аккаунт:
+Так же к этому чату можно привязать ещё один аккаунт:
 {1}</value>
-  </data>
-  <data name="StatusOfAccount" xml:space="preserve">
-    <value>👤 {0}
-☠️ Гибель: {1}
-🔄 Перезапуск: {2}</value>
   </data>
   <data name="On" xml:space="preserve">
     <value>включено ✅</value>
@@ -91,7 +86,7 @@
     <value>✅ Сервер перезапустился. {0}: персонаж снова в игре и продолжает фарм.</value>
   </data>
   <data name="Command_status" xml:space="preserve">
-    <value>Что включено</value>
+    <value>Мои аккаунты: что включено</value>
   </data>
   <data name="Command_death" xml:space="preserve">
     <value>Гибель персонажа: вкл/выкл</value>
@@ -100,7 +95,7 @@
     <value>После перезапуска: вкл/выкл</value>
   </data>
   <data name="Command_stop" xml:space="preserve">
-    <value>Отвязать и больше не присылать</value>
+    <value>Отвязать аккаунт</value>
   </data>
   <data name="Command_help" xml:space="preserve">
     <value>Помощь</value>
@@ -154,6 +149,9 @@
   <data name="AutomaticIsOn" xml:space="preserve">
     <value>{0}: теперь персонаж сам возвращается на последнее место после гибели.</value>
   </data>
+  <data name="AutomaticLocked" xml:space="preserve">
+    <value>🔒 Автоматический возврат не открыт для аккаунта персонажа {0}. Откройте «Возврат на фарм» один раз на странице этого аккаунта, и он останется навсегда.</value>
+  </data>
   <data name="AutomaticIsOff" xml:space="preserve">
     <value>{0}: персонаж больше не возвращается сам.</value>
   </data>
@@ -161,7 +159,7 @@
     <value>Слишком много нажатий. Подождите минуту.</value>
   </data>
   <data name="OldButton" xml:space="preserve">
-    <value>Эта кнопка устарела. Напишите /farm, чтобы получить новые.</value>
+    <value>Эта кнопка устарела. Напишите /status или /farm, чтобы получить новые.</value>
   </data>
   <data name="NoPlaces" xml:space="preserve">
     <value>Ни один персонаж ещё не фармил с MU Helper. Как только начнёт, я запомню последнее место.
@@ -242,5 +240,85 @@
   </data>
   <data name="Command_farm" xml:space="preserve">
     <value>Где мои персонажи, вернуть на фарм</value>
+  </data>
+  <data name="LinkedSeveral" xml:space="preserve">
+    <value>👥 Аккаунтов в этом чате: {0}. Каждый настраивается отдельно: /status</value>
+  </data>
+  <data name="StatusOfSeveral" xml:space="preserve">
+    <value>Ваши аккаунты:
+
+{0}
+
+{1}
+
+Выберите аккаунт ниже. Каждый включается и выключается отдельно.
+
+/farm – где персонажи и вернуть их на фарм
+/stop – отвязать аккаунт
+
+Так же можно привязать ещё один аккаунт:
+{2}</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>👤 {0}
+
+Эти кнопки действуют только для этого аккаунта.</value>
+  </data>
+  <data name="Type_death" xml:space="preserve">
+    <value>Гибель</value>
+  </data>
+  <data name="Type_restart" xml:space="preserve">
+    <value>Перезапуск сервера</value>
+  </data>
+  <data name="Type_level" xml:space="preserve">
+    <value>400 уровень</value>
+  </data>
+  <data name="ChooseAccountToSwitch" xml:space="preserve">
+    <value>Нажмите на аккаунт, чтобы включить или выключить:</value>
+  </data>
+  <data name="ButtonAllOn" xml:space="preserve">
+    <value>Включить для всех</value>
+  </data>
+  <data name="ButtonAllOff" xml:space="preserve">
+    <value>Выключить для всех</value>
+  </data>
+  <data name="ButtonFarm" xml:space="preserve">
+    <value>📍 Место фарма и возврат</value>
+  </data>
+  <data name="ButtonUnlink" xml:space="preserve">
+    <value>🚫 Отвязать этот аккаунт</value>
+  </data>
+  <data name="AskToUnlink" xml:space="preserve">
+    <value>Отвязать от этого чата аккаунт с персонажем {0}? Сообщений о нём больше не будет.</value>
+  </data>
+  <data name="ButtonUnlinkYes" xml:space="preserve">
+    <value>Да, отвязать</value>
+  </data>
+  <data name="ChooseAccountToUnlink" xml:space="preserve">
+    <value>Какой аккаунт отвязать?</value>
+  </data>
+  <data name="ButtonAllAccounts" xml:space="preserve">
+    <value>Все аккаунты</value>
+  </data>
+  <data name="StoppedAccount" xml:space="preserve">
+    <value>Сообщений об аккаунте с персонажем {0} больше не будет.
+Остались привязаны: {1}</value>
+  </data>
+  <data name="MaximumLevelReached" xml:space="preserve">
+    <value>🎉 Ваш персонаж {0} достиг {1} уровня!</value>
+  </data>
+  <data name="CanReset" xml:space="preserve">
+    <value>Можно делать ресет.</value>
+  </data>
+  <data name="ChooseCharacter" xml:space="preserve">
+    <value>Выберите персонажа:
+
+🔁 – сам возвращается после гибели</value>
+  </data>
+  <data name="UnlockPerAccount" xml:space="preserve">
+    <value>«Возврат на фарм» открывается для каждого аккаунта отдельно. Для этого войдите на сайт с аккаунтом, где персонаж {0}.</value>
+  </data>
+  <data name="Command_level" xml:space="preserve">
+    <value>Достигнут 400 уровень: вкл/выкл</value>
   </data>
 </root>

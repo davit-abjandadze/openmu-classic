@@ -254,12 +254,14 @@ public class OwnAccountControllerTests
         Assert.That(message, Does.EndWith("_ka"));
 
         var links = new AccountLinkService(() => this._persistence.CreateNewPlayerContext(this._configuration));
-        Assert.That(await new PlayerTelegramCommands(links, new PlayerTelegramSettings()).ExecuteAsync("42", null, message).ConfigureAwait(false), Does.Contain("Hunter"));
+        Assert.That((await new PlayerTelegramCommands(links, new PlayerTelegramSettings()).ExecuteAsync("42", null, message).ConfigureAwait(false)).Text, Does.Contain("Hunter"));
         var telegram = (await this.GetAsync(stamp).ConfigureAwait(false))["telegram"]!;
-        Assert.That(((bool)telegram["available"]!, (bool)telegram["notifications"]!["death"]!, (bool)telegram["notifications"]!["restart"]!), Is.EqualTo((true, true, true)));
+        Assert.That(((bool)telegram["available"]!, (bool)telegram["notifications"]!["death"]!, (bool)telegram["notifications"]!["restart"]!, (bool)telegram["notifications"]!["level"]!), Is.EqualTo((true, true, true, true)));
 
         var turnedOff = await this._controller.SetNotificationAsync("player", new OwnAccountNotification { Stamp = stamp, Service = "telegram", Type = "death" }, CancellationToken.None).ConfigureAwait(false);
         Assert.That(((bool)turnedOff["notifications"]!["death"]!, (bool)turnedOff["notifications"]!["restart"]!), Is.EqualTo((false, true)));
+        turnedOff = await this._controller.SetNotificationAsync("player", new OwnAccountNotification { Stamp = stamp, Service = "telegram", Type = "level" }, CancellationToken.None).ConfigureAwait(false);
+        Assert.That(((bool)turnedOff["notifications"]!["restart"]!, (bool)turnedOff["notifications"]!["level"]!), Is.EqualTo((true, false)));
 
         Assert.That((bool)(await this._controller.UnlinkTelegramAsync("player", new OwnAccountSession { Stamp = stamp }, CancellationToken.None).ConfigureAwait(false))["unlinked"]!, Is.True);
         Assert.That((await this.GetAsync(stamp).ConfigureAwait(false))["telegram"]!["notifications"], Is.Null);
@@ -278,7 +280,9 @@ public class OwnAccountControllerTests
     [TestCase("discord", "restart", null)]
     [TestCase("discord", "friend", AdminOperationErrorKind.InvalidInput)]
     [TestCase("email", "death", AdminOperationErrorKind.InvalidInput)]
+    [TestCase("discord", "level", AdminOperationErrorKind.InvalidInput)]
     [TestCase("telegram", "death", AdminOperationErrorKind.Conflict)]
+    [TestCase("telegram", "level", AdminOperationErrorKind.Conflict)]
     public async Task NotificationsNeedLinkAsync(string service, string type, AdminOperationErrorKind? expected)
     {
         var code = (string)(await this._controller.CreateDiscordCodeAsync("player", new OwnAccountPassword { Password = Password }, CancellationToken.None).ConfigureAwait(false))["code"]!;

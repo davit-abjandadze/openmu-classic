@@ -370,6 +370,7 @@
             <tr><td>Your character died</td><td>Which character, on which map and who killed it. If it was <a href="#offline">offline leveling</a>, also that this has ended.</td></tr>
             <tr><td>The server was restarted and your character came back</td><td>Whether it goes on hunting, or stands there because the MU Helper is off.</td></tr>
             <tr><td>The server was restarted and your character dropped out</td><td>It isn't back after 5 minutes, so you have to log in again.</td></tr>
+            <tr><td>Your character reached level 400 (only in Telegram)</td><td>Which character, and whether it can make a reset. It comes again after each reset, also in offline leveling.</td></tr>
             <tr><td>Offline leveling ended</td><td>The time is used up, or the character has no zen left.</td></tr>
           </table>
           <h3>Telegram, step by step</h3>
@@ -377,18 +378,19 @@
             <li>Open the page <a href="/account">My account</a> and sign in with the login and password of the game.</li>
             <li>Find the section <b>Messages about my character</b> and press the button <b>Link Telegram</b>.</li>
             <li>Press <b>Open Telegram</b>. The chat with our bot opens.</li>
-            <li>In the chat, press <b>Start</b> at the bottom. The bot answers "✅ Done!" with the name of your character. Both messages are on now, there is nothing else to do.</li>
+            <li>In the chat, press <b>Start</b> at the bottom. The bot answers "✅ Done!" with the name of your character. All messages are on now, there is nothing else to do.</li>
           </ol>
           <p><b>Telegram didn't open, or you have it on your phone?</b> The same page shows the name of the bot and a text that begins with <span class="cmd">/start</span>. Type the name of the bot into the search of Telegram, open the chat and send this text exactly as it is. It works for 10 minutes and only once; after that, press the button again.</p>
           <p>What you can write to the bot:</p>
           <table class="cmd-table">
-            <tr><td><span class="cmd">/status</span></td><td>Shows what is turned on.</td></tr>
+            <tr><td><span class="cmd">/status</span></td><td>Shows your accounts and what is turned on, with a button for each setting.</td></tr>
             <tr><td><span class="cmd">/farm</span></td><td>Shows where your characters are, with the buttons which <a href="#farm-return">send them back to hunt</a>.</td></tr>
             <tr><td><span class="cmd">/death</span></td><td>Turns the messages about a death off or on.</td></tr>
             <tr><td><span class="cmd">/restart</span></td><td>Turns the messages after a restart off or on.</td></tr>
-            <tr><td><span class="cmd">/stop</span></td><td>No more messages: the bot forgets your account.</td></tr>
+            <tr><td><span class="cmd">/level</span></td><td>Turns the message about level 400 off or on.</td></tr>
+            <tr><td><span class="cmd">/stop</span></td><td>No more messages: the bot forgets your account. With several accounts, it asks which one.</td></tr>
           </table>
-          <p><b>Do you have several accounts?</b> Repeat the steps with each of them. All messages come into the same chat.</p>
+          <p><b>Do you have several accounts?</b> Sign in on this site with each of them and repeat the steps. All messages come into the same chat, and every account keeps its own settings: what you turn on for one changes nothing for the others. <span class="cmd">/status</span> shows a button for each account.</p>
           <h3>Discord, step by step</h3>
           <ol class="guide-steps">
             <li>Join <a href="#" data-discord>our Discord server</a>.</li>
@@ -416,8 +418,8 @@
             <li>Do you want more buttons? Stand on a good place and type <span class="cmd">/addspot name</span>. Each character can save 5 places.</li>
             <li>When the message about a death comes, press a place. The character goes there like after a party member you follow: if it has to, it warps to the map first, and it walks the rest. The bot writes when it arrived and hunts. <span class="cmd">/farm</span> shows the buttons at any time.</li>
           </ol>
-          <p><b>The first 3 returns are free.</b> After that you unlock it once with Mu Coins, forever and for all characters of the account: <a href="/donate#service-farm">Farm Return</a>.</p>
-          <p><b>Automatic return.</b> When it's unlocked, turn it on with the button in Telegram or with <span class="cmd">/spot auto</span>. After a death the character goes back to its last place by itself, up to 3 times an hour.</p>
+          <p><b>The first 3 returns are free.</b> After that you unlock it once with Mu Coins, forever and for all characters of the account: <a href="/donate#service-farm">Farm Return</a>. Each account has its own free returns and is unlocked separately, also when several are linked to one Telegram.</p>
+          <p><b>Automatic return.</b> When it's unlocked, turn it on with the button in Telegram or with <span class="cmd">/spot auto</span>. After a death the character goes back to its last place by itself, up to 3 times an hour. It is turned on separately for each character.</p>
           <ul>
             <li>A warp costs the same zen and needs the same level as the move window (M). A way on foot is free.</li>
             <li>The character can also die on the way. Then you get a new message with the buttons.</li>

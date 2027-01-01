@@ -2144,7 +2144,7 @@
     <value>Nachrichten über den eigenen Charakter</value>
   </data>
   <data name="CharacterNotificationsPlugIn_Description" xml:space="preserve">
-    <value>Veröffentlicht, dass ein Charakter gestorben ist, und was nach einem Neustart des Servers aus ihm wurde: ob er wieder im Spiel ist und weiter jagt. Spieler, die es eingeschaltet haben, bekommen eine Nachricht in Discord oder Telegram. Tode in Events und Duellen werden nicht gemeldet. Außerdem startet es nach einem Neustart den MU Helper wieder, bei Charakteren, die damit gejagt haben.</value>
+    <value>Veröffentlicht, dass ein Charakter gestorben ist, dass er das höchste Level erreicht hat, und was nach einem Neustart des Servers aus ihm wurde: ob er wieder im Spiel ist und weiter jagt. Spieler, die es eingeschaltet haben, bekommen eine Nachricht in Discord oder Telegram. Tode in Events und Duellen werden nicht gemeldet. Außerdem startet es nach einem Neustart den MU Helper wieder, bei Charakteren, die damit gejagt haben.</value>
   </data>
   <data name="CharacterNotificationsConfiguration_DirectoryPath_Name" xml:space="preserve">
     <value>Verzeichnis</value>

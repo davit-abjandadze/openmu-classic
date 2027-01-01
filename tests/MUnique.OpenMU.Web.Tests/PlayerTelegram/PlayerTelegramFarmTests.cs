@@ -331,6 +331,59 @@ public class PlayerTelegramFarmTests
     }
 
     /// <summary>
+    /// Tests that a chat with two accounts sees the characters of both, and that a button changes only the account of its character.
+    /// </summary>
+    [Test]
+    public async Task AccountsOfChatAreSeparateAsync()
+    {
+        this._infos[0] = this._infos[0] with { IsUnlocked = true, IsAutomatic = true };
+        await this.LinkSecondAccountAsync().ConfigureAwait(false);
+
+        var messages = await this._farm.GetStatusAsync(Chat).ConfigureAwait(false);
+        Assert.That(messages.Select(message => message.Text.Split('\n')[0]), Is.EqualTo(new[] { "👤 Hero", "👤 Second" }));
+        Assert.That(messages[0].Buttons!.Last().Text, Is.EqualTo("🔁 Returns by itself: on ✅"));
+        Assert.That(messages[1].Buttons!.Single(button => button.Data?.StartsWith("au:") is true).Text, Is.EqualTo("🔒 Return by itself after a death"), "it's only bought and turned on for the other account");
+        Assert.That(messages[0].Text, Does.Not.Contain("separately"));
+        Assert.That(messages[1].Text, Does.Contain("Free returns left: 3").And.Contain("separately").And.Contain("the account of Second"));
+
+        Assert.That((await this._farm.PressAsync(Chat, "en", "au:1:Second").ConfigureAwait(false)).Notice, Does.Contain("isn't unlocked for the account of Second").And.Length.LessThanOrEqualTo(200));
+        await this._farm.PressAsync(Chat, "en", "go:0:Second").ConfigureAwait(false);
+        this._gameServer.Verify(s => s.SetAutomaticFarmReturnAsync("second", "Second", true), Times.Once);
+        this._gameServer.Verify(s => s.SetAutomaticFarmReturnAsync("hero", It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        this._gameServer.Verify(s => s.ReturnToFarmAsync("second", "Second", 0, false), Times.Once);
+        this._gameServer.Verify(s => s.ReturnToFarmAsync("hero", It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Tests that one of many characters is chosen first, so that none of them is missing, and that the characters of one account can be shown alone.
+    /// </summary>
+    [Test]
+    public async Task OneOfManyCharactersIsChosenAsync()
+    {
+        this._infos[0] = this._infos[0] with { IsUnlocked = true, IsAutomatic = true, State = FarmCharacterState.Hunting, MapName = "Atlans", SeenAtUtc = DateTime.UtcNow.AddHours(1) };
+        this._infos.AddRange(Enumerable.Range(1, 4).Select(i => this._infos[0] with { CharacterName = "Hero" + i, IsAutomatic = false, SeenAtUtc = DateTime.UtcNow.AddMinutes(-i) }));
+        Assert.That(await this._farm.GetStatusAsync(Chat).ConfigureAwait(false), Has.Count.EqualTo(5));
+        await this.LinkSecondAccountAsync().ConfigureAwait(false);
+
+        var overview = (await this._farm.GetStatusAsync(Chat).ConfigureAwait(false)).Single();
+        Assert.That(overview.Buttons!.Select(button => button.Text).ToList(), Has.Count.EqualTo(6).And.Contains("Second · 💤 Not in the game"));
+        Assert.That(overview.Buttons![0].Text, Is.EqualTo("Hero · ⚔️ Hunting. Map: Atlans · 🔁"));
+        var chosen = (await this._farm.PressAsync(Chat, "en", overview.Buttons!.Single(button => button.Text.StartsWith("Second")).Data!).ConfigureAwait(false)).Message!;
+        Assert.That(chosen.Text, Does.StartWith("👤 Second"));
+        Assert.That(chosen.Buttons![0].Data, Is.EqualTo("go:0:Second"));
+
+        var links = await this._links.GetLinksByUserNameAsync(AccountLinkService.TelegramProvider, Chat).ConfigureAwait(false);
+        var second = PlayerTelegramFarm.CreateAccountData(links.Single(link => link.CharacterName == "Second"));
+        var hero = PlayerTelegramFarm.CreateAccountData(links.Single(link => link.CharacterName == "Hero"));
+        Assert.That(Encoding.UTF8.GetByteCount(second), Is.LessThanOrEqualTo(64), "Telegram allows no more");
+        Assert.That((await this._farm.PressAsync(Chat, "en", second).ConfigureAwait(false)).Message!.Text, Does.StartWith("👤 Second"));
+        Assert.That((await this._farm.PressAsync(Chat, "en", hero).ConfigureAwait(false)).Message!.Buttons, Has.Count.EqualTo(5));
+        var foreign = await this._farm.PressAsync(ForeignChat, "en", hero).ConfigureAwait(false);
+        Assert.That((foreign.Notice, foreign.Message), Is.EqualTo((PlayerTelegramTexts.Get("en", "OldButton"), default(TelegramMessage))));
+        this.VerifyNothingHappened();
+    }
+
+    /// <summary>
     /// Tests that each language has a text for each result, state and reason, and that no number is missing in it.
     /// </summary>
     [Test]
@@ -448,6 +501,16 @@ public class PlayerTelegramFarmTests
             server.Verify(s => s.ReturnToFarmAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>()), Times.Never);
             server.Verify(s => s.SetAutomaticFarmReturnAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
         }
+    }
+
+    /// <summary>
+    /// Links another account to the chat of the hero. It didn't buy the return.
+    /// </summary>
+    private async Task LinkSecondAccountAsync()
+    {
+        var info = this._infos[0] with { CharacterName = "Second", State = FarmCharacterState.NotInGame, MapName = null, IsUnlocked = false, IsAutomatic = false, FreeReturnsLeft = 3, SeenAtUtc = DateTime.UtcNow.AddDays(-1) };
+        this._gameServer.Setup(s => s.GetFarmReturnInfosAsync("second")).ReturnsAsync([info]);
+        await this.CreateAccountAsync("second", "Second", Chat).ConfigureAwait(false);
     }
 
     private Mock<IGameServer> CreateGameServer(byte id)

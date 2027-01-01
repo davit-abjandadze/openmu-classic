@@ -272,7 +272,7 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
     /// <param name="loginName">The exact login name.</param>
     /// <param name="stamp">The stamp of <see cref="SignInAsync"/>.</param>
     /// <param name="service">The service: <c>discord</c> or <c>telegram</c>.</param>
-    /// <param name="type">The type of the messages: <c>death</c> or <c>restart</c>.</param>
+    /// <param name="type">The type of the messages: <c>death</c>, <c>restart</c> or, only in Telegram, <c>level</c>.</param>
     /// <param name="enabled">The new state.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The messages which are on now.</returns>
@@ -286,8 +286,13 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
             async _ =>
             {
                 var notificationType = AccountNotificationKeywords.Parse(type);
-                if (service is not (AccountLinkService.DiscordProvider or AccountLinkService.TelegramProvider)
-                    || notificationType is not (AccountNotificationTypes.CharacterDied or AccountNotificationTypes.ServerRestart))
+                var isKnown = notificationType switch
+                {
+                    AccountNotificationTypes.CharacterDied or AccountNotificationTypes.ServerRestart => service is AccountLinkService.DiscordProvider or AccountLinkService.TelegramProvider,
+                    AccountNotificationTypes.MaximumLevelReached => service == AccountLinkService.TelegramProvider,
+                    _ => false,
+                };
+                if (!isKnown)
                 {
                     throw new AdminOperationException("There are no such messages.", AdminOperationErrorKind.InvalidInput);
                 }
@@ -356,7 +361,12 @@ public sealed class OwnAccountOperations(IPersistenceContextProvider persistence
     private static object GetNotifications(AccountExternalLink link) => GetNotifications(link.Notifications);
 
     private static object GetNotifications(AccountNotificationTypes types)
-        => new { death = types.HasFlag(AccountNotificationTypes.CharacterDied), restart = types.HasFlag(AccountNotificationTypes.ServerRestart) };
+        => new
+        {
+            death = types.HasFlag(AccountNotificationTypes.CharacterDied),
+            restart = types.HasFlag(AccountNotificationTypes.ServerRestart),
+            level = types.HasFlag(AccountNotificationTypes.MaximumLevelReached),
+        };
 
     private static Character GetOwnCharacter(Account account, string characterName)
         => account.Characters.FirstOrDefault(c => c.Name == characterName)

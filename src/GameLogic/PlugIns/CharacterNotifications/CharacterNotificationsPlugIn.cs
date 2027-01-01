@@ -8,17 +8,20 @@ using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.CastleSiege;
 using MUnique.OpenMU.GameLogic.FarmReturn;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.Properties;
+using MUnique.OpenMU.GameLogic.Resets;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Publishes what a player wants to know about the own character while being away: that it died, and what became
-/// of it after a restart of the server. Whoever turned it on gets a message about it, e.g. in Discord.
+/// Publishes what a player wants to know about the own character while being away: that it died, that it reached the
+/// maximum level, and what became of it after a restart of the server. Whoever turned it on gets a message about it,
+/// e.g. in Telegram.
 /// It also lets the characters hunt on after a restart, whose MU Helper was running.
 /// </summary>
 [PlugIn]
@@ -26,6 +29,7 @@ using MUnique.OpenMU.PlugIns;
 [Guid("5E0C7A52-7E0B-4B0B-9C63-3D1B2F6A8E47")]
 public class CharacterNotificationsPlugIn
     : IAttackableGotKilledPlugIn,
+    ICharacterLevelUpPlugIn,
     IPeriodicTaskPlugIn,
     ICharacterEnteringWorldPlugIn,
     ISupportCustomConfiguration<CharacterNotificationsConfiguration>,
@@ -91,6 +95,30 @@ public class CharacterNotificationsPlugIn
     }
 
     /// <inheritdoc />
+    public void CharacterLeveledUp(Player player)
+    {
+        if (player is not { SelectedCharacter: { } character, Account.IsBot: false, Attributes: { } attributes }
+            || player.GameContext is not IGameServerContext context)
+        {
+            return;
+        }
+
+        var level = (int)attributes[Stats.Level];
+        if (level != context.Configuration.MaximumLevel)
+        {
+            return;
+        }
+
+        // The plugin point is synchronous, so the event is published in the background.
+        _ = PublishMaximumLevelAsync(player, context, new CharacterReachedMaximumLevelEvent(
+            context.Id,
+            this.UtcNow,
+            character.Name,
+            level,
+            this.CanReset(context, level, (int)attributes[Stats.Resets])));
+    }
+
+    /// <inheritdoc />
     public ValueTask ExecuteTaskAsync(GameContext gameContext)
         => this._afterRestart.ExecuteAsync(gameContext, this.Configuration ??= new CharacterNotificationsConfiguration(), this.UtcNow);
 
@@ -104,6 +132,18 @@ public class CharacterNotificationsPlugIn
         // The characters are checked every second, so there's nothing to start.
     }
 
+    private static async Task PublishMaximumLevelAsync(Player player, IGameServerContext context, CharacterReachedMaximumLevelEvent gameEvent)
+    {
+        try
+        {
+            await context.EventPublisher.GameEventAsync(gameEvent).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            player.Logger.LogError(ex, "Error when publishing that {character} reached the maximum level", gameEvent.CharacterName);
+        }
+    }
+
     /// <summary>
     /// Determines whether the player fights in a duel or an Olympiad match. The last death may have finished it already.
     /// </summary>
@@ -114,6 +154,15 @@ public class CharacterNotificationsPlugIn
         => CastleSiegeContextResolver.GetContext(player) is { CurrentState: CastleSiegeState.Start } siege
             && siege.Configuration.CastleSiegeMapDefinition is { } siegeMap
             && siegeMap.Number == player.CurrentMap?.Definition.Number;
+
+    /// <summary>
+    /// Determines whether the level and the limit of the resets allow the next reset. Its price isn't checked, because
+    /// the player can still get it.
+    /// </summary>
+    private bool CanReset(IGameServerContext context, int level, int resets)
+        => context.FeaturePlugIns.GetPlugIn<ResetFeaturePlugIn>()?.Configuration is { } configuration
+            && level >= configuration.GetRequiredLevel(resets)
+            && !(resets >= configuration.GetEffectiveResetLimit(this.UtcNow, context.ServerTimeZone));
 
     /// <summary>
     /// Remembers the death of a character, if it's not one of several within a short time.

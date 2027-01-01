@@ -17,10 +17,11 @@
 
 აქ მოგწერთ:
 ☠️ თუ ანგარიშის რომელიმე პერსონაჟი მოკვდა
+🎉 როცა პერსონაჟი 400 ლეველი გახდება
 🔄 სერვერის გადატვირთვის შემდეგ: პერსონაჟი დაბრუნდა და ფარმი გააგრძელა, თუ თამაშიდან გავარდა
 
 /farm – სად არის პერსონაჟი და ფარმზე დაბრუნება
-/status – რა არის ჩართული
+/status – შეტყობინებების ჩართვა და გამორთვა
 /stop – აღარ მომწერო</value>
   </data>
   <data name="InvalidCode" xml:space="preserve">
@@ -30,33 +31,27 @@
 {1}</value>
   </data>
   <data name="NotLinked" xml:space="preserve">
-    <value>გამარჯობა! მე შეგატყობინებთ, თუ თქვენი პერსონაჟი მოკვდა და რა მოუვიდა მას სერვერის გადატვირთვის შემდეგ.
+    <value>გამარჯობა! მე შეგატყობინებთ, თუ თქვენი პერსონაჟი მოკვდა, როცა 400 ლეველი გახდება და რა მოუვიდა მას სერვერის გადატვირთვის შემდეგ.
 
 როგორ ჩართოთ:
 1. გახსენით {0}
 2. შედით თამაშის ლოგინითა და პაროლით.
 3. განყოფილებაში „შეტყობინებები პერსონაჟზე“ დააჭირეთ „Telegram-ის დაკავშირება“, შემდეგ აქ – „Start“.
 
+რამდენიმე ანგარიში გაქვთ? იგივე გაიმეორეთ თითოეულით: ყველა ამ ერთ ჩატში იმუშავებს.
+
 პაროლი აქ არასოდეს დაწეროთ.</value>
   </data>
   <data name="Status" xml:space="preserve">
-    <value>თქვენი ანგარიშები:
+    <value>👤 {0}
 
-{0}
+დააჭირეთ ღილაკს, რომ ჩართოთ ან გამორთოთ.
 
-ჩართვა ან გამორთვა:
-/death – პერსონაჟის სიკვდილი
-/restart – სერვერის გადატვირთვის შემდეგ
 /farm – სად არის პერსონაჟი და ფარმზე დაბრუნება
 /stop – კავშირის გაუქმება, აღარ მოგწერთ
 
-სხვა ანგარიშსაც ასევე დააკავშირებთ:
+ამ ჩატს სხვა ანგარიშსაც ასევე დაუკავშირებთ:
 {1}</value>
-  </data>
-  <data name="StatusOfAccount" xml:space="preserve">
-    <value>👤 {0}
-☠️ სიკვდილი: {1}
-🔄 გადატვირთვა: {2}</value>
   </data>
   <data name="On" xml:space="preserve">
     <value>ჩართულია ✅</value>
@@ -91,7 +86,7 @@
     <value>✅ სერვერი გადაიტვირთა. {0} დაბრუნდა თამაშში და ფარმს აგრძელებს.</value>
   </data>
   <data name="Command_status" xml:space="preserve">
-    <value>რა არის ჩართული</value>
+    <value>ჩემი ანგარიშები: რა არის ჩართული</value>
   </data>
   <data name="Command_death" xml:space="preserve">
     <value>პერსონაჟის სიკვდილი: ჩართვა/გამორთვა</value>
@@ -100,7 +95,7 @@
     <value>გადატვირთვის შემდეგ: ჩართვა/გამორთვა</value>
   </data>
   <data name="Command_stop" xml:space="preserve">
-    <value>კავშირის გაუქმება, აღარ მომწერო</value>
+    <value>ანგარიშის მოხსნა</value>
   </data>
   <data name="Command_help" xml:space="preserve">
     <value>დახმარება</value>
@@ -154,6 +149,9 @@
   <data name="AutomaticIsOn" xml:space="preserve">
     <value>{0} სიკვდილის შემდეგ თვითონ დაბრუნდება ბოლო ადგილზე.</value>
   </data>
+  <data name="AutomaticLocked" xml:space="preserve">
+    <value>🔒 {0}: ამ ანგარიშზე თვითონ დაბრუნება არ არის გახსნილი. გახსენით „ფარმზე დაბრუნება“ ამ ანგარიშის გვერდზე ერთხელ და სამუდამოდ დაგრჩებათ.</value>
+  </data>
   <data name="AutomaticIsOff" xml:space="preserve">
     <value>{0} თვითონ აღარ დაბრუნდება.</value>
   </data>
@@ -161,7 +159,7 @@
     <value>ძალიან ხშირად აჭერთ. დაელოდეთ ერთ წუთს.</value>
   </data>
   <data name="OldButton" xml:space="preserve">
-    <value>ეს ღილაკი მოძველდა. ახლებისთვის დაწერეთ /farm</value>
+    <value>ეს ღილაკი მოძველდა. ახლებისთვის დაწერეთ /status ან /farm</value>
   </data>
   <data name="NoPlaces" xml:space="preserve">
     <value>თქვენს პერსონაჟებს MU Helper-ით ჯერ არ უფარმიათ. როგორც კი დაიწყებენ, ბოლო ადგილს დავიმახსოვრებ.
@@ -242,5 +240,85 @@
   </data>
   <data name="Command_farm" xml:space="preserve">
     <value>სად არიან ჩემი პერსონაჟები, ფარმზე დაბრუნება</value>
+  </data>
+  <data name="LinkedSeveral" xml:space="preserve">
+    <value>👥 ამ ჩატში უკვე {0} ანგარიშია. თითოეული ცალ-ცალკე იმართება: /status</value>
+  </data>
+  <data name="StatusOfSeveral" xml:space="preserve">
+    <value>თქვენი ანგარიშები:
+
+{0}
+
+{1}
+
+აირჩიეთ ანგარიში ქვემოთ. თითოეული ცალ-ცალკე ირთვება და ითიშება.
+
+/farm – სად არიან პერსონაჟები და ფარმზე დაბრუნება
+/stop – ანგარიშის მოხსნა
+
+სხვა ანგარიშსაც ასევე დააკავშირებთ:
+{2}</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>👤 {0}
+
+ეს ღილაკები მხოლოდ ამ ანგარიშზე მოქმედებს.</value>
+  </data>
+  <data name="Type_death" xml:space="preserve">
+    <value>სიკვდილი</value>
+  </data>
+  <data name="Type_restart" xml:space="preserve">
+    <value>სერვერის გადატვირთვა</value>
+  </data>
+  <data name="Type_level" xml:space="preserve">
+    <value>400 ლეველი</value>
+  </data>
+  <data name="ChooseAccountToSwitch" xml:space="preserve">
+    <value>დააჭირეთ ანგარიშს, რომ ჩართოთ ან გამორთოთ:</value>
+  </data>
+  <data name="ButtonAllOn" xml:space="preserve">
+    <value>ყველაზე ჩართვა</value>
+  </data>
+  <data name="ButtonAllOff" xml:space="preserve">
+    <value>ყველაზე გამორთვა</value>
+  </data>
+  <data name="ButtonFarm" xml:space="preserve">
+    <value>📍 ფარმის ადგილი და დაბრუნება</value>
+  </data>
+  <data name="ButtonUnlink" xml:space="preserve">
+    <value>🚫 ამ ანგარიშის მოხსნა</value>
+  </data>
+  <data name="AskToUnlink" xml:space="preserve">
+    <value>მოვხსნა ამ ჩატიდან ანგარიში, სადაც {0} გყავთ? მასზე აღარ მოგწერთ.</value>
+  </data>
+  <data name="ButtonUnlinkYes" xml:space="preserve">
+    <value>დიახ, მოხსენი</value>
+  </data>
+  <data name="ChooseAccountToUnlink" xml:space="preserve">
+    <value>რომელი ანგარიში მოვხსნა?</value>
+  </data>
+  <data name="ButtonAllAccounts" xml:space="preserve">
+    <value>ყველა ანგარიში</value>
+  </data>
+  <data name="StoppedAccount" xml:space="preserve">
+    <value>ანგარიშზე, სადაც {0} გყავთ, აღარ მოგწერთ.
+კვლავ დაკავშირებულია: {1}</value>
+  </data>
+  <data name="MaximumLevelReached" xml:space="preserve">
+    <value>🎉 თქვენი პერსონაჟი {0} უკვე {1} ლეველია!</value>
+  </data>
+  <data name="CanReset" xml:space="preserve">
+    <value>შეგიძლიათ რესეტის გაკეთება.</value>
+  </data>
+  <data name="ChooseCharacter" xml:space="preserve">
+    <value>აირჩიეთ პერსონაჟი:
+
+🔁 – სიკვდილის შემდეგ თვითონ ბრუნდება</value>
+  </data>
+  <data name="UnlockPerAccount" xml:space="preserve">
+    <value>„ფარმზე დაბრუნება“ თითოეულ ანგარიშზე ცალკე იხსნება. ამისთვის საიტზე შედით იმ ანგარიშით, სადაც {0} გყავთ.</value>
+  </data>
+  <data name="Command_level" xml:space="preserve">
+    <value>400 ლეველი: ჩართვა/გამორთვა</value>
   </data>
 </root>

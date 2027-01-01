@@ -32,7 +32,13 @@ internal sealed class PlayerTelegramFarm(AccountLinkService links, Func<IPlayerC
     private const string MoveAction = "mv";
     private const string AutomaticAction = "au";
 
-    /// <summary>The characters which are shown by the <see cref="Command"/>. Each one has its own message.</summary>
+    /// <summary>Shows the places of one character.</summary>
+    private const string CharacterAction = "ch";
+
+    /// <summary>Shows the characters of one account.</summary>
+    private const string AccountAction = "fa";
+
+    /// <summary>The characters which are shown with their own messages by the <see cref="Command"/>. If there are more, one has to be chosen.</summary>
     private const int MaximumCharacters = 5;
 
     private readonly PartitionedRateLimiter<string> _limiter = PartitionedRateLimiter.Create<string, string>(
@@ -45,6 +51,11 @@ internal sealed class PlayerTelegramFarm(AccountLinkService links, Func<IPlayerC
     /// <returns>The text.</returns>
     public static string GetReason(string language, FarmReturnResult result, int value)
         => PlayerTelegramTexts.Get(language, $"Reason_{result}", value.ToString("#,0", CultureInfo.InvariantCulture));
+
+    /// <summary>Creates the data of a button which shows the characters of one account.</summary>
+    /// <param name="link">The link of the account.</param>
+    /// <returns>The data.</returns>
+    public static string CreateAccountData(AccountExternalLink link) => CreateData(AccountAction, 0, link.ExternalUserId!);
 
     /// <summary>Gets what the game server knows about a character.</summary>
     /// <param name="accountId">The identifier of its account.</param>
@@ -96,15 +107,26 @@ internal sealed class PlayerTelegramFarm(AccountLinkService links, Func<IPlayerC
     }
 
     /// <summary>Gets the text about the price for an account which didn't unlock it.</summary>
-    /// <param name="language">The language.</param>
+    /// <param name="link">The link of the account.</param>
     /// <param name="info">What the game server knows about the character.</param>
     /// <returns>The text; empty, if it's unlocked.</returns>
-    public string GetOffer(string language, FarmReturnInfo info)
-        => info.IsUnlocked
-            ? string.Empty
-            : "\n\n" + (info.FreeReturnsLeft > 0
-                ? PlayerTelegramTexts.Get(language, "FreeReturnsLeft", info.FreeReturnsLeft)
-                : PlayerTelegramTexts.Get(language, "Reason_NotUnlocked"));
+    public async ValueTask<string> GetOfferAsync(AccountExternalLink link, FarmReturnInfo info)
+    {
+        if (info.IsUnlocked)
+        {
+            return string.Empty;
+        }
+
+        var language = PlayerTelegramCommands.GetLanguage(link);
+        var offer = "\n\n" + (info.FreeReturnsLeft > 0
+            ? PlayerTelegramTexts.Get(language, "FreeReturnsLeft", info.FreeReturnsLeft)
+            : PlayerTelegramTexts.Get(language, "Reason_NotUnlocked"));
+
+        // The website sells it to the account which is signed in there. That may be another one of the same player.
+        return (await this.GetOwnLinksAsync(link.ExternalUserName!).ConfigureAwait(false)).Count > 1
+            ? $"{offer}\n{PlayerTelegramTexts.Get(language, "UnlockPerAccount", info.CharacterName)}"
+            : offer;
+    }
 
     /// <summary>Shows where the characters of a chat are, with the buttons for each one.</summary>
     /// <param name="chatId">The identifier of the chat.</param>
@@ -117,21 +139,19 @@ internal sealed class PlayerTelegramFarm(AccountLinkService links, Func<IPlayerC
             return [];
         }
 
-        var messages = new List<(DateTime HuntedAt, TelegramMessage Message)>();
-        foreach (var link in ownLinks)
+        var characters = await this.GetHuntersAsync(ownLinks).ConfigureAwait(false);
+        if (characters.Count is 0 or > MaximumCharacters)
         {
-            var language = PlayerTelegramCommands.GetLanguage(link);
-            foreach (var info in (await this.GetInfosAsync(link.AccountId).ConfigureAwait(false)).Infos.Where(info => info.Places.Count > 0))
-            {
-                var state = PlayerTelegramTexts.Get(language, $"State_{info.State}", info.MapName ?? "-");
-                var hint = info.Places.Any(place => place.Number != FarmReturnPlace.LastPlaceNumber) ? string.Empty : "\n\n" + PlayerTelegramTexts.Get(language, "SaveHint");
-                messages.Add((info.SeenAtUtc, new(chatId, $"👤 {info.CharacterName}\n{state}{this.GetOffer(language, info)}{hint}", this.GetButtons(language, info))));
-            }
+            return [GetOverview(chatId, ownLinks[0], characters)];
         }
 
-        return messages.Count == 0
-            ? [new(chatId, PlayerTelegramTexts.Get(PlayerTelegramCommands.GetLanguage(ownLinks[0]), "NoPlaces"))]
-            : [.. messages.OrderByDescending(entry => entry.HuntedAt).Take(MaximumCharacters).Select(entry => entry.Message)];
+        var messages = new List<TelegramMessage>();
+        foreach (var (link, info) in characters)
+        {
+            messages.Add(await this.GetCharacterMessageAsync(chatId, link, info).ConfigureAwait(false));
+        }
+
+        return messages;
     }
 
     /// <summary>Does what a pressed button says.</summary>
@@ -154,6 +174,11 @@ internal sealed class PlayerTelegramFarm(AccountLinkService links, Func<IPlayerC
             return new(PlayerTelegramTexts.Get(language, "OldButton"), true, []);
         }
 
+        if (parts[0] == AccountAction)
+        {
+            return await this.ShowAccountAsync(chatId, language, parts[2]).ConfigureAwait(false);
+        }
+
         // The message may be older than the link, or the character got another name or owner in the meantime.
         var characterName = parts[2];
         if (await this.FindOwnLinkAsync(chatId, characterName).ConfigureAwait(false) is not { } link)
@@ -173,6 +198,7 @@ internal sealed class PlayerTelegramFarm(AccountLinkService links, Func<IPlayerC
             GoAction => await this.ReturnAsync(chatId, language, server, loginName, character, number, false).ConfigureAwait(false),
             MoveAction => await this.ReturnAsync(chatId, language, server, loginName, character, number, true).ConfigureAwait(false),
             AutomaticAction => await this.SetAutomaticAsync(language, server, loginName, character, number != 0).ConfigureAwait(false),
+            CharacterAction => new(character.CharacterName, Message: await this.GetCharacterMessageAsync(chatId, link, character).ConfigureAwait(false)),
             _ => new(PlayerTelegramTexts.Get(language, "OldButton"), true, []),
         };
     }
@@ -184,6 +210,62 @@ internal sealed class PlayerTelegramFarm(AccountLinkService links, Func<IPlayerC
         => (left.MapName, left.X, left.Y) == (right.MapName, right.X, right.Y);
 
     private static bool IsSame(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+    private static string GetState(string language, FarmReturnInfo info) => PlayerTelegramTexts.Get(language, $"State_{info.State}", info.MapName ?? "-");
+
+    /// <summary>Gets the message with a button for each character.</summary>
+    private static TelegramMessage GetOverview(string chatId, AccountExternalLink firstLink, IReadOnlyList<(AccountExternalLink Link, FarmReturnInfo Info)> characters)
+    {
+        var language = PlayerTelegramCommands.GetLanguage(firstLink);
+        if (characters.Count == 0)
+        {
+            return new(chatId, PlayerTelegramTexts.Get(language, "NoPlaces"));
+        }
+
+        var buttons = characters.Take(PlayerTelegramCommands.MaximumEntries).Select(character => CreateButton(character.Info)).ToList();
+        return new(chatId, PlayerTelegramTexts.Get(language, "ChooseCharacter"), buttons);
+
+        TelegramButton CreateButton(FarmReturnInfo info)
+        {
+            var automatic = info is { IsUnlocked: true, IsAutomatic: true } ? " · 🔁" : string.Empty;
+            return new($"{info.CharacterName} · {GetState(language, info)}{automatic}", CreateData(CharacterAction, 0, info.CharacterName));
+        }
+    }
+
+    /// <summary>Gets the characters which hunted already, the last one first.</summary>
+    private async ValueTask<IReadOnlyList<(AccountExternalLink Link, FarmReturnInfo Info)>> GetHuntersAsync(IReadOnlyList<AccountExternalLink> ownLinks)
+    {
+        var characters = new List<(AccountExternalLink Link, FarmReturnInfo Info)>();
+        foreach (var link in ownLinks)
+        {
+            characters.AddRange((await this.GetInfosAsync(link.AccountId).ConfigureAwait(false)).Infos.Where(info => info.Places.Count > 0).Select(info => (link, info)));
+        }
+
+        return [.. characters.OrderByDescending(character => character.Info.SeenAtUtc)];
+    }
+
+    /// <summary>Gets the message with the buttons for one character.</summary>
+    private async ValueTask<TelegramMessage> GetCharacterMessageAsync(string chatId, AccountExternalLink link, FarmReturnInfo info)
+    {
+        var language = PlayerTelegramCommands.GetLanguage(link);
+        var offer = await this.GetOfferAsync(link, info).ConfigureAwait(false);
+        var hint = info.Places.Any(place => place.Number != FarmReturnPlace.LastPlaceNumber) ? string.Empty : "\n\n" + PlayerTelegramTexts.Get(language, "SaveHint");
+        return new(chatId, $"👤 {info.CharacterName}\n{GetState(language, info)}{offer}{hint}", this.GetButtons(language, info));
+    }
+
+    private async ValueTask<PlayerTelegramButtonResult> ShowAccountAsync(string chatId, string language, string linkId)
+    {
+        if ((await this.GetOwnLinksAsync(chatId).ConfigureAwait(false)).FirstOrDefault(link => link.ExternalUserId == linkId) is not { } account)
+        {
+            return new(PlayerTelegramTexts.Get(language, "OldButton"), true, []);
+        }
+
+        var characters = await this.GetHuntersAsync([account]).ConfigureAwait(false);
+        var message = characters.Count == 1
+            ? await this.GetCharacterMessageAsync(chatId, account, characters[0].Info).ConfigureAwait(false)
+            : GetOverview(chatId, account, characters);
+        return new(string.Empty, Message: message);
+    }
 
     private async ValueTask<PlayerTelegramButtonResult> ReturnAsync(string chatId, string language, IGameServer server, string loginName, FarmReturnInfo character, int placeNumber, bool evenIfHunting)
     {
@@ -207,7 +289,7 @@ internal sealed class PlayerTelegramFarm(AccountLinkService links, Func<IPlayerC
     {
         if (!await server.SetAutomaticFarmReturnAsync(loginName, character.CharacterName, isOn).ConfigureAwait(false))
         {
-            return new(GetReason(language, FarmReturnResult.NotUnlocked, 0), true);
+            return new(PlayerTelegramTexts.Get(language, "AutomaticLocked", character.CharacterName), true);
         }
 
         return new(

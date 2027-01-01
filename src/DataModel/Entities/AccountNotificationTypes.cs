@@ -39,4 +39,9 @@ public enum AccountNotificationTypes
     /// What became of a character of the account after a restart of the server.
     /// </summary>
     ServerRestart = 16,
+
+    /// <summary>
+    /// A character of the account reached the maximum level.
+    /// </summary>
+    MaximumLevelReached = 32,
 }

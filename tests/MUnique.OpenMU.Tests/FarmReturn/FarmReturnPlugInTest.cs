@@ -475,6 +475,36 @@ public class FarmReturnPlugInTest
     }
 
     /// <summary>
+    /// Tests that two accounts of the same player have nothing to do with each other: only the character for which the automatic
+    /// return was turned on goes back, also when both accounts bought it, and each account has its own free returns.
+    /// </summary>
+    [Test]
+    public async Task OtherAccountIsNotAffectedAsync()
+    {
+        const string otherLogin = "hunter02";
+        const string otherCharacter = "Second";
+        var player = await this.CreateHunterAsync().ConfigureAwait(false);
+        var other = await this.CreateHunterAsync(loginName: otherLogin, characterName: otherCharacter).ConfigureAwait(false);
+        await this.UnlockAsync(player).ConfigureAwait(false);
+        Assert.That(await this._plugIn.TrySetAutomaticAsync(this._game, LoginName, CharacterName, true).ConfigureAwait(false), Is.True);
+
+        Assert.That(await this._plugIn.TrySetAutomaticAsync(this._game, otherLogin, otherCharacter, true).ConfigureAwait(false), Is.False, "it's only bought for the first account");
+        Assert.That(await this._plugIn.TrySetAutomaticAsync(this._game, LoginName, otherCharacter, true).ConfigureAwait(false), Is.False, "it's a character of the other account");
+        var otherInfo = (await this._plugIn.GetInfosAsync(this._game, otherLogin).ConfigureAwait(false)).Single();
+        Assert.That((otherInfo.CharacterName, otherInfo.IsUnlocked, otherInfo.IsAutomatic, otherInfo.FreeReturnsLeft), Is.EqualTo((otherCharacter, false, false, 3)));
+
+        await this.UnlockAsync(other).ConfigureAwait(false);
+        Assert.That((await this.DieAsync(other).ConfigureAwait(false)).ReturnsInSeconds, Is.Null, "it's bought, but not turned on");
+        Assert.That((await this.DieAsync(player).ConfigureAwait(false)).ReturnsInSeconds, Is.EqualTo(10));
+        await this.RunAsync(9).ConfigureAwait(false);
+        await this.ArriveAsync(player).ConfigureAwait(false);
+        await this.RunAsync(30).ConfigureAwait(false);
+
+        Assert.That(this.GetReturns().Select(e => (e.CharacterName, e.Result, e.IsAutomatic)), Is.EqualTo(new[] { (CharacterName, FarmReturnResult.Returned, true) }));
+        Assert.That((player.Position, other.Position), Is.EqualTo((HuntingGround, Town)));
+    }
+
+    /// <summary>
     /// Tests that the character stays when its player is there and moved it or turned the MU Helper on again.
     /// </summary>
     /// <param name="startsHelper">If set to <c>true</c>, the player turned the MU Helper on; otherwise, it moved the character.</param>
@@ -812,17 +842,17 @@ public class FarmReturnPlugInTest
     /// <summary>
     /// Creates a player whose character hunts with the MU Helper.
     /// </summary>
-    private async Task<Player> CreateHunterAsync(AccountState state = AccountState.Normal, bool hasSettings = true)
+    private async Task<Player> CreateHunterAsync(AccountState state = AccountState.Normal, bool hasSettings = true, string loginName = LoginName, string characterName = CharacterName)
     {
         Character character;
         Account account;
         using (var context = this._game.PersistenceContextProvider.CreateNewPlayerContext(this._game.Configuration))
         {
             account = context.CreateNew<Account>();
-            account.LoginName = LoginName;
+            account.LoginName = loginName;
             account.State = state;
             character = context.CreateNew<Character>();
-            character.Name = CharacterName;
+            character.Name = characterName;
             character.CharacterClass = context.CreateNew<CharacterClass>();
             character.CharacterClass.HomeMap = this._game.Configuration.Maps.Single();
             character.CharacterClass.StatAttributes.Add(context.CreateNew<StatAttributeDefinition>(Stats.Level, 100f, false));
@@ -843,7 +873,7 @@ public class FarmReturnPlugInTest
         var player = await PlayerTestHelper.CreatePlayerAsync(this._game, character).ConfigureAwait(false);
         player.Account = account;
         await this._game.AddPlayerAsync(player).ConfigureAwait(false);
-        this._game.PlayersByCharacterName[CharacterName] = player;
+        this._game.PlayersByCharacterName[characterName] = player;
         player.Position = HuntingGround;
         player.MuHelperSettings = MuHelperSettingsSerializer.TryDeserialize(new byte[257]);
         Assert.That(await player.MuHelper.TryStartAsync().ConfigureAwait(false), Is.True);
@@ -925,7 +955,7 @@ public class FarmReturnPlugInTest
     private async Task UnlockAsync(Player player)
     {
         using var context = this._game.PersistenceContextProvider.CreateNewPlayerContext(this._game.Configuration);
-        var account = await context.GetAccountByLoginNameAsync(LoginName).ConfigureAwait(false);
+        var account = await context.GetAccountByLoginNameAsync(player.Account!.LoginName).ConfigureAwait(false);
         foreach (var owner in new[] { account!, player.Account! }.Distinct())
         {
             var grant = context.CreateNew<AccountAttributeGrant>();

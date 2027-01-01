@@ -77,7 +77,7 @@ public class PlayerTelegramBotTests
         Assert.That(parameter, Does.Match("^[A-Za-z0-9_-]{1,64}$"), "Telegram allows nothing else");
         var answer = await this._commands.ExecuteAsync(Chat, "de", "/start " + parameter).ConfigureAwait(false);
 
-        Assert.That(answer, Does.Contain("Hero"));
+        Assert.That(answer.Text, Does.Contain("Hero"));
         Assert.That((await this._bot.GetMessageAsync(died).ConfigureAwait(false))?.Text.ReplaceLineEndings("\n"), Is.EqualTo(expected));
         Assert.That((await this._bot.GetMessageAsync(died).ConfigureAwait(false))?.ChatId, Is.EqualTo(Chat));
         Assert.That(await this._bot.GetMessageAsync(died with { CharacterName = "Elf" }).ConfigureAwait(false), Is.Null);
@@ -99,6 +99,7 @@ public class PlayerTelegramBotTests
             }
 
             texts.Add((await this._bot.GetMessageAsync(new CharacterDiedEvent(0, DateTime.UtcNow, "Hero", null, "Dungeon", true)).ConfigureAwait(false))!.Text);
+            texts.Add((await this._bot.GetMessageAsync(new CharacterReachedMaximumLevelEvent(0, DateTime.UtcNow, "Hero", 400, true)).ConfigureAwait(false))!.Text);
             Assert.That(texts, Is.Unique.And.All.Contains("Hero"));
         }
 
@@ -119,8 +120,8 @@ public class PlayerTelegramBotTests
     {
         var code = await this._links.CreateCodeAsync(this._heroAccount, AccountLinkService.TelegramProvider, "Hero").ConfigureAwait(false);
 
-        Assert.That(await this._commands.ExecuteAsync(Chat, "ru", "/start " + code.ToLowerInvariant()).ConfigureAwait(false), Does.StartWith("✅ Готово"));
-        Assert.That(await this._commands.ExecuteAsync("77", "ka", "/start " + code).ConfigureAwait(false), Does.Contain("https://mu.example.com/ka/account"));
+        Assert.That((await this._commands.ExecuteAsync(Chat, "ru", "/start " + code.ToLowerInvariant()).ConfigureAwait(false)).Text, Does.StartWith("✅ Готово"));
+        Assert.That((await this._commands.ExecuteAsync("77", "ka", "/start " + code).ConfigureAwait(false)).Text, Does.Contain("https://mu.example.com/ka/account"));
 
         Assert.That((await this._links.GetLinkAsync(this._heroAccount, AccountLinkService.TelegramProvider).ConfigureAwait(false))?.ExternalUserName, Is.EqualTo(Chat));
     }
@@ -144,27 +145,190 @@ public class PlayerTelegramBotTests
     }
 
     /// <summary>
-    /// Tests that a player with two accounts gets the messages of both in one chat, and turns them on and off for both.
+    /// Tests that the message about the maximum level names the character, and the reset only if it's possible.
+    /// </summary>
+    /// <param name="language">The language of the website.</param>
+    /// <param name="canReset">If set to <c>true</c>, the character can make a reset.</param>
+    /// <param name="expected">The expected message.</param>
+    [TestCase("ka", true, "🎉 თქვენი პერსონაჟი Hero უკვე 400 ლეველია!\nშეგიძლიათ რესეტის გაკეთება.")]
+    [TestCase("ka", false, "🎉 თქვენი პერსონაჟი Hero უკვე 400 ლეველია!")]
+    [TestCase("ru", true, "🎉 Ваш персонаж Hero достиг 400 уровня!\nМожно делать ресет.")]
+    [TestCase("en", true, "🎉 Your character Hero is level 400!\nYou can make a reset.")]
+    public async Task MaximumLevelIsToldAsync(string language, bool canReset, string expected)
+    {
+        var reached = new CharacterReachedMaximumLevelEvent(0, DateTime.UtcNow, "Hero", 400, canReset);
+        Assert.That(await this._bot.GetMessageAsync(reached).ConfigureAwait(false), Is.Null);
+        await this.LinkAsync(this._heroAccount, "Hero", language).ConfigureAwait(false);
+
+        var message = (await this._bot.GetMessageAsync(reached).ConfigureAwait(false))!;
+        Assert.That((message.ChatId, message.Text), Is.EqualTo((Chat, expected)));
+
+        await this._links.SetNotificationAsync(this._heroAccount, AccountLinkService.TelegramProvider, AccountNotificationTypes.MaximumLevelReached, false).ConfigureAwait(false);
+        Assert.That(await this._bot.GetMessageAsync(reached).ConfigureAwait(false), Is.Null);
+    }
+
+    /// <summary>
+    /// Tests that a chat with one account turns the messages on and off at once, by a command or a button, and unlinks it without a question.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    /// <param name="type">The type of the messages.</param>
+    [TestCase("death", AccountNotificationTypes.CharacterDied)]
+    [TestCase("restart", AccountNotificationTypes.ServerRestart)]
+    [TestCase("level", AccountNotificationTypes.MaximumLevelReached)]
+    public async Task ChatWithOneAccountAsync(string command, AccountNotificationTypes type)
+    {
+        await this.LinkAsync(this._heroAccount, "Hero", "en").ConfigureAwait(false);
+
+        var answer = await this._commands.ExecuteAsync(Chat, "en", "/" + command).ConfigureAwait(false);
+        Assert.That((await this.GetTypesAsync().ConfigureAwait(false)).Hero, Is.EqualTo(PlayerTelegramCommands.AllTypes & ~type));
+        var button = answer.Buttons!.Single(b => b.Text.Contains("off ❌"));
+
+        var pressed = await this._commands.PressAsync(Chat, "en", button.Data!).ConfigureAwait(false);
+        Assert.That((await this.GetTypesAsync().ConfigureAwait(false)).Hero, Is.EqualTo(PlayerTelegramCommands.AllTypes));
+        Assert.That(pressed.Notice, Does.EndWith("on ✅"));
+        Assert.That(pressed.Buttons!.Count(b => b.Text.EndsWith("on ✅")), Is.EqualTo(3));
+
+        Assert.That((await this._commands.ExecuteAsync(Chat, "en", "/stop").ConfigureAwait(false)).Text, Does.StartWith("You get no more messages."));
+        Assert.That((await this.GetTypesAsync().ConfigureAwait(false)).Hero, Is.Null);
+        Assert.That((await this._commands.ExecuteAsync(Chat, "ka-GE", "/status").ConfigureAwait(false)).Text, Does.StartWith("გამარჯობა"));
+    }
+
+    /// <summary>
+    /// Tests that a player with two accounts gets the messages of both in one chat, and that each account has its own settings.
     /// </summary>
     [Test]
-    public async Task ChatWithTwoAccountsAsync()
+    public async Task AccountsOfChatAreSeparateAsync()
+    {
+        await this.LinkAsync(this._heroAccount, "Hero", "en").ConfigureAwait(false);
+        var linked = await this.LinkAsync(this._elfAccount, "Elf", "en").ConfigureAwait(false);
+        Assert.That(linked.Text, Does.Contain("This chat now has 2 accounts"));
+
+        // The overview leads to the buttons of one account.
+        var status = await this._commands.ExecuteAsync(Chat, "en", "/status").ConfigureAwait(false);
+        Assert.That(status.Text, Does.Contain("👤 Elf: ☠️ ✅  🔄 ✅  🎉 ✅\n👤 Hero: ☠️ ✅  🔄 ✅  🎉 ✅"));
+        Assert.That(status.Buttons!.Select(b => b.Text), Is.EqualTo(new[] { "⚙️ Elf", "⚙️ Hero" }));
+        var hero = (await this._commands.PressAsync(Chat, "en", status.Buttons![1].Data!).ConfigureAwait(false)).Message!;
+        Assert.That(hero.Text, Does.StartWith("👤 Hero"));
+
+        var death = hero.Buttons!.Single(b => b.Text.StartsWith("☠️"));
+        var pressed = await this._commands.PressAsync(Chat, "en", death.Data!).ConfigureAwait(false);
+        Assert.That(pressed.Buttons!.Single(b => b.Text.StartsWith("☠️")).Text, Is.EqualTo("☠️ Death: off ❌"));
+        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((PlayerTelegramCommands.AllTypes & ~AccountNotificationTypes.CharacterDied, PlayerTelegramCommands.AllTypes)));
+        var died = new CharacterDiedEvent(0, DateTime.UtcNow, "Hero", null, "Dungeon", false);
+        Assert.That(await this._bot.GetMessageAsync(died).ConfigureAwait(false), Is.Null);
+        Assert.That(await this._bot.GetMessageAsync(died with { CharacterName = "Elf" }).ConfigureAwait(false), Is.Not.Null);
+
+        // A button which was pressed already doesn't turn it on again.
+        await this._commands.PressAsync(Chat, "en", death.Data!).ConfigureAwait(false);
+        Assert.That((await this.GetTypesAsync().ConfigureAwait(false)).Hero, Is.EqualTo(PlayerTelegramCommands.AllTypes & ~AccountNotificationTypes.CharacterDied));
+    }
+
+    /// <summary>
+    /// Tests that a command asks for the account when there are several, and that it can still be done for all of them.
+    /// </summary>
+    [Test]
+    public async Task CommandAsksForAccountAsync()
     {
         await this.LinkAsync(this._heroAccount, "Hero", "en").ConfigureAwait(false);
         await this.LinkAsync(this._elfAccount, "Elf", "en").ConfigureAwait(false);
-        await this._links.SetNotificationAsync(this._elfAccount, AccountLinkService.TelegramProvider, AccountNotificationTypes.CharacterDied, false).ConfigureAwait(false);
-        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((PlayerTelegramCommands.AllTypes, AccountNotificationTypes.ServerRestart)));
 
-        // One of them is off, so the first command turns it on for both.
-        Assert.That(await this._commands.ExecuteAsync(Chat, "en", "/death").ConfigureAwait(false), Does.Contain("Elf").And.Contain("Hero").And.Not.Contain("❌"));
+        var list = await this._commands.ExecuteAsync(Chat, "en", "/level").ConfigureAwait(false);
+        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((PlayerTelegramCommands.AllTypes, PlayerTelegramCommands.AllTypes)), "nothing is chosen yet");
+        Assert.That(list.Text, Does.StartWith("🎉 Level 400"));
+        Assert.That(list.Buttons!.Select(b => b.Text), Is.EqualTo(new[] { "👤 Elf: on ✅", "👤 Hero: on ✅", "Turn off for all" }));
+
+        var without = PlayerTelegramCommands.AllTypes & ~AccountNotificationTypes.MaximumLevelReached;
+        var pressed = await this._commands.PressAsync(Chat, "en", list.Buttons![0].Data!).ConfigureAwait(false);
+        Assert.That(pressed.Buttons!.Select(b => b.Text), Is.EqualTo(new[] { "👤 Elf: off ❌", "👤 Hero: on ✅", "Turn on for all" }));
+        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((PlayerTelegramCommands.AllTypes, without)));
+
+        pressed = await this._commands.PressAsync(Chat, "en", pressed.Buttons![2].Data!).ConfigureAwait(false);
         Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((PlayerTelegramCommands.AllTypes, PlayerTelegramCommands.AllTypes)));
-        await this._commands.ExecuteAsync(Chat, "en", "/restart").ConfigureAwait(false);
-        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((AccountNotificationTypes.CharacterDied, AccountNotificationTypes.CharacterDied)));
+        await this._commands.PressAsync(Chat, "en", pressed.Buttons![2].Data!).ConfigureAwait(false);
+        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((without, without)));
+    }
 
-        await this._commands.ExecuteAsync("77", "en", "/stop").ConfigureAwait(false);
-        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((AccountNotificationTypes.CharacterDied, AccountNotificationTypes.CharacterDied)), "a foreign chat changes nothing");
-        await this._commands.ExecuteAsync(Chat, "en", "/stop").ConfigureAwait(false);
+    /// <summary>
+    /// Tests that only the chosen account is unlinked, after a question, and all of them only if that's chosen.
+    /// </summary>
+    [Test]
+    public async Task OnlyChosenAccountIsUnlinkedAsync()
+    {
+        await this.LinkAsync(this._heroAccount, "Hero", "en").ConfigureAwait(false);
+        await this.LinkAsync(this._elfAccount, "Elf", "en").ConfigureAwait(false);
+
+        var stop = await this._commands.ExecuteAsync(Chat, "en", "/stop").ConfigureAwait(false);
+        Assert.That(stop.Buttons!.Select(b => b.Text), Is.EqualTo(new[] { "👤 Elf", "👤 Hero", "All accounts" }));
+        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((PlayerTelegramCommands.AllTypes, PlayerTelegramCommands.AllTypes)), "nothing is chosen yet");
+        var unlinked = await this._commands.PressAsync(Chat, "en", stop.Buttons![0].Data!).ConfigureAwait(false);
+        Assert.That(unlinked.Message!.Text, Does.Contain("account of Elf").And.EndWith("Still linked: Hero"));
+        Assert.That(unlinked.Buttons, Is.Empty);
+        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((PlayerTelegramCommands.AllTypes, default(AccountNotificationTypes?))));
+        Assert.That((await this._commands.PressAsync(Chat, "en", stop.Buttons![0].Data!).ConfigureAwait(false)).Notice, Does.Contain("no longer valid"));
+
+        // The button below the settings of an account asks first.
+        var settings = await this._commands.ExecuteAsync(Chat, "en", "/status").ConfigureAwait(false);
+        var question = (await this._commands.PressAsync(Chat, "en", settings.Buttons!.Last().Data!).ConfigureAwait(false)).Message!;
+        Assert.That(question.Text, Does.Contain("Hero"));
+        Assert.That((await this.GetTypesAsync().ConfigureAwait(false)).Hero, Is.Not.Null);
+        await this._commands.PressAsync(Chat, "en", question.Buttons!.Single().Data!).ConfigureAwait(false);
+        Assert.That((await this.GetTypesAsync().ConfigureAwait(false)).Hero, Is.Null);
+
+        await this.LinkAsync(this._heroAccount, "Hero", "en").ConfigureAwait(false);
+        await this.LinkAsync(this._elfAccount, "Elf", "en").ConfigureAwait(false);
+        stop = await this._commands.ExecuteAsync(Chat, "en", "/stop").ConfigureAwait(false);
+        Assert.That((await this._commands.PressAsync(Chat, "en", stop.Buttons!.Last().Data!).ConfigureAwait(false)).Message!.Text, Does.StartWith("You get no more messages."));
         Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((default(AccountNotificationTypes?), default(AccountNotificationTypes?))));
-        Assert.That(await this._commands.ExecuteAsync(Chat, "ka-GE", "/status").ConfigureAwait(false), Does.StartWith("გამარჯობა"));
+    }
+
+    /// <summary>
+    /// Tests that neither another chat nor a changed or broken button can change an account, and that Telegram accepts the data of all buttons.
+    /// </summary>
+    [Test]
+    public async Task ForeignAndBrokenButtonsDoNothingAsync()
+    {
+        await this.LinkAsync(this._heroAccount, "Hero", "en").ConfigureAwait(false);
+        await this.LinkAsync(this._elfAccount, "Elf", "en", "77").ConfigureAwait(false);
+        var link = (await this._links.GetLinkAsync(this._heroAccount, AccountLinkService.TelegramProvider).ConfigureAwait(false))!;
+        var buttons = (await this._commands.ExecuteAsync(Chat, "en", "/status").ConfigureAwait(false)).Buttons!;
+        Assert.That(buttons.Select(b => System.Text.Encoding.UTF8.GetByteCount(b.Data!)), Is.All.LessThanOrEqualTo(64), "Telegram allows no more");
+
+        var own = buttons.Where(b => PlayerTelegramCommands.IsButton(b.Data!)).Select(b => ("77", b.Data!)).ToList();
+        Assert.That(own, Has.Count.EqualTo(4), "the one for the hunting ground belongs to the others");
+        string[] broken = ["a0", "a0:death", "a0::" + link.ExternalUserId, "a0:login:" + link.ExternalUserId, "a0:death:*", "ac::*", "aq::*", "un::", "un::Hero", "un::" + this._heroAccount, "l0:x:*", ":"];
+        foreach (var (chat, data) in own.Concat(broken.Select(data => (Chat, data))).Append(("13", "un::*")).Append(("13", "l0:death:*")))
+        {
+            var result = await this._commands.PressAsync(chat, "en", data).ConfigureAwait(false);
+            Assert.That(result.Notice, Does.Contain("no longer valid"), data);
+            Assert.That(result.Message, Is.Null, data);
+        }
+
+        Assert.That(await this.GetTypesAsync().ConfigureAwait(false), Is.EqualTo((PlayerTelegramCommands.AllTypes, PlayerTelegramCommands.AllTypes)));
+    }
+
+    /// <summary>
+    /// Tests that a chat with very many accounts still gets messages which Telegram accepts.
+    /// </summary>
+    [Test]
+    public async Task ManyAccountsFitIntoMessagesAsync()
+    {
+        foreach (var language in PlayerTelegramTexts.Languages)
+        {
+            for (var i = 0; i < 90; i++)
+            {
+                var name = $"{language}Hunter{i:00}";
+                var account = await this.CreateAccountAsync(name, name).ConfigureAwait(false);
+                var code = await this._links.CreateCodeAsync(account, AccountLinkService.TelegramProvider, name).ConfigureAwait(false);
+                await this._links.LinkAsync(AccountLinkService.TelegramProvider, code, $"{language}-{Guid.NewGuid():N}", language).ConfigureAwait(false);
+            }
+
+            foreach (var command in new[] { "/status", "/death", "/stop" })
+            {
+                var message = await this._commands.ExecuteAsync(language, language, command).ConfigureAwait(false);
+                Assert.That(message.Text, Has.Length.LessThanOrEqualTo(4096), $"{command} {language}");
+                Assert.That(message.Buttons, Has.Count.InRange(80, 100), $"{command} {language}");
+            }
+        }
     }
 
     /// <summary>
@@ -246,7 +410,7 @@ public class PlayerTelegramBotTests
     private async Task<string> CreateParameterAsync(Guid accountId, string characterName, string language)
         => PlayerTelegramCommands.CreateStartParameter(await this._links.CreateCodeAsync(accountId, AccountLinkService.TelegramProvider, characterName).ConfigureAwait(false), language);
 
-    private async Task LinkAsync(Guid accountId, string characterName, string language, string chat = Chat)
+    private async Task<TelegramMessage> LinkAsync(Guid accountId, string characterName, string language, string chat = Chat)
         => await this._commands.ExecuteAsync(chat, null, "/start " + await this.CreateParameterAsync(accountId, characterName, language).ConfigureAwait(false)).ConfigureAwait(false);
 
     private async Task<(AccountNotificationTypes? Hero, AccountNotificationTypes? Elf)> GetTypesAsync()

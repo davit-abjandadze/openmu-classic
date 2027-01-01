@@ -323,7 +323,7 @@
         </section>
         <section class="account-card account-messages">
           <h2>Сообщения о моём персонаже</h2>
-          <p>Мы напишем вам в Telegram или Discord, если ваш персонаж погиб, а также после перезапуска сервера: вернулся ли он и продолжил фарм или вылетел из игры. <a href="/ru/guide#notifications">Как включить — шаг за шагом</a></p>
+          <p>Мы напишем вам в Telegram или Discord, если ваш персонаж погиб, а также после перезапуска сервера: вернулся ли он и продолжил фарм или вылетел из игры. В Telegram — ещё и когда он достигнет 400 уровня. <a href="/ru/guide#notifications">Как включить — шаг за шагом</a></p>
           <p class="account-notice" role="status" data-messages-notice hidden></p>
           <div class="account-services">
             <div id="telegram-settings" data-tg hidden>
@@ -345,6 +345,7 @@
                 <div class="field-check">
                   <label><input type="checkbox" data-service="telegram" data-type="death"> если персонаж погиб</label>
                   <label><input type="checkbox" data-service="telegram" data-type="restart"> что с ним стало после перезапуска сервера</label>
+                  <label><input type="checkbox" data-service="telegram" data-type="level"> персонаж достиг 400 уровня</label>
                 </div>
                 <button class="mini-btn" type="button" data-tg-unlink>Отвязать Telegram</button>
               </div>

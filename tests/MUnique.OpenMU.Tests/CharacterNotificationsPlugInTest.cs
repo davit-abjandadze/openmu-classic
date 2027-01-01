@@ -14,6 +14,7 @@ using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns.CharacterNotifications;
+using MUnique.OpenMU.GameLogic.Resets;
 using MUnique.OpenMU.GameLogic.Views.MuHelper;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.Interfaces;
@@ -418,6 +419,55 @@ public class CharacterNotificationsPlugInTest
         Assert.That(player.Position, Is.EqualTo(new Point(isPlaced ? (byte)100 : x, 50)));
     }
 
+    /// <summary>
+    /// Tests that the maximum level is reported, each time the character reaches it, and that the message knows whether the next reset is possible.
+    /// </summary>
+    /// <param name="requiredLevel">The level which a reset needs; 0, if there are no resets.</param>
+    /// <param name="resets">The resets of the character. The limit is 55.</param>
+    /// <param name="canReset">If set to <c>true</c>, the next reset is possible.</param>
+    [TestCase(400, 0, true)]
+    [TestCase(400, 54, true)]
+    [TestCase(400, 55, false)]
+    [TestCase(401, 0, false)]
+    [TestCase(0, 0, false)]
+    public async Task MaximumLevelIsReportedAsync(int requiredLevel, int resets, bool canReset)
+    {
+        this._game.Configuration.MaximumLevel = 400;
+        if (this._game.FeaturePlugIns.GetPlugIn<ResetFeaturePlugIn>() is not { } resetFeature)
+        {
+            resetFeature = new ResetFeaturePlugIn();
+            this._game.FeaturePlugIns.AddPlugIn(resetFeature, true);
+        }
+
+        resetFeature.Configuration = requiredLevel > 0 ? new ResetConfiguration { RequiredLevel = requiredLevel, ResetLimit = 55 } : null;
+
+        var player = await CreatePlayerAsync(this._game, "Hero").ConfigureAwait(false);
+        player.Attributes![Stats.Resets] = resets;
+        foreach (var level in new[] { 399, 400, 10, 400 })
+        {
+            player.Attributes[Stats.Level] = level;
+            this._plugIn.CharacterLeveledUp(player);
+        }
+
+        Assert.That(this._events.Cast<CharacterReachedMaximumLevelEvent>().Select(e => (e.CharacterName, e.Level, e.CanReset)), Is.EqualTo(Enumerable.Repeat(("Hero", 400, canReset), 2)));
+    }
+
+    /// <summary>
+    /// Tests that the maximum level of a bot isn't reported, because nobody waits for it.
+    /// </summary>
+    [Test]
+    public async Task MaximumLevelOfBotIsNotReportedAsync()
+    {
+        this._game.Configuration.MaximumLevel = 400;
+        var bot = await CreatePlayerAsync(this._game, "Hero").ConfigureAwait(false);
+        bot.Account!.IsBot = true;
+        bot.Attributes![Stats.Level] = 400;
+
+        this._plugIn.CharacterLeveledUp(bot);
+
+        Assert.That(this._events, Is.Empty);
+    }
+
     private static IEnumerable<string> GetStatusCalls(Player player)
         => Mock.Get(player.ViewPlugIns.GetPlugIn<IMuHelperStatusUpdatePlugIn>()!).Invocations.Select(invocation => invocation.Method.Name);
 
@@ -504,7 +554,7 @@ public class CharacterNotificationsPlugInTest
             .Setup(p => p.GameEventAsync(It.IsAny<GameEvent>()))
             .Callback<GameEvent>(e =>
             {
-                if (e is CharacterDiedEvent or CharacterAfterRestartEvent)
+                if (e is CharacterDiedEvent or CharacterAfterRestartEvent or CharacterReachedMaximumLevelEvent)
                 {
                     this._events.Add(e);
                 }

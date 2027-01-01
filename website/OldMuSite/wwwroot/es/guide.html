@@ -370,6 +370,7 @@
             <tr><td>Tu personaje murió</td><td>Qué personaje, en qué mapa y quién lo mató. Si estaba en <a href="#offline">offline leveling</a>, también que este ha terminado.</td></tr>
             <tr><td>El servidor se reinició y tu personaje volvió</td><td>Si sigue cazando o está parado porque el MU Helper está desactivado.</td></tr>
             <tr><td>El servidor se reinició y tu personaje quedó fuera</td><td>No ha vuelto después de 5 minutos, así que tienes que entrar otra vez.</td></tr>
+            <tr><td>Tu personaje alcanzó el nivel 400 (solo por Telegram)</td><td>Qué personaje y si puede hacer un reset. Llega de nuevo después de cada reset, también en offline leveling.</td></tr>
             <tr><td>El offline leveling terminó</td><td>Se acabó el tiempo o al personaje no le queda zen.</td></tr>
           </table>
           <h3>Telegram, paso a paso</h3>
@@ -377,18 +378,19 @@
             <li>Abre la página <a href="/es/account">Mi cuenta</a> y entra con el usuario y la contraseña del juego.</li>
             <li>Busca la sección <b>Mensajes sobre mi personaje</b> y pulsa el botón <b>Vincular Telegram</b>.</li>
             <li>Pulsa <b>Abrir Telegram</b>. Se abre el chat con nuestro bot.</li>
-            <li>En el chat, pulsa <b>Iniciar</b> (Start) abajo. El bot responde “✅ Done!” con el nombre de tu personaje. Los dos tipos de mensajes ya están activados; no hay que hacer nada más.</li>
+            <li>En el chat, pulsa <b>Iniciar</b> (Start) abajo. El bot responde “✅ Done!” con el nombre de tu personaje. Todos los mensajes ya están activados; no hay que hacer nada más.</li>
           </ol>
           <p><b>¿Telegram no se abrió o lo tienes en el teléfono?</b> La misma página muestra el nombre del bot y un texto que empieza por <span class="cmd">/start</span>. Escribe el nombre del bot en la búsqueda de Telegram, abre el chat y envía ese texto tal como está. Sirve durante 10 minutos y una sola vez; después, pulsa el botón otra vez.</p>
           <p>Qué puedes escribirle al bot:</p>
           <table class="cmd-table">
-            <tr><td><span class="cmd">/status</span></td><td>Muestra qué está activado.</td></tr>
+            <tr><td><span class="cmd">/status</span></td><td>Muestra tus cuentas y qué está activado, con un botón para cada ajuste.</td></tr>
             <tr><td><span class="cmd">/farm</span></td><td>Muestra dónde están tus personajes y los botones que <a href="#farm-return">los mandan a cazar de nuevo</a>.</td></tr>
             <tr><td><span class="cmd">/death</span></td><td>Desactiva o activa los mensajes sobre una muerte.</td></tr>
             <tr><td><span class="cmd">/restart</span></td><td>Desactiva o activa los mensajes después de un reinicio.</td></tr>
-            <tr><td><span class="cmd">/stop</span></td><td>No más mensajes: el bot olvida tu cuenta.</td></tr>
+            <tr><td><span class="cmd">/level</span></td><td>Desactiva o activa el mensaje sobre el nivel 400.</td></tr>
+            <tr><td><span class="cmd">/stop</span></td><td>No más mensajes: el bot olvida tu cuenta. Si tienes varias, pregunta cuál.</td></tr>
           </table>
-          <p><b>¿Tienes varias cuentas?</b> Repite los pasos con cada una. Todos los mensajes llegan al mismo chat.</p>
+          <p><b>¿Tienes varias cuentas?</b> Entra en este sitio con cada una y repite los pasos. Todos los mensajes llegan al mismo chat, y cada cuenta tiene sus propios ajustes: lo que activas en una no cambia nada en las demás. <span class="cmd">/status</span> muestra un botón para cada cuenta.</p>
           <h3>Discord, paso a paso</h3>
           <ol class="guide-steps">
             <li>Únete a <a href="#" data-discord>nuestro servidor de Discord</a>.</li>
@@ -416,8 +418,8 @@
             <li>¿Quieres más botones? Ponte en un buen lugar y escribe <span class="cmd">/addspot nombre</span>. Cada personaje puede guardar 5 lugares.</li>
             <li>Cuando llegue el mensaje de una muerte, pulsa un lugar. El personaje va hasta allí como cuando sigues a un miembro del grupo: si hace falta, primero se mueve al mapa y el resto lo hace a pie. El bot te escribe cuando llega y empieza a cazar. <span class="cmd">/farm</span> muestra los botones en cualquier momento.</li>
           </ol>
-          <p><b>Los primeros 3 regresos son gratis.</b> Después lo activas una vez con Mu Coin, para siempre y para todos los personajes de la cuenta: <a href="/es/donate#service-farm">Volver al farmeo</a>.</p>
-          <p><b>Regreso automático.</b> Cuando lo tengas, actívalo con el botón de Telegram o con <span class="cmd">/spot auto</span>. Después de una muerte el personaje vuelve solo a su último lugar, hasta 3 veces por hora.</p>
+          <p><b>Los primeros 3 regresos son gratis.</b> Después lo activas una vez con Mu Coin, para siempre y para todos los personajes de la cuenta: <a href="/es/donate#service-farm">Volver al farmeo</a>. Cada cuenta tiene sus propios regresos gratis y se desbloquea por separado, aunque varias estén vinculadas al mismo Telegram.</p>
+          <p><b>Regreso automático.</b> Cuando lo tengas, actívalo con el botón de Telegram o con <span class="cmd">/spot auto</span>. Después de una muerte el personaje vuelve solo a su último lugar, hasta 3 veces por hora. Se activa por separado para cada personaje.</p>
           <ul>
             <li>Moverse al mapa cuesta el mismo zen y pide el mismo nivel que la ventana de movimiento (M). Ir a pie es gratis.</li>
             <li>El personaje también puede morir por el camino. Entonces recibes un mensaje nuevo con los botones.</li>

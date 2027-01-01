@@ -2476,7 +2476,7 @@
     <value>Messages about the own character</value>
   </data>
   <data name="CharacterNotificationsPlugIn_Description" xml:space="preserve">
-    <value>Publishes that a character died, and what became of it after a restart of the server: whether it is back in the game and goes on hunting. Players who turned it on get a message in Discord or Telegram. Deaths in events and duels are not reported. It also starts the MU Helper again after a restart, for characters which were hunting with it.</value>
+    <value>Publishes that a character died, that it reached the maximum level, and what became of it after a restart of the server: whether it is back in the game and goes on hunting. Players who turned it on get a message in Discord or Telegram. Deaths in events and duels are not reported. It also starts the MU Helper again after a restart, for characters which were hunting with it.</value>
   </data>
   <data name="CharacterNotificationsConfiguration_DirectoryPath_Name" xml:space="preserve">
     <value>Directory</value>

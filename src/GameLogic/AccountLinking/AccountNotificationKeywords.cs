@@ -37,6 +37,11 @@ public static class AccountNotificationKeywords
     public const string ServerRestart = "restart";
 
     /// <summary>
+    /// The keyword of <see cref="AccountNotificationTypes.MaximumLevelReached"/>.
+    /// </summary>
+    public const string MaximumLevelReached = "level";
+
+    /// <summary>
     /// Gets the type of a keyword.
     /// </summary>
     /// <param name="keyword">The keyword.</param>
@@ -48,6 +53,7 @@ public static class AccountNotificationKeywords
         FriendOnline => AccountNotificationTypes.FriendOnline,
         CharacterDied => AccountNotificationTypes.CharacterDied,
         ServerRestart => AccountNotificationTypes.ServerRestart,
+        MaximumLevelReached => AccountNotificationTypes.MaximumLevelReached,
         _ => AccountNotificationTypes.None,
     };
 
@@ -82,6 +88,11 @@ public static class AccountNotificationKeywords
         if (types.HasFlag(AccountNotificationTypes.ServerRestart))
         {
             keywords.Add(ServerRestart);
+        }
+
+        if (types.HasFlag(AccountNotificationTypes.MaximumLevelReached))
+        {
+            keywords.Add(MaximumLevelReached);
         }
 
         return keywords.Count > 0 ? string.Join(", ", keywords) : "-";
