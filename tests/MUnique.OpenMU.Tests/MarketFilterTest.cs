@@ -142,13 +142,37 @@ public class MarketFilterTest
     {
         MarketOffer[] offers = [CreateOffer(CreateItem(level: 1), "14-13-0:5"), CreateOffer(CreateItem(level: 9), "14-13-0:2"), CreateOffer(CreateItem(level: 5), "14-13-0:9")];
 
-        Assert.That(new MarketFilter().Sort(offers).Select(GetLevel), Is.EqualTo(new[] { 1, 9, 5 }));
-        Assert.That(new MarketFilter(SortOrder: MarketSortOrder.HighestLevel).Sort(offers).Select(GetLevel), Is.EqualTo(new[] { 9, 5, 1 }));
-        Assert.That(new MarketFilter(SortOrder: MarketSortOrder.LowestPrice).Sort(offers).Select(GetLevel), Is.EqualTo(new[] { 1, 9, 5 }));
-        Assert.That(new MarketFilter(SortOrder: MarketSortOrder.LowestPrice, Currency: Bless).Sort(offers).Select(GetLevel), Is.EqualTo(new[] { 9, 1, 5 }));
-        Assert.That(new MarketFilter(SortOrder: MarketSortOrder.HighestPrice, Currency: Bless).Sort(offers).Select(GetLevel), Is.EqualTo(new[] { 5, 1, 9 }));
+        Assert.That(Sort(new MarketFilter()), Is.EqualTo(new[] { 1, 9, 5 }));
+        Assert.That(Sort(new MarketFilter(SortOrder: MarketSortOrder.HighestLevel)), Is.EqualTo(new[] { 9, 5, 1 }));
+        Assert.That(Sort(new MarketFilter(SortOrder: MarketSortOrder.LowestLevel)), Is.EqualTo(new[] { 1, 5, 9 }));
+        Assert.That(Sort(new MarketFilter(SortOrder: MarketSortOrder.LowestPrice)), Is.EqualTo(new[] { 1, 9, 5 }));
+        Assert.That(Sort(new MarketFilter(SortOrder: MarketSortOrder.LowestPrice, Currency: Bless)), Is.EqualTo(new[] { 9, 1, 5 }));
+        Assert.That(Sort(new MarketFilter(SortOrder: MarketSortOrder.HighestPrice, Currency: Bless)), Is.EqualTo(new[] { 5, 1, 9 }));
 
-        static int GetLevel(MarketOffer offer) => offer.Item.Level;
+        IEnumerable<int> Sort(MarketFilter filter) => filter.Sort(offers, _ => 0).Select(offer => offer.Item.Level);
+    }
+
+    /// <summary>
+    /// Most items on sale are +0, so the better kind decides between items of the same level. Jewels and boxes have no
+    /// level, so they come after all the others.
+    /// </summary>
+    [Test]
+    public void ItemsOfSameLevelAreSortedByDropLevel()
+    {
+        MarketOffer[] offers =
+        [
+            CreateOffer(CreateItem(group: 14, number: 13) with { Durability = null, Pieces = 1 }),
+            CreateOffer(CreateItem(number: 20)),
+            CreateOffer(CreateItem(number: 90)),
+            CreateOffer(CreateItem(number: 50, level: 10)),
+            CreateOffer(CreateItem(number: 60)),
+        ];
+
+        Assert.That(Sort(MarketSortOrder.HighestLevel), Is.EqualTo(new[] { 50, 90, 60, 20, 13 }));
+        Assert.That(Sort(MarketSortOrder.LowestLevel), Is.EqualTo(new[] { 20, 60, 90, 50, 13 }));
+
+        // The number of each item is its drop level here.
+        IEnumerable<int> Sort(MarketSortOrder order) => new MarketFilter(SortOrder: order).Sort(offers, item => item.Number).Select(offer => offer.Item.Number);
     }
 
     private static MarketItemDescription CreateItem(int group = 0, int number = 0, int level = 0, int[]? classes = null, params MarketItemOption[] options)

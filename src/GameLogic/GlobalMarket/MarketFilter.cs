@@ -7,7 +7,8 @@ namespace MUnique.OpenMU.GameLogic.GlobalMarket;
 using System.Globalization;
 
 /// <summary>
-/// What a player looks for on the global market in the game client. The rules are the same as on the website (market.js).
+/// What a player looks for on the global market in the game client. The rules are the same as on the website (market.js),
+/// except for the order by the level.
 /// </summary>
 /// <param name="Category">The category.</param>
 /// <param name="CharacterClass">The number of the class which can use the item, like in <see cref="MarketItemDescription.Classes"/>; <c>null</c> for all.</param>
@@ -101,11 +102,18 @@ public sealed record MarketFilter(
     /// Puts the items into the order which the player wants.
     /// </summary>
     /// <param name="offers">The items, the newest ones first.</param>
+    /// <param name="getDropLevel">Gets the drop level of an item, which orders the items of the same level.</param>
     /// <returns>The ordered items.</returns>
-    public IEnumerable<MarketOffer> Sort(IEnumerable<MarketOffer> offers)
+    public IEnumerable<MarketOffer> Sort(IEnumerable<MarketOffer> offers, Func<MarketItemDescription, int> getDropLevel)
         => this.SortOrder switch
         {
-            MarketSortOrder.HighestLevel => offers.OrderByDescending(offer => GetLevel(offer.Item)),
+            // Jewels and boxes have no level, so they come last in both directions.
+            MarketSortOrder.HighestLevel => offers.OrderByDescending(offer => HasLevel(offer.Item))
+                .ThenByDescending(offer => GetLevel(offer.Item))
+                .ThenByDescending(offer => getDropLevel(offer.Item)),
+            MarketSortOrder.LowestLevel => offers.OrderByDescending(offer => HasLevel(offer.Item))
+                .ThenBy(offer => GetLevel(offer.Item))
+                .ThenBy(offer => getDropLevel(offer.Item)),
             MarketSortOrder.LowestPrice when this.Currency is not null => offers.OrderBy(this.GetAmount),
             MarketSortOrder.HighestPrice when this.Currency is not null => offers.OrderByDescending(this.GetAmount),
             _ => offers,
@@ -114,7 +122,9 @@ public sealed record MarketFilter(
     /// <summary>
     /// The level of a jewel or box isn't one for the players, but a part of its kind.
     /// </summary>
-    private static int GetLevel(MarketItemDescription item) => item.Durability is null ? 0 : item.Level;
+    private static int GetLevel(MarketItemDescription item) => HasLevel(item) ? item.Level : 0;
+
+    private static bool HasLevel(MarketItemDescription item) => item.Durability is not null;
 
     private static float GetOptionLevel(MarketItemDescription item) => item.Options.Select(GetOptionLevel).DefaultIfEmpty().Max();
 

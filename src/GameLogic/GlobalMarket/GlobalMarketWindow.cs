@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.GlobalMarket;
 
+using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Views.GlobalMarket;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
@@ -123,7 +124,7 @@ public static class GlobalMarketWindow
         var pageCount = (shown.Count + pageSize - 1) / pageSize;
         var shownPage = Math.Clamp(pageNumber, 0, Math.Max(0, pageCount - 1));
         var listings = new List<MarketWindowListing>();
-        foreach (var offer in filter.Sort(shown).Skip(shownPage * pageSize).Take(pageSize))
+        foreach (var offer in filter.Sort(shown, item => FindDefinition(gameContext, item)?.DropLevel ?? 0).Skip(shownPage * pageSize).Take(pageSize))
         {
             // It may be sold since the list was loaded.
             if (await market.Offers.GetItemAsync(gameContext, offer.Listing.GetId()).ConfigureAwait(false) is { } item)
@@ -136,7 +137,8 @@ public static class GlobalMarketWindow
     }
 
     private static Item? CreateSoldItem(IGameContext gameContext, MarketItemDescription description)
-        => gameContext.Configuration.Items.FirstOrDefault(definition => definition.Group == description.Group && definition.Number == description.Number) is { } definition
-            ? description.CreateItem(definition)
-            : null;
+        => FindDefinition(gameContext, description) is { } definition ? description.CreateItem(definition) : null;
+
+    private static ItemDefinition? FindDefinition(IGameContext gameContext, MarketItemDescription description)
+        => gameContext.Configuration.Items.FirstOrDefault(definition => definition.Group == description.Group && definition.Number == description.Number);
 }

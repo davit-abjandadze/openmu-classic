@@ -22,7 +22,7 @@ The server sends the requested page of the items on sale.
 | 8 | 1 | Byte |  | Currency; The currency which the price contains: 0 = all, otherwise the position of the currency in the price, starting with 1. |
 | 9 | 1 | Byte |  | MinimumLevel; The minimum level of the item. |
 | 10 | 1 | Byte |  | MinimumOptionLevel; The minimum level of the usual option of the item, e.g. 4 for +16 damage. |
-| 11 | 1 | Byte |  | SortOrder; 0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price. The price orders need a currency. |
+| 11 | 1 | Byte |  | SortOrder; 0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price, 4 = lowest level. The price orders need a currency. |
 | 12 | 4 | IntegerLittleEndian |  | Options; The options which the item must have, one bit for each. |
 | 16 | 32 | String |  | SearchText; A part of the name of the item or of its seller. |
 | 48 | 1 | Byte |  | PageSize; The number of items on a page. |

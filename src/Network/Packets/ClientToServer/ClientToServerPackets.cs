@@ -18757,7 +18757,7 @@ public readonly struct MarketListRequest
     }
 
     /// <summary>
-    /// Gets or sets 0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price. The price orders need a currency.
+    /// Gets or sets 0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price, 4 = lowest level. The price orders need a currency.
     /// </summary>
     public byte SortOrder
     {

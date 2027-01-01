@@ -4554,7 +4554,7 @@
           <Index>11</Index>
           <Type>Byte</Type>
           <Name>SortOrder</Name>
-          <Description>0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price. The price orders need a currency.</Description>
+          <Description>0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price, 4 = lowest level. The price orders need a currency.</Description>
         </Field>
         <Field>
           <Index>12</Index>

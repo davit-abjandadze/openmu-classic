@@ -28,4 +28,9 @@ public enum MarketSortOrder
     /// The highest price first. It needs a currency.
     /// </summary>
     HighestPrice,
+
+    /// <summary>
+    /// The items with the lowest level first.
+    /// </summary>
+    LowestLevel,
 }

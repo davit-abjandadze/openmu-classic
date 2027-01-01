@@ -5926,7 +5926,7 @@ public static class ConnectionExtensions
     /// <param name="currency">The currency which the price contains: 0 = all, otherwise the position of the currency in the price, starting with 1.</param>
     /// <param name="minimumLevel">The minimum level of the item.</param>
     /// <param name="minimumOptionLevel">The minimum level of the usual option of the item, e.g. 4 for +16 damage.</param>
-    /// <param name="sortOrder">0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price. The price orders need a currency.</param>
+    /// <param name="sortOrder">0 = newest, 1 = highest level, 2 = lowest price, 3 = highest price, 4 = lowest level. The price orders need a currency.</param>
     /// <param name="options">The options which the item must have, one bit for each.</param>
     /// <param name="searchText">A part of the name of the item or of its seller.</param>
     /// <param name="pageSize">The number of items on a page.</param>
