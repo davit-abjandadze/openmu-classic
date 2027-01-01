@@ -665,11 +665,46 @@ internal class ClassicDataInitializationTest
     }
 
     /// <summary>
-    /// Tests that the update of the live settings raises the experience from 15 to 24 resets by half, that the multipliers never
-    /// increase with the resets, that a new database has the same ones, and that applying it again changes nothing.
+    /// Tests that the update to 25 resets raises the experience from 15 to 24 resets by half, that the update to 15 resets brings back
+    /// exactly the settings of a new database, that the multipliers never increase with the resets, and that applying one again changes nothing.
     /// </summary>
     [Test]
-    public async Task ExperienceUntil25ResetsUpdateAsync()
+    public async Task ExperienceUntil25AndBackTo15ResetsUpdateAsync()
+    {
+        var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
+        var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Resets.ResetExperienceRatePlugIn).GUID);
+        var original = plugIn.CustomConfiguration;
+        var before = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(referenceHandler)!;
+        try
+        {
+            foreach (var (update, factor) in new (UpdatePlugInBase, float)[] { (new ClassicExperienceUntil25ResetsUpdatePlugIn(), 1.5f), (new ClassicExperienceUntil15ResetsUpdatePlugIn(), 1) })
+            {
+                for (var run = 0; run < 2; run++)
+                {
+                    await update.ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+
+                    var after = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(referenceHandler)!;
+                    for (var resets = 0; resets <= 55; resets++)
+                    {
+                        Assert.That(after.GetMultiplier(resets), Is.EqualTo(before.GetMultiplier(resets) * (resets is >= 15 and < 25 ? factor : 1)).Within(0.001f), $"{resets} resets");
+                        Assert.That(after.GetMultiplier(resets + 1), Is.LessThanOrEqualTo(after.GetMultiplier(resets)), $"{resets} resets");
+                    }
+                }
+            }
+
+            Assert.That(JsonNode.DeepEquals(JsonNode.Parse(plugIn.CustomConfiguration!), JsonNode.Parse(original!)), Is.True, plugIn.CustomConfiguration);
+        }
+        finally
+        {
+            plugIn.CustomConfiguration = original;
+        }
+    }
+
+    /// <summary>
+    /// Tests that the update to 15 resets keeps the multipliers which were changed by hand.
+    /// </summary>
+    [Test]
+    public async Task ExperienceUntil15ResetsUpdateKeepsOwnMultipliersAsync()
     {
         var referenceHandler = new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler();
         var plugIn = this._gameConfiguration.PlugInConfigurations.Single(c => c.TypeId == typeof(MUnique.OpenMU.GameLogic.Resets.ResetExperienceRatePlugIn).GUID);
@@ -677,24 +712,16 @@ internal class ClassicDataInitializationTest
         try
         {
             var before = new MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration();
-            foreach (var (resets, multiplier) in new[] { (0, 3f), (5, 1.6f), (10, 0.9f), (15, 0.5f), (20, 0.4f), (25, 0.35f), (30, 0.3f), (35, 0.28f), (40, 0.27f), (45, 0.23f), (50, 0.2f) })
+            foreach (var (resets, multiplier) in new[] { (0, 2f), (15, 0.7f), (20, 0.6f), (25, 0.3f) })
             {
                 before.Tiers.Add(new() { MinimumResetCount = resets, Multiplier = multiplier });
             }
 
             plugIn.SetConfiguration(before, referenceHandler);
-            for (var run = 0; run < 2; run++)
-            {
-                await new ClassicExperienceUntil25ResetsUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
+            await new ClassicExperienceUntil15ResetsUpdatePlugIn().ApplyUpdateAsync(this._context, this._gameConfiguration).ConfigureAwait(false);
 
-                Assert.That(JsonNode.DeepEquals(JsonNode.Parse(plugIn.CustomConfiguration!), JsonNode.Parse(original!)), Is.True, plugIn.CustomConfiguration);
-                var after = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(referenceHandler)!;
-                for (var resets = 0; resets <= 55; resets++)
-                {
-                    Assert.That(after.GetMultiplier(resets), Is.EqualTo(before.GetMultiplier(resets) * (resets is >= 15 and < 25 ? 1.5f : 1)).Within(0.001f), $"{resets} resets");
-                    Assert.That(after.GetMultiplier(resets + 1), Is.LessThanOrEqualTo(after.GetMultiplier(resets)), $"{resets} resets");
-                }
-            }
+            var after = plugIn.GetConfiguration<MUnique.OpenMU.GameLogic.Resets.ResetExperienceRateConfiguration>(referenceHandler)!;
+            Assert.That(after.Tiers.Select(t => (t.MinimumResetCount, t.Multiplier)), Is.EqualTo(new[] { (0, 2f), (15, 0.7f), (20, 0.4f), (25, 0.3f) }));
         }
         finally
         {

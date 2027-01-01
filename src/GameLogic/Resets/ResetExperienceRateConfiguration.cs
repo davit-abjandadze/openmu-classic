@@ -16,7 +16,7 @@ public class ResetExperienceRateConfiguration
     /// </summary>
     private static readonly (int Resets, float Multiplier)[] DefaultTiers =
     [
-        (0, 3f), (5, 1.6f), (10, 0.9f), (15, 0.75f), (20, 0.6f), (25, 0.35f),
+        (0, 3f), (5, 1.6f), (10, 0.9f), (15, 0.5f), (20, 0.4f), (25, 0.35f),
         (30, 0.3f), (35, 0.28f), (40, 0.27f), (45, 0.23f), (50, 0.2f),
     ];
 
@@ -40,7 +40,7 @@ public class ResetExperienceRateConfiguration
     /// </summary>
     /// <remarks>
     /// The multipliers are relative to the configured experience rate of the game and the game server,
-    /// because they are applied on top of it. Below 25 resets, they were raised (from 1, 0.8, 0.6, 0.5 and 0.4), so that
+    /// because they are applied on top of it. Below 15 resets, they were raised (from 1, 0.8 and 0.6), so that
     /// new players catch up with the others: most of the players who left did so before their third reset.
     /// </remarks>
     /// <returns>The default configuration.</returns>

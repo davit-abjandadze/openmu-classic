@@ -81,6 +81,9 @@ stay as they are.
 25 resets. Before, they were 0.5 and 0.4. The multipliers from 25 resets on stay as
 they are.
 
+**Classic: more experience only up to 15 resets** takes that back: 0.5 from 15 and 0.4
+from 20 resets on. Multipliers which were changed by hand are kept.
+
 **Classic: at most 100 monsters in the Devil Square** limits the factor by which the
 number of players scales the monsters of the Devil Square to 1, so that four or more
 players get as many monsters as three. All other settings of the event stay as they are.

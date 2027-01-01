@@ -11,10 +11,11 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Extends the additional experience of the <see cref="ClassicFirstResetsExperienceUpdatePlugIn"/> to the characters below
-/// <see cref="Resets"/> resets in an existing classic (Season 1 content) database, see <see cref="ClassicPlugInDefaults.SetExperienceOfFirstResets"/>.
+/// 25 resets in an existing classic (Season 1 content) database, see <see cref="ClassicPlugInDefaults.ChangeExperienceMultipliers"/>.
+/// The <see cref="ClassicExperienceUntil15ResetsUpdatePlugIn"/> takes it back.
 /// </summary>
 /// <remarks>
-/// The multipliers from <see cref="Resets"/> resets on, which may have been changed by hand, are kept.
+/// Multipliers which were changed by hand are kept.
 /// The classic data shares the Season 6 updates, so this update does nothing on a regular Season 6 database.
 /// </remarks>
 [PlugIn]
@@ -22,11 +23,6 @@ using MUnique.OpenMU.PlugIns;
 [Guid("4A97D3C5-E806-4B1F-9C62-08D1F7B35EA4")]
 public class ClassicExperienceUntil25ResetsUpdatePlugIn : UpdatePlugInBase
 {
-    /// <summary>
-    /// The number of resets from which on the experience stays as it is.
-    /// </summary>
-    internal const int Resets = 25;
-
     /// <inheritdoc />
     public override string Name => MUnique.OpenMU.Persistence.Initialization.Properties.PlugInResources.ClassicExperienceUntil25ResetsUpdatePlugIn_Name;
 
@@ -47,7 +43,7 @@ public class ClassicExperienceUntil25ResetsUpdatePlugIn : UpdatePlugInBase
     {
         if (ClassicContentRestriction.IsClassic(gameConfiguration))
         {
-            ClassicPlugInDefaults.SetExperienceOfFirstResets(gameConfiguration, Resets, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler());
+            ClassicPlugInDefaults.ChangeExperienceMultipliers(gameConfiguration, new ConfigureNpcTalkPlugInsPlugInBase.IdReferenceHandler(), (15, 0.5f, 0.75f), (20, 0.4f, 0.6f));
         }
 
         return ValueTask.CompletedTask;

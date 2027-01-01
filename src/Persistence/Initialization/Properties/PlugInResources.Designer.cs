@@ -1757,6 +1757,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized ClassicDevilSquareMonsterLimitUpdatePlugIn_Description text.</summary>
         public static string ClassicDevilSquareMonsterLimitUpdatePlugIn_Description => ResourceManager.GetString("ClassicDevilSquareMonsterLimitUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ClassicExperienceUntil15ResetsUpdatePlugIn_Name text.</summary>
+        public static string ClassicExperienceUntil15ResetsUpdatePlugIn_Name => ResourceManager.GetString("ClassicExperienceUntil15ResetsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ClassicExperienceUntil15ResetsUpdatePlugIn_Description text.</summary>
+        public static string ClassicExperienceUntil15ResetsUpdatePlugIn_Description => ResourceManager.GetString("ClassicExperienceUntil15ResetsUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized ClassicExperienceUntil25ResetsUpdatePlugIn_Name text.</summary>
         public static string ClassicExperienceUntil25ResetsUpdatePlugIn_Name => ResourceManager.GetString("ClassicExperienceUntil25ResetsUpdatePlugIn_Name", resourceCulture)!;
 

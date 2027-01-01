@@ -727,6 +727,37 @@ public static class ClassicPlugInDefaults
     }
 
     /// <summary>
+    /// Changes experience multipliers of the <see cref="ResetExperienceRatePlugIn"/>. A multiplier which isn't the expected one
+    /// was changed by hand, and is kept.
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <param name="referenceHandler">The reference handler.</param>
+    /// <param name="changes">The minimum reset counts of the tiers with their expected and new multipliers.</param>
+    public static void ChangeExperienceMultipliers(GameConfiguration gameConfiguration, ReferenceHandler referenceHandler, params (int Resets, float Expected, float New)[] changes)
+    {
+        if (Find<ResetExperienceRatePlugIn>(gameConfiguration) is not { } plugInConfiguration
+            || plugInConfiguration.GetConfiguration<ResetExperienceRateConfiguration>(referenceHandler) is not { } configuration)
+        {
+            return;
+        }
+
+        var isChanged = false;
+        foreach (var (resets, expected, multiplier) in changes)
+        {
+            foreach (var tier in configuration.Tiers.Where(t => t.MinimumResetCount == resets && Math.Abs(t.Multiplier - expected) < 0.0001f))
+            {
+                tier.Multiplier = multiplier;
+                isChanged = true;
+            }
+        }
+
+        if (isChanged)
+        {
+            plugInConfiguration.SetConfiguration(configuration, referenceHandler);
+        }
+    }
+
+    /// <summary>
     /// Lets the command <c>/npc</c> open the store of the <see cref="NpcCommandMerchantNumber"/> on every map, if no merchant
     /// is chosen yet. Without one, the command does nothing. The other settings of the command are kept.
     /// </summary>
