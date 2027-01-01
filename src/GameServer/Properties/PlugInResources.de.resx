@@ -495,6 +495,12 @@
   <data name="JewelMixHandlerPlugIn_Description" xml:space="preserve">
     <value>Handler für Pakete von Juwelenkombinationen.</value>
   </data>
+  <data name="JewelStackJoinHandlerPlugIn_Name" xml:space="preserve">
+    <value>Handler für das Zusammenlegen von Juwelen</value>
+  </data>
+  <data name="JewelStackJoinHandlerPlugIn_Description" xml:space="preserve">
+    <value>Handler für Pakete, die alle Juwelen im Inventar zu Stapeln zusammenlegen.</value>
+  </data>
   <data name="JewelStackSplitHandlerPlugIn_Name" xml:space="preserve">
     <value>Handler für das Teilen von Juwelenstapeln</value>
   </data>

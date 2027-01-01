@@ -1729,6 +1729,20 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the packet size calculation for JewelStackJoinRequest.
+    /// </summary>
+    [Test]
+    public void JewelStackJoinRequest_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 3;
+        var actualLength = JewelStackJoinRequestRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for LahapJewelMixRequest.
     /// </summary>
     [Test]

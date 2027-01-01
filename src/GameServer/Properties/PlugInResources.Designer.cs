@@ -3904,6 +3904,24 @@ namespace MUnique.OpenMU.GameServer.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Handler for packets which join all jewels in the inventory to stacks..
+        /// </summary>
+        public static string JewelStackJoinHandlerPlugIn_Description {
+            get {
+                return ResourceManager.GetString("JewelStackJoinHandlerPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Jewel Stack Join Handler.
+        /// </summary>
+        public static string JewelStackJoinHandlerPlugIn_Name {
+            get {
+                return ResourceManager.GetString("JewelStackJoinHandlerPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Handler for packets which take one jewel off a stack..
         /// </summary>
         public static string JewelStackSplitHandlerPlugIn_Description {

@@ -495,6 +495,12 @@
   <data name="JewelMixHandlerPlugIn_Description" xml:space="preserve">
     <value>Handler for jewel mix packets.</value>
   </data>
+  <data name="JewelStackJoinHandlerPlugIn_Name" xml:space="preserve">
+    <value>Jewel Stack Join Handler</value>
+  </data>
+  <data name="JewelStackJoinHandlerPlugIn_Description" xml:space="preserve">
+    <value>Handler for packets which join all jewels in the inventory to stacks.</value>
+  </data>
   <data name="JewelStackSplitHandlerPlugIn_Name" xml:space="preserve">
     <value>Jewel Stack Split Handler</value>
   </data>

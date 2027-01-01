@@ -156,6 +156,163 @@ public class JewelStackTest
     }
 
     /// <summary>
+    /// The button joins all jewels to as few stacks as possible, which are in the first slots.
+    /// </summary>
+    /// <param name="stacks">The stacks of the player, one slot after the other.</param>
+    /// <param name="expected">The expected stacks, one slot after the other.</param>
+    [TestCase(new int[0], new int[0])]
+    [TestCase(new[] { 1 }, new[] { 1 })]
+    [TestCase(new[] { 1, 1, 1 }, new[] { 3 })]
+    [TestCase(new[] { 30, 30 }, new[] { 30, 30 })]
+    [TestCase(new[] { 29, 1 }, new[] { 30 })]
+    [TestCase(new[] { 20, 15, 10 }, new[] { 30, 15 })]
+    [TestCase(new[] { 5, 30, 7 }, new[] { 30, 12 })]
+    [TestCase(new[] { 29, 29, 29 }, new[] { 30, 30, 27 })]
+    [TestCase(new[] { 1, 30, 30, 1 }, new[] { 30, 30, 2 })]
+    public async ValueTask ButtonJoinsJewelsAsync(int[] stacks, int[] expected)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        for (var i = 0; i < stacks.Length; i++)
+        {
+            await this.AddAsync(player, (byte)(FirstSlot + i), stacks[i]).ConfigureAwait(false);
+        }
+
+        await new JoinJewelStacksAction().JoinAsync(player).ConfigureAwait(false);
+
+        var slots = player.Inventory!.Items.OrderBy(item => item.ItemSlot).ToList();
+        Assert.That(slots.Select(item => (int)item.Durability), Is.EqualTo(expected));
+        Assert.That(slots.Select(item => (int)item.ItemSlot), Is.EqualTo(Enumerable.Range(FirstSlot, expected.Length)));
+    }
+
+    /// <summary>
+    /// The client gets every changed stack and every slot which is free now, and nothing when there's nothing to join.
+    /// </summary>
+    [Test]
+    public async ValueTask ButtonUpdatesClientAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var first = await this.AddAsync(player, FirstSlot, 25).ConfigureAwait(false);
+        var second = await this.AddAsync(player, SecondSlot, 10).ConfigureAwait(false);
+        await this.AddAsync(player, SecondSlot + 1, 1).ConfigureAwait(false);
+        var removed = Mock.Get(player.ViewPlugIns.GetPlugIn<IItemRemovedPlugIn>()!);
+        var changed = Mock.Get(player.ViewPlugIns.GetPlugIn<IItemDurabilityChangedPlugIn>()!);
+
+        await new JoinJewelStacksAction().JoinAsync(player).ConfigureAwait(false);
+        Assert.That((first.Durability, second.Durability), Is.EqualTo((30d, 6d)));
+
+        // The second click has nothing to do.
+        await new JoinJewelStacksAction().JoinAsync(player).ConfigureAwait(false);
+        removed.Verify(v => v.RemoveItemAsync(SecondSlot + 1), Times.Once);
+        removed.VerifyNoOtherCalls();
+        changed.Verify(v => v.ItemDurabilityChangedAsync(first, false), Times.Once);
+        changed.Verify(v => v.ItemDurabilityChangedAsync(second, false), Times.Once);
+        changed.VerifyNoOtherCalls();
+    }
+
+    /// <summary>
+    /// Different jewels stay apart, and everything which isn't one of the six jewels stays as it is.
+    /// </summary>
+    [Test]
+    public async ValueTask ButtonLeavesOtherItemsAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var soul = new ItemDefinition { Group = 14, Number = 14, Width = 1, Height = 1, Durability = 1 };
+        var gemstone = new ItemDefinition { Group = 14, Number = 41, Width = 1, Height = 1, Durability = 1 };
+        var potion = new ItemDefinition { Group = 14, Number = 1, Width = 1, Height = 1, Durability = 3 };
+        var slot = FirstSlot;
+        foreach (var definition in new[] { this._bless, soul, gemstone, potion, this._bundle, this._bless, soul, gemstone, potion, this._bundle, this._bless })
+        {
+            await AddAsync(player, slot++, definition, 1).ConfigureAwait(false);
+        }
+
+        await new JoinJewelStacksAction().JoinAsync(player).ConfigureAwait(false);
+
+        int[] StacksOf(ItemDefinition definition) => player.Inventory!.Items.Where(item => item.Definition == definition).Select(item => (int)item.Durability).ToArray();
+        Assert.That(StacksOf(this._bless), Is.EqualTo(new[] { 3 }));
+        Assert.That(StacksOf(soul), Is.EqualTo(new[] { 2 }));
+        Assert.That(StacksOf(gemstone), Is.EqualTo(new[] { 1, 1 }));
+        Assert.That(StacksOf(potion), Is.EqualTo(new[] { 1, 1 }));
+        Assert.That(StacksOf(this._bundle), Is.EqualTo(new[] { 1, 1 }));
+    }
+
+    /// <summary>
+    /// The joined jewels are deleted from the database, and no jewel gets lost or doubled in a full inventory.
+    /// </summary>
+    [Test]
+    public async ValueTask ButtonKeepsNumberOfJewelsAsync()
+    {
+        var (player, _, _) = await CreateObservedPlayerAsync().ConfigureAwait(false);
+        var random = new Random(20270101);
+        var items = new List<Item>();
+        while (true)
+        {
+            var item = this.CreateJewels(player, random.Next(1, 31));
+            if (!await player.Inventory!.AddItemAsync(item).ConfigureAwait(false))
+            {
+                break;
+            }
+
+            items.Add(item);
+        }
+
+        var before = GetStacks(player).Sum();
+        await new JoinJewelStacksAction().JoinAsync(player).ConfigureAwait(false);
+
+        var stacks = GetStacks(player);
+        Assert.That(stacks.Sum(), Is.EqualTo(before));
+        Assert.That(stacks, Has.Length.EqualTo((before + 29) / 30));
+        Assert.That(stacks.Skip(1), Is.All.EqualTo(30));
+        Assert.That(items.Except(player.Inventory!.Items).All(item => item.Durability == 0), Is.True);
+        Assert.That(await player.SaveProgressAsync().ConfigureAwait(false), Is.True);
+    }
+
+    /// <summary>
+    /// Nothing is joined during a trade, because its cancellation brings back the items as they were in the beginning.
+    /// </summary>
+    [Test]
+    public async ValueTask ButtonDoesNothingDuringTradeAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var partner = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await this.AddAsync(player, FirstSlot, 10).ConfigureAwait(false);
+        await this.AddAsync(player, SecondSlot, 5).ConfigureAwait(false);
+        await new TradeRequestAction().RequestTradeAsync(player, partner).ConfigureAwait(false);
+        await new TradeAcceptAction().HandleTradeAcceptAsync(partner, true).ConfigureAwait(false);
+        Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.TradeOpened));
+
+        await new JoinJewelStacksAction().JoinAsync(player).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 5, 10 }));
+
+        await new TradeCancelAction().CancelTradeAsync(player).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 5, 10 }));
+        await new JoinJewelStacksAction().JoinAsync(player).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(new[] { 15 }));
+    }
+
+    /// <summary>
+    /// At an NPC, the jewels are joined, but not while a crafting could be cancelled.
+    /// </summary>
+    /// <param name="isCrafting">If set to <c>true</c>, the NPC offers a crafting.</param>
+    /// <param name="expected">The expected stacks.</param>
+    [TestCase(false, new[] { 15 })]
+    [TestCase(true, new[] { 5, 10 })]
+    public async ValueTask ButtonAtNpcAsync(bool isCrafting, int[] expected)
+    {
+        var player = await this.CreatePlayerAtLahapAsync().ConfigureAwait(false);
+        await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false);
+        Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.NpcDialogOpened));
+        await this.AddAsync(player, FirstSlot, 10).ConfigureAwait(false);
+        await this.AddAsync(player, SecondSlot, 5).ConfigureAwait(false);
+        if (isCrafting)
+        {
+            player.BackupInventory = new BackupItemStorage(player.Inventory!.ItemStorage);
+        }
+
+        await new JoinJewelStacksAction().JoinAsync(player).ConfigureAwait(false);
+        Assert.That(GetStacks(player), Is.EqualTo(expected));
+    }
+
+    /// <summary>
     /// Jewels which are picked up stay separate, although there is a stack with room for them.
     /// </summary>
     /// <param name="pieces">The number of jewels in each drop.</param>

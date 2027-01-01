@@ -61,6 +61,29 @@ internal static class JewelStackExtensions
     }
 
     /// <summary>
+    /// Joins the jewels of the same kind to as few stacks as possible. The stacks are in the first slots which had these jewels.
+    /// The caller has to hold the persistence lock of the player.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    internal static async ValueTask JoinJewelStacksAsync(this Player player)
+    {
+        if (player.Inventory is not { } inventory)
+        {
+            return;
+        }
+
+        var kinds = inventory.Items
+            .Where(item => item.IsStackableJewel() && item.ItemSlot >= InventoryConstants.EquippableSlotsCount)
+            .GroupBy(item => (item.Definition, item.Level))
+            .Select(kind => kind.OrderBy(item => item.ItemSlot).ToList())
+            .ToList();
+        foreach (var stacks in kinds)
+        {
+            await player.JoinStacksAsync(stacks).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
     /// Takes a number of pieces out of the inventory. A stack which has more than needed keeps the others.
     /// </summary>
     /// <param name="player">The player.</param>
@@ -88,6 +111,52 @@ internal static class JewelStackExtensions
             }
 
             pieces -= available;
+        }
+    }
+
+    /// <summary>
+    /// Fills the first stacks with the jewels of the last ones.
+    /// </summary>
+    private static async ValueTask JoinStacksAsync(this Player player, IReadOnlyList<Item> stacks)
+    {
+        var last = stacks.Count - 1;
+        for (var first = 0; first <= last; first++)
+        {
+            var target = stacks[first];
+            var maximum = target.GetMaximumStackSize();
+            var before = target.Durability;
+            var emptied = new List<Item>();
+            Item? rest = null;
+            while (first < last && target.Durability < maximum)
+            {
+                var source = stacks[last];
+                var pieces = Math.Min(maximum - target.Durability, source.Durability);
+                target.Durability += pieces;
+                source.Durability -= pieces;
+                if (source.Durability > 0)
+                {
+                    rest = source;
+                    break;
+                }
+
+                emptied.Add(source);
+                last--;
+            }
+
+            foreach (var item in emptied)
+            {
+                await player.DestroyInventoryItemAsync(item).ConfigureAwait(false);
+            }
+
+            if (target.Durability > before)
+            {
+                await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(target, false)).ConfigureAwait(false);
+            }
+
+            if (rest is not null)
+            {
+                await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(rest, false)).ConfigureAwait(false);
+            }
         }
     }
 

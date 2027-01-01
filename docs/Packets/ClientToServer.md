@@ -116,6 +116,7 @@
   * [C1 B7 04 - WeaponExplosionRequest (by client)](C1-B7-04-WeaponExplosionRequest_by-client.md)
   * [C1 B9 02 - GuildLogoOfCastleOwnerRequest (by client)](C1-B9-02-GuildLogoOfCastleOwnerRequest_by-client.md)
   * [C1 B9 05 - CastleSiegeHuntingZoneEnterRequest (by client)](C1-B9-05-CastleSiegeHuntingZoneEnterRequest_by-client.md)
+  * [C1 BB - JewelStackJoinRequest (by client)](C1-BB-JewelStackJoinRequest_by-client.md)
   * [C1 BC - LahapJewelMixRequest (by client)](C1-BC-LahapJewelMixRequest_by-client.md)
   * [C1 BD 00 - CrywolfInfoRequest (by client)](C1-BD-00-CrywolfInfoRequest_by-client.md)
   * [C1 BD 03 - CrywolfContractRequest (by client)](C1-BD-03-CrywolfContractRequest_by-client.md)

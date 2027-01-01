@@ -2420,6 +2420,31 @@ public static class ConnectionExtensions
     }
 
     /// <summary>
+    /// Sends a <see cref="JewelStackJoinRequest" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <remarks>
+    /// Is sent by the client when: The player of the open source client clicks the button which joins the jewels in the inventory.
+    /// Causes reaction on server side: The jewels of the same kind in the inventory are joined to as few stacks as possible.
+    /// </remarks>
+    public static async ValueTask SendJewelStackJoinRequestAsync(this IConnection? connection)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = JewelStackJoinRequestRef.Length;
+            var packet = new JewelStackJoinRequestRef(connection.Output.GetSpan(length)[..length]);
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Sends a <see cref="LahapJewelMixRequest" /> to this connection.
     /// </summary>
     /// <param name="connection">The connection.</param>
