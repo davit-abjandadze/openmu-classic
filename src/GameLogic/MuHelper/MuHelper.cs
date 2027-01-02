@@ -33,6 +33,10 @@ public class MuHelper : AsyncDisposable
     /// </summary>
     private readonly MuHelperConfiguration _configuration;
 
+    /// <summary>
+    /// Stops the current run. As long as it's set, the helper is running; who takes it away with
+    /// <see cref="EndRunAsync"/>, ends the run.
+    /// </summary>
     private CancellationTokenSource? _stopCts;
     private Task? _runTask;
     private DateTime _startTimestamp;
@@ -55,7 +59,7 @@ public class MuHelper : AsyncDisposable
     /// <summary>
     /// Gets the time of the start in UTC, on which the current cost depends; or <c>null</c>, if the helper isn't running.
     /// </summary>
-    internal DateTime? StartedAtUtc => this._runTask is null ? null : this._startTimestamp;
+    internal DateTime? StartedAtUtc => this._stopCts is null ? null : this._startTimestamp;
 
     /// <summary>
     /// Gets the place where the player was at the start. The client hunts around it, if it's set to return to the original position.
@@ -72,30 +76,21 @@ public class MuHelper : AsyncDisposable
     /// </summary>
     public async ValueTask StopAsync()
     {
-        if (this._runTask is not { } runTask
-            || this._stopCts is not { } stopCts)
+        if (this._stopCts is not { } stopCts)
         {
             return;
         }
 
         try
         {
-            this._player.Attributes?.RemoveElement(ActiveElement, Stats.IsMuHelperActive);
-
             await stopCts.CancelAsync().ConfigureAwait(false);
-
-            // Skip awaiting the loop task if we are currently executing inside it
-            // (i.e. CollectAsync triggered StopAsync), to avoid a self-deadlock.
-            if (runTask.Id != Task.CurrentId)
+            if (this._runTask is { } runTask)
             {
+                // Never called by the loop itself, which would wait for its own end then, see TryCollectAsync.
                 await runTask.ConfigureAwait(false);
             }
 
-            this._runTask = null;
-            stopCts.Dispose();
-            this._stopCts = null;
-
-            await this._player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.StopAsync()).ConfigureAwait(false);
+            await this.EndRunAsync(stopCts).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -106,7 +101,7 @@ public class MuHelper : AsyncDisposable
     /// <summary>Stops the client and preserves paid play time for the return from the arena.</summary>
     internal async ValueTask<TimeSpan?> PauseAsync()
     {
-        if (this._runTask is null)
+        if (this._stopCts is null)
         {
             return null;
         }
@@ -133,7 +128,7 @@ public class MuHelper : AsyncDisposable
             return false;
         }
 
-        if (this._runTask is not null)
+        if (this._stopCts is not null)
         {
             await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperAlreadyRunning)).ConfigureAwait(false);
             return false;
@@ -168,10 +163,9 @@ public class MuHelper : AsyncDisposable
         }
 
         this._player.Attributes?.AddElement(ActiveElement, Stats.IsMuHelperActive);
-        this._stopCts?.Dispose();
-        this._stopCts = new CancellationTokenSource();
-        var cts = this._stopCts.Token;
-        this._runTask = this.RunLoopAsync(cts, elapsed.GetValueOrDefault());
+        var stopCts = new CancellationTokenSource();
+        this._stopCts = stopCts;
+        this._runTask = this.RunLoopAsync(stopCts, elapsed.GetValueOrDefault());
         await this.ShowOfflinePickupHintAsync().ConfigureAwait(false);
         return true;
     }
@@ -199,8 +193,25 @@ public class MuHelper : AsyncDisposable
     private int CalculateRequiredMoney() =>
         MuHelperZenCostCalculator.Calculate(this._player, this._configuration, this._startTimestamp);
 
-    private async Task RunLoopAsync(CancellationToken cancellationToken, TimeSpan elapsed)
+    /// <summary>
+    /// Ends the run, once: the player may stop the helper at the same moment in which the zen runs out.
+    /// </summary>
+    /// <param name="stopCts">The source which belongs to the run.</param>
+    private async ValueTask EndRunAsync(CancellationTokenSource stopCts)
     {
+        if (Interlocked.CompareExchange(ref this._stopCts, null, stopCts) != stopCts)
+        {
+            return;
+        }
+
+        // It isn't disposed, because StopAsync may be about to cancel it. It has neither a timer nor a wait handle.
+        this._player.Attributes?.RemoveElement(ActiveElement, Stats.IsMuHelperActive);
+        await this._player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.StopAsync()).ConfigureAwait(false);
+    }
+
+    private async Task RunLoopAsync(CancellationTokenSource stopCts, TimeSpan elapsed)
+    {
+        var cancellationToken = stopCts.Token;
         try
         {
             if (this._configuration.PayInterval <= TimeSpan.Zero)
@@ -221,7 +232,10 @@ public class MuHelper : AsyncDisposable
                     timer.Period = interval;
                 }
 
-                await this.CollectAsync().ConfigureAwait(false);
+                if (!await this.TryCollectAsync(stopCts).ConfigureAwait(false))
+                {
+                    return;
+                }
             }
         }
         catch (OperationCanceledException)
@@ -235,18 +249,31 @@ public class MuHelper : AsyncDisposable
     }
 
     /// <summary>
-    /// Performs the money collection.
+    /// Performs the money collection. Without enough money, the run ends.
     /// </summary>
-    private async ValueTask CollectAsync()
+    /// <remarks>
+    /// The run is ended without <see cref="StopAsync"/>, because that waits for the loop which calls this. It waited for
+    /// itself forever then, and everything which stops the helper, too: the player couldn't be removed from the game
+    /// anymore, so the account stayed logged in until the restart of the server.
+    /// </remarks>
+    /// <param name="stopCts">The source which belongs to the run.</param>
+    /// <returns><c>true</c>, if the helper goes on.</returns>
+    private async ValueTask<bool> TryCollectAsync(CancellationTokenSource stopCts)
     {
         var amount = this.CalculateRequiredMoney();
-        if (amount > 0 && this._player.TryRemoveMoney(amount))
+        if (amount <= 0)
+        {
+            return true;
+        }
+
+        if (this._player.TryRemoveMoney(amount))
         {
             await this._player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.ConsumeMoneyAsync((uint)amount)).ConfigureAwait(false);
+            return true;
         }
-        else
-        {
-            await this.StopAsync().ConfigureAwait(false);
-        }
+
+        await this.EndRunAsync(stopCts).ConfigureAwait(false);
+        await this._player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MuHelperRequiresMoney), amount).ConfigureAwait(false);
+        return false;
     }
 }

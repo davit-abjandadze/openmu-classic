@@ -1602,6 +1602,13 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         => this._persistence.SaveProgressAsync(cancellationToken);
 
     /// <summary>
+    /// Gives up to save the progress of this player for good, because its session hangs and can't be ended.
+    /// See <see cref="PlayerPersistence.TryGiveUpSaving"/>.
+    /// </summary>
+    /// <returns><c>true</c>, if nothing will be saved anymore; <c>false</c>, if a save is running.</returns>
+    public bool TryGiveUpSaving() => this._persistence.TryGiveUpSaving();
+
+    /// <summary>
     /// Runs the given operation while holding this player's persistence lock, so that context
     /// mutations and progress saves for the player never run concurrently.
     /// See <see cref="PlayerPersistence"/> for the rationale and the lock ordering invariant.

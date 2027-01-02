@@ -198,6 +198,31 @@ public class GameServerLogOutRemotePlayerTests
         Assert.That(isHandled, Is.True, "The packet doesn't wait for the client anymore.");
     }
 
+    /// <summary>
+    /// A packet whose handling never ends, e.g. because of a deadlock, holds up the removal of the player, too. The
+    /// session is given up then, and the client is disconnected. The next logout finds nobody.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task HangingPacketIsGivenUpAsync()
+    {
+        var (player, connection) = await this.AddPlayerAsync().ConfigureAwait(false);
+        var finish = new TaskCompletionSource();
+        TestPacketHandler.Action = async _ => await finish.Task.ConfigureAwait(false);
+        await this.SendPacketAsync().ConfigureAwait(false);
+        await WaitUntilAsync(() => TestPacketHandler.Count == 1).ConfigureAwait(false);
+
+        Assert.That(await this._gameServer.LogOutAccountAsync(LoginName).AsTask().WaitAsync(TimeSpan.FromSeconds(14)).ConfigureAwait(false), Is.True);
+
+        Assert.That(await this._gameServer.Context.GetPlayersAsync().ConfigureAwait(false), Is.Empty);
+        Assert.That(connection.Connected, Is.False);
+        Assert.That(await this._gameServer.LogOutAccountAsync(LoginName).ConfigureAwait(false), Is.False);
+
+        finish.SetResult();
+        await WaitUntilAsync(() => player.PlayerState.CurrentState == PlayerState.Finished).ConfigureAwait(false);
+        Assert.That(await player.SaveProgressAsync().ConfigureAwait(false), Is.False);
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         for (var i = 0; i < 100 && !condition(); i++)

@@ -56,6 +56,21 @@ internal sealed class PlayerPersistence
     private readonly AsyncLocal<bool> _lockHeld = new();
 
     /// <summary>
+    /// Protects <see cref="_runningSaves"/> and <see cref="_isSavingGivenUp"/>.
+    /// </summary>
+    private readonly object _saveStateLock = new();
+
+    /// <summary>
+    /// The number of saves which write to the database right now.
+    /// </summary>
+    private int _runningSaves;
+
+    /// <summary>
+    /// Whether the progress isn't saved anymore, see <see cref="TryGiveUpSaving"/>.
+    /// </summary>
+    private bool _isSavingGivenUp;
+
+    /// <summary>
     /// Releases <see cref="_lock"/>. It's only accessed by the flow which holds the lock.
     /// </summary>
     private IDisposable? _lockKey;
@@ -81,9 +96,30 @@ internal sealed class PlayerPersistence
             return true;
         }
 
-        return await this.RunExclusiveAsync(
-            () => this._player.PersistenceContext.SaveChangesAsync(cancellationToken),
-            cancellationToken).ConfigureAwait(false);
+        return await this.RunExclusiveAsync(() => this.SaveAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Gives up to save the progress of the player for good, unless a save is writing to the database right now.
+    /// </summary>
+    /// <remarks>
+    /// It's for a session which hangs, before its account is released for the next login. Otherwise, the session could
+    /// go on later and write its old state over the progress of the next one.
+    /// It doesn't wait for the lock, because that's usually held by what hangs.
+    /// </remarks>
+    /// <returns><c>true</c>, if nothing will be saved anymore; <c>false</c>, if a save is running.</returns>
+    public bool TryGiveUpSaving()
+    {
+        lock (this._saveStateLock)
+        {
+            if (this._runningSaves > 0)
+            {
+                return false;
+            }
+
+            this._isSavingGivenUp = true;
+            return true;
+        }
     }
 
     /// <summary>
@@ -197,6 +233,32 @@ internal sealed class PlayerPersistence
         {
             // No other lock is held here, so this wait can't be part of a deadlock.
             held?.Enter(await held._lock.LockAsync().ConfigureAwait(false));
+        }
+    }
+
+    private async ValueTask<bool> SaveAsync(CancellationToken cancellationToken)
+    {
+        lock (this._saveStateLock)
+        {
+            if (this._isSavingGivenUp)
+            {
+                this._player.Logger.LogWarning("The progress of {Player} isn't saved, because its session was given up.", this._player);
+                return false;
+            }
+
+            this._runningSaves++;
+        }
+
+        try
+        {
+            return await this._player.PersistenceContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (this._saveStateLock)
+            {
+                this._runningSaves--;
+            }
         }
     }
 

@@ -51,6 +51,11 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
     /// </summary>
     private static readonly TimeSpan MaximumWaitForClosing = TimeSpan.FromSeconds(2);
 
+    /// <summary>
+    /// The maximum time to wait until a player is removed from the game and saved. It usually takes less than a second.
+    /// </summary>
+    private static readonly TimeSpan MaximumWaitForRemoval = TimeSpan.FromSeconds(5);
+
     private readonly ILogger<GameServer> _logger;
 
     private readonly IGameServerContext _gameContext;
@@ -707,18 +712,70 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
 
         // Set before the client gets informed, because it closes the connection then.
         player.DisconnectCause ??= cause;
-        try
+        if (!player.PlayerState.CurrentState.IsDisconnectedOrFinished())
         {
             await this.PrepareDisconnectAsync(player, informClientAsync).ConfigureAwait(false);
         }
-        finally
+        else if (player is RemotePlayer remotePlayer)
         {
-            await player.DisconnectAsync().ConfigureAwait(false);
+            // It's already being removed, so nothing has to be sent anymore. A removal which waits for the client goes on then.
+            await this.TryWaitAsync(remotePlayer.CloseConnectionAsync(), MaximumWaitForClosing, player).ConfigureAwait(false);
         }
 
         // If the client closed the connection before, the player is already being removed, but maybe not saved yet.
-        await WaitForStateAsync(player, state => state == PlayerState.Finished, MaximumWaitForPlayer).ConfigureAwait(false);
+        var removal = player.DisconnectAsync().AsTask();
+        await WaitForStateAsync(player, state => state == PlayerState.Finished || removal.IsFaulted, MaximumWaitForRemoval).ConfigureAwait(false);
+        if (removal.IsFaulted)
+        {
+            await removal.ConfigureAwait(false);
+        }
+
+        return player.PlayerState.CurrentState == PlayerState.Finished
+            || await this.TryGiveUpSessionAsync(player).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Releases the account of a player whose removal from the game hangs. Otherwise, every login to it would be
+    /// refused with "already connected" until the server restarts.
+    /// </summary>
+    /// <remarks>
+    /// The progress since the last periodic save is lost, like after a crash. Before the account is released, it's made
+    /// sure that the session never saves again: it would write its old state over the one of the next session.
+    /// </remarks>
+    /// <param name="player">The player.</param>
+    /// <returns><c>true</c>, if the account is released; <c>false</c>, if the player is still being saved.</returns>
+    private async ValueTask<bool> TryGiveUpSessionAsync(Player player)
+    {
+        if (!player.TryGiveUpSaving())
+        {
+            this._logger.LogWarning("The player {Player} is still being saved, so its session goes on.", player);
+            return false;
+        }
+
+        this._logger.LogError("The session of player {Player} hangs while it's removed from the game, so it's given up and its account is released.", player);
+
+        // Usually, it's closed at the end of the removal.
+        if (player is RemotePlayer remotePlayer)
+        {
+            await this.TryWaitAsync(remotePlayer.CloseConnectionAsync(), MaximumWaitForClosing, player).ConfigureAwait(false);
+        }
+
+        // Without the player in the list, neither the next login nor somebody else finds the old session.
+        await this.TryWaitAsync(this._gameContext.RemovePlayerAsync(player), MaximumWaitForRemoval, player).ConfigureAwait(false);
+        await this.SetOfflineAtLoginServerAsync(player).ConfigureAwait(false);
         return true;
+    }
+
+    private async ValueTask TryWaitAsync(ValueTask task, TimeSpan maximumWait, Player player)
+    {
+        try
+        {
+            await task.AsTask().WaitAsync(maximumWait).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            this._logger.LogWarning(ex, "Something hangs or failed while player {Player} is removed from the game.", player);
+        }
     }
 
     private async ValueTask PrepareDisconnectAsync(Player player, Func<Player, ValueTask> informClientAsync)
@@ -741,7 +798,7 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
                 // A client which doesn't receive anything anymore, e.g. because it's frozen, would also hold up the
                 // messages which are sent while the player is removed from the game. So its connection is closed before,
                 // which also ends the handling of a packet which waits for the client.
-                await remotePlayer.CloseConnectionAsync().ConfigureAwait(false);
+                await this.TryWaitAsync(remotePlayer.CloseConnectionAsync(), MaximumWaitForClosing, player).ConfigureAwait(false);
                 await remotePlayer.StopHandlingPacketsAsync(MaximumWaitForPlayer).ConfigureAwait(false);
             }
         }

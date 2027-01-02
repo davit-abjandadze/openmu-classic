@@ -78,7 +78,8 @@ public class OnlineAccountServiceTests
 
     /// <summary>
     /// A non-game server with the same id must not hide the account's game server.
-    /// Logging off the registry still precedes disconnecting, including when the account is already absent.
+    /// The game server disconnects first, because it logs the account off after it saved the progress. Only when it didn't,
+    /// e.g. because the account is already absent, the account is logged off here.
     /// </summary>
     /// <param name="serverId">The account's game server id.</param>
     /// <param name="prependNonGameServer">Whether a non-game server with that id precedes the game server.</param>
@@ -117,10 +118,9 @@ public class OnlineAccountServiceTests
 
         await service.SetAccountOfflineAsync(new LoggedInAccount(AccountName, serverId)).ConfigureAwait(false);
 
-        loginServer.Verify(s => s.LogOffAsync(AccountName, serverId), Times.Once);
         gameServer.Verify(s => s.DisconnectAccountAsync(AccountName), Times.Once);
         otherGameServer.Verify(s => s.DisconnectAccountAsync(It.IsAny<string>()), Times.Never);
-        Assert.That(calls, Is.EqualTo(new[] { "logoff", "disconnect" }));
+        Assert.That(calls, Is.EqualTo(disconnectResult ? new[] { "disconnect" } : ["disconnect", "logoff"]));
     }
 
     /// <summary>

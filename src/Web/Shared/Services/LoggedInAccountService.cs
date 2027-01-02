@@ -20,6 +20,11 @@ public class LoggedInAccountService : IDataService<LoggedInAccount>, ISupportDat
 
     private static readonly TimeSpan LookupCacheLifetime = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// The maximum time to wait for the game server. It gives up a session which hangs earlier than that by itself.
+    /// </summary>
+    private static readonly TimeSpan MaximumWaitForDisconnect = TimeSpan.FromSeconds(25);
+
     private readonly AdminOperationExecutor _executor;
 
     private readonly ILoginServer _loginServer;
@@ -58,11 +63,26 @@ public class LoggedInAccountService : IDataService<LoggedInAccount>, ISupportDat
             new { account.LoginName, account.Server },
             async _ =>
             {
-                await this._loginServer.LogOffAsync(account.LoginName, account.Server).ConfigureAwait(false);
-                var server = this._serverProvider.Servers.OfType<IGameServer>().FirstOrDefault(s => s.Id == account.Server);
-                if (server is IGameServer gameServer)
+                // The game server logs the account off after it saved the progress. If that was done here before, a
+                // login in between would load the old state, and both sessions would save their own one.
+                var isDisconnected = false;
+                try
                 {
-                    await gameServer.DisconnectAccountAsync(account.LoginName).ConfigureAwait(false);
+                    var server = this._serverProvider.Servers.OfType<IGameServer>().FirstOrDefault(s => s.Id == account.Server);
+                    isDisconnected = server is not null
+                        && await server.DisconnectAccountAsync(account.LoginName).AsTask().WaitAsync(MaximumWaitForDisconnect).ConfigureAwait(false);
+                }
+                catch (TimeoutException)
+                {
+                    // Logged off below.
+                }
+                finally
+                {
+                    if (!isDisconnected)
+                    {
+                        // This is the last resort, e.g. for an account which isn't on the game server anymore.
+                        await this._loginServer.LogOffAsync(account.LoginName, account.Server).ConfigureAwait(false);
+                    }
                 }
 
                 return true;
