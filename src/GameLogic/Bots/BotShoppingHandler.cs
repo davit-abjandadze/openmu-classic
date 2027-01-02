@@ -34,6 +34,9 @@ internal static class BotShoppingHandler
     /// <summary>Maximum jewels bought per trip: a player buys one now and then, not a hoard at once.</summary>
     private const int MaxJewelPurchasesPerTrip = 3;
 
+    /// <summary>Maximum pieces of gear bought per trip.</summary>
+    private const int MaxGearPurchasesPerTrip = 5;
+
     /// <summary>Zen the bot keeps in reserve - it stops buying rather than spend its last coin.</summary>
     private const int MinZenReserve = 10000;
 
@@ -58,10 +61,12 @@ internal static class BotShoppingHandler
 
     /// <summary>
     /// Determines whether the bot should go shopping: the backpack is filling up with sellable junk,
-    /// or a potion stack is running low (and there is Zen to restock with).
+    /// a potion stack is running low (and there is Zen to restock with), or a merchant on the map sells
+    /// better gear than the bot wears.
     /// </summary>
     /// <param name="player">The bot player.</param>
-    public static bool NeedsShopping(OfflinePlayer player)
+    /// <param name="map">The map on which the bot is.</param>
+    public static bool NeedsShopping(OfflinePlayer player, GameMap map)
     {
         if (player.Inventory is not { } inventory)
         {
@@ -89,8 +94,18 @@ internal static class BotShoppingHandler
         // not enough of a trigger - it is exactly what the rest of this class stops happening, so a
         // tidy bot would sit on a hoard it can neither sell nor spend, forever.
         return BotJewelHandler.HasSurplus(player)
-               || BotJewelHandler.HasPendingUpgrade(player);
+               || BotJewelHandler.HasPendingUpgrade(player)
+               || HasGearOffer(player, map);
     }
+
+    /// <summary>
+    /// Determines whether a merchant on the map sells a better weapon, shield or armor than the bot wears,
+    /// which it can pay for.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="map">The map on which the bot is.</param>
+    public static bool HasGearOffer(OfflinePlayer player, GameMap map)
+        => GetMerchants(map).Any(m => FindGearOffer(player, m.Definition.MerchantStore!) is not null);
 
     /// <summary>
     /// Finds the position of a merchant NPC on the map, preferring the one which sells what the bot
@@ -103,10 +118,7 @@ internal static class BotShoppingHandler
     /// <param name="map">The game map.</param>
     public static Point? FindMerchantPosition(OfflinePlayer player, GameMap map)
     {
-        // Covers the whole 256x256 map from its center.
-        var merchants = map.GetNpcsInRange(new Point(128, 128), 256)
-            .Where(n => n.Definition is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 })
-            .ToList();
+        var merchants = GetMerchants(map).ToList();
 
         // A map can have a merchant and still be useless for what the bot came for: Crywolf has a
         // blacksmith and a wandering merchant, neither of which stocks a single potion. Reporting "none
@@ -126,7 +138,7 @@ internal static class BotShoppingHandler
 
     /// <summary>
     /// Performs the actual trade with the merchant standing near the given position: opens the dialog,
-    /// sells the junk loot, repairs the gear, buys refills and closes the dialog again.
+    /// sells the junk loot, repairs the gear, buys refills and better gear and closes the dialog again.
     /// </summary>
     /// <param name="player">The bot player.</param>
     /// <param name="map">The game map.</param>
@@ -148,7 +160,6 @@ internal static class BotShoppingHandler
         // The goods worth a stall on the market go into the own store instead of to the NPC (see
         // BotMerchantPlugIn) - before the dialog opens, because the game moves nothing into a store
         // during an NPC dialog. Nothing happens while the plugin is off.
-        await DiscardBackpackWingsAsync(player, inventory).ConfigureAwait(false);
         var stocked = await BotMerchandise.StockStoreAsync(player, GetSellableJunk(player, inventory)).ConfigureAwait(false);
 
         await TalkAction.TalkToNpcAsync(player, merchant).ConfigureAwait(false);
@@ -169,6 +180,7 @@ internal static class BotShoppingHandler
 
             var store = player.OpenedNpc.Definition.MerchantStore;
             var boughtPotions = store is null ? 0 : await BuyPotionsAsync(player, store).ConfigureAwait(false);
+            var boughtGear = store is null ? 0 : await BuyGearAsync(player, store).ConfigureAwait(false);
             var boughtJewels = store is null ? 0 : await BuyJewelsAsync(player, store).ConfigureAwait(false);
 
             // Only now, with every purchase of this visit paid for, is it settled how much room the
@@ -181,7 +193,7 @@ internal static class BotShoppingHandler
             // "went and had nothing to do" apart from a silently failed trip. Every counter reports
             // what REALLY happened - a sale which the money limit refused is not a sale.
             player.Logger.LogDebug(
-                "Bot '{Name}' traded with '{Merchant}': stocked {Stocked} item(s) for the market, sold {Sold} item(s), discarded {Discarded}, repaired {Repaired}, bought {Potions} potion stack(s) and {Jewels} jewel(s), {Money} zen left.",
+                "Bot '{Name}' traded with '{Merchant}': stocked {Stocked} item(s) for the market, sold {Sold} item(s), discarded {Discarded}, repaired {Repaired}, bought {Potions} potion stack(s), {Gear} piece(s) of gear and {Jewels} jewel(s), {Money} zen left.",
                 player.Name,
                 merchant.Definition.Designation,
                 stocked,
@@ -189,6 +201,7 @@ internal static class BotShoppingHandler
                 discarded,
                 repaired,
                 boughtPotions,
+                boughtGear,
                 boughtJewels,
                 player.Money);
         }
@@ -198,24 +211,6 @@ internal static class BotShoppingHandler
         }
 
         return true;
-    }
-
-    /// <summary>
-    /// Destroys the wings in the backpack of the bot instead of selling them. A bot's wings are granted
-    /// for free (see <see cref="BotWingHandler"/>), so like the outgrown pair they must never reach a
-    /// player through the bot's store, nor turn into Zen at the NPC. Worn wings never get here; a pair
-    /// in the backpack is one the bot could not put on again, and the next level milestone grants a new one.
-    /// </summary>
-    private static async ValueTask DiscardBackpackWingsAsync(OfflinePlayer player, IStorage inventory)
-    {
-        var wings = inventory.Items
-            .Where(i => i.ItemSlot >= InventoryConstants.EquippableSlotsCount && i.IsWing())
-            .ToList();
-        foreach (var item in wings)
-        {
-            await player.DestroyInventoryItemAsync(item).ConfigureAwait(false);
-            player.Logger.LogDebug("Bot '{Name}' discarded the wings '{Wings}' from its backpack.", player.Name, item);
-        }
     }
 
     /// <summary>
@@ -241,11 +236,6 @@ internal static class BotShoppingHandler
             if (!definition.IsSellableToNpc)
             {
                 continue; // the merchant refuses it, and as unsold junk it would be destroyed under slot pressure.
-            }
-
-            if (item.IsWing())
-            {
-                continue; // never goods - see DiscardBackpackWingsAsync.
             }
 
             var identifier = new ItemIdentifier(definition.Number, definition.Group);
@@ -457,6 +447,40 @@ internal static class BotShoppingHandler
     }
 
     /// <summary>
+    /// Buys weapons and armor which are better than the worn ones, like a player does who found nothing better yet.
+    /// The bot puts them on afterwards, see <see cref="BotEquipmentHandler.TryEquipUpgradesAsync"/>.
+    /// </summary>
+    private static async ValueTask<int> BuyGearAsync(OfflinePlayer player, ItemStorage store)
+    {
+        var bought = 0;
+        while (bought < MaxGearPurchasesPerTrip && FindGearOffer(player, store) is { } offer)
+        {
+            var moneyBefore = player.Money;
+            await BuyAction.BuyItemAsync(player, offer.ItemSlot).ConfigureAwait(false);
+            if (player.Money >= moneyBefore)
+            {
+                break; // purchase failed (no space)
+            }
+
+            bought++;
+        }
+
+        return bought;
+    }
+
+    private static Item? FindGearOffer(OfflinePlayer player, ItemStorage store)
+        => BotEquipmentHandler.FindUpgrade(
+            player,
+            store.Items.Where(i => i.Definition?.IsActive is not false && PriceCalculator.CalculateFinalBuyingPrice(i) + MinZenReserve <= player.Money));
+
+    private static IEnumerable<NonPlayerCharacter> GetMerchants(GameMap map)
+    {
+        // Covers the whole 256x256 map from its center.
+        return map.GetNpcsInRange(new Point(128, 128), 256)
+            .Where(n => n.Definition is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 });
+    }
+
+    /// <summary>
     /// Buys the jewels the bot can spend on its own gear, if the merchant happens to sell any. No stock
     /// merchant does, so on a default configuration this simply never fires - it is here for servers
     /// which put jewels into their shops, where it turns a bot's Zen into actual progress instead of
@@ -547,13 +571,19 @@ internal static class BotShoppingHandler
 
     /// <summary>
     /// Ranks a merchant by what the bot needs right now: the one which sells its potions wins while they
-    /// run low, otherwise a jewel seller is worth the walk. Without this a bot with a full potion stock
+    /// run low, then the one with better gear, otherwise a jewel seller is worth the walk. Without this a bot with a full potion stock
     /// still always walked to the potion girl, past the merchant which had what it actually wanted.
     /// </summary>
     private static int ScoreMerchant(OfflinePlayer player, ItemStorage store)
     {
-        var needsPotions = GetLowPotionKinds(player).Any();
-        var sellsPotions = SellsPotions(store);
+        var lowKinds = GetLowPotionKinds(player).ToList();
+        var needsPotions = lowKinds.Count > 0;
+
+        // Every merchant with a potion would do, but not one whose potions are out of the bot's reach:
+        // it would walk there, buy nothing and hunt without potions until its next trip.
+        var sellsPotions = needsPotions
+            ? lowKinds.Exists(kind => FindBestOffer(player, store, kind) is not null)
+            : SellsPotions(store);
         var sellsJewels = BotJewelHandler.UsableJewels
             .Any(identifier => store.Items.Any(i => Matches(i, identifier)));
 
@@ -566,6 +596,11 @@ internal static class BotShoppingHandler
         if (sellsJewels)
         {
             score += needsPotions ? 1 : 2;
+        }
+
+        if (!needsPotions && FindGearOffer(player, store) is not null)
+        {
+            score += 4;
         }
 
         return score;

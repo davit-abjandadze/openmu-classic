@@ -52,7 +52,7 @@ internal static class BotPartyHandler
             return false;
         }
 
-        if (bot.IsOnShoppingTrip || bot.IsOnBuffTrip || bot.IsOnChaosMachineTrip || bot.MarketShift is not null || bot.HasRevengeIntent || bot.CurrentMiniGame is not null)
+        if (bot.IsOnErrand || bot.HasRevengeIntent || bot.CurrentMiniGame is not null)
         {
             // Busy - a player in the middle of an errand, a grudge, an event or behind the own store would not group up either.
             return false;

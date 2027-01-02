@@ -11,7 +11,7 @@ using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Attributes;
-using MUnique.OpenMU.GameLogic.Resets;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.Persistence;
 
 /// <summary>
@@ -38,10 +38,11 @@ internal sealed class BotGenerator
     /// </summary>
     private const int BotPasswordWorkFactor = 4;
 
-    private const int StartMoney = 100000;
-
-    /// <summary>Number of inventory extensions (each 4 rows of 8 slots) a bot gets, so loot does not clog its backpack.</summary>
-    private const int BotInventoryExtensions = 4;
+    /// <summary>
+    /// The level of every generated character. A bot starts like a player who just created his character: at level 1,
+    /// without resets, without an upgraded item, and earns all of it in the game. Deliberately no option.
+    /// </summary>
+    private const int StartLevel = 1;
 
     private readonly IGameContext _gameContext;
     private readonly ILogger _logger;
@@ -92,10 +93,9 @@ internal sealed class BotGenerator
     /// </summary>
     /// <param name="numberOfAccounts">The desired number of bot accounts.</param>
     /// <param name="charactersPerAccount">The desired number of characters per account.</param>
-    /// <param name="profile">The startup profile of the generated characters (fresh or veteran).</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number of accounts that were newly created.</returns>
-    public async ValueTask<int> EnsureBotsAsync(int numberOfAccounts, int charactersPerAccount, BotStartupProfile profile, CancellationToken cancellationToken = default)
+    public async ValueTask<int> EnsureBotsAsync(int numberOfAccounts, int charactersPerAccount, CancellationToken cancellationToken = default)
     {
         var creatableClasses = this._gameContext.Configuration.CharacterClasses
             .Where(c => c is { CanGetCreated: true, IsActive: true, HomeMap.IsActive: true })
@@ -110,17 +110,6 @@ internal sealed class BotGenerator
             Math.Min(charactersPerAccount, this._gameContext.Configuration.MaximumCharactersPerAccount),
             1,
             BotConfiguration.MaxCharactersPerAccountLimit);
-
-        var experienceTable = this._gameContext.ExperienceTable;
-        var maxLevel = Math.Min(profile.MaxLevel, experienceTable.Length - 1);
-        var minLevel = Math.Clamp(profile.MinLevel, 1, maxLevel);
-
-        // On servers with the reset feature the existing population has resets, so freshly generated
-        // bots get a random reset history too - a visitor should meet believable veterans (even TOP,
-        // max-reset characters), not a population uniformly starting from zero. Only possible when the
-        // configuration bounds the resets; unlimited-reset servers keep unseeded bots.
-        var resetConfiguration = BotResetHandler.GetResetConfiguration(this._gameContext);
-        var maxSeededResets = resetConfiguration?.ResetLimit is > 0 ? resetConfiguration.ResetLimit.Value : 0;
 
         using var context = this._gameContext.PersistenceContextProvider.CreateNewPlayerContext(this._gameContext.Configuration);
         var reservedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -172,8 +161,6 @@ internal sealed class BotGenerator
             for (byte slot = 0; slot < perAccount; slot++)
             {
                 var characterClass = classQueue.Count > 0 ? classQueue.Dequeue() : creatableClasses.SelectRandom()!;
-                var level = profile.GetStartLevel(minLevel, maxLevel);
-                var seededResets = profile.GetSeededResets(maxSeededResets);
                 var wantSupport = BotBuild.IsElf(characterClass) && buffersAssigned < bufferQuota;
                 var name = await this.GenerateBuildNameAsync(context, reservedNames, characterClass, wantSupport, cancellationToken).ConfigureAwait(false);
                 if (BotBuild.IsSupportElf(characterClass, name))
@@ -181,7 +168,7 @@ internal sealed class BotGenerator
                     buffersAssigned++;
                 }
 
-                this.CreateCharacter(context, account, name, characterClass, level, slot, experienceTable, seededResets, profile.StarterItemLevel, profile.EquipStarterArmor, resetConfiguration);
+                this.CreateCharacter(context, account, name, characterClass, slot);
             }
 
             // Save per account so a single failure does not roll back already generated accounts,
@@ -299,114 +286,6 @@ internal sealed class BotGenerator
         }
 
         return new Queue<CharacterClass>(pool);
-    }
-
-    /// <summary>
-    /// Spends the character's level-up points, so a high-level bot actually has high-level stats.
-    /// Without this a generated level-80 bot would fight with level-1 base stats (tiny health and
-    /// damage) and die instantly. The split follows the class build in <see cref="BotProgression"/>
-    /// - the same split the bot keeps using for points it earns at runtime - and respects each stat's
-    /// configured maximum (fun servers) as well as the bot's personal vitality target on reset-meta servers.
-    /// The requirements of the starter gear and of the gear the character finds at its level come first
-    /// (see <see cref="BotGearPlanner"/>).
-    /// </summary>
-    private static void DistributeStatPoints(Character character, CharacterClass characterClass, bool resetMeta, GameConfiguration configuration, int level)
-    {
-        var points = character.LevelUpPoints;
-        if (points <= 0)
-        {
-            return;
-        }
-
-        var weights = BotProgression.GetStatWeights(characterClass, character.Name);
-        var vitalityTarget = resetMeta ? BotProgression.GetVitalityTarget(character.Name) : (int?)null;
-
-        long InvestedOf(AttributeDefinition stat)
-        {
-            var attribute = character.Attributes.FirstOrDefault(a => a.Definition == stat);
-            var classBase = characterClass.StatAttributes.FirstOrDefault(a => a.Attribute == stat);
-            return attribute is null ? 0 : (long)attribute.Value - (long)(classBase?.BaseValue ?? 0f);
-        }
-
-        long CapacityOf(AttributeDefinition stat)
-        {
-            var attribute = character.Attributes.FirstOrDefault(a => a.Definition == stat);
-            if (attribute is null)
-            {
-                return 0;
-            }
-
-            var classBase = characterClass.StatAttributes.FirstOrDefault(a => a.Attribute == stat);
-            var capacity = long.MaxValue;
-            if (classBase?.Attribute?.MaximumValue is { } maximumValue)
-            {
-                capacity = (long)maximumValue - (long)attribute.Value;
-            }
-
-            if (vitalityTarget is { } target && stat == Stats.BaseVitality)
-            {
-                capacity = Math.Min(capacity, target - InvestedOf(stat));
-            }
-
-            return capacity;
-        }
-
-        var equippedItems = character.Inventory?.Items.Where(i => i.ItemSlot < InventoryConstants.EquippableSlotsCount) ?? [];
-        var minimums = BotGearPlanner.GetStatMinimums(
-            configuration,
-            characterClass,
-            character.Name,
-            level,
-            equippedItems,
-            BotProgression.GetTotalPoints(points, characterClass, InvestedOf));
-
-        foreach (var (stat, amount) in BotProgression.SplitPoints(points, weights, CapacityOf, InvestedOf, minimums))
-        {
-            var attribute = character.Attributes.FirstOrDefault(a => a.Definition == stat);
-            if (attribute is not null)
-            {
-                attribute.Value += amount;
-                character.LevelUpPoints -= amount;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Calculates the level-up points a character with the given reset history would have available,
-    /// so a seeded bot invests the same total a player of that history would: the points granted by
-    /// the resets themselves (looped through <see cref="ResetProgressionCalculator"/>, so tiers,
-    /// multipliers and the replace/add mode of the server's configuration all apply) plus the points
-    /// earned by leveling. With <see cref="ResetConfiguration.ResetStats"/> the level points of the
-    /// finished cycles were invested and wiped again at each reset, so only the current cycle's count;
-    /// without it every cycle's investment survived and still counts.
-    /// </summary>
-    private static int CalculateLevelUpPoints(CharacterClass characterClass, int level, int seededResets, ResetConfiguration? resetConfiguration)
-    {
-        var pointsPerLevel = (int)characterClass.StatAttributes.First(a => a.Attribute == Stats.PointsPerLevelUp).BaseValue;
-        if (seededResets <= 0 || resetConfiguration is null)
-        {
-            return (level - 1) * pointsPerLevel;
-        }
-
-        var pointsPerResetOverride = (int)(characterClass.StatAttributes.FirstOrDefault(a => a.Attribute == Stats.PointsPerReset)?.BaseValue ?? 0f);
-        var resetPoints = 0;
-        for (var reset = 0; reset < seededResets; reset++)
-        {
-            var progression = ResetProgressionCalculator.Calculate(reset, pointsPerResetOverride, resetConfiguration);
-            resetPoints = resetConfiguration.ReplacePointsPerReset
-                ? progression.TotalPointsAfterReset
-                : resetPoints + progression.PointsForReset;
-        }
-
-        var currentCyclePoints = Math.Max(0, level - resetConfiguration.LevelAfterReset) * pointsPerLevel;
-        if (resetConfiguration.ResetStats)
-        {
-            return resetPoints + currentCyclePoints;
-        }
-
-        var firstCyclePoints = Math.Max(0, resetConfiguration.RequiredLevel - 1) * pointsPerLevel;
-        var laterCyclesPoints = (seededResets - 1) * Math.Max(0, resetConfiguration.RequiredLevel - resetConfiguration.LevelAfterReset) * pointsPerLevel;
-        return resetPoints + firstCyclePoints + laterCyclesPoints + currentCyclePoints;
     }
 
     /// <summary>
@@ -532,64 +411,21 @@ internal sealed class BotGenerator
         }
     }
 
-    private void CreateCharacter(IPlayerContext context, Account account, string name, CharacterClass characterClass, int level, byte slot, long[] experienceTable, int seededResets, byte starterItemLevel, bool equipStarterArmor, ResetConfiguration? resetConfiguration)
+    private void CreateCharacter(IPlayerContext context, Account account, string name, CharacterClass characterClass, byte slot)
     {
-        // A character generated beyond the class evolution level was created as its second-generation
-        // class right away - like a player who completed the class quest long ago. Everything downstream
-        // (stat weights, skills, gear) keys off the evolved class. A character with a seeded reset
-        // history evolved in its first cycle at the latest - provided the reset's required level lies
-        // beyond the evolution level (the check below), which makes it pass the evolution on the way
-        // to its first reset regardless of its current in-cycle level.
-        var passedEvolutionInEarlierCycle = seededResets > 0 && resetConfiguration?.RequiredLevel >= BotProgression.ClassEvolutionLevel;
-        if ((level >= BotProgression.ClassEvolutionLevel || passedEvolutionInEarlierCycle)
-            && BotProgression.GetEvolutionTarget(characterClass) is { } evolvedClass)
-        {
-            characterClass = evolvedClass;
-        }
-
         var character = context.CreateNew<Character>();
         character.Name = name;
         character.CharacterSlot = slot;
         context.InitializeNewCharacter(character, characterClass);
 
-        var levelAttribute = character.Attributes.First(a => a.Definition == Stats.Level);
-        levelAttribute.Value = level;
-        if (seededResets > 0
-            && character.Attributes.FirstOrDefault(a => a.Definition == Stats.Resets) is { } resetsAttribute)
-        {
-            // Persisted exactly like a real player's resets (a per-character stat attribute), so the
-            // reset counter, the effective level and the reset limit all see the seeded history.
-            resetsAttribute.Value = seededResets;
-        }
-
-        character.Experience = experienceTable[Math.Min(level, experienceTable.Length - 1)];
-        character.LevelUpPoints = CalculateLevelUpPoints(characterClass, level, seededResets, resetConfiguration);
-        character.InventoryExtensions = BotInventoryExtensions;
-
-        // A fresh character starts like a regular player's new character - weapon only, no armor -
-        // and loots its first set like everyone else. Veterans keep the basic set, without which
-        // they could not survive the maps their start level puts them on. The gear goes on before the
-        // stats are invested, so the investment covers its requirements (see BotGearPlanner).
-        var starterGear = new BotStarterGearEquipper(context, this._gameContext.Configuration, character, starterItemLevel);
-        starterGear.EquipWeapon();
-        if (equipStarterArmor)
-        {
-            starterGear.EquipArmorSet();
-        }
-
-        DistributeStatPoints(character, characterClass, resetConfiguration is not null, this._gameContext.Configuration, level);
-
-        // Skills survive resets, so a seeded veteran knows everything the highest level of its past
-        // cycles unlocked; level-gated skills are checked against that level, not the current one.
-        var highestLevelReached = seededResets > 0 && resetConfiguration is not null
-            ? Math.Max(level, resetConfiguration.RequiredLevel)
-            : level;
-        this.LearnClassSkills(context, character, characterClass, highestLevelReached);
-
-        character.Inventory!.Money = StartMoney;
-        starterGear.AddPotions();
-
+        // The new character is at level 1 with the base stats of its class, without points to spend.
+        character.Experience = this._gameContext.ExperienceTable[StartLevel];
         account.Characters.Add(character);
+
+        // The first items and skills come from the same plugins as for a player who creates a character (see
+        // CreateCharacterAction), and nothing beyond them: no zen, no potions and no larger inventory.
+        this._gameContext.PlugInManager.GetPlugInPoint<ICharacterCreatedPlugIn>()?.CharacterCreated(account, character, context, this._gameContext.Configuration, this._logger);
+        this.LearnClassSkills(context, character, characterClass);
     }
 
     /// <summary>
@@ -603,7 +439,7 @@ internal sealed class BotGenerator
     /// monster level where it starts to drop - and never when the skill comes from worn equipment or a
     /// pet, which the server grants temporarily on equip instead.
     /// </summary>
-    private void LearnClassSkills(IPlayerContext context, Character character, CharacterClass characterClass, int level)
+    private void LearnClassSkills(IPlayerContext context, Character character, CharacterClass characterClass)
     {
         float? GetValue(AttributeDefinition attribute)
         {
@@ -613,7 +449,7 @@ internal sealed class BotGenerator
             }
 
             return baseStat == Stats.Level
-                ? level
+                ? StartLevel
                 : character.Attributes.FirstOrDefault(a => a.Definition == baseStat)?.Value;
         }
 
@@ -624,7 +460,7 @@ internal sealed class BotGenerator
             if (!BotProgression.MayBotOwnSkill(skill)
                 || !skill.QualifiedCharacters.Contains(characterClass)
                 || !BotProgression.MeetsRequirements(skill, GetValue)
-                || !BotProgression.MayBackfillSkill(skill, grantingItems, characterClass, level, GetValue)
+                || !BotProgression.MayBackfillSkill(skill, grantingItems, characterClass, StartLevel, GetValue)
                 || !learnedNumbers.Add(skill.Number))
             {
                 continue;

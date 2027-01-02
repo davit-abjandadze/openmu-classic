@@ -8,8 +8,11 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
+using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.Interfaces;
 
@@ -46,6 +49,8 @@ public sealed class HealingHandler
 
     private static readonly ItemConsumeAction ConsumeAction = new();
 
+    private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
+
     private readonly OfflinePlayer _player;
     private readonly IMuHelperSettings? _config;
 
@@ -80,12 +85,10 @@ public sealed class HealingHandler
         if (this.IsHealthBelowThreshold(this._player, this._config!.HealThresholdPercent))
         {
             var healSkill = this.FindSkillByType(SkillType.Regeneration);
-            if (healSkill is not null && this._config.AutoHeal)
+            if (healSkill is not null
+                && this._config.AutoHeal
+                && await this.TryCastHealAsync(this._player, healSkill).ConfigureAwait(false))
             {
-                await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
-                    p => p.ShowSkillAnimationAsync(this._player, this._player, healSkill.Skill!, true),
-                    includeThis: true).ConfigureAwait(false);
-                await this._player.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
                 return;
             }
         }
@@ -141,13 +144,44 @@ public sealed class HealingHandler
 
             if (this.IsHealthBelowThreshold(member, this._config.HealPartyThresholdPercent))
             {
-                await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
-                    p => p.ShowSkillAnimationAsync(this._player, member, healSkill.Skill!, true),
-                    includeThis: true).ConfigureAwait(false);
-
-                await member.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
+                await this.TryCastHealAsync(member, healSkill).ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>
+    /// Casts the heal skill on the target.
+    /// </summary>
+    /// <remarks>
+    /// A bot casts it like a player: standing, for its mana, and the cast takes its time - so it heals one target after
+    /// the other and doesn't attack meanwhile. While it can't cast, it drinks a potion instead.
+    /// </remarks>
+    /// <returns><c>true</c>, if the skill was cast.</returns>
+    private async ValueTask<bool> TryCastHealAsync(Player target, SkillEntry healSkill)
+    {
+        if (this._player is BotPlayer bot)
+        {
+            if (bot.IsWalking
+                || bot.IsSwinging
+                || (bot.IsAtSafezone() && bot.CurrentMiniGame is null)
+                || !BotProgression.MeetsRequirements(healSkill.Skill!, attribute => bot.Attributes?[attribute])
+                || !bot.HasEnoughResources(healSkill))
+            {
+                return false;
+            }
+
+            bot.BeginSwing(healSkill.Skill);
+            var strategy = bot.GameContext.PlugInManager.GetStrategy<short, ITargetedSkillPlugin>(healSkill.Skill!.Number)
+                ?? DefaultPlugin;
+            await strategy.PerformSkillAsync(bot, target, (ushort)healSkill.Skill.Number).ConfigureAwait(false);
+            return true;
+        }
+
+        await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
+            p => p.ShowSkillAnimationAsync(this._player, target, healSkill.Skill!, true),
+            includeThis: true).ConfigureAwait(false);
+        await target.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
+        return true;
     }
 
     private bool IsHealthBelowThreshold(IAttackable target, int thresholdPercent)

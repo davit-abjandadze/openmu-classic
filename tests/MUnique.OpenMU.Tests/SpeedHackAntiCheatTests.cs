@@ -504,6 +504,23 @@ public class SpeedHackAntiCheatTests
         Assert.That(await AttackActionValidator.CanAttackAsync(player, skill), Is.True);
     }
 
+    /// <summary>Changing stats or the skill limit affects the very next bot cast.</summary>
+    [Test]
+    public async ValueTask BotCastUsesCurrentPlayerAttributesAndServerLimitAsync()
+    {
+        var player = await CreatePlayerWithSpeedAttributesAsync().ConfigureAwait(false);
+        var skill = new Skill { Number = 4, DamageType = DamageType.Wizardry };
+        var config = player.GameContext.FeaturePlugIns.GetPlugIn<SpeedHackDetectPlugIn>()!.Configuration!;
+        config.MagicSpeedBaseDelayMs = 450;
+        player.Attributes![Stats.AttackSpeed] = 200;
+        player.Attributes[Stats.MagicSpeed] = 0;
+        Assert.That(GameLogic.Bots.BotAttackTiming.Resolve(player, skill).TotalMilliseconds, Is.EqualTo(828));
+        player.Attributes[Stats.MagicSpeed] = 100;
+        Assert.That(GameLogic.Bots.BotAttackTiming.Resolve(player, skill).TotalMilliseconds, Is.EqualTo(490));
+        config.MagicSpeedMinIntervalMs = 700;
+        Assert.That(GameLogic.Bots.BotAttackTiming.Resolve(player, skill).TotalMilliseconds, Is.EqualTo(700));
+    }
+
     /// <summary>
     /// Tests that wizardry skills are limited by the magic speed instead of the attack speed.
     /// </summary>

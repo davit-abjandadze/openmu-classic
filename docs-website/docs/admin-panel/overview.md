@@ -121,7 +121,7 @@ game type, and all levels of a type (e.g. Blood Castle 1 to 8) are combined.
 For each character it shows the sum of the scores, the best score of a single
 game and the number of played games, ordered by the sum of the scores. The
 period can be limited to the last 7 or 30 days. The 100 best characters are
-shown; characters of bots and template accounts are not ranked.
+shown; bots are ranked like players, characters of template accounts are not.
 
 A mini game only has a leaderboard when it saves its results: enable
 *Save Ranking Statistics* of the mini game definition in the

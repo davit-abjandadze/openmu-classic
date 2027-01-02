@@ -27,6 +27,9 @@ internal static class BotEquipmentHandler
     /// <summary>The item group of the shields.</summary>
     private const byte ShieldGroup = 6;
 
+    /// <summary>The last item group of the armor parts, the boots.</summary>
+    private const byte LastArmorGroup = 11;
+
     private static readonly MoveItemAction MoveAction = new();
 
     /// <summary>
@@ -38,6 +41,24 @@ internal static class BotEquipmentHandler
     public static bool IsUpgradeFor(Player player, Item item)
     {
         return TryPlanSwap(player, item) is not null;
+    }
+
+    /// <summary>
+    /// Finds the best weapon, shield or armor among the offers of a merchant which the bot would put on.
+    /// A kind for which it already carries something better in the backpack is left out.
+    /// </summary>
+    /// <param name="player">The bot player which would wear the item.</param>
+    /// <param name="offers">The offers which the bot can afford.</param>
+    public static Item? FindUpgrade(Player player, IEnumerable<Item> offers)
+    {
+        var carriedKinds = player.Inventory?.Items
+            .Where(i => i.ItemSlot >= InventoryConstants.EquippableSlotsCount && i.Definition is not null && IsUpgradeFor(player, i))
+            .Select(i => GetGearKind(i.Definition!))
+            .ToHashSet() ?? [];
+        return offers
+            .Where(i => i.Definition is { Group: <= LastArmorGroup } definition && !carriedKinds.Contains(GetGearKind(definition)))
+            .Where(i => IsUpgradeFor(player, i))
+            .MaxBy(Score);
     }
 
     /// <summary>
@@ -252,6 +273,8 @@ internal static class BotEquipmentHandler
 
         return BotProgression.IsPreferredWeaponGroup(characterClass, player.SelectedCharacter!.Name, (byte)definition.Group);
     }
+
+    private static int GetGearKind(ItemDefinition definition) => definition.Group <= LastWeaponGroup ? 0 : definition.Group;
 
     /// <summary>
     /// A rough, monotonic quality score of an equippable item: the definition's drop level tracks the

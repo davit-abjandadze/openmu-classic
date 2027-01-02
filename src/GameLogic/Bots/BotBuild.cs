@@ -66,41 +66,27 @@ internal static class BotBuild
     }
 
     /// <summary>
-    /// Gets the build key of a bot. One entry per party at most.
+    /// Gets the number of the first class in the line of a class, e.g. the Dark Knight for a Blade Knight.
+    /// A party of bots has each line once at most.
     /// </summary>
     /// <param name="characterClass">The character class.</param>
-    /// <param name="characterName">The character name.</param>
-    internal static (byte Line, int Slot) GetBuildKey(CharacterClass? characterClass, string? characterName)
+    internal static byte GetClassLine(CharacterClass? characterClass)
     {
-        if (characterClass is null || characterName is null)
+        return characterClass?.Number switch
         {
-            return (byte.MaxValue, 0);
-        }
-
-        var line = characterClass.Number switch
-        {
+            null => byte.MaxValue,
+            BotClassNumbers.DarkWizardNumber or BotClassNumbers.SoulMasterNumber or BotClassNumbers.GrandMasterNumber => BotClassNumbers.DarkWizardNumber,
             BotClassNumbers.DarkKnightNumber or BotClassNumbers.BladeKnightNumber or BotClassNumbers.BladeMasterNumber => BotClassNumbers.DarkKnightNumber,
             BotClassNumbers.FairyElfNumber or BotClassNumbers.MuseElfNumber or BotClassNumbers.HighElfNumber => BotClassNumbers.FairyElfNumber,
             BotClassNumbers.MagicGladiatorNumber or BotClassNumbers.DuelMasterNumber => BotClassNumbers.MagicGladiatorNumber,
-            _ => characterClass.Number,
+            BotClassNumbers.DarkLordNumber or BotClassNumbers.LordEmperorNumber => BotClassNumbers.DarkLordNumber,
+            var number => number.Value,
         };
-
-        var slot = IsTwoBuildLine(line) ? GetVariant(characterName) : 0;
-
-        return (line, slot);
     }
 
     /// <summary>
-    /// Gets the build key of a player.
+    /// Gets the number of the first class in the line of the class of a player.
     /// </summary>
     /// <param name="player">The player.</param>
-    internal static (byte Line, int Slot) GetBuildKey(Player player)
-    {
-        return GetBuildKey(player.SelectedCharacter?.CharacterClass, player.Name);
-    }
-
-    private static bool IsTwoBuildLine(byte line)
-    {
-        return line is BotClassNumbers.DarkKnightNumber or BotClassNumbers.FairyElfNumber or BotClassNumbers.MagicGladiatorNumber;
-    }
+    internal static byte GetClassLine(Player player) => GetClassLine(player.SelectedCharacter?.CharacterClass);
 }

@@ -151,7 +151,7 @@ public interface IPlayerContext : IContext
     /// Gets the leaderboard of the specified mini games, with the characters ordered by their total score.
     /// </summary>
     /// <remarks>
-    /// Characters of template and bot accounts are not included.
+    /// Bots are ranked like players, characters of template accounts are not included.
     /// </remarks>
     /// <param name="miniGameIds">The identifiers of the mini game definitions, e.g. all levels of Blood Castle.</param>
     /// <param name="since">The optional point in time (UTC) since which finished games are counted.</param>
@@ -431,8 +431,8 @@ public interface IPlayerContext : IContext
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the ranking of the characters of players, ordered by resets, master level, level and experience.
-    /// Characters of bots, templates and game masters are not ranked.
+    /// Gets the ranking of the characters, ordered by resets, master level, level and experience.
+    /// Bots are ranked like players, characters of templates and game masters are not ranked.
     /// </summary>
     /// <remarks>
     /// The levels are attributes of the characters; their definitions are passed, because they are defined by the game logic.
@@ -467,8 +467,8 @@ public interface IPlayerContext : IContext
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a ranking of the characters of players, ordered descending by the value of an attribute.
-    /// Characters of bots, templates and game masters are not ranked, and neither are characters with a value of 0 or less.
+    /// Gets a ranking of the characters, ordered descending by the value of an attribute.
+    /// Bots are ranked like players, characters of templates and game masters are not ranked, and neither are characters with a value of 0 or less.
     /// </summary>
     /// <param name="sortAttributeId">The identifier of the attribute definition by which the characters are ordered.</param>
     /// <param name="filterAttributeId">The identifier of an attribute definition which needs to have the <paramref name="filterValue"/>, or <c>null</c>.</param>

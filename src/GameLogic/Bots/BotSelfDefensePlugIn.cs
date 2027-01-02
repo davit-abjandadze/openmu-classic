@@ -14,7 +14,7 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Records attacks against offline characters with self-defense enabled so that
-/// <see cref="CombatHandler"/> can prioritize the aggressor.
+/// <see cref="CombatHandler"/> can prioritize the aggressor, and lets a hit shock interrupt a bot.
 /// </summary>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotSelfDefensePlugIn_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotSelfDefensePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
@@ -24,6 +24,12 @@ public class BotSelfDefensePlugIn : IAttackableGotHitPlugIn, IPlayerAttackRestri
     /// <inheritdoc />
     public void AttackableGotHit(IAttackable attackable, IAttacker attacker, HitInfo hitInfo)
     {
+        if (hitInfo is { TriggersHitShock: true, HealthDamage: > 0 } && attackable is BotPlayer bot)
+        {
+            // The server only tells the game client about the shock, which then holds the player. A bot has no client.
+            bot.Shock();
+        }
+
         if (attackable is OfflinePlayer { MuHelperSettings.UseSelfDefense: true } defender
             && defender.CurrentMiniGame is null // event fights (Chaos Castle) leave no grudge outside
             && attacker is Player aggressor

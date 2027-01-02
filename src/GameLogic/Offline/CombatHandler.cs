@@ -4,12 +4,13 @@
 
 namespace MUnique.OpenMU.GameLogic.Offline;
 
-using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.NPC;
+using MUnique.OpenMU.GameLogic.PlayerActions;
 using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views.World;
@@ -22,6 +23,9 @@ public sealed class CombatHandler
 {
     private const byte DefaultRange = 1;
     private const byte BowRange = 6;
+
+    /// <summary>The animation which a game client sends with a strike without a skill.</summary>
+    private const byte AttackAnimation = 120;
 
     /// <summary>
     /// Targets are within one hunting range of the origin; a competing bot is within one hunting range
@@ -79,6 +83,10 @@ public sealed class CombatHandler
     /// still refuses a monster whose hits it cannot take.
     /// </summary>
     private const int MasterHitBudgetFactor = 3;
+
+    /// <summary>The distance within which a party member counts as a companion in a fight, see <see cref="IsSafeTarget"/>.</summary>
+    private const int CompanionRange = 3 * BotMuHelperSettings.DefaultHuntingRange;
+
     private const int ComboFinisherDelayTicks = 3;
     private const int InterSkillDelayTicks = 1;
     private const int MinComboSkillCount = 3;
@@ -112,13 +120,18 @@ public sealed class CombatHandler
 
     private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
 
+    /// <summary>The action behind a player's strike without a skill, used by the bots.</summary>
+    private static readonly HitAction HitAction = new();
+
+    /// <summary>The action behind a player's area skill, used by the bots.</summary>
+    private static readonly AreaSkillAttackAction AreaSkillAttackAction = new();
+
     /// <summary>
     /// Cache of the combat-relevant stats of monster definitions (config data, immutable at runtime),
-    /// so the safety checks of hundreds of bots don't re-scan the attribute lists every tick. Keyed by
-    /// the monster number rather than the definition instance, so a configuration reload (which builds
-    /// new <see cref="MonsterDefinition"/> instances) reuses the entries instead of orphaning them.
+    /// so the safety checks of hundreds of bots don't re-scan the attribute lists every tick. The entries
+    /// go together with their definition, when a configuration reload replaces it.
     /// </summary>
-    private static readonly ConcurrentDictionary<short, (int Level, float AverageDamage, float Defense, float Health, float AttackRate)> MonsterStatsCache = new();
+    private static readonly ConditionalWeakTable<MonsterDefinition, MonsterCombatStats> MonsterStatsCache = new();
 
     private readonly OfflinePlayer _player;
     private readonly IMuHelperSettings? _config;
@@ -217,12 +230,32 @@ public sealed class CombatHandler
     /// effective level, see <see cref="BotResetHandler.GetEffectiveLevel"/>).
     /// Shared by the combat AI and the bot navigator, so a bot never stops travelling for (or engages)
     /// a monster it should not fight.
+    /// Next to a party member which can kill the monster, a bot joins the fight although it could not win it
+    /// alone: a buffer elf shoots with the others instead of standing there.
     /// </summary>
     /// <param name="player">The bot player.</param>
     /// <param name="monster">The monster definition.</param>
     public static bool IsSafeTarget(Player player, MonsterDefinition monster)
+        => IsSurvivable(player, monster)
+           && (CanKill(player, monster) || HasCompanionWhoCanKill(player, monster));
+
+    /// <summary>
+    /// Determines whether the party of the bot can hunt the monster: the bot can kill it without help, and all other
+    /// bots of the party survive it, too. The leader chooses the hunting grounds by it.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="monster">The monster definition.</param>
+    public static bool IsSafeForParty(Player player, MonsterDefinition monster)
+        => IsSurvivable(player, monster)
+           && CanKill(player, monster)
+           && player.Party?.PartyList.OfType<BotPlayer>().All(member => ReferenceEquals(member, player) || IsSurvivable(member, monster)) is not false;
+
+    /// <summary>
+    /// Determines whether the hits of the monster are harmless enough for the bot, see <see cref="IsSafeTarget"/>.
+    /// </summary>
+    private static bool IsSurvivable(Player player, MonsterDefinition monster)
     {
-        var (monsterLevel, averageDamage, monsterDefense, monsterHealth, monsterAttackRate) = GetMonsterCombatStats(monster);
+        var (monsterLevel, averageDamage, _, _, monsterAttackRate) = GetMonsterCombatStats(monster);
         if (monsterLevel <= 0 || player.Attributes is not { } attributes)
         {
             return false;
@@ -238,11 +271,15 @@ public sealed class CombatHandler
         }
 
         var netHit = Math.Max(0f, averageDamage - attributes[Stats.DefensePvm]) * GetExpectedHitShare(player, monsterAttackRate);
-        if (netHit > SafeHitHealthShare * Math.Max(1f, attributes[Stats.MaximumHealth]))
-        {
-            return false;
-        }
+        return netHit <= SafeHitHealthShare * Math.Max(1f, attributes[Stats.MaximumHealth]);
+    }
 
+    /// <summary>
+    /// Determines whether the bot kills the monster in a reasonable time on its own, see <see cref="IsSafeTarget"/>.
+    /// </summary>
+    private static bool CanKill(Player player, MonsterDefinition monster)
+    {
+        var (monsterLevel, _, monsterDefense, monsterHealth, _) = GetMonsterCombatStats(monster);
         var attackPower = GetAttackPower(player);
         if (attackPower <= monsterDefense * MinAttackAdvantage)
         {
@@ -250,6 +287,16 @@ public sealed class CombatHandler
         }
 
         return (attackPower - monsterDefense) * GetHitBudget(player, monsterLevel) >= monsterHealth;
+    }
+
+    private static bool HasCompanionWhoCanKill(Player player, MonsterDefinition monster)
+    {
+        return player is BotPlayer { Party: { } party }
+               && party.PartyList.OfType<Player>().Any(member => !ReferenceEquals(member, player)
+                   && member.IsAlive
+                   && ReferenceEquals(member.CurrentMap, player.CurrentMap)
+                   && member.GetDistanceTo(player) <= CompanionRange
+                   && CanKill(member, monster));
     }
 
     /// <summary>
@@ -308,7 +355,9 @@ public sealed class CombatHandler
                 // target (or moves on) instead of standing in front of the obstacle forever.
                 this._unreachableTargetId = this._currentTarget.Id;
                 this._unreachableTargetUntilUtc = DateTime.UtcNow + UnreachableTargetBlacklistDuration;
+                this._player.UnreachableTarget = (this._currentTarget, this._unreachableTargetUntilUtc);
                 this._currentTarget = null;
+                this._player.CurrentTarget = null;
                 this._approachFailures = 0;
             }
 
@@ -359,20 +408,19 @@ public sealed class CombatHandler
         }
     }
 
-    private static (int Level, float AverageDamage, float Defense, float Health, float AttackRate) GetMonsterCombatStats(MonsterDefinition monster)
+    private static MonsterCombatStats GetMonsterCombatStats(MonsterDefinition monster)
     {
-        return MonsterStatsCache.GetOrAdd(
-            monster.Number,
-            static (_, m) =>
+        return MonsterStatsCache.GetValue(
+            monster,
+            static m =>
             {
                 float GetValue(AttributeDefinition attribute)
                     => m.Attributes.FirstOrDefault(a => a.AttributeDefinition == attribute)?.Value ?? 0f;
 
                 var level = (int)GetValue(Stats.Level);
                 var averageDamage = (GetValue(Stats.MinimumPhysBaseDmg) + GetValue(Stats.MaximumPhysBaseDmg)) / 2f;
-                return (level, averageDamage, GetValue(Stats.DefenseBase), GetValue(Stats.MaximumHealth), GetValue(Stats.AttackRatePvm));
-            },
-            monster);
+                return new MonsterCombatStats(level, averageDamage, GetValue(Stats.DefenseBase), GetValue(Stats.MaximumHealth), GetValue(Stats.AttackRatePvm));
+            });
     }
 
     /// <summary>
@@ -479,6 +527,16 @@ public sealed class CombatHandler
             return;
         }
 
+        if (this._player is BotPlayer bot)
+        {
+            if (bot.IsWalking || bot.IsSwinging)
+            {
+                return;
+            }
+
+            bot.BeginSwing(skillEntry?.Skill);
+        }
+
         this._player.Rotation = this._player.GetDirectionTo(target);
         this._player.LastAttackUtc = DateTime.UtcNow;
 
@@ -488,8 +546,17 @@ public sealed class CombatHandler
             return;
         }
 
-        if (skill.SkillType is SkillType.AreaSkillAutomaticHits or SkillType.AreaSkillExplicitTarget or SkillType.AreaSkillExplicitHits)
+        if (BotProgression.IsAreaSkill(skill))
         {
+            if (this._player is BotPlayer)
+            {
+                // The action of the players: the cast costs mana and ability, its area is the one of the skill, the
+                // projectiles take their time, and the limits against bosses apply. Players are only hit as the target.
+                var rotation = AreaSkillTargetSelector.ConvertAngleToRotation((float)this._player.Position.GetAngleDegreeTo(target.Position));
+                await AreaSkillAttackAction.AttackAsync(this._player, target.Id, (ushort)skill.Number, target.Position, rotation, true).ConfigureAwait(false);
+                return;
+            }
+
             await this.ExecuteAreaSkillAttackAsync(target, skillEntry, isCombo).ConfigureAwait(false);
         }
         else
@@ -517,6 +584,7 @@ public sealed class CombatHandler
             && BotPvpRules.IsLegalPvpTarget(this._player, aggressor))
         {
             this._currentTarget = aggressor;
+            this._player.CurrentTarget = aggressor;
             return;
         }
 
@@ -531,7 +599,7 @@ public sealed class CombatHandler
             // The competitor lookup is a second area-of-interest query, so it only runs when a new target
             // is actually needed - not on every tick of a fight. The counts below stay unfiltered: claimed
             // monsters are still part of the pack an area skill hits.
-            var pool = this.IsBot ? this.PreferUnclaimedTargets(targets) : targets;
+            var pool = this.IsBot ? this.PreferFreePartyTargets(this.PreferUnclaimedTargets(targets)) : targets;
             var candidates = pool
                 .Where(m => m.Id != this._unreachableTargetId || DateTime.UtcNow >= this._unreachableTargetUntilUtc)
                 .OrderBy(m => m.GetDistanceTo(this._player))
@@ -546,6 +614,7 @@ public sealed class CombatHandler
             this._currentTarget = candidates.SelectRandom();
         }
 
+        this._player.CurrentTarget = this._currentTarget;
         this._nearbyMonsterCount = targets.Count;
         this._targetsAroundCurrent = CountPackAround(this._currentTarget, targets);
     }
@@ -568,6 +637,22 @@ public sealed class CombatHandler
             .Where(t => t is not Monster monster || !HuntingSpotOccupancy.IsMonsterClaimed(monster.Position, competitorSpots, this.HuntingRange))
             .ToList();
         return unclaimed.Count > 0 ? unclaimed : targets;
+    }
+
+    /// <summary>
+    /// Prefers monsters which no other bot of the party fights already, so that the members spread over the
+    /// ground. If there is none left, the bot helps with the monster of another one.
+    /// </summary>
+    private List<IAttackable> PreferFreePartyTargets(List<IAttackable> targets)
+    {
+        if (this._player.Party is null || targets.Count < 2)
+        {
+            return targets;
+        }
+
+        var partyTargets = HuntingSpotOccupancy.GetPartyTargets(this._player);
+        var free = targets.Where(t => !partyTargets.Contains(t)).ToList();
+        return free.Count > 0 ? free : targets;
     }
 
     private IReadOnlyList<HuntingSpot> GetNearbyCompetitorSpots()
@@ -683,10 +768,16 @@ public sealed class CombatHandler
 
     private async ValueTask ExecutePhysicalAttackAsync(IAttackable target)
     {
+        if (this._player is BotPlayer)
+        {
+            await HitAction.HitAsync(this._player, target, AttackAnimation, this._player.Rotation).ConfigureAwait(false);
+            return;
+        }
+
         await target.AttackByAsync(this._player, null, false).ConfigureAwait(false);
 
         await this._player.ForEachWorldObserverAsync<IShowAnimationPlugIn>(
-            p => p.ShowAnimationAsync(this._player, 120, target, this._player.Rotation),
+            p => p.ShowAnimationAsync(this._player, AttackAnimation, target, this._player.Rotation),
             includeThis: true).ConfigureAwait(false);
     }
 
@@ -877,6 +968,8 @@ public sealed class CombatHandler
     /// <see cref="Skill.AttackDamage"/> alone does not say it - it is a flat bonus added to the
     /// character's base damage, so a skill can carry none at all and still be the strongest thing the
     /// class owns, which is exactly the case for a Rage Fighter's four-hit skills.
+    /// For a bot the duration of the motion counts as well, since it can't strike again before it ends:
+    /// a Twisting Slash without any attack speed takes as long as two Falling Slashes.
     /// </summary>
     private float ScoreSkill(Skill skill)
     {
@@ -899,7 +992,10 @@ public sealed class CombatHandler
             ? Math.Clamp(this._targetsAroundCurrent, 1, MaxScoredAreaTargets)
             : 1;
 
-        return perHit * hits * targets;
+        var damage = perHit * hits * targets;
+        return this._player is BotPlayer
+            ? damage / (float)BotAttackTiming.Resolve(this._player, skill).TotalSeconds
+            : damage;
     }
 
     /// <summary>
@@ -1122,4 +1218,6 @@ public sealed class CombatHandler
         public int SubCondition { get; } = subCondition;
         public DateTime LastUseTime { get; set; }
     }
+
+    private sealed record MonsterCombatStats(int Level, float AverageDamage, float Defense, float Health, float AttackRate);
 }

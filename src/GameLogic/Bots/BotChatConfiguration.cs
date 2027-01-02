@@ -139,8 +139,8 @@ public class BotChatConfiguration
     public int RareDropChancePercent { get; set; } = 50;
 
     /// <summary>
-    /// Gets or sets the chance, in percent, that a bot comments on wings: its own new pair ("finally,
-    /// my wings!"), or the wings a player next to it put on ("nice wings!").
+    /// Gets or sets the chance, in percent, that a bot comments on the wings a player next to it put
+    /// on ("nice wings!").
     /// </summary>
     [Range(0, 100)]
     [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.BotChatConfiguration_WingsChancePercent_Name), Description = nameof(PlugInResources.BotChatConfiguration_WingsChancePercent_Description))]
@@ -446,16 +446,6 @@ public class BotChatConfiguration
     [CollapsedByDefault]
     [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.BotChatConfiguration_RareDropLines_Name), Description = nameof(PlugInResources.BotChatConfiguration_RareDropLines_Description))]
     public ICollection<BotChatLine> RareDropLines { get; set; } = new List<BotChatLine>();
-
-    /// <summary>
-    /// Gets or sets the lines with which a bot shows off the new wings it earned at a level milestone,
-    /// while a player sees it. Placeholders: <c>{wings}</c>, <c>{level}</c>, <c>{map}</c>.
-    /// </summary>
-    [MemberOfAggregate]
-    [ScaffoldColumn(true)]
-    [CollapsedByDefault]
-    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.BotChatConfiguration_OwnWingsLines_Name), Description = nameof(PlugInResources.BotChatConfiguration_OwnWingsLines_Description))]
-    public ICollection<BotChatLine> OwnWingsLines { get; set; } = new List<BotChatLine>();
 
     /// <summary>
     /// Gets or sets the lines with which the nearest bot comments on the wings a player put on - once
@@ -766,13 +756,6 @@ public class BotChatConfiguration
             ("lucky! gz on the {item}", "fart! gratki za {item}"),
             ("{player}, that's a good one", "{player}, to jest dobre"));
         Add(
-            configuration.OwnWingsLines,
-            ("finally, my wings!", "w końcu moje skrzydła!"),
-            ("{wings}! all that grinding paid off", "{wings}! cały ten grind się opłacił"),
-            ("look, new wings :)", "patrzcie, nowe skrzydła :)"),
-            ("{level} and {wings}, what a day", "{level} i {wings}, co za dzień"),
-            ("at last, {wings}", "nareszcie, {wings}"));
-        Add(
             configuration.PlayerWingsLines,
             ("nice wings, {player}!", "ładne skrzydła, {player}!"),
             ("whoa, {wings}!", "o kurczę, {wings}!"),
@@ -942,7 +925,6 @@ public class BotChatConfiguration
         SetGesture(configuration.DuelDeclineLines, BotChatGesture.Awkward);
         SetGesture(configuration.ConversationJoinLines, BotChatGesture.Smile);
         SetGesture(configuration.RareDropLines, BotChatGesture.Clap);
-        SetGesture(configuration.OwnWingsLines, BotChatGesture.Win);
         SetGesture(configuration.PlayerWingsLines, BotChatGesture.Respect);
         SetGesture(configuration.FriendLines, BotChatGesture.Greeting);
         foreach (var reply in configuration.WhisperReplies)

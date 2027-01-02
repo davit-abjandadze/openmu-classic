@@ -28,6 +28,9 @@ public sealed class BotPlayer : OfflinePlayer
 
     private int _consecutiveTickFailures;
 
+    /// <summary>Whether a hit shock doesn't cut the current swing short, see <see cref="BotAttackTiming.KeepsMotionWhenHit"/>.</summary>
+    private volatile bool _keepsSwingWhenHit;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="BotPlayer"/> class.
     /// </summary>
@@ -60,6 +63,12 @@ public sealed class BotPlayer : OfflinePlayer
     /// </summary>
     public bool AwaitsFaultRestart { get; set; }
 
+    /// <summary>
+    /// Gets a value indicating whether the bot is still in the motion of its last strike or cast, or in a hit shock.
+    /// A game client starts neither an attack nor a cast nor a walk before that ends.
+    /// </summary>
+    internal bool IsSwinging => Environment.TickCount64 < this.BotAttackEnd;
+
     /// <inheritdoc />
     /// <remarks>
     /// A bot opens its store only on a market shift (see <see cref="BotMarketShift"/>): a store which was
@@ -72,6 +81,32 @@ public sealed class BotPlayer : OfflinePlayer
     {
         await this.StopNavigatorAsync().ConfigureAwait(false);
         await base.StopAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Starts the motion of a strike or a cast. It takes as long as in the client of a player with the same stats,
+    /// equipment and buffs.
+    /// </summary>
+    /// <param name="skill">The skill, or <c>null</c> for a strike without a skill.</param>
+    internal void BeginSwing(Skill? skill)
+    {
+        this._keepsSwingWhenHit = BotAttackTiming.KeepsMotionWhenHit(this, skill);
+        this.BotAttackEnd = Environment.TickCount64 + (long)Math.Ceiling(BotAttackTiming.Resolve(this, skill).TotalMilliseconds);
+    }
+
+    /// <summary>
+    /// Shocks the bot like a hit shocks a player: the client replaces the current motion by the one of the shock and
+    /// takes no attack until it ends. The damage of the interrupted strike was already dealt when it started.
+    /// </summary>
+    internal void Shock()
+    {
+        if (this._keepsSwingWhenHit && this.IsSwinging)
+        {
+            return;
+        }
+
+        this._keepsSwingWhenHit = false;
+        this.BotAttackEnd = Environment.TickCount64 + (long)BotAttackTiming.HitShockDuration.TotalMilliseconds;
     }
 
     /// <inheritdoc />

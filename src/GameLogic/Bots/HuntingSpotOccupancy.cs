@@ -62,6 +62,30 @@ internal static class HuntingSpotOccupancy
     }
 
     /// <summary>
+    /// Gets the monsters which the other bots of the party fight at the moment. A party hunts on one ground, but each
+    /// member looks for a monster of its own, as long as there is one.
+    /// </summary>
+    /// <param name="self">The bot which asks.</param>
+    /// <returns>The targets of the other bots of the party.</returns>
+    internal static IReadOnlySet<IAttackable> GetPartyTargets(Player self)
+    {
+        var targets = new HashSet<IAttackable>(ReferenceEqualityComparer.Instance);
+        foreach (var member in self.Party?.PartyList.OfType<OfflinePlayer>() ?? [])
+        {
+            if (!ReferenceEquals(member, self)
+                && member.IsAlive
+                && ReferenceEquals(member.CurrentMap, self.CurrentMap)
+                && member.CurrentTarget is { IsAlive: true } target
+                && target.IsInRange(member.Position, SpotRange))
+            {
+                targets.Add(target);
+            }
+        }
+
+        return targets;
+    }
+
+    /// <summary>
     /// Determines whether the given player is a bot which competes with the asking player for hunting
     /// grounds. Party members are explicitly excluded: they are supposed to hunt together.
     /// </summary>

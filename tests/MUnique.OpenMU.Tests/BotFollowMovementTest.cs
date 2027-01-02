@@ -33,6 +33,47 @@ public class BotFollowMovementTest
 
     private static readonly DateTimeOffset Start = new(2026, 11, 7, 12, 0, 0, TimeSpan.Zero);
 
+    /// <summary>Open roads keep the requested stride, turns and the destination shorten it.</summary>
+    [Test]
+    public void TravelFollowsTheRoute()
+    {
+        var path = Enumerable.Range(1, 10)
+            .Select(x => new PathResultNode(new Point((byte)x, 2), new Point((byte)(x - 1), 2)))
+            .ToList();
+        Assert.That(BotNavigator.TravelSegmentLength(path, 0, 8), Is.EqualTo(8));
+        Assert.That(BotNavigator.TravelSegmentLength(path, 8, 8), Is.EqualTo(2));
+        path[6] = new PathResultNode(new Point(6, 3), new Point(6, 2));
+        Assert.That(BotNavigator.TravelSegmentLength(path, 1, 8), Is.EqualTo(5));
+    }
+
+    /// <summary>Client animation lengths and speed attributes determine the next attack.</summary>
+    [Test]
+    public void AttackDurationTracksWeaponAndSkill()
+    {
+        Assert.That(BotAttackTiming.Duration(0, false, false, false, 0, 200).TotalMilliseconds, Is.EqualTo(1120));
+        Assert.That(BotAttackTiming.Duration(0, false, false, false, 100, 0).TotalMilliseconds, Is.EqualTo(431));
+        Assert.That(BotAttackTiming.Duration(0, false, true, false, 0, 0).TotalMilliseconds, Is.EqualTo(934));
+        Assert.That(BotAttackTiming.Duration(0, false, false, true, 0, 0).TotalMilliseconds, Is.EqualTo(467));
+        Assert.That(BotAttackTiming.Duration(4, true, false, false, 200, 0).TotalMilliseconds, Is.EqualTo(828));
+        Assert.That(BotAttackTiming.Duration(4, true, false, false, 0, 100).TotalMilliseconds, Is.EqualTo(490));
+        Assert.That(BotAttackTiming.Duration(41, false, false, false, 0, 0).TotalMilliseconds, Is.EqualTo(2167));
+    }
+
+    /// <summary>A pending strike prevents the navigator from starting a walk.</summary>
+    [Test]
+    public async ValueTask FollowerFinishesSwingBeforeWalkingAsync()
+    {
+        var (bot, leader, map) = await CreatePartyOnOpenMapAsync(new Point(10, 10), new Point(40, 10)).ConfigureAwait(false);
+        var navigator = new BotNavigator(bot);
+        bot.BotAttackEnd = Environment.TickCount64 + 10000;
+        await navigator.TryRegroupWithLeaderOnSameMapAsync(map, leader, CancellationToken.None).ConfigureAwait(false);
+        Assert.That(bot.IsWalking, Is.False);
+        bot.BotAttackEnd = 0;
+        await navigator.TryRegroupWithLeaderOnSameMapAsync(map, leader, CancellationToken.None).ConfigureAwait(false);
+        Assert.That(bot.IsWalking, Is.True);
+        await bot.StopWalkingAsync().ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Without a running hop, the bot takes one navigation decision per half second.
     /// </summary>
@@ -69,6 +110,31 @@ public class BotFollowMovementTest
 
         Assert.That(navigator.TryBeginEvaluation(Start.AddMilliseconds(400)), Is.True, "the hop ended, so the bot goes on");
         Assert.That(navigator.TryBeginEvaluation(Start.AddMilliseconds(600)), Is.False, "no hop runs, so the regular interval applies again");
+    }
+
+    /// <summary>
+    /// The next hop is decided on the last step of the running one, so the bot doesn't stand in between. A walk of another
+    /// kind, e.g. to a drop, has to end completely.
+    /// </summary>
+    [Test]
+    public async ValueTask NextHopJoinsOnTheLastStepAsync()
+    {
+        var (bot, leader, map) = await CreatePartyOnOpenMapAsync(new Point(10, 10), new Point(13, 10)).ConfigureAwait(false);
+        var navigator = new BotNavigator(bot);
+        Assert.That(navigator.TryBeginEvaluation(Start), Is.True);
+        Assert.That(await navigator.TryRegroupWithLeaderOnSameMapAsync(map, leader, CancellationToken.None).ConfigureAwait(false), Is.True);
+        var firstHopEnd = bot.WalkTarget;
+        Assert.That(navigator.TryBeginEvaluation(Start.AddMilliseconds(200)), Is.False, "the hop isn't on its last step yet");
+
+        Assert.That(() => bot.Position, Is.EqualTo(firstHopEnd).After(10000, 5));
+        Assert.That(bot.IsWalking, Is.True, "the time of the last step still runs");
+        Assert.That(navigator.TryBeginEvaluation(Start.AddMilliseconds(400)), Is.True);
+        leader.Position = new Point(40, 10);
+        await navigator.TryRegroupWithLeaderOnSameMapAsync(map, leader, CancellationToken.None).ConfigureAwait(false);
+
+        Assert.That(bot.IsWalking, Is.True);
+        Assert.That(bot.WalkTarget, Is.Not.EqualTo(firstHopEnd));
+        await bot.StopWalkingAsync().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -129,6 +195,52 @@ public class BotFollowMovementTest
         Assert.That(bot.IsWalking, Is.True);
     }
 
+    /// <summary>
+    /// A follower hunts a monster which is too far away for the leader, instead of standing next to him.
+    /// </summary>
+    [Test]
+    public async ValueTask FollowerFightsItsOwnMonsterAsync()
+    {
+        var (bot, leader, map) = await CreatePartyOnOpenMapAsync(new Point(10, 10), new Point(11, 10)).ConfigureAwait(false);
+        await CreateMonsterAsync(bot.GameContext, map, new Point(21, 10)).ConfigureAwait(false);
+        var navigator = new BotNavigator(bot);
+
+        await navigator.EvaluateFollowerHuntingAsync(map, leader, false, CancellationToken.None).ConfigureAwait(false);
+
+        Assert.That(bot.HuntingOrigin, Is.EqualTo(new Point(21, 10)));
+    }
+
+    /// <summary>
+    /// A follower leaves the monster of another bot of its party alone as long as there is a free one, and helps otherwise.
+    /// </summary>
+    [Test]
+    public async ValueTask FollowersSpreadOverTheMonstersAsync()
+    {
+        var (bot, leader, map) = await CreatePartyOnOpenMapAsync(new Point(10, 10), new Point(11, 10)).ConfigureAwait(false);
+        var near = await CreateMonsterAsync(bot.GameContext, map, new Point(13, 10)).ConfigureAwait(false);
+        var companion = await PlayerTestHelper.CreateOfflineLevelingPlayerAsync(bot.GameContext).ConfigureAwait(false);
+        await companion.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+        companion.IsAlive = true;
+        companion.Position = new Point(12, 10);
+        companion.SetCurrentMapSilently(map);
+        companion.CurrentTarget = near;
+        var party = bot.GameContext.PartyManager.CreateParty();
+        Assert.That(await party.AddAsync(companion).ConfigureAwait(false), Is.True);
+        Assert.That(await party.AddAsync(bot).ConfigureAwait(false), Is.True);
+        var navigator = new BotNavigator(bot);
+
+        await navigator.EvaluateFollowerHuntingAsync(map, leader, false, CancellationToken.None).ConfigureAwait(false);
+        Assert.That(bot.HuntingOrigin, Is.EqualTo(near.Position), "it helps");
+
+        var free = await CreateMonsterAsync(bot.GameContext, map, new Point(20, 10)).ConfigureAwait(false);
+        await navigator.EvaluateFollowerHuntingAsync(map, leader, false, CancellationToken.None).ConfigureAwait(false);
+        Assert.That(bot.HuntingOrigin, Is.EqualTo(free.Position), "it takes the free one");
+
+        bot.UnreachableTarget = (free, DateTime.UtcNow.AddSeconds(10));
+        await navigator.EvaluateFollowerHuntingAsync(map, leader, false, CancellationToken.None).ConfigureAwait(false);
+        Assert.That(bot.HuntingOrigin, Is.EqualTo(near.Position), "there is no way to the free one");
+    }
+
     private static async ValueTask<(OfflinePlayer Bot, Player Leader, GameMap Map)> CreatePartyOnOpenMapAsync(Point botPosition, Point leaderPosition, bool safezone = false)
     {
         var gameContext = GameContextTestHelper.CreateGameContext();
@@ -161,7 +273,7 @@ public class BotFollowMovementTest
         return (bot, leader, map);
     }
 
-    private static async ValueTask CreateMonsterAsync(IGameContext gameContext, GameMap map, Point position)
+    private static async ValueTask<Monster> CreateMonsterAsync(IGameContext gameContext, GameMap map, Point position)
     {
         var definition = new MonsterDefinition
         {
@@ -198,6 +310,7 @@ public class BotFollowMovementTest
         monster.Initialize();
         monster.Attributes[Stats.CurrentHealth] = 1;
         await map.AddAsync(monster).ConfigureAwait(false);
+        return monster;
     }
 
     private sealed class TestSkill : Skill

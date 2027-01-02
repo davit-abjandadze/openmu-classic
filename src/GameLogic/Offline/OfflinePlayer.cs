@@ -54,6 +54,7 @@ public class OfflinePlayer : Player
     /// </summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DeathRecord> _deathsByKiller = new();
 
+    private long _botAttackEnd;
     private OfflinePlayerMuHelper? _intelligence;
     private Task? _intelligenceDisposeTask;
 
@@ -172,6 +173,22 @@ public class OfflinePlayer : Player
     internal Bots.HuntingSpot? HuntingSpot { get; set; }
 
     /// <summary>
+    /// Gets or sets the current target of the combat handler. The other bots of the party prefer targets
+    /// of their own, see <see cref="Bots.HuntingSpotOccupancy.GetPartyTargets"/>.
+    /// </summary>
+    internal IAttackable? CurrentTarget { get; set; }
+
+    /// <summary>
+    /// Gets or sets the target to which the combat handler found no way, and the end of the time in which it is ignored.
+    /// </summary>
+    internal (IAttackable Target, DateTime UntilUtc)? UnreachableTarget { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the bot is busy with an errand in town or on the market.
+    /// </summary>
+    internal bool IsOnErrand => this.IsOnShoppingTrip || this.IsOnBuffTrip || this.IsOnChaosMachineTrip || this.MarketShift is not null;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the bot is currently on a shopping trip (walking to
     /// or trading with a merchant), maintained by <see cref="Bots.BotNavigator"/>. While on an errand
     /// the bot declines party invitations, like a busy player would.
@@ -226,6 +243,13 @@ public class OfflinePlayer : Player
     /// ground rather than walk between hunting grounds forever).
     /// </summary>
     internal DateTime LastAttackUtc { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Gets or sets the monotonic end of the current bot swing, shared with navigation.</summary>
+    internal long BotAttackEnd
+    {
+        get => System.Threading.Interlocked.Read(ref this._botAttackEnd);
+        set => System.Threading.Interlocked.Exchange(ref this._botAttackEnd, value);
+    }
 
     /// <summary>
     /// Initializes the offline player by loading the account fresh from the database.

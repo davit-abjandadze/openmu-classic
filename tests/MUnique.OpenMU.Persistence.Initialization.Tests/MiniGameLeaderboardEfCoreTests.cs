@@ -59,7 +59,7 @@ internal class MiniGameLeaderboardEfCoreTests
             AddEntry(rankingContext, lucky, bloodCastles[1], 600, now.AddHours(-3));
             AddEntry(rankingContext, lucky, devilSquare, 5000, now.AddHours(-3));
             AddEntry(rankingContext, oldTimer, bloodCastles[0], 9000, now.AddDays(-30));
-            AddEntry(rankingContext, bot, bloodCastles[0], 9000, now.AddHours(-1));
+            AddEntry(rankingContext, bot, bloodCastles[0], 500, now.AddHours(-1));
             await rankingContext.SaveChangesAsync().ConfigureAwait(false);
         }
 
@@ -69,9 +69,9 @@ internal class MiniGameLeaderboardEfCoreTests
         var allTime = await queryContext.GetMiniGameLeaderboardAsync(bloodCastleIds, null, 100).ConfigureAwait(false);
         var limited = await queryContext.GetMiniGameLeaderboardAsync(bloodCastleIds, null, 2).ConfigureAwait(false);
 
-        Assert.That(lastWeek.Select(e => (e.CharacterName, e.TotalScore, e.BestScore, e.GameCount)), Is.EqualTo(new[] { ("Steady", 700L, 400, 2), ("Lucky", 600L, 600, 1) }));
+        Assert.That(lastWeek.Select(e => (e.CharacterName, e.TotalScore, e.BestScore, e.GameCount)), Is.EqualTo(new[] { ("Steady", 700L, 400, 2), ("Lucky", 600L, 600, 1), ("Bot", 500L, 500, 1) }));
         Assert.That(lastWeek[0].CharacterClassId, Is.EqualTo(characterClass.GetId()));
-        Assert.That(allTime.Select(e => e.CharacterName), Is.EqualTo(new[] { "OldTimer", "Steady", "Lucky" }));
+        Assert.That(allTime.Select(e => e.CharacterName), Is.EqualTo(new[] { "OldTimer", "Steady", "Lucky", "Bot" }));
         Assert.That(limited.Select(e => e.CharacterName), Is.EqualTo(new[] { "OldTimer", "Steady" }));
     }
 

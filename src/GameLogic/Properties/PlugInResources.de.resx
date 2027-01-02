@@ -1386,12 +1386,6 @@
   <data name="BotConfiguration_PurgeBots_Description" xml:space="preserve">
     <value>Löscht alle Bot-Konten und -Charaktere und schaltet die Bot-Funktion aus, ohne neue zu erzeugen. Setzt sich danach selbst zurück.</value>
   </data>
-  <data name="BotConfiguration_StartAsFreshCharacters_Name" xml:space="preserve">
-    <value>Als neue Charaktere starten</value>
-  </data>
-  <data name="BotConfiguration_StartAsFreshCharacters_Description" xml:space="preserve">
-    <value>Neu erzeugte Bots beginnen auf Level 1 mit Startausrüstung der Stufe 0, wie ein neu erstellter Spielercharakter, statt mit zufälligem Level, Reset-Verlauf und verbesserter Ausrüstung.</value>
-  </data>
   <data name="BotConfiguration_PresenceRotation_Name" xml:space="preserve">
     <value>Anwesenheitsrotation</value>
   </data>

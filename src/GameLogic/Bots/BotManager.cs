@@ -240,7 +240,8 @@ public sealed class BotManager
     }
 
     /// <summary>
-    /// Groups a share of the active bots into small hunting parties of level-wise similar characters.
+    /// Groups a share of the active bots into small hunting parties of different classes and similar level.
+    /// A party whose members don't fit together is split up before, so that they find better company.
     /// Members follow their leader, the elf heals the group, buffs are shared
     /// and the party experience bonus applies. The rest keeps hunting solo - and a bot on a market
     /// shift keeps selling (see <see cref="BotMarketShift"/>).
@@ -248,15 +249,24 @@ public sealed class BotManager
     /// <param name="gameContext">The game context (provides the party manager).</param>
     public async ValueTask FormPartiesAsync(IGameContext gameContext)
     {
+        await this.LeaveUnfitPartiesAsync().ConfigureAwait(false);
         var candidates = this._bots.Values
             .Where(b => b.Party is null && b.Attributes is not null && b.MarketShift is null)
             .OrderBy(BotResetHandler.GetEffectiveLevel)
             .ToList();
 
-        var formation = BotPartyComposer.Compose(candidates);
+        var formation = BotPartyComposer.Compose(candidates, CanReach);
         await this.CreatePartiesAsync(gameContext, formation.Parties).ConfigureAwait(false);
         this.LogWaitingBuffers(formation.UnplacedBuffers);
     }
+
+    /// <summary>
+    /// Whether the bot stands on the map of the other one, or may warp there at its level.
+    /// </summary>
+    private static bool CanReach(OfflinePlayer bot, OfflinePlayer other)
+        => other.CurrentMap is not { } map
+           || ReferenceEquals(bot.CurrentMap, map)
+           || BotNavigator.GetLegalWarps(bot, map.Definition).Any();
 
     private static string GetKey(string loginName, byte slot) => $"{loginName}/{slot}";
 
@@ -297,6 +307,34 @@ public sealed class BotManager
                 // Disposal must not fail the teardown - e.g. Npgsql throws when the underlying
                 // connection is still opening while it is being closed during a shutdown race.
                 bot.Logger.LogWarning(ex, "Error while disposing bot '{Key}' ({Reason}).", key, reason);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Splits up the parties of bots whose level span is twice the limit of a new party, or which have the same class
+    /// twice, e.g. one which was saved before a restart. Parties with a player stay.
+    /// </summary>
+    private async ValueTask LeaveUnfitPartiesAsync()
+    {
+        foreach (var party in this._bots.Values.Select(b => b.Party).OfType<Party>().Distinct().ToList())
+        {
+            var members = party.PartyList.OfType<Player>().ToList();
+            if (members.Count == 0 || members.Any(m => m is not BotPlayer))
+            {
+                continue;
+            }
+
+            var levels = members.Select(BotResetHandler.GetEffectiveLevel).ToList();
+            if (levels.Max() - levels.Min() <= 2 * BotPartyPolicy.GetMaxLevelGap(levels.Min())
+                && members.Select(BotBuild.GetClassLine).Distinct().Count() == members.Count)
+            {
+                continue;
+            }
+
+            foreach (var member in members.Where(m => ReferenceEquals(m.Party, party)))
+            {
+                await party.KickMySelfAsync(member).ConfigureAwait(false);
             }
         }
     }

@@ -87,18 +87,18 @@ public class OnlineRankingTests
         Assert.That(Names(await this.GetEntriesAsync(2).ConfigureAwait(false)), Is.EqualTo(new[] { "Resets", "Master" }));
     }
 
-    /// <summary>Bots, templates, game masters and players without a selected character aren't ranked.</summary>
+    /// <summary>Bots are ranked like players; templates, game masters and players without a selected character aren't ranked.</summary>
     /// <returns>The task.</returns>
     [Test]
-    public async Task OnlyRealPlayersAreRankedAsync()
+    public async Task BotsAreRankedButNoTemplatesAndGameMastersAsync()
     {
-        this.AddPlayer(this._firstServer, "Bot", 400, 0, 9).Account!.IsBot = true;
+        this.AddPlayer(this._firstServer, "Bot", 2, 0, 0).Account!.IsBot = true;
         this.AddPlayer(this._firstServer, "Template", 400, 0, 9).Account!.IsTemplate = true;
         this.AddPlayer(this._firstServer, "Master", 400, 0, 9).SelectedCharacter!.CharacterStatus = CharacterStatus.GameMaster;
         this._firstServer.Add(CreatePlayer(this._configuration));
         this.AddPlayer(this._firstServer, "Player", 1, 0, 0);
 
-        Assert.That(Names(await this.GetEntriesAsync(100).ConfigureAwait(false)), Is.EqualTo(new[] { "Player" }));
+        Assert.That(Names(await this.GetEntriesAsync(100).ConfigureAwait(false)), Is.EqualTo(new[] { "Bot", "Player" }));
     }
 
     /// <summary>The Legend mark is part of the online ranking, too.</summary>

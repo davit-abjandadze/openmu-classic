@@ -57,7 +57,6 @@ public class BotChatPlugIn
     IDuelRequestedPlugIn,
     IMonsterItemDroppedPlugIn,
     IObjectAddedToMapPlugIn,
-    IBotWingsEarnedPlugIn,
     IItemMovedPlugIn,
     ISupportCustomConfiguration<BotChatConfiguration>,
     ISupportDefaultCustomConfiguration,
@@ -243,7 +242,6 @@ public class BotChatPlugIn
         var level = GetLevel(player);
         if (level < configuration.LevelMilestoneStep
             || level % configuration.LevelMilestoneStep != 0
-            || (configuration.WingsChancePercent > 0 && BotWingHandler.PlanNextGrant(player) is not null)
             || !Rand.NextRandomBool(configuration.LevelMilestoneChancePercent)
             || PickLine(configuration.LevelMilestoneLines) is not { } line
             || !this.GetThrottle(player.GameContext).TryReserveChat(player, DateTime.UtcNow, configuration.BotChatCooldown))
@@ -576,32 +574,6 @@ public class BotChatPlugIn
         var monsterName = monster.Definition.Designation;
         values["monster"] = culture => monsterName.GetTranslation(culture) ?? string.Empty;
         RunLater(bot.GameContext, RandomDelay(NotableMonsterDelaySeconds), () => IsAvailable(bot) ? BotChatSpeaker.SayAsync(bot, line.Text, values, gesture: line.Gesture) : ValueTask.CompletedTask);
-    }
-
-    /// <inheritdoc />
-    public void BotEarnedWings(Player bot, Item wings)
-    {
-        if (this.Configuration is not { WingsChancePercent: > 0 } configuration
-            || !IsBot(bot)
-            || !Rand.NextRandomBool(configuration.WingsChancePercent)
-            || PickLine(configuration.OwnWingsLines) is not { } line)
-        {
-            return;
-        }
-
-        RunLater(bot.GameContext, RandomDelay(LevelMilestoneDelaySeconds), async () =>
-        {
-            // New wings are something to show off - to nobody, it would be wasted.
-            if (!IsAvailable(bot)
-                || !this.MayTalkUnasked(bot, configuration)
-                || !await HasHumanObserverAsync(bot).ConfigureAwait(false)
-                || !this.GetThrottle(bot.GameContext).TryReserveChat(bot, DateTime.UtcNow, configuration.BotChatCooldown))
-            {
-                return;
-            }
-
-            await BotChatSpeaker.SayAsync(bot, line.Text, CreateBotValues(bot), gesture: line.Gesture).ConfigureAwait(false);
-        });
     }
 
     /// <inheritdoc />

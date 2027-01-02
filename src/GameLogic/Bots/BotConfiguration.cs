@@ -41,16 +41,6 @@ public class BotConfiguration
     public bool PurgeBots { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether newly generated bot characters start as fresh
-    /// characters, the way a player who just created one does: at level 1 with level-0 starter
-    /// equipment, no reset history and only the skills its level-1 stats allow. This only affects
-    /// characters which are generated from now on - an existing bot population keeps its state
-    /// until it is regenerated (<see cref="ResetBots"/>).
-    /// </summary>
-    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_StartAsFreshCharacters_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_StartAsFreshCharacters_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
-    public bool StartAsFreshCharacters { get; set; }
-
-    /// <summary>
     /// Gets or sets a value indicating whether the bot population rotates its presence over the day:
     /// fewer bots are online at night, most in the evening, with bots smoothly logging in and out -
     /// like a real player base, instead of the same characters being online 24/7.

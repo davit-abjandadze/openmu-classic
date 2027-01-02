@@ -7,117 +7,76 @@ namespace MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
 
 /// <summary>
-/// Groups bot candidates into hunting parties.
-/// Each party holds exactly one buffer and one of each build at most.
-/// Members and buffer all sit within the level gap above the leader,
-/// so party span never exceeds it.
+/// Groups bot candidates into hunting parties of mixed classes.
+/// Each party holds every class once at most, and its elf is a buffer if one is available.
+/// All members sit within the level gap above the lowest one, so party span never exceeds it.
 /// </summary>
 internal static class BotPartyComposer
 {
     /// <summary>
-    /// Composes parties from level-ordered candidates.
+    /// Composes parties from level-ordered candidates. The first member of a party is its leader.
     /// </summary>
     /// <param name="candidates">The bots without a party, ordered by effective level.</param>
-    internal static Formation Compose(IReadOnlyList<OfflinePlayer> candidates)
+    /// <param name="canHuntTogether">Tells whether the first bot can get to the place of the second one; <c>null</c> if all can.</param>
+    internal static Formation Compose(IReadOnlyList<OfflinePlayer> candidates, Func<OfflinePlayer, OfflinePlayer, bool>? canHuntTogether = null)
     {
         var remaining = candidates.ToList();
-        var parties = new List<List<OfflinePlayer>>();
+        var parties = new List<IReadOnlyList<OfflinePlayer>>();
         var waitingBuffers = new List<OfflinePlayer>();
 
         while (remaining.Count > 0)
         {
-            var leader = remaining[0];
+            var lowest = remaining[0];
             remaining.RemoveAt(0);
 
             // Buffers always group up. Others may stay solo for variety.
-            if (!BotBuild.IsSupportElf(leader) && Rand.NextInt(0, 100) >= BotPartyPolicy.PartiedSharePercent)
+            if (!BotBuild.IsSupportElf(lowest) && Rand.NextInt(0, 100) >= BotPartyPolicy.PartiedSharePercent)
             {
                 continue;
             }
 
             var targetSize = Rand.NextInt(BotPartyPolicy.MinPartySize, BotPartyPolicy.MaxPartySize + 1);
-            var members = new List<OfflinePlayer> { leader };
-            var picked = PickMembers(remaining, leader, targetSize);
-
-            if (BotBuild.IsSupportElf(leader))
+            var members = PickCompanions(remaining, lowest, targetSize - 1, canHuntTogether);
+            if (members.Count + 1 < BotPartyPolicy.MinPartySize)
             {
-                members.AddRange(picked);
-                if (members.Count >= BotPartyPolicy.MinPartySize)
+                if (BotBuild.IsSupportElf(lowest))
                 {
-                    RemoveAll(remaining, picked);
-                    parties.Add(members);
-                }
-                else
-                {
-                    waitingBuffers.Add(leader);
+                    waitingBuffers.Add(lowest);
                 }
 
                 continue;
             }
 
-            var buffer = FindBuffer(remaining, leader);
-            if (buffer is null)
-            {
-                leader.Logger.LogDebug("Bot '{Name}' stays solo: no buffer in range.", leader.Name);
-                continue;
-            }
+            remaining.RemoveAll(members.Contains);
+            members.Insert(0, lowest);
 
-            members.AddRange(picked);
-            members.Add(buffer);
-            RemoveAll(remaining, picked);
-            remaining.Remove(buffer);
+            // The leader decides where the party hunts, by what it can kill itself - a buffer can't.
+            var leader = members.Find(m => !BotBuild.IsSupportElf(m)) ?? lowest;
+            members.Remove(leader);
+            members.Insert(0, leader);
             parties.Add(members);
         }
 
         return new Formation(parties, waitingBuffers);
     }
 
-    private static List<OfflinePlayer> PickMembers(List<OfflinePlayer> remaining, OfflinePlayer leader, int targetSize)
+    /// <summary>
+    /// Picks the companion of each other class whose level is the closest, the buffer first.
+    /// </summary>
+    private static List<OfflinePlayer> PickCompanions(List<OfflinePlayer> remaining, OfflinePlayer lowest, int count, Func<OfflinePlayer, OfflinePlayer, bool>? canHuntTogether)
     {
-        var picked = new List<OfflinePlayer>();
-        var leaderLevel = BotResetHandler.GetEffectiveLevel(leader);
-        var openSlots = (BotBuild.IsSupportElf(leader) ? targetSize : targetSize - 1) - 1;
-        var buildKeys = new HashSet<(byte Line, int Slot)> { BotBuild.GetBuildKey(leader) };
-
-        foreach (var candidate in remaining)
-        {
-            if (picked.Count >= openSlots)
-            {
-                break;
-            }
-
-            if (BotResetHandler.GetEffectiveLevel(candidate) - leaderLevel > BotPartyPolicy.MaxLevelGap)
-            {
-                break;
-            }
-
-            // Buffers join through FindBuffer. One of each build at most.
-            if (BotBuild.IsSupportElf(candidate) || !buildKeys.Add(BotBuild.GetBuildKey(candidate)))
-            {
-                continue;
-            }
-
-            picked.Add(candidate);
-        }
-
-        return picked;
-    }
-
-    private static OfflinePlayer? FindBuffer(List<OfflinePlayer> remaining, OfflinePlayer leader)
-    {
-        var leaderLevel = BotResetHandler.GetEffectiveLevel(leader);
+        var level = BotResetHandler.GetEffectiveLevel(lowest);
+        var highestLevel = level + BotPartyPolicy.GetMaxLevelGap(level);
+        var ownLine = BotBuild.GetClassLine(lowest);
         return remaining
-            .Where(BotBuild.IsSupportElf)
-            .Where(b => Math.Abs(BotResetHandler.GetEffectiveLevel(b) - leaderLevel) <= BotPartyPolicy.MaxLevelGap)
-            .MinBy(b => Math.Abs(BotResetHandler.GetEffectiveLevel(b) - leaderLevel));
-    }
-
-    private static void RemoveAll(List<OfflinePlayer> remaining, List<OfflinePlayer> picked)
-    {
-        foreach (var member in picked)
-        {
-            remaining.Remove(member);
-        }
+            .TakeWhile(c => BotResetHandler.GetEffectiveLevel(c) <= highestLevel)
+            .Where(c => BotBuild.GetClassLine(c) != ownLine)
+            .Where(c => canHuntTogether?.Invoke(c, lowest) is not false)
+            .GroupBy(BotBuild.GetClassLine)
+            .Select(line => line.FirstOrDefault(BotBuild.IsSupportElf) ?? line.First())
+            .OrderByDescending(BotBuild.IsSupportElf)
+            .Take(count)
+            .ToList();
     }
 
     /// <summary>

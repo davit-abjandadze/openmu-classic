@@ -15,17 +15,24 @@ internal static class BotPartyPolicy
     /// <summary>Largest party size.</summary>
     internal const int MaxPartySize = 5;
 
-    /// <summary>Widest effective level gap inside a party.</summary>
-    internal const int MaxLevelGap = 12;
+    /// <summary>Widest effective level gap inside a party of low level, see <see cref="GetMaxLevelGap"/>.</summary>
+    internal const int MinLevelGap = 12;
 
     /// <summary>Share of candidates grouped into parties.</summary>
     internal const int PartiedSharePercent = 80;
 
     /// <summary>
     /// Planning divisor for population sizing. Below the 3.5 target mean:
-    /// build key dedupe and level gaps truncate real parties.
+    /// different classes and level gaps truncate real parties.
     /// </summary>
     internal const double ExpectedPartySize = 3.0;
+
+    /// <summary>
+    /// Gets the widest effective level gap inside a party. It grows with the level, because 20 levels
+    /// make a big difference at level 30, but hardly any at level 200.
+    /// </summary>
+    /// <param name="level">The effective level of the lowest member.</param>
+    internal static int GetMaxLevelGap(int level) => Math.Max(MinLevelGap, level / 5);
 
     /// <summary>
     /// Estimates the party count for a population.

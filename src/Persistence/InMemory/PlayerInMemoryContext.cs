@@ -80,7 +80,7 @@ public partial class PlayerInMemoryContext : InMemoryContext, IPlayerContext
     {
         var allAccounts = await this.Provider.GetRepository<Account>().GetAllAsync(cancellationToken).ConfigureAwait(false);
         var characters = allAccounts
-            .Where(a => !a.IsTemplate && !a.IsBot)
+            .Where(a => !a.IsTemplate)
             .SelectMany(a => a.Characters)
             .ToDictionary(c => c.GetId());
         var entries = await this.Provider.GetRepository<MiniGameRankingEntry>().GetAllAsync(cancellationToken).ConfigureAwait(false);
@@ -484,7 +484,7 @@ public partial class PlayerInMemoryContext : InMemoryContext, IPlayerContext
             .ConfigureAwait(false);
 
         return accounts
-            .Where(account => !account.IsBot && !account.IsTemplate)
+            .Where(account => !account.IsTemplate)
             .SelectMany(account => account.Characters)
             .Where(character => character.CharacterStatus == DataModel.Entities.CharacterStatus.Normal)
             .OrderByDescending(character => GetValue(character, resetsAttributeId))
@@ -542,7 +542,7 @@ public partial class PlayerInMemoryContext : InMemoryContext, IPlayerContext
             .ConfigureAwait(false);
 
         return accounts
-            .Where(account => !account.IsBot && !account.IsTemplate)
+            .Where(account => !account.IsTemplate)
             .SelectMany(account => account.Characters)
             .Where(character => character.CharacterStatus == DataModel.Entities.CharacterStatus.Normal)
             .Where(character => GetValue(character, sortAttributeId) > 0)

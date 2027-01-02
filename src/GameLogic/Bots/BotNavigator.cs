@@ -77,34 +77,8 @@ internal sealed class BotNavigator : AsyncDisposable
     /// </summary>
     private const int MonsterSeekRadius = 40;
 
-    /// <summary>Item group of potions (healing and mana potions share group 14).</summary>
-    private const int HealPotionGroup = 14;
-
-    /// <summary>Item number of the Large Healing Potion within <see cref="HealPotionGroup"/>.</summary>
-    private const int HealPotionNumber = 3;
-
-    /// <summary>Item number of the Large Mana Potion within <see cref="HealPotionGroup"/>.</summary>
-    private const int ManaPotionNumber = 6;
-
-    /// <summary>
-    /// How many charges an emergency refill stocks up (the potion item's Durability holds the remaining
-    /// count; one is spent per heal). Spread over as many item stacks as the definition's stack size
-    /// needs: a Large Healing Potion holds three charges per stack, so a bot handed a single 255-charge
-    /// "potion" carried an item the game cannot produce - its stack never looked low again (the shopping
-    /// loop for that potion kind went dead), and stacking it with a bought one underflowed the count.
-    /// </summary>
-    private const int EmergencyPotionCharges = 21;
-
-    /// <summary>
-    /// Emergency refill threshold: normally the bot restocks potions by BUYING them at a merchant (see
-    /// <see cref="BotShoppingHandler"/>, triggered well above this level); only when a stack still runs
-    /// this low (e.g. no Zen, merchant unreachable) is it topped up out of thin air as a last resort,
-    /// so the bot never dies over an empty bottle.
-    /// </summary>
-    private const int HealPotionRefillBelow = 10;
-
-    /// <summary>Number of path steps to issue per travel hop. Short hops let the bot stop and fight between hops.</summary>
-    private const int StepsPerHop = 3;
+    /// <summary>Maximum travel segment, within the walk packet limit.</summary>
+    private const int StepsPerHop = 10;
 
     /// <summary>
     /// How far the travel destination may drift (e.g. a roaming monster the bot homes in on) before the
@@ -143,17 +117,22 @@ internal sealed class BotNavigator : AsyncDisposable
     /// Open-world formation radius: with nothing to fight around the leader, a follower closes back
     /// in to within this distance (tiles). Deliberately tighter than <see cref="HuntingRange"/>, so the
     /// party stacks up when idle; the regroup walk itself is gated on "no fightable monster near the
-    /// leader" (see <see cref="EvaluateFollowerHuntingAsync"/>), so combat drift out to hunting range
-    /// never triggers a yank-back mid-fight.
+    /// leader" (see <see cref="EvaluateFollowerHuntingAsync"/>), so a fight is never interrupted by it.
     /// </summary>
     private const int PartyRegroupDistance = 2;
 
     /// <summary>
-    /// Distance (tiles) from its leader beyond which a follower walks back even while there are monsters
-    /// near the leader. Twice the hunting range: the combat handler only fights targets within
-    /// <see cref="HuntingRange"/> of the leader, so no fight keeps a follower further away than that.
+    /// The radius (tiles) around the leader in which the followers look for their monsters. Wider than the
+    /// <see cref="HuntingRange"/> of a single bot, so that each member of the party has one of its own.
     /// </summary>
-    private const int FollowerLeashDistance = 2 * HuntingRange;
+    private const int PartyHuntingRadius = 2 * HuntingRange;
+
+    /// <summary>
+    /// Distance (tiles) from its leader beyond which a follower walks back even while there are monsters
+    /// near the leader. No fight keeps a follower further away than that: it picks monsters within
+    /// <see cref="PartyHuntingRadius"/> of the leader, and others at most <see cref="HuntingRange"/> next to them.
+    /// </summary>
+    private const int FollowerLeashDistance = PartyHuntingRadius + HuntingRange;
 
     /// <summary>
     /// Hunting grounds closer than this (tiles) to a recent death site are avoided after the same
@@ -203,11 +182,11 @@ internal sealed class BotNavigator : AsyncDisposable
     private static readonly TimeSpan EvaluationInterval = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
-    /// How often the navigator timer fires. Most shots end right away; they only exist to notice that a
-    /// travel hop has ended, so the next one starts without waiting for <see cref="EvaluationInterval"/>
-    /// (see <see cref="TryBeginEvaluation"/>).
+    /// How often the navigator timer fires. Most shots end right away; they only exist to notice the last
+    /// step of a travel hop, so the next one joins without a stop (see <see cref="TryBeginEvaluation"/>).
+    /// The step of the fastest character takes about 210 ms.
     /// </summary>
-    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
 
     private static readonly TimeSpan EmptyGroundGrace = TimeSpan.FromSeconds(8);
 
@@ -372,6 +351,9 @@ internal sealed class BotNavigator : AsyncDisposable
     /// was the same for everyone, nothing ever broke that herd apart again. The first check is therefore
     /// spread over the cooldown, and every following one is spread around it.
     /// </summary>
+    /// <summary>Whether the current shopping trip goes on to a second merchant, which sells better gear. There is no third one.</summary>
+    private bool _isSecondMerchant;
+
     private DateTime _nextShoppingCheckUtc = DateTime.UtcNow + (ShoppingCooldown * Rand.NextDouble());
     private DateTime? _resetDueAtUtc;
     private GameConfiguration? _warpFloorConfiguration;
@@ -381,6 +363,9 @@ internal sealed class BotNavigator : AsyncDisposable
     private DateTimeOffset _leaderOnMapSinceUtc = DateTimeOffset.MinValue;
     private DateTimeOffset _nextEvaluationUtc = DateTimeOffset.MinValue;
     private bool _isHopInProgress;
+
+    /// <summary>The end of the last travel hop, see <see cref="IsWalkUnfinished"/>.</summary>
+    private Point _hopEnd;
 
     /// <summary>
     /// The meeting for which the bot warped through the meeting's gate (see <see cref="BotEventMeeting.Gate"/>),
@@ -427,6 +412,28 @@ internal sealed class BotNavigator : AsyncDisposable
             null,
             TimeSpan.FromMilliseconds(2000 + Rand.NextInt(0, 1500)),
             PollInterval);
+    }
+
+    /// <summary>Follows longer stretches of open road and reconsiders the route at a bend.</summary>
+    /// <param name="path">The cached route.</param>
+    /// <param name="start">First unconsumed step.</param>
+    /// <param name="budget">Number of steps requested for this walk.</param>
+    /// <returns>Steps to send to the normal player walker.</returns>
+    internal static int TravelSegmentLength(IList<PathResultNode> path, int start, int budget)
+    {
+        var count = Math.Min(path.Count - start, budget);
+        for (var i = 3; i < count; i++)
+        {
+            var previous = path[start + i - 2].Point;
+            var current = path[start + i - 1].Point;
+            var next = path[start + i].Point;
+            if (previous.GetDirectionTo(current) != current.GetDirectionTo(next))
+            {
+                return i;
+            }
+        }
+
+        return count;
     }
 
     /// <summary>
@@ -931,6 +938,12 @@ internal sealed class BotNavigator : AsyncDisposable
             unclaimed = candidates;
         }
 
+        var partyTargets = HuntingSpotOccupancy.GetPartyTargets(this._player);
+        if (partyTargets.Count > 0 && unclaimed.Exists(c => !partyTargets.Contains(c.Monster)))
+        {
+            unclaimed.RemoveAll(c => partyTargets.Contains(c.Monster));
+        }
+
         // Head for one of the few nearest monsters, chosen randomly, instead of strictly the nearest:
         // with many bots on one ground, deterministic nearest-first would send them all to the same
         // monster, and they would roam the map as one pack - a very bot-like look.
@@ -1030,19 +1043,20 @@ internal sealed class BotNavigator : AsyncDisposable
 
     /// <summary>
     /// Determines whether the navigator evaluates on this timer shot, and if so, starts the next interval:
-    /// once per <see cref="EvaluationInterval"/>, and additionally as soon as a travel hop has ended.
+    /// once per <see cref="EvaluationInterval"/>, and additionally as soon as a travel hop is on its last step.
     /// </summary>
     /// <param name="now">The current time.</param>
     /// <returns><c>true</c>, if the bot should take its next navigation decision now.</returns>
     /// <remarks>
-    /// A hop of <see cref="StepsPerHop"/> steps takes about a second. When the hop still ran at a decision,
+    /// A travel segment can span several decisions. When the hop still ran at a decision,
     /// that decision was skipped, and the bot stood until the next one - it walked in bursts, at about half
-    /// the speed of a player. Continuing right after the hop keeps it moving, while it still stops between
-    /// hops when a monster comes into range.
+    /// the speed of a player. Deciding on the last step keeps it moving: the walker paces the first step of the
+    /// next hop after it, like for a player who clicks on before he arrives. The bot still stops between hops
+    /// when a monster comes into range.
     /// </remarks>
     internal bool TryBeginEvaluation(DateTimeOffset now)
     {
-        if (now < this._nextEvaluationUtc && !(this._isHopInProgress && !this._player.IsWalking))
+        if (now < this._nextEvaluationUtc && !(this._isHopInProgress && !this.IsWalkUnfinished()))
         {
             return false;
         }
@@ -1104,13 +1118,10 @@ internal sealed class BotNavigator : AsyncDisposable
     }
 
     /// <summary>
-    /// Hunts around the party leader on the same map: monsters within hunting range
-    /// (<see cref="HuntingRange"/>, mirroring the follower's effective combat range of
-    /// <see cref="Bots.BotMuHelperSettings.HuntingRange"/>) of the leader are fought via the combat
-    /// handler (tethered through <see cref="OfflinePlayer.HuntingOrigin"/>, which is also set where the
-    /// origin is decided so it holds on walking ticks), and only with nothing fightable near the leader
-    /// does the bot close back in to within <see cref="PartyRegroupDistance"/>. Followers never pick
-    /// independent hunting grounds - the leader decides where the party hunts.
+    /// Hunts around the party leader on the same map: each follower fights a monster of its own within
+    /// <see cref="PartyHuntingRadius"/> of the leader (see <see cref="GetFollowerHuntingOrigin"/>), and only with
+    /// nothing fightable near the leader does the bot close back in to within <see cref="PartyRegroupDistance"/>.
+    /// Followers never pick independent hunting grounds - the leader decides where the party hunts.
     /// </summary>
     /// <remarks>
     /// Two cases close in regardless of monsters: a follower in the safezone, where it cannot fight, and
@@ -1122,8 +1133,6 @@ internal sealed class BotNavigator : AsyncDisposable
     /// <param name="cancellationToken">The cancellation token.</param>
     internal async ValueTask EvaluateFollowerHuntingAsync(GameMap map, Player leader, bool inSafezone, CancellationToken cancellationToken)
     {
-        // Tether combat to the leader, so the bot fights what is near him instead of wandering off.
-        this._player.HuntingOrigin = leader.Position;
         var distanceToLeader = this._player.GetDistanceTo(leader.Position);
 
         if (inSafezone)
@@ -1142,13 +1151,11 @@ internal sealed class BotNavigator : AsyncDisposable
             return;
         }
 
-        var monsterNearLeader = map.GetAttackablesInRange(leader.Position, HuntingRange)
-            .OfType<Monster>()
-            .Any(m => m.IsAlive && !m.IsAtSafezone() && m.SummonedBy is null && CombatHandler.IsSafeTarget(this._player, m.Definition));
-        if (monsterNearLeader && distanceToLeader <= FollowerLeashDistance)
+        this._player.HuntingOrigin = this.GetFollowerHuntingOrigin(map, leader, out var hasMonster);
+        if (hasMonster)
         {
-            // Something fightable near the leader: hold position and let the combat handler engage,
-            // even when drifted out to hunting range - walking back now would interrupt the fight.
+            // Something fightable near the leader: the combat handler walks up to it and engages, so
+            // walking back now would interrupt the fight.
             this._hasDestination = false;
             this._emptyGroundSince = null;
             return;
@@ -1166,6 +1173,47 @@ internal sealed class BotNavigator : AsyncDisposable
 
         this._hasDestination = false;
         this._emptyGroundSince = null;
+    }
+
+    /// <summary>
+    /// Gets the point around which a follower hunts: the monster it fights already, otherwise the nearest one within
+    /// <see cref="PartyHuntingRadius"/> of the leader which no other bot of the party fights. With more members than
+    /// monsters, it helps with the nearest one.
+    /// </summary>
+    /// <param name="map">The map of the bot and its leader.</param>
+    /// <param name="leader">The party leader.</param>
+    /// <param name="hasMonster">Whether there is something to fight; otherwise, the position of the leader is returned.</param>
+    private Point GetFollowerHuntingOrigin(GameMap map, Player leader, out bool hasMonster)
+    {
+        hasMonster = false;
+        if (this._player.GetDistanceTo(leader.Position) > FollowerLeashDistance)
+        {
+            return leader.Position;
+        }
+
+        var unreachable = this._player.UnreachableTarget is { } ignored && DateTime.UtcNow < ignored.UntilUtc ? ignored.Target : null;
+        var monsters = map.GetAttackablesInRange(leader.Position, PartyHuntingRadius)
+            .OfType<Monster>()
+            .Where(m => !ReferenceEquals(m, unreachable))
+            .Where(m => m.IsAlive && !m.IsAtSafezone() && m.SummonedBy is null && CombatHandler.IsSafeTarget(this._player, m.Definition))
+            .ToList();
+        if (monsters.Count == 0)
+        {
+            return leader.Position;
+        }
+
+        hasMonster = true;
+        if (this._player.CurrentTarget is Monster current && monsters.Contains(current))
+        {
+            return current.Position;
+        }
+
+        var partyTargets = HuntingSpotOccupancy.GetPartyTargets(this._player);
+        return monsters
+            .OrderBy(partyTargets.Contains)
+            .ThenBy(m => m.GetDistanceTo(this._player))
+            .First()
+            .Position;
     }
 
     /// <summary>
@@ -1431,6 +1479,7 @@ internal sealed class BotNavigator : AsyncDisposable
     private async ValueTask EvaluateAsync(CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested
+            || Environment.TickCount64 < this._player.BotAttackEnd
             || this._player.PlayerState.CurrentState != PlayerState.EnteredWorld
             || !this._player.IsAlive
             || this._player.CurrentMap is not { } map
@@ -1452,14 +1501,12 @@ internal sealed class BotNavigator : AsyncDisposable
         // passed (see BotPartyHandler).
         await BotPartyHandler.ProcessAsync(this._player).ConfigureAwait(false);
 
-        // Make sure the bot always carries healing and mana potions. Without them, the offline handlers
-        // have nothing to drink: the bot dies to sustained damage, and casters degrade to weak melee
-        // once their mana runs dry. This also tops up already-generated bots at runtime.
-        // Queued into the MuHelper tick: an ammunition refill lands in an equipped hand slot, which
-        // mounts item power-ups into the attribute system - and any attribute mutation from this
-        // (separate) timer racing the combat handler's recalculations can corrupt the attribute
-        // graph permanently (see PendingBotActions).
-        this._player.PendingBotActions.Enqueue(() => this.EnsurePotionsAsync());
+        // An archer buys its arrows before the quiver is empty. Queued into the MuHelper tick: an
+        // ammunition refill lands in an equipped hand slot, which mounts item power-ups into the attribute
+        // system - and any attribute mutation from this (separate) timer racing the combat handler's
+        // recalculations can corrupt the attribute graph permanently (see PendingBotActions).
+        // Potions are bought at the merchant only (see BotShoppingHandler).
+        this._player.PendingBotActions.Enqueue(() => BotAmmunitionHandler.EnsureAmmunitionAsync(this._player));
 
         // Periodically evaluate looted gear and equip upgrades (drops the replaced piece), so the bot's
         // equipment progresses over its lifetime like a real player's. Queued for the same reason:
@@ -1473,11 +1520,6 @@ internal sealed class BotNavigator : AsyncDisposable
             // BotSkillHandler). Queued for the same reason: learning mutates the skill list the combat
             // handler may be enumerating on its own timer.
             this._player.PendingBotActions.Enqueue(() => BotSkillHandler.TryLearnSkillsAsync(this._player));
-
-            // Wings don't drop, so the loot-driven equipment progression above never provides them;
-            // they are earned at the classic level milestones instead (see BotWingHandler). Queued
-            // for the same reason: equipping mount item power-ups.
-            this._player.PendingBotActions.Enqueue(() => BotWingHandler.TryAdvanceWingsAsync(this._player));
         }
 
         // Keep the combat centre on the bot's current position, so the combat handler always engages
@@ -1499,6 +1541,15 @@ internal sealed class BotNavigator : AsyncDisposable
             leaderToFollow = null;
         }
 
+        // While a leader of the bots runs its errands, the others don't wait for it in town. They go on hunting on
+        // their map, without warps of their own, and close in when it is back.
+        var isLeaderBusy = leaderToFollow is BotPlayer { IsOnErrand: true };
+        if (isLeaderBusy)
+        {
+            leaderToFollow = null;
+        }
+
+        var staysOnMap = isSavingForFollowFare || isLeaderBusy;
         var isTetheredToLeader = leaderToFollow is not null
             && ReferenceEquals(leaderToFollow.CurrentMap, map)
             && !inSafezone;
@@ -1511,13 +1562,13 @@ internal sealed class BotNavigator : AsyncDisposable
         }
 
         // Combat centre: normally the bot's own position (self-defence while travelling and at the hunting
-        // ground). A follower on the leader's map hunts tethered to the leader instead, so the combat
-        // handler only ever picks targets near him - this holds continuously, not just on idle ticks.
+        // ground). A follower on the leader's map hunts around him instead, each one its own monster, so the
+        // combat handler only ever picks targets near him - this holds continuously, not just on idle ticks.
         // While inside the safezone we aim it at the destination, so the combat handler does NOT
         // make the bot stand in town swinging at monsters just outside (which it can't damage from a safezone) -
         // it should simply walk out of town instead.
         this._player.HuntingOrigin = isTetheredToLeader
-            ? leaderToFollow!.Position
+            ? this.GetFollowerHuntingOrigin(map, leaderToFollow!, out _)
             : inSafezone && this._hasDestination ? this._destination : this._player.Position;
 
         // Watchdog bookkeeping: remember when the bot last actually changed position.
@@ -1559,7 +1610,7 @@ internal sealed class BotNavigator : AsyncDisposable
         }
 
         // A walk (travel hop or local combat move) is already in progress.
-        if (this._player.IsWalking)
+        if (this.IsWalkUnfinished())
         {
             return;
         }
@@ -1634,9 +1685,8 @@ internal sealed class BotNavigator : AsyncDisposable
         // it warped away (see TryHandleCrossMapLeaderFollowAsync), and around him while on the same map (see
         // EvaluateFollowerHuntingAsync - hunt within range while there is something to fight, regroup
         // into formation when idle). Followers never roam to independent hunting grounds, warp on
-        // their own, or step down barren maps - the leader (the lowest-level member, so it only ever
-        // picks maps the whole group can hunt on) decides where the party goes. Trade-off, by design:
-        // if the leader idles in town or is wedged, its followers idle with him.
+        // their own, or step down barren maps - the leader (one of the lowest-level members, which only
+        // picks monsters the whole group survives) decides where the party goes.
         if (leaderToFollow is not null)
         {
             if (await this.TryHandleCrossMapLeaderFollowAsync(map, leaderToFollow, cancellationToken).ConfigureAwait(false))
@@ -1655,7 +1705,7 @@ internal sealed class BotNavigator : AsyncDisposable
         // of moving on to their level's maps. TryWarpToBetterMapAsync itself only fires when another
         // map is meaningfully better (margin + cooldown), so a bot on an adequate map stays put.
         if (leaderToFollow is null
-            && !isSavingForFollowFare
+            && !staysOnMap
             && await this.TryWarpToBetterMapAsync().ConfigureAwait(false))
         {
             return;
@@ -1724,7 +1774,7 @@ internal sealed class BotNavigator : AsyncDisposable
 
         this._emptyGroundSince = null;
 
-        if (leaderToFollow is null && !isSavingForFollowFare && await this.TryWarpToBetterMapAsync().ConfigureAwait(false))
+        if (leaderToFollow is null && !staysOnMap && await this.TryWarpToBetterMapAsync().ConfigureAwait(false))
         {
             return;
         }
@@ -1778,7 +1828,7 @@ internal sealed class BotNavigator : AsyncDisposable
         }
 
         this._nextShoppingCheckUtc = DateTime.UtcNow + ShoppingCheckInterval;
-        if (!BotShoppingHandler.NeedsShopping(this._player))
+        if (!BotShoppingHandler.NeedsShopping(this._player, map))
         {
             return false;
         }
@@ -1830,7 +1880,21 @@ internal sealed class BotNavigator : AsyncDisposable
         if (await BotShoppingHandler.TryTradeAsync(this._player, map, merchantPosition).ConfigureAwait(false))
         {
             await BotJewelHandler.TryUpgradeGearAsync(this._player).ConfigureAwait(false);
+
+            // The potion girl sells no weapons: on to the smith, if the bot can afford something there.
+            if (this._player.GetDistanceTo(merchantPosition) <= MerchantTalkRange
+                && BotShoppingHandler.FindMerchantPosition(this._player, map) is { } next
+                && next != merchantPosition
+                && BotShoppingHandler.HasGearOffer(this._player, map)
+                && !this._isSecondMerchant)
+            {
+                this._isSecondMerchant = true;
+                this._nextShoppingCheckUtc = DateTime.UtcNow;
+                return;
+            }
         }
+
+        this._isSecondMerchant = false;
     }
 
     /// <summary>
@@ -2280,13 +2344,13 @@ internal sealed class BotNavigator : AsyncDisposable
     /// </summary>
     private async ValueTask EvaluateInsideMiniGameAsync(GameMap map, CancellationToken cancellationToken)
     {
-        // Keep the drinking supplies topped up - an event without potions ends quickly.
-        this._player.PendingBotActions.Enqueue(() => this.EnsurePotionsAsync());
+        // Keep the quiver filled - an archer without arrows is no help in an event.
+        this._player.PendingBotActions.Enqueue(() => BotAmmunitionHandler.EnsureAmmunitionAsync(this._player));
 
         // Fight from wherever the bot stands; the combat handler engages the targets around it.
         this._player.HuntingOrigin = this._player.Position;
 
-        if (this._player.IsWalking)
+        if (this.IsWalkUnfinished())
         {
             return;
         }
@@ -2545,9 +2609,8 @@ internal sealed class BotNavigator : AsyncDisposable
 
     /// <summary>
     /// Walks the next stretch towards the destination. A full route is resolved with a heuristic search
-    /// (so it goes around walls and out of the town gate) and the first <see cref="StepsPerHop"/> steps are
-    /// issued; the remainder is recomputed from the new position on the next tick. The safe zone is allowed
-    /// in the path so the bot can leave town.
+    /// so the bot goes around walls and out of the town gate. Walk up to <see cref="StepsPerHop"/>
+    /// steps and cache the remaining route for the next decision.
     /// </summary>
     private async ValueTask<bool> TravelTowardAsync(GameMap map, Point destination, CancellationToken cancellationToken)
     {
@@ -2622,7 +2685,14 @@ internal sealed class BotNavigator : AsyncDisposable
     private async ValueTask WalkCachedStepsAsync(Point position)
     {
         var path = this._travelPath!;
-        var stepsCount = Math.Min(path.Count - this._travelPathIndex, StepsPerHop);
+
+        // Path finding can outlast a combat decision. Do not interrupt a swing or another walk.
+        if (this.IsWalkUnfinished() || Environment.TickCount64 < this._player.BotAttackEnd || this._player.Position != position)
+        {
+            return;
+        }
+
+        var stepsCount = TravelSegmentLength(path, this._travelPathIndex, Rand.NextInt(5, StepsPerHop + 1));
         var steps = new WalkingStep[stepsCount];
         for (var i = 0; i < stepsCount; i++)
         {
@@ -2636,117 +2706,17 @@ internal sealed class BotNavigator : AsyncDisposable
 
         // A walk refused by the game (e.g. the bot is frozen) must not trigger a decision on every timer shot.
         this._isHopInProgress = this._player.IsWalking;
+        this._hopEnd = this._player.WalkTarget;
     }
 
     /// <summary>
-    /// Ensures the bot keeps a stack of healing and a stack of mana potions in its inventory. Creates the
-    /// stacks the first time (covering bots generated before they were granted) and refills them once they
-    /// run low, so the bot never goes without a way to heal or to keep casting.
+    /// Determines whether the bot is on a walk which it has to finish before the next one. A travel hop counts as
+    /// finished with its last step: the position is already the final one, only the time of the step still runs.
+    /// Other walks, e.g. to a drop, end where the bot has something to do, so they have to end completely.
     /// </summary>
-    private async ValueTask EnsurePotionsAsync()
-    {
-        await this.EnsurePotionStackAsync(HealPotionNumber).ConfigureAwait(false);
-        await this.EnsurePotionStackAsync(ManaPotionNumber).ConfigureAwait(false);
-        await this.EnsureAmmunitionAsync().ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Keeps an archer's ammunition topped up. With the starter bow the offline attack path does not
-    /// consume arrows, but an upgraded bow can carry an ammunition consumption rate - without this the
-    /// bot would eventually shoot its quiver empty and its bow skills would stop working.
-    /// </summary>
-    private async ValueTask EnsureAmmunitionAsync()
-    {
-        if (this._player.Inventory is not { } inventory)
-        {
-            return;
-        }
-
-        if (inventory.EquippedAmmunitionItem is { } ammo)
-        {
-            if (ammo.Durability < HealPotionRefillBelow && ammo.Definition is { } ammoDefinition)
-            {
-                ammo.Durability = Math.Max((byte)1, ammoDefinition.Durability);
-            }
-
-            return;
-        }
-
-        // Ammo ran out completely (an empty stack gets destroyed): if a bow is equipped, put a fresh
-        // stack of arrows into the other hand.
-        var bow = inventory.EquippedItems.FirstOrDefault(i =>
-            i.Definition is { Group: 4, IsAmmunition: false });
-        if (bow is null)
-        {
-            return;
-        }
-
-        var arrows = this._player.GameContext.Configuration.Items
-            .FirstOrDefault(d => d.Group == 4 && d.Number == 15);
-        if (arrows is null)
-        {
-            return;
-        }
-
-        var item = this._player.PersistenceContext.CreateNew<Item>();
-        item.Definition = arrows;
-        item.Durability = Math.Max((byte)1, arrows.Durability);
-        var targetSlot = bow.ItemSlot == InventoryConstants.RightHandSlot
-            ? InventoryConstants.LeftHandSlot
-            : InventoryConstants.RightHandSlot;
-        if (!await inventory.AddItemAsync(targetSlot, item).ConfigureAwait(false))
-        {
-            await this._player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
-        }
-    }
-
-    private async ValueTask EnsurePotionStackAsync(int potionNumber)
-    {
-        if (this._player.Inventory is not { } inventory
-            || this._player.GameContext.Configuration.Items
-                .FirstOrDefault(d => d.Group == HealPotionGroup && d.Number == potionNumber) is not { } definition)
-        {
-            return;
-        }
-
-        var potions = inventory.Items
-            .Where(i => i.Definition?.Group == HealPotionGroup && i.Definition.Number == potionNumber)
-            .ToList();
-        var charges = potions.Sum(p => (int)p.Durability);
-        if (charges >= HealPotionRefillBelow)
-        {
-            return;
-        }
-
-        // Only ever up to the emergency amount, never a full stack: a Large Healing Potion holds 255
-        // charges, four times what a bot stocks at a merchant, so handing out whole stacks here made the
-        // fallback the bot's normal potion supply and the shopping trip never had a reason to restock.
-        var stackSize = Math.Min(Math.Max((byte)1, definition.Durability), (byte)EmergencyPotionCharges);
-        foreach (var potion in potions.Where(p => p.Durability < stackSize))
-        {
-            charges += (int)(stackSize - potion.Durability);
-            potion.Durability = stackSize;
-            if (charges >= EmergencyPotionCharges)
-            {
-                return;
-            }
-        }
-
-        while (charges < EmergencyPotionCharges)
-        {
-            var item = this._player.PersistenceContext.CreateNew<Item>();
-            item.Definition = definition;
-            item.Durability = stackSize;
-            if (!await inventory.AddItemAsync(item).ConfigureAwait(false))
-            {
-                // Backpack full - drop the throw-away item again; what is stocked has to do.
-                await this._player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
-                return;
-            }
-
-            charges += stackSize;
-        }
-    }
+    private bool IsWalkUnfinished()
+        => this._player.IsWalking
+           && !(this._player.Position == this._hopEnd && this._player.WalkTarget == this._hopEnd);
 
     /// <summary>
     /// Re-resolves the warp destination map through the bot's own persistence context and assigns that
@@ -2831,10 +2801,18 @@ internal sealed class BotNavigator : AsyncDisposable
             false,
             cancellationToken);
 
-    private IEnumerable<WarpInfo> GetLegalWarps(GameMapDefinition mapDefinition)
+    private IEnumerable<WarpInfo> GetLegalWarps(GameMapDefinition mapDefinition) => GetLegalWarps(this._player, mapDefinition);
+
+    /// <summary>
+    /// Gets the entries of the warp list through which the bot may warp to the map at its level.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="mapDefinition">The target map.</param>
+    /// <returns>The legal entries, whether the bot can pay for them or not.</returns>
+    internal static IEnumerable<WarpInfo> GetLegalWarps(OfflinePlayer player, GameMapDefinition mapDefinition)
     {
-        if (this._player.SelectedCharacter is not { } character
-            || BotFeaturePlugIn.GetConfiguration(this._player.GameContext)?.IsMapForbidden(mapDefinition) == true)
+        if (player.SelectedCharacter is not { } character
+            || BotFeaturePlugIn.GetConfiguration(player.GameContext)?.IsMapForbidden(mapDefinition) == true)
         {
             // A map forbidden for bots has no legal warp at all: no hunting ground, no leader to follow
             // there, no errand - and a bot which logged in on it treats it as illegal and leaves.
@@ -2846,7 +2824,7 @@ internal sealed class BotNavigator : AsyncDisposable
         // definition is present, however, use only its entries to avoid mixing distinct definitions
         // which happen to share a number.
         // Warps which aren't warpable are refused for players (see WarpAction), so bots don't pick them.
-        var sameNumberWarps = this._player.GameContext.Configuration.WarpList
+        var sameNumberWarps = player.GameContext.Configuration.WarpList
             .Where(w => w.IsWarpable && w.Gate?.Map?.Number == mapDefinition.Number)
             .ToArray();
         var mapDefinitionId = mapDefinition.GetId();
@@ -2857,7 +2835,7 @@ internal sealed class BotNavigator : AsyncDisposable
 
         // Select the identity tier before applying access requirements. Otherwise an exact entry
         // which is too high-level could incorrectly fall through to an easier same-number entry.
-        var plainLevel = (int)(this._player.Attributes?[Stats.Level] ?? 1);
+        var plainLevel = (int)(player.Attributes?[Stats.Level] ?? 1);
         return mapWarps.Where(w => character.GetEffectiveMoveLevelRequirement(w.LevelRequirement) <= plainLevel);
     }
 
@@ -2943,6 +2921,14 @@ internal sealed class BotNavigator : AsyncDisposable
     }
 
     /// <summary>
+    /// Whether the bot may choose a hunting ground with this monster. A leader takes care of its party.
+    /// </summary>
+    private bool IsSafeForHunting(MonsterDefinition monster)
+        => ReferenceEquals(this._player.Party?.PartyMaster, this._player)
+            ? CombatHandler.IsSafeForParty(this._player, monster)
+            : CombatHandler.IsSafeTarget(this._player, monster);
+
+    /// <summary>
     /// The level of the strongest monster on the map which this bot can safely fight (judged by the
     /// monster's real damage against the bot's defense and health, see <see cref="CombatHandler.IsSafeTarget"/>);
     /// 0 if the map has none. The level of the safe monsters remains the measure of a map's experience
@@ -2966,7 +2952,7 @@ internal sealed class BotNavigator : AsyncDisposable
             }
 
             var level = GetMonsterLevel(area.MonsterDefinition!);
-            if (level >= minimumLevel && level > best && CombatHandler.IsSafeTarget(this._player, area.MonsterDefinition!))
+            if (level >= minimumLevel && level > best && this.IsSafeForHunting(area.MonsterDefinition!))
             {
                 best = level;
             }
@@ -3273,7 +3259,7 @@ internal sealed class BotNavigator : AsyncDisposable
 
         // Prefer the strongest monsters the bot can safely handle (best experience); if none on this map
         // pass the safety check, fall back to the weakest available (the bot should warp away anyway).
-        var safe = candidates.Where(x => CombatHandler.IsSafeTarget(this._player, x.Area.MonsterDefinition!)).ToList();
+        var safe = candidates.Where(x => this.IsSafeForHunting(x.Area.MonsterDefinition!)).ToList();
 
         // A mastered bot only earns master experience above the floor (see MasterExperienceFloor), so as
         // long as this map holds such monsters, it hunts them - the weaker grounds would pay it nothing.

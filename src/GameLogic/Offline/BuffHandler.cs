@@ -119,6 +119,13 @@ public sealed class BuffHandler
             return true;
         }
 
+        var bot = this._player as BotPlayer;
+        if (bot?.IsWalking == true)
+        {
+            // Nobody casts while walking; the buffs follow as soon as the bot stands.
+            return true;
+        }
+
         this.UpdatePeriodicBuffTimer();
 
         for (int i = 0; i < BuffSlotCount; i++)
@@ -142,6 +149,7 @@ public sealed class BuffHandler
 
             if (await this.TryApplyBuffAsync(skillEntry).ConfigureAwait(false))
             {
+                bot?.BeginSwing(skillEntry.Skill);
                 this._nextSlotIndex = (slotIndex + 1) % BuffSlotCount;
                 this._buffTimerTriggered = false;
                 return false;

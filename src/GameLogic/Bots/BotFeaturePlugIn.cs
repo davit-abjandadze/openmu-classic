@@ -29,7 +29,12 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(15);
 
     private static readonly TimeSpan MaintenanceInterval = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan PartyReformInterval = TimeSpan.FromMinutes(60);
+
+    /// <summary>
+    /// The interval in which the bots without a party look for one. New characters start in different towns and can't
+    /// warp to each other yet, so they find their mixed parties a few levels later.
+    /// </summary>
+    private static readonly TimeSpan PartyReformInterval = TimeSpan.FromMinutes(10);
 
     /// <summary>
     /// The typical activity of a player base by local hour (0..1): quietest in the early morning,
@@ -308,8 +313,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
                 // Generate the persistent bot population if it is not there yet (idempotent). Only this
                 // server does it - see BotServerPartition.IsGenerator; the others find the accounts once
                 // they exist and retry the spawns of their own share meanwhile.
-                var profile = BotStartupProfile.For(configuration.StartAsFreshCharacters);
-                var created = await generator.EnsureBotsAsync(configuration.NumberOfAccounts, configuration.MaxCharactersPerAccount, profile).ConfigureAwait(false);
+                var created = await generator.EnsureBotsAsync(configuration.NumberOfAccounts, configuration.MaxCharactersPerAccount).ConfigureAwait(false);
                 if (created > 0)
                 {
                     logger.LogInformation("Generated {Created} new bot account(s).", created);
@@ -389,10 +393,8 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     }
 
     /// <summary>
-    /// Warns when the population holds fewer buffers than parties need.
-    /// Happens with populations generated before buffer planning:
-    /// parties refuse to form without a buffer, so most bots hunt solo
-    /// until the population is regenerated with Reset bots.
+    /// Tells when the population holds fewer buffers than parties, e.g. one which was generated before
+    /// buffer planning: the other parties hunt without a buffer until it is regenerated with Reset bots.
     /// </summary>
     private void LogBufferShortage(ServerState state, ILogger logger)
     {
@@ -401,8 +403,8 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         var needed = BotPartyPolicy.EstimatePartyCount(online);
         if (online > 0 && buffers < needed)
         {
-            logger.LogWarning(
-                "Only {Buffers} of {Online} bots are buffers, but parties need about {Needed}. Set Reset bots to regenerate the population.",
+            logger.LogInformation(
+                "Only {Buffers} of {Online} bots are buffers for about {Needed} parties, the others hunt without one. Reset bots regenerates the population.",
                 buffers,
                 online,
                 needed);

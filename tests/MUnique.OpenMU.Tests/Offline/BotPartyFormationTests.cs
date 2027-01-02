@@ -11,8 +11,8 @@ using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
 
 /// <summary>
-/// Tests for <see cref="BotPartyComposer"/>: one buffer per party,
-/// one of each build at most, buffers never left solo when placeable.
+/// Tests for <see cref="BotPartyComposer"/>: parties of different classes
+/// with a limited level gap.
 /// </summary>
 [TestFixture]
 public class BotPartyFormationTests
@@ -29,87 +29,80 @@ public class BotPartyFormationTests
     }
 
     /// <summary>
-    /// Tests that every buffer is placed with exactly one buffer
-    /// and unique build keys per party.
+    /// Tests that a party never has the same class twice, although there are two builds of it, and that its elf is a buffer.
     /// </summary>
     [Test]
-    public async ValueTask BuffersLeadAndAllArePlacedAsync()
-    {
-        var buffers = new[]
-        {
-            await this.CreateBotAsync("A", 8, 40).ConfigureAwait(false),
-            await this.CreateBotAsync("C", 8, 41).ConfigureAwait(false),
-        };
-        var others = new[]
-        {
-            await this.CreateBotAsync("B", 8, 45).ConfigureAwait(false),
-            await this.CreateBotAsync("D", 8, 45).ConfigureAwait(false),
-            await this.CreateBotAsync("F", 8, 46).ConfigureAwait(false),
-            await this.CreateBotAsync("H", 4, 45).ConfigureAwait(false),
-            await this.CreateBotAsync("J", 4, 46).ConfigureAwait(false),
-            await this.CreateBotAsync("L", 4, 47).ConfigureAwait(false),
-        };
-        var candidates = buffers.Concat(others).OrderBy(BotResetHandler.GetEffectiveLevel).ToList();
-
-        var formation = BotPartyComposer.Compose(candidates);
-
-        Assert.That(formation.UnplacedBuffers, Is.Empty);
-        Assert.That(formation.Parties, Has.Count.EqualTo(2));
-        foreach (var party in formation.Parties)
-        {
-            Assert.That(party.Count(BotBuild.IsSupportElf), Is.EqualTo(1));
-            Assert.That(party.Select(BotBuild.GetBuildKey).Distinct().Count(), Is.EqualTo(party.Count));
-        }
-    }
-
-    /// <summary>
-    /// Tests that no party forms without a buffer.
-    /// </summary>
-    [Test]
-    public async ValueTask NoBufferMeansNoPartyAsync()
+    public async ValueTask PartiesHaveMixedClassesAsync()
     {
         var candidates = new[]
         {
-            await this.CreateBotAsync("H", 4, 50).ConfigureAwait(false),
-            await this.CreateBotAsync("J", 4, 51).ConfigureAwait(false),
-            await this.CreateBotAsync("L", 4, 52).ConfigureAwait(false),
+            await this.CreateBotAsync("A", 8, 100).ConfigureAwait(false),
+            await this.CreateBotAsync("B", 8, 100).ConfigureAwait(false),
+            await this.CreateBotAsync("C", 8, 101).ConfigureAwait(false),
+            await this.CreateBotAsync("D", 4, 102).ConfigureAwait(false),
+            await this.CreateBotAsync("E", 4, 103).ConfigureAwait(false),
+            await this.CreateBotAsync("F", 6, 104).ConfigureAwait(false),
+            await this.CreateBotAsync("G", 0, 105).ConfigureAwait(false),
+            await this.CreateBotAsync("H", 2, 106).ConfigureAwait(false),
+            await this.CreateBotAsync("I", 12, 107).ConfigureAwait(false),
         };
 
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 30; i++)
         {
             var formation = BotPartyComposer.Compose(candidates);
 
-            Assert.That(formation.Parties, Is.Empty);
-            Assert.That(formation.UnplacedBuffers, Is.Empty);
+            Assert.That(formation.Parties, Is.Not.Empty);
+            Assert.That(formation.Parties.SelectMany(p => p), Is.Unique);
+            foreach (var party in formation.Parties)
+            {
+                Assert.That(party, Has.Count.GreaterThanOrEqualTo(BotPartyPolicy.MinPartySize));
+                Assert.That(party.Select(BotBuild.GetClassLine), Is.Unique);
+                Assert.That(BotBuild.IsSupportElf(party[0]), Is.False, "a buffer doesn't lead others");
+            }
         }
     }
 
     /// <summary>
-    /// Tests that duplicate build keys never share a party.
+    /// Tests that bots of one class don't form a party, but different classes do without a buffer, too.
     /// </summary>
     [Test]
-    public async ValueTask DuplicateBuildKeysNeverSharePartyAsync()
+    public async ValueTask OnlyDifferentClassesGroupUpAsync()
     {
-        var archer1 = await this.CreateBotAsync("B", 8, 45).ConfigureAwait(false);
-        var archer2 = await this.CreateBotAsync("D", 8, 45).ConfigureAwait(false);
-        var candidates = new OfflinePlayer[]
+        var knights = new[]
         {
-            await this.CreateBotAsync("A", 8, 40).ConfigureAwait(false),
-            await this.CreateBotAsync("H", 4, 45).ConfigureAwait(false),
-            archer1,
-            archer2,
+            await this.CreateBotAsync("H", 4, 50).ConfigureAwait(false),
+            await this.CreateBotAsync("I", 4, 51).ConfigureAwait(false),
+            await this.CreateBotAsync("J", 6, 52).ConfigureAwait(false),
+        };
+        var wizard = await this.CreateBotAsync("K", 0, 53).ConfigureAwait(false);
+        var mixed = 0;
+        for (var i = 0; i < 50; i++)
+        {
+            Assert.That(BotPartyComposer.Compose(knights).Parties, Is.Empty);
+            mixed += BotPartyComposer.Compose([.. knights, wizard]).Parties.Count;
+        }
+
+        Assert.That(mixed, Is.Positive);
+    }
+
+    /// <summary>
+    /// Tests that a buffer without company waits, and that bots which can't get to each other don't form a party.
+    /// </summary>
+    [Test]
+    public async ValueTask UnreachableCompanyIsNoCompanyAsync()
+    {
+        var candidates = new[]
+        {
+            await this.CreateBotAsync("A", 8, 5).ConfigureAwait(false),
+            await this.CreateBotAsync("H", 4, 6).ConfigureAwait(false),
         };
 
-        for (var i = 0; i < 10; i++)
-        {
-            var formation = BotPartyComposer.Compose(candidates);
+        var formation = BotPartyComposer.Compose(candidates, (_, _) => false);
+        Assert.That(formation.Parties, Is.Empty);
+        Assert.That(formation.UnplacedBuffers, Is.EqualTo(new[] { candidates[0] }));
 
-            foreach (var party in formation.Parties)
-            {
-                Assert.That(party.Count(m => ReferenceEquals(m, archer1) || ReferenceEquals(m, archer2)), Is.LessThanOrEqualTo(1));
-                Assert.That(party.Count(BotBuild.IsSupportElf), Is.EqualTo(1));
-            }
-        }
+        formation = BotPartyComposer.Compose(candidates, (_, _) => true);
+        Assert.That(formation.Parties.Single(), Is.EqualTo(new[] { candidates[1], candidates[0] }), "the knight leads");
     }
 
     /// <summary>
@@ -127,17 +120,17 @@ public class BotPartyFormationTests
             await this.CreateBotAsync("L", 12, 47).ConfigureAwait(false),
             await this.CreateBotAsync("N", 12, 54).ConfigureAwait(false),
             await this.CreateBotAsync("P", 0, 60).ConfigureAwait(false),
-        }.OrderBy(BotResetHandler.GetEffectiveLevel).ToList();
+            await this.CreateBotAsync("Q", 4, 200).ConfigureAwait(false),
+            await this.CreateBotAsync("S", 0, 238).ConfigureAwait(false),
+            await this.CreateBotAsync("T", 12, 245).ConfigureAwait(false),
+        };
 
-        for (var i = 0; i < 10; i++)
+        for (var i = 0; i < 20; i++)
         {
-            var formation = BotPartyComposer.Compose(candidates);
-
-            foreach (var party in formation.Parties)
+            foreach (var party in BotPartyComposer.Compose(candidates).Parties)
             {
                 var levels = party.Select(BotResetHandler.GetEffectiveLevel).ToList();
-                Assert.That(levels.Max() - levels.Min(), Is.LessThanOrEqualTo(BotPartyPolicy.MaxLevelGap));
-                Assert.That(party.Count(BotBuild.IsSupportElf), Is.EqualTo(1));
+                Assert.That(levels.Max() - levels.Min(), Is.LessThanOrEqualTo(BotPartyPolicy.GetMaxLevelGap(levels.Min())));
             }
         }
     }

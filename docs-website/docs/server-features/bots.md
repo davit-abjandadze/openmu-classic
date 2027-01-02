@@ -79,12 +79,6 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
 - **`Bots pay reset costs`** — whether bots pay the configured zen and item
   costs for their resets. Off by default: they take no part in the economy those
   costs are balanced for.
-- **`Start as fresh characters`** — newly generated bots start like freshly
-  created player characters: at level 1 with level-0 starter equipment, no reset
-  history and only the skills their level-1 stats allow, instead of with a
-  random level and upgraded gear. Only affects bots which are generated from now
-  on - an existing population keeps its state until it is regenerated (see
-  `Reset bots`).
 - **`Jewel stock per kind`** — how many Jewels of Bless, Soul, Life and Chaos a
   bot keeps of each kind (Chaos only with a lucky piece to mix). Above it, it
   stops picking them up and sells what it already carries. Depends on the
@@ -112,8 +106,18 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
 
 A bot hunts where the monsters actually are: it scans its surroundings for live
 monsters instead of walking to a spawn point which may be empty. Long distances
-are covered with a cached route over the whole map, walked a few steps at a
-time, so the bot can stop and fight on the way.
+use a cached route. Bots walk longer stretches on straight roads and reassess
+at bends. The regular player walker controls the speed of each step, and the next
+stretch joins on the last step, so a travelling bot doesn't stop in between.
+
+The next strike waits for the weapon or skill animation and the server's attack
+speed limit. Each swing uses the current attack or magic speed, including
+equipment and buffs. Heals and buffs take their time, too, and a hit shock
+interrupts a bot like a player. Bots strike and cast through the same actions as
+players, so every skill costs its mana and ability and hits the same area, and
+they prefer the skill with the most damage over time. Skills without a specific
+animation profile use the ordinary spell or weapon motion. All of this applies only
+to bots, not to the offline sessions of players.
 
 It only engages what it can survive. The decision is made against the monster's
 real damage, defense and attack rate versus the bot's own defense, health and
@@ -175,9 +179,8 @@ it is derived from the character's own stats, so nothing but the pet slot tells 
 mounted character from one riding nothing. Mount-bound skills stay out entirely
 instead: bots neither learn nor use them (even if a looted pet ends up in the
 pet slot). Skills are learned like a human
-player learns them: a freshly generated bot starts with the skills its start
-level and stats entitle it to (a fresh level-1 character almost none, a veteran
-a plausible kit up to its level), and from then on it loots skill orbs and
+player learns them: a freshly generated bot starts with the skills its
+level-1 stats entitle it to (almost none), and from then on it loots skill orbs and
 scrolls from the ground and consumes them - never granted magically on level-up.
 A scroll which does not drop yet where the bot hunts stays unknown until the bot
 gets there, and skill-orb pickup follows the same upgrade-items toggle as gear.
@@ -230,7 +233,8 @@ requirements, preferring passives which boost a stat and strengtheners of skills
 the bot actually uses; a bonus tied to a weapon type the bot does not fight with
 is never bought. On a server with the reset feature, a bot only masters once its
 reset limit is exhausted — while resets remain, resetting is what players do, so
-the bots do it too.
+the bots do it too. A class which is switched off for the players is out of reach
+for the bots, too.
 
 A mastered bot changes what it hunts. Master experience is only granted for
 monsters of at least the configured
@@ -265,7 +269,9 @@ the only way it could have earned the money. It picks the merchant which sells w
 map whose merchants sell no potions while it needs some, it warps home to a real
 town instead. While the shop dialog visibly occupies it, the bot sells its junk,
 repairs its gear — which is what earns the NPC's discount — and buys potions and,
-where a shop offers them, jewels.
+where a shop offers them, jewels. It also buys a weapon, a shield or an armor piece
+which is better than its own, as long as it can wear it and pay for it: at most five
+pieces per trip, and 10,000 Zen always stay in its pocket.
 
 Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
 configured stock — Chaos only by a bot which wears a lucky piece it can still
@@ -291,10 +297,11 @@ destroys only what has no other way out: jewels beyond its stock, and, while the
 backpack is genuinely full, junk gear. The repair bill is what normally keeps it
 away from that limit in the first place.
 
-Wings do not drop, so bots earn them at the classic milestones instead — the
-first pair at level 180, the second at 280 and the third, master-only pair at
-400. Which class wears which pair comes from the item data, and the outgrown
-pair is destroyed rather than dropped.
+Bots get no gifts. They start with the same few items as a player who creates a
+character, without zen and potions, buy their potions at the merchants, and pay
+for new arrows. Their stats come from the points of their levels and resets
+only. Wings do not drop and bots do not craft them, so a bot wears none unless
+it finds a pair on the ground.
 
 ### Selling on the market
 
@@ -384,12 +391,20 @@ event; the survivors are warped out when the event ends.
 
 ### Company and rhythm
 
-Bots hunt in parties of two to five, grouped by level so the whole party can
-hunt the leader's maps. Each party holds exactly one energy elf buffer and
-one of each build at most, and buffers group up whenever a party can be
-formed around them. Generation sizes the buffer count to the expected party
-count. The elf heals, the buffs are shared,
-the party experience bonus applies. Parties re-form every hour.
+Bots hunt in parties of two to five of different classes: no class is twice in a
+party, and its elf is an energy elf buffer if one is free. The members are close
+in level (12 levels, above level 60 a fifth of the level), and each of them stands
+on the map of the others or may warp there. The elf heals, the buffs are shared,
+the party experience bonus applies. Every ten minutes the bots without a party look
+for one; a party which doesn't fit together anymore, because of its levels or the
+same class twice, splits up before.
+
+The leader picks a ground where it can kill the monsters and the whole party
+survives them. There, every member hunts: each bot walks to a monster of its own
+within twelve tiles of the leader, and helps another one only when there are fewer
+monsters than bots. A buffer shoots at the monsters which the others can kill,
+although it could not kill them alone. While the leader runs an errand in town, the
+others go on hunting.
 
 A player may invite a bot into their own party: it accepts after a human-like
 pause of a few seconds, as long as it is not in the middle of an errand. There is
@@ -399,7 +414,7 @@ whole session. A living player takes precedence over the bot's own company
 — a bot hunting with other bots leaves them for the inviter, and breaks that bot
 party up if it was leading it, so a player never has to guess which bot happens
 to be free. In a party the bot follows its leader — in town too, back from a
-fight once it falls more than twelve tiles behind, and to another map through the
+fight once it falls more than eighteen tiles behind, and to another map through the
 warp entry closest to the leader, so it lands on the leader's floor. It pays that
 warp like a player; one which can't afford it hunts where it stands, without trips
 of its own, until it can — and defers a due reset, leaving
@@ -435,7 +450,6 @@ only talks about what it could actually do:
 | A player entered the game (not after a warp) | normal chat, `{player}` | the nearest bot which sees the player — once per player in 30 minutes |
 | A player leveled up or made a reset | normal chat, "gz", `{player}`, `{level}`, `{resets}` | the nearest bot which sees the player — 30 % chance, once per player in 10 minutes |
 | A player's kill dropped an excellent or ancient item | normal chat ("nice drop!"), `{item}` | the nearest bot - 50 % chance |
-| The bot put on the new wings it earned at a level milestone | normal chat ("finally, my wings!"), `{wings}` | the bot, while a player sees it - 50 % chance; at a level milestone, instead of the level comment |
 | A player put on wings | normal chat ("nice wings!"), `{player}`, `{wings}` | the nearest bot which sees the player - 50 % chance, once per player and pair until the server restarts |
 | A golden monster, the Red Dragon or the White Wizard appeared near a bot | normal chat ("Golden Goblin here!"), `{monster}` | the nearest bot, while a player sees it - once per map and monster in two minutes |
 | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
@@ -628,10 +642,9 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
   would animate one account from two persistence contexts, which corrupts the
   character.
 - **Populations generated before buffer-planned parties hold too few
-  buffers.** Parties need one buffer each and refuse to form without one,
-  so an old population mostly hunts solo. Set `Reset bots` to regenerate
-  with the planned buffer count; the server log warns at startup while
-  buffers are short.
+  buffers.** Their other parties hunt without one. Set `Reset bots` to
+  regenerate with the planned buffer count; the server log tells at startup
+  while buffers are short.
 
 ## Enabling it on a server
 
@@ -646,7 +659,9 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    population then spreads by itself.
 3. Restart the server — or use *Reload configuration and restart all game
    servers* on the [Servers page](../admin-panel/servers.md). The population is
-   generated on the first start and reloaded afterwards.
+   generated on the first start and reloaded afterwards. Every bot starts like a
+   player's new character: at level 1, without resets, and with the same first
+   items. There is no option to start higher.
 4. To build a fresh population, set `Reset bots`: it deletes the old one,
    generates a new one, and clears the flag again.
 5. To stop the bots without losing them, uncheck `Enabled`: they log out within

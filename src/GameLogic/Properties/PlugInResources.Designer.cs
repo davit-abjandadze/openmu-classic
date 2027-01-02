@@ -1159,24 +1159,6 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Said by a bot which put on the new wings it earned at a level milestone, while a player sees it. Placeholders: {wings}, {level}, {map}..
-        /// </summary>
-        public static string BotChatConfiguration_OwnWingsLines_Description {
-            get {
-                return ResourceManager.GetString("BotChatConfiguration_OwnWingsLines_Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Own new wings.
-        /// </summary>
-        public static string BotChatConfiguration_OwnWingsLines_Name {
-            get {
-                return ResourceManager.GetString("BotChatConfiguration_OwnWingsLines_Name", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Whispered when the bot didn&apos;t understand where to meet. Placeholders: {player}, {level}, {class}..
         /// </summary>
         public static string BotChatConfiguration_PartyAskWhereLines_Description {
@@ -1591,7 +1573,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Chance that a bot comments on wings: its own new pair earned at a level milestone (&quot;finally, my wings!&quot;), or the wings a player next to it put on (&quot;nice wings!&quot;). 0 = never..
+        ///   Looks up a localized string similar to Chance that a bot comments on the wings a player next to it put on (&quot;nice wings!&quot;). 0 = never..
         /// </summary>
         public static string BotChatConfiguration_WingsChancePercent_Description {
             get {
@@ -2037,24 +2019,6 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string BotConfiguration_ResetBots_Name {
             get {
                 return ResourceManager.GetString("BotConfiguration_ResetBots_Name", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Newly generated bots start at level 1 with level-0 starter equipment, like a freshly created player character, instead of with a random level, reset history and upgraded gear..
-        /// </summary>
-        public static string BotConfiguration_StartAsFreshCharacters_Description {
-            get {
-                return ResourceManager.GetString("BotConfiguration_StartAsFreshCharacters_Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Start as fresh characters.
-        /// </summary>
-        public static string BotConfiguration_StartAsFreshCharacters_Name {
-            get {
-                return ResourceManager.GetString("BotConfiguration_StartAsFreshCharacters_Name", resourceCulture);
             }
         }
         

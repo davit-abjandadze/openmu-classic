@@ -46,7 +46,7 @@ public class CharacterRankingTest
 
     /// <summary>
     /// Tests that the characters are ranked by resets, master level and level,
-    /// and that bots and game masters are not ranked.
+    /// that bots are ranked like players, and that game masters are not ranked.
     /// </summary>
     [Test]
     public async Task CharactersAreRankedAsync()
@@ -58,15 +58,15 @@ public class CharacterRankingTest
             characterClass.Name = "Blade Knight";
             AddAccount(context, characterClass, isBot: false, ("Normal", 400, 0, 0, CharacterStatus.Normal), ("Master", 400, 50, 0, CharacterStatus.Normal));
             AddAccount(context, characterClass, isBot: false, ("Reset", 100, 0, 1, CharacterStatus.Normal), ("GameMaster", 400, 200, 5, CharacterStatus.GameMaster));
-            AddAccount(context, characterClass, isBot: true, ("Bot", 400, 200, 5, CharacterStatus.Normal));
+            AddAccount(context, characterClass, isBot: true, ("Bot", 120, 0, 1, CharacterStatus.Normal));
             await context.SaveChangesAsync().ConfigureAwait(false);
         }
 
         using var queryContext = contextProvider.CreateNewPlayerContext(new GameConfiguration());
         var ranking = await queryContext.GetCharacterRankingAsync(Stats.Level.Id, Stats.MasterLevel.Id, Stats.Resets.Id, 10).ConfigureAwait(false);
 
-        Assert.That(ranking.Select(entry => entry.Name), Is.EqualTo(new[] { "Reset", "Master", "Normal" }));
-        Assert.That(ranking[1], Is.EqualTo(new CharacterSummary("Master", "Blade Knight", 400, 50, 0)));
+        Assert.That(ranking.Select(entry => entry.Name), Is.EqualTo(new[] { "Bot", "Reset", "Master", "Normal" }));
+        Assert.That(ranking[2], Is.EqualTo(new CharacterSummary("Master", "Blade Knight", 400, 50, 0)));
     }
 
     /// <summary>

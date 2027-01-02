@@ -34,7 +34,7 @@ public class MiniGameLeaderboardTest
 
     /// <summary>
     /// Tests that the characters are ordered by their total score of the requested mini games,
-    /// and that other mini games, old games and bots are not counted.
+    /// that bots are ranked like players, and that other mini games and old games are not counted.
     /// </summary>
     [Test]
     public async Task CharactersAreRankedByTotalScoreAsync()
@@ -61,7 +61,7 @@ public class MiniGameLeaderboardTest
             AddEntry(context, lucky, bloodCastle2, 600, now.AddHours(-3));
             AddEntry(context, lucky, devilSquare, 5000, now.AddHours(-3));
             AddEntry(context, oldTimer, bloodCastle1, 9000, now.AddDays(-30));
-            AddEntry(context, bot, bloodCastle1, 9000, now.AddHours(-1));
+            AddEntry(context, bot, bloodCastle1, 500, now.AddHours(-1));
             await context.SaveChangesAsync().ConfigureAwait(false);
         }
 
@@ -70,12 +70,12 @@ public class MiniGameLeaderboardTest
         var lastWeek = await queryContext.GetMiniGameLeaderboardAsync(bloodCastleIds, now.AddDays(-7), 10).ConfigureAwait(false);
         var allTime = await queryContext.GetMiniGameLeaderboardAsync(bloodCastleIds, null, 10).ConfigureAwait(false);
 
-        Assert.That(lastWeek.Select(entry => entry.CharacterName), Is.EqualTo(new[] { "Steady", "Lucky" }));
+        Assert.That(lastWeek.Select(entry => entry.CharacterName), Is.EqualTo(new[] { "Steady", "Lucky", "Bot" }));
         Assert.That(lastWeek[0].TotalScore, Is.EqualTo(700));
         Assert.That(lastWeek[0].BestScore, Is.EqualTo(400));
         Assert.That(lastWeek[0].GameCount, Is.EqualTo(2));
         Assert.That(lastWeek[0].CharacterClassId, Is.EqualTo(characterClass.GetId()));
-        Assert.That(allTime.Select(entry => entry.CharacterName), Is.EqualTo(new[] { "OldTimer", "Steady", "Lucky" }));
+        Assert.That(allTime.Select(entry => entry.CharacterName), Is.EqualTo(new[] { "OldTimer", "Steady", "Lucky", "Bot" }));
     }
 
     /// <summary>

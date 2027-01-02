@@ -1306,12 +1306,6 @@
   <data name="BotConfiguration_PurgeBots_Description" xml:space="preserve">
     <value>删除所有机器人账号和角色并关闭机器人功能，不再生成新机器人，完成后自动关闭此选项。</value>
   </data>
-  <data name="BotConfiguration_StartAsFreshCharacters_Name" xml:space="preserve">
-    <value>以新角色状态开始</value>
-  </data>
-  <data name="BotConfiguration_StartAsFreshCharacters_Description" xml:space="preserve">
-    <value>新生成的机器人以 1 级、未强化的初始装备开始，如同新建玩家角色，不使用随机等级、转生记录和强化装备。</value>
-  </data>
   <data name="BotConfiguration_PresenceRotation_Name" xml:space="preserve">
     <value>轮换在线</value>
   </data>

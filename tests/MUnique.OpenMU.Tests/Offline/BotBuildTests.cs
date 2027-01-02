@@ -44,15 +44,15 @@ public class BotBuildTests
     /// Tests that generations of one class line share a build key.
     /// </summary>
     [Test]
-    public void GetBuildKey_NormalizesGenerations()
+    public void GetClassLine_NormalizesGenerations()
     {
         var knight = new CharacterClass { Number = 4 };
         var bladeKnight = new CharacterClass { Number = 6 };
         var wizard = new CharacterClass { Number = 0 };
 
-        Assert.That(BotBuild.GetBuildKey(bladeKnight, "A"), Is.EqualTo(BotBuild.GetBuildKey(knight, "A")));
-        Assert.That(BotBuild.GetBuildKey(knight, "A"), Is.Not.EqualTo(BotBuild.GetBuildKey(knight, "B")));
-        Assert.That(BotBuild.GetBuildKey(wizard, "A"), Is.EqualTo((0, 0)));
+        Assert.That(BotBuild.GetClassLine(bladeKnight), Is.EqualTo(BotBuild.GetClassLine(knight)));
+        Assert.That(BotBuild.GetClassLine(wizard), Is.Not.EqualTo(BotBuild.GetClassLine(knight)));
+        Assert.That(BotBuild.GetClassLine((CharacterClass?)null), Is.EqualTo(byte.MaxValue));
     }
 
     /// <summary>

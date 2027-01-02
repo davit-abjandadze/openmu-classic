@@ -698,7 +698,7 @@ internal partial class PlayerContext : CachingEntityFrameworkContext, IPlayerCon
         using (this.RepositoryProvider.ContextStack.UseContext(this))
         {
             var characters = this.Context.Set<Account>()
-                .Where(account => !account.IsBot && !account.IsTemplate)
+                .Where(account => !account.IsTemplate)
                 .SelectMany(account => account.RawCharacters)
                 .Where(character => character.CharacterStatus == DataModel.Entities.CharacterStatus.Normal)
                 .Where(character => character.RawAttributes.Any(a => a.DefinitionId == sortAttributeId && a.Value > 0));
@@ -783,7 +783,7 @@ internal partial class PlayerContext : CachingEntityFrameworkContext, IPlayerCon
     internal static IQueryable<MiniGameRankingSummary> CreateMiniGameLeaderboardQuery(DbContext context, IReadOnlyCollection<Guid> miniGameIds, DateTime? since, int count)
     {
         var characters = context.Set<Account>()
-            .Where(account => !account.IsTemplate && !account.IsBot)
+            .Where(account => !account.IsTemplate)
             .SelectMany(account => account.RawCharacters);
         var scores = context.Set<MiniGameRankingEntry>()
             .Where(entry => entry.MiniGameId != null && miniGameIds.Contains(entry.MiniGameId.Value) && (since == null || entry.Timestamp >= since))
@@ -838,7 +838,7 @@ internal partial class PlayerContext : CachingEntityFrameworkContext, IPlayerCon
     {
         // EF can't order by the members of the projected record, so the ordering happens before the projection.
         var characters = accounts
-            .Where(account => !account.IsBot && !account.IsTemplate)
+            .Where(account => !account.IsTemplate)
             .SelectMany(account => account.RawCharacters)
             .Where(character => character.CharacterStatus == DataModel.Entities.CharacterStatus.Normal)
             .OrderByDescending(character => character.RawAttributes.Where(a => a.DefinitionId == resetsAttributeId).Select(a => a.Value).FirstOrDefault())

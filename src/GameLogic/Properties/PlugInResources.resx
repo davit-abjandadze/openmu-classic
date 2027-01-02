@@ -1392,8 +1392,6 @@
   <data name="BotConfiguration_ResetBots_Description" xml:space="preserve"><value>Deletes all bot accounts and characters on the next start, then regenerates them. Clears itself afterwards.</value></data>
   <data name="BotConfiguration_PurgeBots_Name" xml:space="preserve"><value>Purge bots</value></data>
   <data name="BotConfiguration_PurgeBots_Description" xml:space="preserve"><value>Deletes all bot accounts and characters and turns the bot feature off, without generating new ones. Clears itself afterwards.</value></data>
-  <data name="BotConfiguration_StartAsFreshCharacters_Name" xml:space="preserve"><value>Start as fresh characters</value></data>
-  <data name="BotConfiguration_StartAsFreshCharacters_Description" xml:space="preserve"><value>Newly generated bots start at level 1 with level-0 starter equipment, like a freshly created player character, instead of with a random level, reset history and upgraded gear.</value></data>
   <data name="BotConfiguration_PresenceRotation_Name" xml:space="preserve"><value>Presence rotation</value></data>
   <data name="BotConfiguration_PresenceRotation_Description" xml:space="preserve"><value>Bots log in and out over the day (fewest at night, most in the evening) instead of all being online 24/7.</value></data>
   <data name="BotConfiguration_MinOnlineSharePercent_Name" xml:space="preserve"><value>Min. online share %</value></data>
@@ -2124,9 +2122,7 @@
   <data name="BotSayChatCommandPlugIn_Name" xml:space="preserve"><value>Chat command: /botsay</value></data>
   <data name="BotSayChatCommandPlugIn_Description" xml:space="preserve"><value>Handles the chat command '/botsay &lt;bot&gt; &lt;text&gt;'. A game master makes a server-side bot say the text in the normal chat, to the players who see it - e.g. for staged scenes of an event. Only bots, never a player's character.</value></data>
   <data name="BotChatConfiguration_WingsChancePercent_Name" xml:space="preserve"><value>Wings comment chance (%)</value></data>
-  <data name="BotChatConfiguration_WingsChancePercent_Description" xml:space="preserve"><value>Chance that a bot comments on wings: its own new pair earned at a level milestone ("finally, my wings!"), or the wings a player next to it put on ("nice wings!"). 0 = never.</value></data>
-  <data name="BotChatConfiguration_OwnWingsLines_Name" xml:space="preserve"><value>Own new wings</value></data>
-  <data name="BotChatConfiguration_OwnWingsLines_Description" xml:space="preserve"><value>Said by a bot which put on the new wings it earned at a level milestone, while a player sees it. Placeholders: {wings}, {level}, {map}.</value></data>
+  <data name="BotChatConfiguration_WingsChancePercent_Description" xml:space="preserve"><value>Chance that a bot comments on the wings a player next to it put on ("nice wings!"). 0 = never.</value></data>
   <data name="BotChatConfiguration_PlayerWingsLines_Name" xml:space="preserve"><value>Player's wings comments</value></data>
   <data name="BotChatConfiguration_PlayerWingsLines_Description" xml:space="preserve"><value>Said by the nearest bot when a player put on wings - once per player and pair until the server restarts. Placeholders: {player}, {wings} (the player's), {map}.</value></data>
   <data name="BotChatConfiguration_WithoutWingsLines_Name" xml:space="preserve"><value>Answers without wings</value></data>

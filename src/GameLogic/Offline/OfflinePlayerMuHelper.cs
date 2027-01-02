@@ -48,6 +48,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
     private Task? _loopTask;
 
     private bool _isDead;
+    private bool _resumeAfterSwing;
 
     /// <summary>
     /// Whether the session stop was requested already (1) or not (0), see <see cref="RequestSessionStop"/>.
@@ -179,6 +180,12 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         // same 500ms boundary - smoother server load and less robotic synchrony between them.
         await Task.Delay(Rand.NextInt(0, 500), cancellationToken).ConfigureAwait(false);
 
+        if (this._player is Bots.BotPlayer)
+        {
+            await this.RunBotLoopAsync(cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         while (await this._timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -186,7 +193,40 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         }
     }
 
-    private async Task SafeTickAsync(CancellationToken cancellationToken)
+    private async Task RunBotLoopAsync(CancellationToken cancellationToken)
+    {
+        // Keep maintenance on the normal helper cadence. A separate wake-up for a completed
+        // swing avoids rounding every weapon speed up to a multiple of half a second.
+        var nextHelper = Environment.TickCount64;
+        var handledSwing = 0L;
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var swing = this._player.BotAttackEnd;
+            var due = swing > handledSwing ? Math.Min(nextHelper, swing) : nextHelper;
+            var wait = due - Environment.TickCount64;
+            if (wait > 0)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(wait), cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            var now = Environment.TickCount64;
+            var attackOnly = now < nextHelper;
+            if (!attackOnly)
+            {
+                nextHelper = now + (long)this._timer.Period.TotalMilliseconds;
+            }
+
+            if (swing <= now)
+            {
+                handledSwing = swing;
+            }
+
+            await this.SafeTickAsync(cancellationToken, attackOnly).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SafeTickAsync(CancellationToken cancellationToken, bool attackOnly = false)
     {
         try
         {
@@ -194,7 +234,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
             // (loot pickup, combat ammo/pet destruction, queued equip/jewel actions) never overlap
             // this bot's periodic progress save, which runs on a separate timer. The tick has no
             // internal delays, so the lock is held only for its brief duration.
-            await this._player.RunPersistenceExclusiveAsync(() => this.TickAsync(cancellationToken)).ConfigureAwait(false);
+            await this._player.RunPersistenceExclusiveAsync(() => this.TickAsync(cancellationToken, attackOnly)).ConfigureAwait(false);
             this._player.OnAiTickSucceeded();
         }
         catch (OperationCanceledException)
@@ -208,8 +248,28 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         }
     }
 
-    private async ValueTask TickAsync(CancellationToken cancellationToken)
+    private async ValueTask TickAsync(CancellationToken cancellationToken, bool attackOnly)
     {
+        if (attackOnly)
+        {
+            if (!cancellationToken.IsCancellationRequested && Volatile.Read(ref this._isStopRequested) == 0
+                && !this._isDead && this._player.IsAlive && !this._player.IsWalking
+                && this._player.PlayerState.CurrentState == PlayerState.EnteredWorld
+                && this._combatHandler.SkillCooldownTicks == 0)
+            {
+                if (this._resumeAfterSwing)
+                {
+                    await this.FinishHelperTickAsync().ConfigureAwait(false);
+                }
+                else
+                {
+                    await this._combatHandler.PerformAttackAsync().ConfigureAwait(false);
+                }
+            }
+
+            return;
+        }
+
         // Actions queued from outside the tick (e.g. skill learning on level-up) run here, serialized
         // with the combat handler - so nothing mutates the skill list while combat is enumerating it.
         await this._player.DrainPendingBotActionsAsync().ConfigureAwait(false);
@@ -252,6 +312,20 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
             return;
         }
 
+        if (Environment.TickCount64 < this._player.BotAttackEnd)
+        {
+            // Resume healing, buffs and loot collection before starting another swing.
+            this._resumeAfterSwing = true;
+            return;
+        }
+
+        await this.FinishHelperTickAsync().ConfigureAwait(false);
+    }
+
+    private async ValueTask FinishHelperTickAsync()
+    {
+        this._resumeAfterSwing = false;
+
         // CMuHelper::Work() order: Buff → RecoverHealth → ObtainItem → Regroup → Attack.
         if (!await this._buffHandler.PerformBuffsAsync().ConfigureAwait(false))
         {
@@ -265,6 +339,11 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         }
 
         await this._combatHandler.PerformDrainLifeRecoveryAsync().ConfigureAwait(false);
+        if (Environment.TickCount64 < this._player.BotAttackEnd)
+        {
+            return;
+        }
+
         await this._itemPickupHandler.PickupItemsAsync().ConfigureAwait(false);
 
         if (this._player.IsWalking)

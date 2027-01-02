@@ -91,7 +91,8 @@ internal static class BotProgression
     public static CharacterClass? GetEvolutionTarget(CharacterClass characterClass)
     {
         return EvolvableClassNumbers.Contains(characterClass.Number)
-            ? characterClass.NextGenerationClass
+               && characterClass.NextGenerationClass is { IsActive: true } nextClass
+            ? nextClass
             : null;
     }
 
@@ -107,7 +108,8 @@ internal static class BotProgression
     /// <param name="characterClass">The character class.</param>
     public static CharacterClass? GetMasterEvolutionTarget(CharacterClass characterClass)
     {
-        return characterClass is { IsMasterClass: false, NextGenerationClass: { IsMasterClass: true } masterClass }
+        // An inactive class is out of reach for the players, too (see PlayerQuestExtensions.EvolvesIntoInactiveClass).
+        return characterClass is { IsMasterClass: false, NextGenerationClass: { IsMasterClass: true, IsActive: true } masterClass }
             ? masterClass
             : null;
     }
